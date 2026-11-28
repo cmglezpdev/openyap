@@ -87,12 +87,11 @@ export type Session = Base & (
   | { state: 'recording'; startedAt: number }
   | { state: 'transcribing'; audioPath: string }
   | { state: 'cleaning'; audioPath: string; rawText: string }
-  | { state: 'ready'; audioPath: string; rawText: string; finalText: string }
-  | { state: 'delivering'; audioPath: string; rawText: string; finalText: string }
-  | { state: 'delivered'; finalText: string }
+  | { state: 'ready'; audioPath: string; rawText: string; finalText: string; cleanupError: string | null }
+  | { state: 'delivering'; audioPath: string; rawText: string; finalText: string; cleanupError: string | null }
+  | { state: 'delivered'; finalText: string; cleanupError: string | null }
   | { state: 'cancelled' }
   | { state: 'failed'; audioPath: string; error: string; step: 'transcribing' }
-  | { state: 'failed'; audioPath: string; error: string; step: 'cleaning'; rawText: string }
   | {
       state: 'failed'
       audioPath: string
@@ -108,7 +107,8 @@ Three rules follow from this shape:
 
 - `seq` increases with each recording. Delivery starts for session `n` only after every session below `n` is delivered, cancelled, or failed. A `delivering` session holds the queue until it settles.
 - Transcription and cleanup run concurrently across sessions. Only delivery is ordered.
-- `audioPath` stays with a session until it is delivered, and a failed session keeps it. A failed session can be retried from history, so a network error never loses what you said. A cleanup failure also keeps `rawText`. A delivery failure keeps `rawText` and `finalText`. A retry can then skip the steps already paid for.
+- `audioPath` stays with a session until it is delivered, and a failed session keeps it. A failed session can be retried from history, so a network error never loses what you said. A delivery failure keeps `rawText` and `finalText`. A retry can then skip the steps already paid for.
+- A cleanup failure does not fail the session. The raw transcript is delivered, `cleanupError` records the reason, and the audio file is kept. With no cleanup model configured, the raw transcript is delivered with no error.
 
 A reducer in `src/main/dictation/` owns every transition. The pill, the tray, and the history page all render from the same session list.
 
@@ -296,13 +296,22 @@ Result: yes, without the fallback, but not with the candidate. The CoreAudio fla
 - [x] Files: `src/main/providers/`, `src/main/secrets/`, `src/renderer/app/settings/`. Evidence: `git diff --stat main..p4-providers`. The diff also adds `src/shared/settings.ts`, `src/shared/app-ipc.ts`, `src/preload/app.ts`, `src/main/pipeline.ts`, and `src/main/app-handlers.ts`, and turns `src/main/storage/settings.ts` into a store, because the settings page needs its own IPC and one owner for `settings.json`.
 - [x] Change: the two provider kinds, `safeStorage` for keys, model listing, real transcription, and cleanup with the prompt and the dictionary. A minimal settings page edits the two `ModelConfig` values, one for transcription and one for cleanup. Evidence: the `providers` registry in `src/main/providers/index.ts`, `createSecretStore` in `src/main/secrets/store.ts`, `createPipeline` in `src/main/pipeline.ts`, and [the settings page](evidence/p4-settings.png). The OpenAI-compatible kind uses `@ai-sdk/openai` for transcription, because `@ai-sdk/openai-compatible` has no transcription model. `pnpm lint`, `pnpm typecheck`, and `pnpm build` exit 0. The page has no editor for the prompt or the dictionary. P8 adds them.
 - [x] Result: a recording produces cleaned text on the clipboard. Evidence: `a recording produces cleaned text on the clipboard and no key bytes in app data` in `tests/e2e/providers.spec.ts`, passed. It configures both roles through the settings page, records through the pill, and reads the clipboard. See [live output](evidence/p4-e2e.txt).
-- [x] Unit: transcription on Gateway and cleanup on a custom base URL work in the same session, each with its own key. Evidence: the test with that name in `src/main/pipeline.test.ts`, passed. Each local server saw only its own key. See [unit output](evidence/p4-unit.txt), 71 of 71 passed.
+- [x] Unit: transcription on Gateway and cleanup on a custom base URL work in the same session, each with its own key. Evidence: the test with that name in `src/main/pipeline.test.ts`, passed. Each local server saw only its own key. See [unit output](evidence/p4-unit.txt), 83 of 83 passed.
 - [x] Unit: each adapter against a local HTTP server that imitates `/models`, `/audio/transcriptions`, and `/chat/completions`. Evidence: `each adapter against a local HTTP server` in `src/main/providers/providers.test.ts`, passed for both kinds. The Gateway package does not use those three paths. Its server imitates `/config`, `/transcription-model`, and `/language-model`, the paths `@ai-sdk/gateway` 4.0.156 calls.
 - [x] Unit: the dictionary words appear in the cleanup request. Evidence: `the dictionary words appear in the cleanup request` in `src/main/providers/providers.test.ts`, passed. It asserts on the HTTP body the server received.
 - [x] Unit: no IPC channel returns a stored key. The renderer receives only the last four characters. Evidence: `no IPC channel returns a stored key` in `src/main/app-handlers.test.ts`, passed. It iterates the `requests` table, so a new channel is covered without a test change. It also covers a provider error that echoes the key and the session broadcasts of a failed dictation. The test fails when `addKey` is changed to return the key. See [the mutation run](evidence/p4-security-mutation.txt).
-- [x] Live: with a real Gateway key, record a sentence that contains a dictionary word and assert that the clipboard holds that word with the correct spelling. Evidence: the test with that name in `tests/e2e/providers.spec.ts`, passed with `OPENYAP_GATEWAY_KEY` set. `openai/whisper-1` wrote "OpenYAP" and `openai/gpt-4o-mini` returned "OpenYap". See [live output](evidence/p4-live.txt). The speech is a macOS `say` recording fed through the fake microphone, not a human voice. The test passes `--no-sandbox`, because the sandboxed audio service cannot read the capture file. CI skips this test.
+- [x] Live: with a real Gateway key, record a sentence that contains a dictionary word and assert that the clipboard holds that word with the correct spelling. Evidence: the test with that name in `tests/e2e/providers.spec.ts`, passed with `OPENYAP_GATEWAY_KEY` set. `openai/whisper-1` wrote "OpenYAP" and `openai/gpt-4o-mini` returned "OpenYap". See [live output](evidence/p4-live.txt). The first dictionary wording failed 1 of 3 runs, because the model kept "OpenYAP". With the current wording the test passed 6 of 6 runs. The speech is a macOS `say` recording fed through the fake microphone, not a human voice. The test passes `--no-sandbox`, because the sandboxed audio service cannot read the capture file. CI skips this test.
 - [x] Live: `grep` the app data directory for the key. Pass on zero matches. Evidence: both tests in `tests/e2e/providers.spec.ts` search every file under the user data directory for the key bytes, while the app runs and after it quits, and assert zero matches. The live run did this with the real key and the real macOS Keychain. No Keychain prompt appeared.
 - [x] Perf: time from stop to clipboard for a 10 s recording, split into transcription and cleanup. Record the baseline. No fail number, because the network dominates. Baseline: stop to clipboard median 3,468 ms, range 2,814 ms to 4,253 ms. Transcription median 2,219 ms, range 1,569 ms to 3,356 ms. Cleanup median 1,226 ms, range 874 ms to 1,654 ms. Five runs, zero failures, from `pnpm perf:dictation` on an Apple M5 Pro, with `openai/whisper-1` and `openai/gpt-4o-mini` on the Gateway and a 10 s `say` recording. Each run checks that the clipboard equals the delivered text. The two provider calls add up to about 99 percent of the total. That is from the stage times, not from a profile. See [the runs](evidence/p4-perf-dictation.txt).
+
+Added after a manual test of the first version:
+
+- [x] Without a transcription model, the pill is disabled and records nothing. Hover shows `Set up a transcription API key in Settings first.` A toggle shows the same hint for 6 s, and a click opens Settings. Saving a transcription model enables the pill with no restart. Evidence: `the pill is disabled on first launch, shows setup help, records nothing, and enables when transcription is saved` in `tests/e2e/notices.spec.ts`, passed, and `an unconfigured transcription rejects toggle, starts no session, and shows the setup notice` in `src/main/capture-controller.test.ts`, passed. See [disabled](evidence/p4-pill-disabled.png) and [hint](evidence/p4-pill-setup-popup.png).
+- [x] Without a cleanup model, the raw transcript is delivered with no error. Evidence: `with transcription configured and cleanup not configured, a recording copies raw text and deletes the audio` in `tests/e2e/notices.spec.ts`, passed.
+- [x] A failed cleanup delivers the raw transcript, shows the error, and keeps the audio. Evidence: `a failed cleanup delivers the raw transcript, reports the cleanup error, and keeps the audio` in `src/main/capture-controller.test.ts`, passed. No live test covers this case.
+- [x] A failed transcription or delivery shows an `Error` popup above the pill and keeps the audio. Evidence: `a transcription provider error shows the Error popup with its reason and keeps the audio` in `tests/e2e/notices.spec.ts`, passed. See [the popup](evidence/p4-pill-error-popup.png). Microphone and save errors use the same popup.
+- [x] A silent recording is never sent to a provider. Evidence: `a silent capture shows No audio detected, sends no provider request, and leaves no audio file` in `tests/e2e/notices.spec.ts`, passed. The threshold is a peak of 0.0001, which is -80 dBFS. The fake tone peaks at 1.0 and the silent capture at 0, see [the measurement](evidence/p4-silence.txt). The threshold has not been tried against a real microphone in a quiet room. Room noise above it reaches the provider, and `an empty transcript fails the session with No speech detected and calls no cleanup` covers that case when the transcript comes back empty.
+- [x] The audio file is deleted after a delivery with no error. Evidence: `a delivered session with no error deletes its audio` in `src/main/capture-controller.test.ts`, passed, and the cleanup-less live test above finds the `recordings` directory empty.
 
 ### P5. Native helper and paste at the cursor
 
@@ -326,6 +335,7 @@ Result: yes, without the fallback, but not with the candidate. The CoreAudio fla
 - [ ] Result: Option+D toggles a recording. The hold shortcut records while you hold it.
 - [ ] Unit: shortcut parsing and conflict detection between the two shortcuts.
 - [ ] Unit: a hold shorter than 200 ms cancels the session.
+- [ ] Live: with no transcription model, either shortcut records nothing and shows the setup hint above the pill. P4 already does this for the `toggle` intent.
 - [ ] Live: in TextEdit, hold the shortcut, speak, release, and the text appears. TextEdit receives no stray character.
 - [ ] Perf: time from key down to the `recording` state. Fail above 100 ms.
 - [ ] Waits for your review. This is milestone M1.
@@ -352,6 +362,7 @@ Result: yes, without the fallback, but not with the candidate. The CoreAudio fla
 - [ ] Unit: the history repository returns sessions in reverse time order.
 - [ ] Live: change the cleanup prompt, dictate, and assert that the new prompt reached the provider.
 - [ ] Live: force a transcription failure, then retry from history. The text is delivered.
+- [ ] History shows two retry cases. A session whose transcription failed can be transcribed and cleaned again from its audio. A session that was delivered with a `cleanupError` can be cleaned again from its raw transcript, or transcribed and cleaned from zero. The `delivered` state keeps only `finalText` today, so this needs the raw transcript and the audio path on the history row.
 - [ ] Perf: main window open time from the tray. Fail above 300 ms.
 - [ ] Waits for your review.
 
@@ -415,5 +426,5 @@ These have defaults. The work proceeds on the default unless you change it. Both
 | License | MIT |
 | Default toggle shortcut | Option+D |
 | Default hold shortcut | Right Option held alone. Control+D ends input in every terminal, and Command+D is the bookmark shortcut in browsers. A global shortcut on either key breaks those apps. |
-| Keep audio files after delivery | Delete after delivery. Keep only for failed sessions. |
+| Keep audio files after delivery | Delete after delivery. Keep only for failed sessions and for sessions whose cleanup failed. |
 | Store transcript text in history | Yes, on this machine only. |
