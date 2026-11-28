@@ -74,7 +74,9 @@ export function createCapture(api: Pick<OpenYap, 'captureFinished' | 'captureFai
       const levels = Array.from({ length: barCount }, () => 0)
       const recording: Recording = { type: 'recording', id, recorder, stream, context, frame: 0, peak: 0 }
       peakMeter.port.onmessage = (event: MessageEvent<unknown>) => {
-        if (typeof event.data === 'number' && Number.isFinite(event.data)) recording.peak = Math.max(recording.peak, event.data)
+        if (typeof event.data !== 'number' || !Number.isFinite(event.data)) return
+        if (!hasAudibleSignal(recording.peak) && hasAudibleSignal(event.data)) performance.mark(`openyap:audio-signal:${id}`)
+        recording.peak = Math.max(recording.peak, event.data)
       }
       const chunks: Blob[] = []
       recorder.ondataavailable = event => { if (event.data.size) chunks.push(event.data) }

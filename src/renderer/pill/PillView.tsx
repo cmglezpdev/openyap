@@ -62,7 +62,7 @@ export function PillView({ sessions, barsRef, notice, configured, onHover, onTog
     if (current.phase === 'dragging') onDragEnd()
     else if (!cancelled && interactiveBody) onToggle()
   }
-  return <>
+  return <div className="pill-surface" onPointerEnter={() => { onHover(true) }} onPointerLeave={() => { onHover(false) }}>
     {notice && <div className={`pill-notice ${notice.kind}`} role={notice.kind === 'error' ? 'alert' : 'status'} style={{ width: noticeWidth, height: noticeHeight(notice) }}>
       {notice.kind === 'error' && <strong>Error</strong>}
       <p>{notice.message}</p>
@@ -79,8 +79,6 @@ export function PillView({ sessions, barsRef, notice, configured, onHover, onTog
       aria-label={interactiveBody ? 'Start recording' : 'Recording controls'}
       data-presentation={presentation.kind}
       data-configured={configured}
-      onPointerEnter={() => { onHover(true) }}
-      onPointerLeave={() => { onHover(false) }}
       onClick={event => {
         if (event.detail === 0 && interactiveBody) onToggle()
       }}
@@ -115,5 +113,5 @@ export function PillView({ sessions, barsRef, notice, configured, onHover, onTog
         </div>
       })}
     </div>
-  </>
+  </div>
 }
