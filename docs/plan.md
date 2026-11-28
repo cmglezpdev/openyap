@@ -239,14 +239,14 @@ Result: yes, without the fallback, but not with the candidate. The CoreAudio fla
 
 ### P1. Scaffold
 
-- [ ] Depends on: nothing.
-- [ ] Files: repository root, `src/` skeleton, `.github/workflows/ci.yml`.
-- [ ] Change: `git init`, electron-vite project with React, TypeScript, Tailwind, and shadcn/ui. Add oxlint, vitest, Playwright for Electron, an MIT license, and a README.
-- [ ] Result: `pnpm dev` opens an empty dark window.
-- [ ] Unit: `pnpm test` runs one passing sample test.
-- [ ] Live: a Playwright test launches the built app and asserts that the window title is `OpenYap`.
-- [ ] Perf: record cold start time to first window as the baseline. Fail above 1.5 s on your machine.
-- [ ] CI runs lint, typecheck, unit tests, and the Playwright test on a macOS runner.
+- [x] Depends on: nothing.
+- [x] Files: repository root, `src/` skeleton, `.github/workflows/ci.yml`. Evidence: `git diff --stat main..p1-scaffold`.
+- [x] Change: `git init`, electron-vite project with React, TypeScript, Tailwind, and shadcn/ui. Add oxlint, vitest, Playwright for Electron, an MIT license, and a README. Evidence: `package.json` pins Electron 45.5.0, electron-vite 6.0.0, React 19.3.1, TypeScript 7.0.2, Tailwind 4.3.5, and shadcn 4.23.1. `pnpm lint` and `pnpm typecheck` exit 0.
+- [x] Result: `pnpm dev` opens an empty dark window. Evidence: [the window captured from `pnpm dev`](evidence/p1-dev-window.png).
+- [x] Unit: `pnpm test` runs one passing sample test. Evidence: `the app identifies itself as OpenYap` in `src/shared/app.test.ts`, 1 of 1 passed.
+- [x] Live: a Playwright test launches the built app and asserts that the window title is `OpenYap`. Evidence: `the built app opens a dark OpenYap window` in `tests/e2e/app.spec.ts`, 1 of 1 passed.
+- [x] Perf: record cold start time to first window as the baseline. Fail above 1.5 s on your machine. Baseline: median 198 ms over 10 runs, range 193 ms to 208 ms, 0 failed runs, from `pnpm perf:cold-start` on an Apple M5 Pro with macOS 26.7. It measures process spawn to `ready-to-show` on the unpackaged build with warm disk caches. The limiter is not profiled.
+- [ ] CI runs lint, typecheck, unit tests, and the Playwright test on a macOS runner. Open: `.github/workflows/ci.yml` exists, and the same five commands pass locally. No hosted run exists, because the repository has no remote.
 
 ### P2. Dictation session core
 
