@@ -6,7 +6,8 @@ import { createPipeline } from './pipeline'
 import { providers } from './providers'
 import type { SecretStore } from './secrets/store'
 import { createDictation } from './dictation/dictation'
-import { createRecorder } from './dictation/recorder'
+import { createCaptureController } from './capture-controller'
+import { removeAudio } from './audio-files'
 import { registerPillIpc, sendPill } from './ipc'
 import { installPermissions } from './permissions'
 import type { SettingsStore } from './storage/settings'
@@ -14,15 +15,20 @@ import { pillPosition } from './windows/position'
 import { presentationOf, pillWindowSize } from '../shared/pill'
 import { resizePill, savedPillPosition } from './windows/pill'
 
-export function connectCapture(pill: BrowserWindow, userData: string, settings: SettingsStore, secrets: SecretStore): void {
+export function connectCapture(pill: BrowserWindow, userData: string, settings: SettingsStore, secrets: SecretStore, openSettings: () => void): void {
   const dictation = createDictation({
     ...createPipeline({ settings, secrets, readFile, providers }),
     deliver: async ({ finalText }) => { await clipboard.writeText(finalText) },
   })
-  let captureError: string | null = null
-  const recorder = createRecorder({
-    dictation,
+  const controller = createCaptureController({
+    dictation, settings, removeAudio,
     sendCommand: command => { sendPill(pill, 'captureCommand', command) },
+    publish({ sessions, notice, configured }) {
+      resizePill(pill, pillWindowSize(presentationOf(sessions), notice))
+      sendPill(pill, 'sessions', sessions)
+      sendPill(pill, 'notice', notice)
+      sendPill(pill, 'configured', configured)
+    },
     saveAudio: async ({ id, audio }) => {
       const directory = join(userData, 'recordings')
       await mkdir(directory, { recursive: true })
@@ -30,31 +36,16 @@ export function connectCapture(pill: BrowserWindow, userData: string, settings: 
       await writeFile(path, audio, { mode: 0o600 })
       return path
     },
-    reportError(error) {
-      captureError = error
-      resizePill(pill, pillWindowSize(presentationOf([]), captureError))
-      sendPill(pill, 'captureError', captureError)
-    },
-  })
-  const unsubscribe = dictation.subscribe(state => {
-    resizePill(pill, pillWindowSize(presentationOf(state.sessions), captureError))
-    sendPill(pill, 'sessions', state.sessions)
   })
   let drag: { x: number; y: number } | null = null
   installPermissions(pill)
   registerPillIpc(pill, {
-    toggle() {
-      captureError = null
-      sendPill(pill, 'captureError', null)
-      recorder.toggle()
-    },
-    cancel: recorder.cancel,
-    captureFinished: recorder.captureFinished,
-    captureFailed: recorder.captureFailed,
-    loaded() {
-      sendPill(pill, 'sessions', dictation.getState().sessions)
-      sendPill(pill, 'captureError', captureError)
-    },
+    toggle() { if (!controller.toggle()) openSettings() },
+    hover: controller.hover,
+    cancel: controller.cancel,
+    captureFinished: controller.captureFinished,
+    captureFailed: controller.captureFailed,
+    loaded: controller.loaded,
     dragStart() { drag = pill.getBounds() },
     dragMove({ dx, dy }) {
       if (!drag) return
@@ -70,11 +61,11 @@ export function connectCapture(pill: BrowserWindow, userData: string, settings: 
   })
   pill.webContents.on('render-process-gone', () => {
     const recording = dictation.getState().sessions.find(session => session.state === 'recording')
-    if (recording) recorder.captureFailed({ id: recording.id, error: 'Capture process closed' })
+    if (recording) controller.captureFailed({ id: recording.id, error: 'Capture process closed' })
   })
   app.once('before-quit', event => {
     event.preventDefault()
     void settings.flush().catch(() => {}).then(() => { app.quit() })
   })
-  pill.once('closed', unsubscribe)
+  pill.once('closed', controller.dispose)
 }

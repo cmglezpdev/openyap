@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import type { PillNotice } from './pill'
 import type { Session, SessionId } from './session'
 
 const sessionId = z.custom<SessionId>((value): value is SessionId =>
@@ -13,6 +14,7 @@ export const maxAudioBytes = 100 * 1024 * 1024
 
 export const intents = {
   toggle: z.undefined(),
+  hover: z.boolean(),
   cancel: z.undefined(),
   captureFinished: z.object({
     id: sessionId,
@@ -31,9 +33,10 @@ export type Payload<K extends Intent> = z.infer<(typeof intents)[K]>
 export type PillEvents = {
   captureCommand: CaptureCommand
   sessions: readonly Session[]
-  captureError: string | null
+  notice: PillNotice | null
+  configured: boolean
 }
-export const events = ['captureCommand', 'sessions', 'captureError'] as const satisfies readonly (keyof PillEvents)[]
+export const events = ['captureCommand', 'sessions', 'notice', 'configured'] as const satisfies readonly (keyof PillEvents)[]
 export type OpenYap = { [K in Intent]: (...args: Payload<K> extends undefined ? [] : [payload: Payload<K>]) => void } & {
   [K in keyof PillEvents as `on${Capitalize<K>}`]: (listener: (payload: PillEvents[K]) => void) => () => void
 }

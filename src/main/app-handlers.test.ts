@@ -5,6 +5,7 @@ import { expect, test, vi } from 'vitest'
 import { requests, requestNames } from '../shared/app-ipc'
 import type { Request, RequestInput } from '../shared/app-ipc'
 import { createAppHandlers, handleAppRequest, pruneUnusedKeys } from './app-handlers'
+import { createCaptureController } from './capture-controller'
 import { createDictation } from './dictation/dictation'
 import { createPipeline } from './pipeline'
 import { providers } from './providers'
@@ -40,12 +41,14 @@ test('no IPC channel returns a stored key', async () => {
     expect(replies.at(-1)).toMatchObject({ ok: false })
     const dictation = createDictation({ ...createPipeline({ settings, secrets, readFile: async () => new Uint8Array([0x1a, 0x45, 0xdf, 0xa3]), providers }), deliver: async () => {} })
     const broadcasts: unknown[] = []
-    dictation.subscribe(state => { broadcasts.push(structuredClone(state.sessions)) })
+    const controller = createCaptureController({ dictation, settings, saveAudio: async () => 'failed.webm', removeAudio: async () => {}, sendCommand: () => {}, publish: snapshot => { broadcasts.push(structuredClone(snapshot)) } })
     dictation.start()
     dictation.stop('failed.webm')
     await vi.waitFor(() => expect(dictation.getState().sessions[0]).toMatchObject({ state: 'failed', error: 'Provider rejected ••••', audioPath: 'failed.webm' }))
     expect(JSON.stringify(broadcasts)).not.toContain(key)
     expect(JSON.stringify(broadcasts)).toContain('••••')
+    expect(JSON.stringify(broadcasts)).toContain('"notice":{"kind":"error"')
+    controller.dispose()
   } finally {
     await server.close()
     await rm(directory, { recursive: true, force: true })

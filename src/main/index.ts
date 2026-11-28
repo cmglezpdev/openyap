@@ -53,7 +53,11 @@ void app.whenReady().then(async () => {
   const pill = createPill(settings.get())
   const secrets = createSecretStore({ directory: userData, cipher: safeStorageCipher })
   await pruneUnusedKeys(settings, secrets).catch(error => { console.error('Pruning unused keys failed', error) })
-  connectCapture(pill, userData, settings, secrets)
+  connectCapture(pill, userData, settings, secrets, () => {
+    if (!mainWindow) createWindow()
+    mainWindow?.show()
+    mainWindow?.focus()
+  })
   loadPill(pill)
   registerAppIpc(() => mainWindow, createAppHandlers({ settings, secrets, providers }))
   createWindow()
