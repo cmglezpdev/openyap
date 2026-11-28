@@ -19,7 +19,6 @@ export function createAppHandlers({ settings, secrets, providers }: { settings: 
     async saveModelConfig({ role, config }) {
       if (config) await secrets.read(config.keyRef)
       await settings.update({ models: { ...settings.get().models, [role]: config } })
-      await secrets.retain(Object.values(settings.get().models).flatMap(model => model ? [model.keyRef] : []) satisfies KeyRef[])
       return getSettings()
     },
     async listModels({ provider, baseUrl, keyRef }) {
@@ -27,6 +26,10 @@ export function createAppHandlers({ settings, secrets, providers }: { settings: 
       return withProviderKey(apiKey, () => providers[provider]({ apiKey, baseUrl }).listModels())
     },
   }
+}
+
+export function pruneUnusedKeys(settings: SettingsStore, secrets: SecretStore): Promise<void> {
+  return secrets.retain(Object.values(settings.get().models).flatMap(model => model ? [model.keyRef] : []) satisfies KeyRef[])
 }
 
 export async function handleAppRequest<K extends Request>(handlers: AppHandlers, name: K, input: unknown): Promise<Reply<RequestOutput<K>>> {

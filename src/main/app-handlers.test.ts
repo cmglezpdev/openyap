@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { expect, test, vi } from 'vitest'
 import { requests, requestNames } from '../shared/app-ipc'
 import type { Request, RequestInput } from '../shared/app-ipc'
-import { createAppHandlers, handleAppRequest } from './app-handlers'
+import { createAppHandlers, handleAppRequest, pruneUnusedKeys } from './app-handlers'
 import { createDictation } from './dictation/dictation'
 import { createPipeline } from './pipeline'
 import { providers } from './providers'
@@ -52,21 +52,21 @@ test('no IPC channel returns a stored key', async () => {
   }
 })
 
-test('saving either role retains shared keys until neither role uses them', async () => {
+test('a key added for one role survives saving the other role, and unused keys are pruned at startup', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'openyap-ipc-'))
   try {
     const settings = await createSettingsStore(directory)
     const secrets = createSecretStore({ directory, cipher: testCipher() })
-    const ref = await secrets.add('shared-key-1234')
     const handlers = createAppHandlers({ settings, secrets, providers })
-    const config = { provider: 'gateway', baseUrl: null, keyRef: ref, model: 'model' } as const
-    await handlers.saveModelConfig({ role: 'transcription', config })
-    await handlers.saveModelConfig({ role: 'cleanup', config })
-    await handlers.saveModelConfig({ role: 'transcription', config: null })
-    expect(await secrets.list()).toEqual([{ ref, lastFour: '1234' }])
+    const first = await handlers.addKey({ key: 'first-key-1111' })
+    const second = await handlers.addKey({ key: 'second-key-2222' })
+    await handlers.saveModelConfig({ role: 'transcription', config: { provider: 'gateway', baseUrl: null, keyRef: first.ref, model: 'model' } })
+    const saved = await handlers.saveModelConfig({ role: 'cleanup', config: { provider: 'gateway', baseUrl: null, keyRef: second.ref, model: 'model' } })
+    expect(saved.keys).toEqual([first, second])
     await handlers.saveModelConfig({ role: 'cleanup', config: null })
-    expect(await secrets.list()).toEqual([])
-    await expect(handlers.saveModelConfig({ role: 'cleanup', config })).rejects.toThrow('Stored key is missing')
+    await pruneUnusedKeys(settings, secrets)
+    expect(await secrets.list()).toEqual([first])
+    await expect(handlers.saveModelConfig({ role: 'cleanup', config: { provider: 'gateway', baseUrl: null, keyRef: second.ref, model: 'model' } })).rejects.toThrow('Stored key is missing')
   } finally {
     await rm(directory, { recursive: true, force: true })
   }

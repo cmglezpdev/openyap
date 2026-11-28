@@ -2,7 +2,7 @@ import { join } from 'node:path'
 import { app, BrowserWindow, nativeTheme } from 'electron'
 import { APP_NAME } from '../shared/app'
 import { registerAppIpc } from './app-ipc'
-import { createAppHandlers } from './app-handlers'
+import { createAppHandlers, pruneUnusedKeys } from './app-handlers'
 import { providers } from './providers'
 import { connectCapture } from './capture'
 import { createSecretStore } from './secrets/store'
@@ -52,6 +52,7 @@ void app.whenReady().then(async () => {
   const settings = await createSettingsStore(userData)
   const pill = createPill(settings.get())
   const secrets = createSecretStore({ directory: userData, cipher: safeStorageCipher })
+  await pruneUnusedKeys(settings, secrets).catch(error => { console.error('Pruning unused keys failed', error) })
   connectCapture(pill, userData, settings, secrets)
   loadPill(pill)
   registerAppIpc(() => mainWindow, createAppHandlers({ settings, secrets, providers }))
