@@ -18,3 +18,18 @@ test('the built app opens a dark OpenYap window', async () => {
     await cleanup(app, userData)
   }
 })
+
+test('activating the app reopens a closed main window while the pill stays open', async () => {
+  const userData = await temporaryUserData()
+  const app = await launch(userData)
+  try {
+    const window = await windowByTitle(app, 'OpenYap')
+    await window.close()
+    const titles = () => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().map(window => window.getTitle()).sort())
+    await expect.poll(titles).toEqual(['OpenYap Pill'])
+    await app.evaluate(({ app }) => { app.emit('activate') })
+    await expect.poll(titles).toEqual(['OpenYap', 'OpenYap Pill'])
+  } finally {
+    await cleanup(app, userData)
+  }
+})

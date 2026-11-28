@@ -11,11 +11,13 @@ export function createRecorder(deps: {
   dictation: Dictation
   sendCommand: (command: CaptureCommand) => void
   saveAudio: (input: CaptureFinished) => Promise<string>
+  reportError: (error: string) => void
 }) {
   let phase: Phase = { type: 'idle' }
 
-  function captureFailed({ id }: CaptureFailed): void {
+  function captureFailed({ id, error }: CaptureFailed): void {
     if (phase.type === 'idle' || phase.id !== id) return
+    deps.reportError(error)
     deps.sendCommand({ type: 'cancel', id })
     deps.dictation.cancel()
     phase = { type: 'idle' }
@@ -53,8 +55,8 @@ export function createRecorder(deps: {
         if (phase.type !== 'stopping' || phase.id !== input.id) return
         deps.dictation.stop(audioPath)
         phase = { type: 'idle' }
-      } catch (error) {
-        captureFailed({ id: input.id, error: String(error) })
+      } catch {
+        captureFailed({ id: input.id, error: 'Could not save audio' })
       }
     },
     captureFailed,

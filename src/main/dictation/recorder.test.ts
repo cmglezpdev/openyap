@@ -10,12 +10,13 @@ function setup() {
   })
   const commands: CaptureCommand[] = []
   const saveAudio = vi.fn(async () => '/recordings/one.webm')
-  const recorder = createRecorder({ dictation, sendCommand: command => { commands.push(command) }, saveAudio })
+  const errors: string[] = []
+  const recorder = createRecorder({ dictation, sendCommand: command => { commands.push(command) }, saveAudio, reportError: error => { errors.push(error) } })
   recorder.toggle()
   const id = dictation.getState().sessions[0]?.id
   if (!id) throw new Error('Recording not started')
   const audio = { id, audio: new Uint8Array([1, 2]), mimeType: 'audio/webm;codecs=opus' as const }
-  return { dictation, commands, saveAudio, recorder, id, audio }
+  return { dictation, commands, saveAudio, errors, recorder, id, audio }
 }
 
 test('main starts capture and repeated stops wait for exactly one saved audio result', async () => {
@@ -45,6 +46,7 @@ test('unexpected audio and stale failures cannot stop the recording', async () =
   await h.recorder.captureFinished(h.audio)
   const stale = intents.captureFailed.parse({ id: crypto.randomUUID(), error: 'stale' })
   h.recorder.captureFailed(stale)
+  expect(h.errors).toEqual([])
   expect(h.saveAudio).not.toHaveBeenCalled()
   expect(h.dictation.getState().sessions[0]?.state).toBe('recording')
   h.recorder.toggle()
@@ -55,6 +57,7 @@ test('unexpected audio and stale failures cannot stop the recording', async () =
 test('capture failure cancels, releases capture, and allows another recording', () => {
   const h = setup()
   h.recorder.captureFailed({ id: h.id, error: 'microphone blocked' })
+  expect(h.errors).toEqual(['microphone blocked'])
   expect(h.dictation.getState().sessions[0]?.state).toBe('cancelled')
   expect(h.commands.at(-1)).toEqual({ type: 'cancel', id: h.id })
   h.recorder.toggle()
@@ -62,11 +65,12 @@ test('capture failure cancels, releases capture, and allows another recording', 
   expect(h.dictation.getState().sessions.map(session => session.state)).toEqual(['cancelled', 'recording'])
 })
 
-test('save failure cancels and a late save after cancellation cannot stop the next session', async () => {
+test('save failure reports an error, cancels, and a late save after cancellation cannot stop the next session', async () => {
   const h = setup()
   h.recorder.toggle()
   h.saveAudio.mockRejectedValueOnce(new Error('disk full'))
   await h.recorder.captureFinished(h.audio)
+  expect(h.errors).toEqual(['Could not save audio'])
   expect(h.dictation.getState().sessions[0]?.state).toBe('cancelled')
   h.recorder.toggle()
   const id = h.dictation.getState().sessions[1]?.id

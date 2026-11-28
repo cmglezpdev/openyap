@@ -5,6 +5,8 @@ import { connectCapture } from './capture'
 import { readSettings } from './storage/settings'
 import { createPill, loadPill } from './windows/pill'
 
+let mainWindow: BrowserWindow | null = null
+
 function createWindow(): void {
   const window = new BrowserWindow({
     width: 1000,
@@ -19,6 +21,8 @@ function createWindow(): void {
     },
   })
 
+  mainWindow = window
+  window.once('closed', () => { mainWindow = null })
   window.once('ready-to-show', () => {
     if (process.env.OPENYAP_PERF === '1') {
       process.stdout.write(`OPENYAP_READY_TO_SHOW ${Date.now()}\n`, () => app.quit())
@@ -42,7 +46,7 @@ void app.whenReady().then(async () => {
   loadPill(pill)
   createWindow()
   app.on('activate', () => {
-    if (BrowserWindow.getAllWindows().length === 0) createWindow()
+    if (!mainWindow) createWindow()
   })
 })
 

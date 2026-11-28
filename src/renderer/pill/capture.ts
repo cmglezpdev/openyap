@@ -1,3 +1,4 @@
+import { maxAudioBytes } from '../../shared/ipc'
 import type { CaptureCommand, OpenYap } from '../../shared/ipc'
 import type { SessionId } from '../../shared/session'
 import { barCount } from '../../shared/pill'
@@ -64,7 +65,18 @@ export function createCapture(api: Pick<OpenYap, 'captureFinished' | 'captureFai
       recorder.ondataavailable = event => { if (event.data.size) chunks.push(event.data) }
       recorder.onstart = () => { performance.mark(`openyap:media-start:${id}`) }
       recorder.onstop = () => {
-        void new Blob(chunks, { type: recorder.mimeType }).arrayBuffer().then(buffer => {
+        if (phase === recording) {
+          phase = { type: 'idle' }
+          release(recording)
+          api.captureFailed({ id, error: 'Microphone disconnected' })
+          return
+        }
+        const blob = new Blob(chunks, { type: recorder.mimeType })
+        if (blob.size === 0 || blob.size > maxAudioBytes) {
+          api.captureFailed({ id, error: blob.size ? 'Recording too long' : 'No audio captured' })
+          return
+        }
+        void blob.arrayBuffer().then(buffer => {
           api.captureFinished({ id, audio: new Uint8Array(buffer), mimeType: 'audio/webm;codecs=opus' })
         }).catch(() => { api.captureFailed({ id, error: 'Audio capture failed' }) })
       }

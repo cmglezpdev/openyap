@@ -9,12 +9,14 @@ export type CaptureCommand =
   | { type: 'stop'; id: SessionId }
   | { type: 'cancel'; id: SessionId }
 
+export const maxAudioBytes = 100 * 1024 * 1024
+
 export const intents = {
   toggle: z.undefined(),
   cancel: z.undefined(),
   captureFinished: z.object({
     id: sessionId,
-    audio: z.instanceof(Uint8Array).refine(bytes => bytes.byteLength > 0 && bytes.byteLength <= 100 * 1024 * 1024),
+    audio: z.instanceof(Uint8Array).refine(bytes => bytes.byteLength > 0 && bytes.byteLength <= maxAudioBytes),
     mimeType: z.literal('audio/webm;codecs=opus'),
   }).strict(),
   captureFailed: z.object({ id: sessionId, error: z.string().min(1).max(2000) }).strict(),

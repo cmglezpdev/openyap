@@ -28,6 +28,11 @@ export function connectCapture(pill: BrowserWindow, userData: string): void {
       await writeFile(path, audio, { mode: 0o600 })
       return path
     },
+    reportError(error) {
+      captureError = error
+      resizePill(pill, pillWindowSize(presentationOf([]), captureError))
+      sendPill(pill, 'captureError', captureError)
+    },
   })
   const unsubscribe = dictation.subscribe(state => {
     resizePill(pill, pillWindowSize(presentationOf(state.sessions), captureError))
@@ -44,14 +49,7 @@ export function connectCapture(pill: BrowserWindow, userData: string): void {
     },
     cancel: recorder.cancel,
     captureFinished: recorder.captureFinished,
-    captureFailed(input) {
-      const recording = dictation.getState().sessions.find(session => session.state === 'recording')
-      if (recording?.id !== input.id) return
-      captureError = input.error
-      resizePill(pill, pillWindowSize(presentationOf([]), captureError))
-      sendPill(pill, 'captureError', captureError)
-      recorder.captureFailed(input)
-    },
+    captureFailed: recorder.captureFailed,
     loaded() {
       sendPill(pill, 'sessions', dictation.getState().sessions)
       sendPill(pill, 'captureError', captureError)

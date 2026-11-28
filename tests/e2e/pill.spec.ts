@@ -281,3 +281,28 @@ test('the capsule body drags in recording and processing while the controls stay
     await cleanup(app, userData)
   }
 })
+
+test('a recorder that stops on its own reports the failure and allows another recording', async () => {
+  const userData = await temporaryUserData()
+  const app = await launch(userData)
+  try {
+    const pill = await windowByTitle(app, 'OpenYap Pill')
+    await pill.evaluate(() => {
+      const start = MediaRecorder.prototype.start
+      MediaRecorder.prototype.start = function (...args) {
+        Reflect.set(window, 'activeRecorder', this)
+        start.apply(this, args)
+      }
+    })
+    await pill.getByRole('button', { name: 'Start recording', exact: true }).click()
+    await audioStarted(pill)
+    await pill.evaluate(() => { (Reflect.get(window, 'activeRecorder') as MediaRecorder).stop() })
+    await expect(pill.getByText('Microphone disconnected', { exact: true })).toBeVisible()
+    await expect(pill.locator('[data-session-id]')).toHaveCount(0)
+    expect(await readdir(join(userData, 'recordings')).catch(() => [])).toHaveLength(0)
+    await pill.getByRole('button').click()
+    await expect(pill.getByRole('button', { name: 'Confirm recording' })).toBeVisible()
+  } finally {
+    await cleanup(app, userData)
+  }
+})
