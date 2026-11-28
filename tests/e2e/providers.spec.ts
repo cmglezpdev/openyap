@@ -4,7 +4,7 @@ import { readFile, writeFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import { expect, test } from '@playwright/test'
 import { providerServer } from '../../src/main/providers/test-server'
-import { audioStarted, cleanup, launch, temporaryUserData, windowByTitle } from './helpers'
+import { audioStarted, cleanup, launch, observe, temporaryUserData, windowByTitle } from './helpers'
 import { configureCompatible, keyMatches, restoreClipboard, saveClipboard } from './provider-helpers'
 
 const exec = promisify(execFile)
@@ -28,7 +28,7 @@ test('a recording produces cleaned text on the clipboard and no key bytes in app
     await audioStarted(pill)
     await pill.waitForTimeout(800)
     await pill.getByRole('button', { name: 'Confirm recording' }).click()
-    await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readText())).toBe('OpenYap cleaned this dictation.')
+    await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readText() === 'OpenYap cleaned this dictation.')).toBe(true)
     expect(server.requests.some(request => request.path === '/audio/transcriptions')).toBe(true)
     expect(server.requests.some(request => request.path === '/chat/completions')).toBe(true)
     await expect.poll(() => keyMatches(userData, key)).toEqual([])
@@ -81,11 +81,21 @@ test('with a real Gateway key, record a sentence that contains a dictionary word
       await expect(card.getByRole('status')).toHaveText('Saved')
     }
     const pill = await windowByTitle(app, 'OpenYap Pill')
+    await observe(pill)
+    await pill.evaluate(() => {
+      const failures: string[] = []
+      Object.assign(window, { failures })
+      window.openyap.onSessions(sessions => {
+        for (const session of sessions) if (session.state === 'failed' && !failures.includes(session.error)) failures.push(session.error)
+      })
+    })
     await pill.getByRole('button', { name: 'Start recording', exact: true }).click()
     await audioStarted(pill)
     await pill.waitForTimeout(8000)
     await pill.getByRole('button', { name: 'Confirm recording' }).click()
-    await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readText()), { timeout: 120_000 }).toContain('OpenYap')
+    await expect.poll(() => pill.evaluate(() => (window as unknown as { observations: { state: string }[] }).observations.find(item => ['delivered', 'failed'].includes(item.state))?.state), { timeout: 120_000 }).toBeDefined()
+    expect(await pill.evaluate(() => (window as unknown as { failures: string[] }).failures)).toEqual([])
+    expect(await app.evaluate(({ clipboard }) => clipboard.readText().includes('OpenYap'))).toBe(true)
     await expect.poll(() => keyMatches(userData, key)).toEqual([])
     await restoreClipboard(app, clipboard)
     await app.close()
