@@ -23,6 +23,7 @@ export function pillPosition(saved: { x: number; y: number } | null, areas: read
 export function pillBoundsFromAnchor(anchor: { x: number; y: number }, size: { width: number; height: number }, areas: readonly Rectangle[], primary: Rectangle) {
   return {
     ...pillPosition({ x: anchor.x + (pillSize.width - size.width) / 2, y: anchor.y + pillSize.height - size.height }, areas, primary, size),
-    ...size,
+    width: size.width,
+    height: size.height,
   }
 }
