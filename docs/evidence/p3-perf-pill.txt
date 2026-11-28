@@ -1,0 +1,28 @@
+$ node scripts/measure-pill.mjs
+Built app, fake microphone, pointerup to sessions IPC and MediaRecorder start event; 1 first + 10 warm runs; recording limit 150 ms
+Run 1/11 first: recording=0.70 ms, media=180.50 ms, getUserMedia=119.50 ms, start-call=121.30 ms
+Run 2/11 warm: recording=0.20 ms, media=76.50 ms, getUserMedia=15.80 ms, start-call=16.50 ms
+Run 3/11 warm: recording=0.30 ms, media=80.60 ms, getUserMedia=19.90 ms, start-call=20.70 ms
+Run 4/11 warm: recording=0.20 ms, media=80.60 ms, getUserMedia=19.50 ms, start-call=20.40 ms
+Run 5/11 warm: recording=0.20 ms, media=78.20 ms, getUserMedia=17.40 ms, start-call=18.10 ms
+Run 6/11 warm: recording=0.20 ms, media=81.00 ms, getUserMedia=20.00 ms, start-call=20.90 ms
+Run 7/11 warm: recording=0.20 ms, media=81.20 ms, getUserMedia=20.40 ms, start-call=21.50 ms
+Run 8/11 warm: recording=0.20 ms, media=82.10 ms, getUserMedia=21.30 ms, start-call=22.00 ms
+Run 9/11 warm: recording=0.40 ms, media=78.00 ms, getUserMedia=16.70 ms, start-call=17.70 ms
+Run 10/11 warm: recording=0.20 ms, media=79.70 ms, getUserMedia=18.60 ms, start-call=19.40 ms
+Run 11/11 warm: recording=0.30 ms, media=78.10 ms, getUserMedia=16.90 ms, start-call=17.70 ms
+all recording ms: {"median":0.19999998807907104,"min":0.19999998807907104,"max":0.699999988079071}
+all media start-event ms: {"median":80.59999999403954,"min":76.5,"max":180.5}
+all media start-call ms: {"median":20.399999976158142,"min":16.5,"max":121.2999999821186}
+warm recording ms: {"median":0.19999998807907104,"min":0.19999998807907104,"max":0.4000000059604645}
+warm media start-event ms: {"median":80.1499999910593,"min":76.5,"max":82.09999999403954}
+warm media start-call ms: {"median":19.899999991059303,"min":16.5,"max":22}
+Completed audio files: 11; size bytes min=3958, max=4924; all microphone tracks ended=true
+Idle CPU sample 1/6, renderer pid=77615, app.getAppMetrics(): 0.0023%
+Idle CPU sample 2/6, renderer pid=77615, app.getAppMetrics(): 0.0007%
+Idle CPU sample 3/6, renderer pid=77615, app.getAppMetrics(): 0.0000%
+Idle CPU sample 4/6, renderer pid=77615, app.getAppMetrics(): 0.0000%
+Idle CPU sample 5/6, renderer pid=77615, app.getAppMetrics(): 0.0000%
+Idle CPU sample 6/6, renderer pid=77615, app.getAppMetrics(): 0.0000%
+Idle CPU %, 3 s settle then 6 x 2 s intervals: {"median":0,"min":0,"max":0.002288478326563529}; idle requestAnimationFrame calls=0
+Failed runs/checks: 0; captures: 11/11

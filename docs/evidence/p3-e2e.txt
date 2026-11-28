@@ -1,0 +1,18 @@
+$ playwright test
+
+Running 7 tests using 1 worker
+
+(node:95828) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 tests/e2e/app.spec.ts:4:1 › the built app opens a dark OpenYap window (578ms)
+Fake microphone capture, macOS permission status: granted
+Saved audio files: 1; bytes: 7822; WebM header verified below
+  ✓  2 tests/e2e/pill.spec.ts:6:1 › two pill clicks save exactly one microphone recording larger than 1 kB (1.5s)
+Second recording gap: 42.50 ms; ready sessions observed: 2
+  ✓  3 tests/e2e/pill.spec.ts:34:1 › a second recording starts under 1 s after stop and both ready states reach the pill (4.7s)
+  ✓  4 tests/e2e/pill.spec.ts:71:1 › pointer drag persists the pill position across a restart (877ms)
+  ✓  5 tests/e2e/pill.spec.ts:100:1 › denied microphone permission cancels capture and displays the blocked state (602ms)
+  ✓  6 tests/e2e/pill.spec.ts:123:1 › permission handlers allow only pill audio and deny camera and main-window audio (1.1s)
+  ✓  7 tests/e2e/pill.spec.ts:154:1 › normal macOS capture requests the system microphone permission API (609ms)
+
+  7 passed (10.3s)

@@ -16,7 +16,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:e2e": "playwright test",
-    "perf:cold-start": "node scripts/measure-cold-start.mjs"
+    "perf:cold-start": "node scripts/measure-cold-start.mjs",
+    "perf:pill": "node scripts/measure-pill.mjs"
   },
   "dependencies": {
     "class-variance-authority": "0.7.1",

@@ -1,29 +1,20 @@
-import { _electron, expect, test } from '@playwright/test'
+import { expect, test } from '@playwright/test'
+import { cleanup, launch, temporaryUserData, windowByTitle } from './helpers'
 
 test('the built app opens a dark OpenYap window', async () => {
-  const testInfo = test.info()
-  const env: Record<string, string> = {}
-  for (const [key, value] of Object.entries(process.env)) {
-    if (value !== undefined) env[key] = value
-  }
-  delete env.ELECTRON_RUN_AS_NODE
-  delete env.ELECTRON_RENDERER_URL
-  delete env.OPENYAP_PERF
-
-  const app = await _electron.launch({ args: ['.'], env })
+  const userData = await temporaryUserData()
+  const app = await launch(userData)
   try {
-    const window = await app.firstWindow()
-    await expect(window).toHaveTitle('OpenYap')
+    const window = await windowByTitle(app, 'OpenYap')
     await expect(window.locator('main')).toBeVisible()
     await expect(window.locator('body')).toHaveCSS('background-color', 'rgb(10, 10, 10)')
-    await expect.poll(() => app.evaluate(({ BrowserWindow }) => {
-      return BrowserWindow.getAllWindows()[0]?.isVisible()
-    })).toBe(true)
-
-    const screenshot = testInfo.outputPath('openyap.png')
+    await expect.poll(() => app.evaluate(({ BrowserWindow }) =>
+      BrowserWindow.getAllWindows().find(window => window.getTitle() === 'OpenYap')?.isVisible(),
+    )).toBe(true)
+    const screenshot = test.info().outputPath('openyap.png')
     await window.screenshot({ path: screenshot })
-    await testInfo.attach('OpenYap window', { path: screenshot, contentType: 'image/png' })
+    await test.info().attach('OpenYap window', { path: screenshot, contentType: 'image/png' })
   } finally {
-    await app.close()
+    await cleanup(app, userData)
   }
 })

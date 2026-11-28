@@ -1,0 +1,16 @@
+$ node scripts/measure-cold-start.mjs
+Process spawn to ready-to-show, built app, 10 runs, limit 1500 ms
+Run 1/10: 406 ms
+Run 2/10: 242 ms
+Run 3/10: 244 ms
+Run 4/10: 231 ms
+Run 5/10: 240 ms
+Run 6/10: 244 ms
+Run 7/10: 283 ms
+Run 8/10: 279 ms
+Run 9/10: 284 ms
+Run 10/10: 258 ms
+Median: 251 ms
+Min: 231 ms
+Max: 406 ms
+Failed runs: 0/10
