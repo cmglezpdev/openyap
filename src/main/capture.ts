@@ -6,12 +6,12 @@ import { createDictation } from './dictation/dictation'
 import { createRecorder } from './dictation/recorder'
 import { registerPillIpc, sendPill } from './ipc'
 import { installPermissions } from './permissions'
-import { writeSettings } from './storage/settings'
+import type { SettingsStore } from './storage/settings'
 import { pillPosition } from './windows/position'
 import { presentationOf, pillWindowSize } from '../shared/pill'
 import { resizePill, savedPillPosition } from './windows/pill'
 
-export function connectCapture(pill: BrowserWindow, userData: string): void {
+export function connectCapture(pill: BrowserWindow, userData: string, settings: SettingsStore): void {
   const dictation = createDictation({
     transcribe: () => new Promise(resolve => { setTimeout(() => resolve('This is a test dictation.'), 2000) }),
     clean: async ({ rawText }) => rawText,
@@ -39,7 +39,6 @@ export function connectCapture(pill: BrowserWindow, userData: string): void {
     sendPill(pill, 'sessions', state.sessions)
   })
   let drag: { x: number; y: number } | null = null
-  let writes = Promise.resolve()
   installPermissions(pill)
   registerPillIpc(pill, {
     toggle() {
@@ -64,8 +63,7 @@ export function connectCapture(pill: BrowserWindow, userData: string): void {
       if (!drag) return
       drag = null
       const { x, y } = savedPillPosition(pill)
-      writes = writes.catch(() => {}).then(() => writeSettings(userData, { pillPosition: { x, y } }))
-      void writes.catch(error => { console.error('Saving pill position failed', error) })
+      void settings.update({ pillPosition: { x, y } }).catch(error => { console.error('Saving pill position failed', error) })
     },
   })
   pill.webContents.on('render-process-gone', () => {
@@ -74,7 +72,7 @@ export function connectCapture(pill: BrowserWindow, userData: string): void {
   })
   app.once('before-quit', event => {
     event.preventDefault()
-    void writes.catch(() => {}).then(() => { app.quit() })
+    void settings.flush().catch(() => {}).then(() => { app.quit() })
   })
   pill.once('closed', unsubscribe)
 }

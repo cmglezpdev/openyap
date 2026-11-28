@@ -1,33 +1,22 @@
-import { readFile, mkdir, writeFile, rename } from 'node:fs/promises'
+import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { z } from 'zod'
+import { parseSettings, settingsSchema } from '../../shared/settings'
+import type { Settings } from '../../shared/settings'
+import { atomicWrite } from './atomic-write'
 
-export const settingsSchema = z.object({
-  pillPosition: z.object({ x: z.number().int(), y: z.number().int() }).strict().nullable(),
-}).strict()
-export type Settings = z.infer<typeof settingsSchema>
-export const defaultSettings: Settings = { pillPosition: null }
+export type SettingsStore = Awaited<ReturnType<typeof createSettingsStore>>
 
-export function parseSettings(contents: string): Settings {
-  try {
-    const parsed = settingsSchema.safeParse(JSON.parse(contents))
-    return parsed.success ? parsed.data : { ...defaultSettings }
-  } catch {
-    return { ...defaultSettings }
+export async function createSettingsStore(directory: string) {
+  let current = parseSettings(await readFile(join(directory, 'settings.json'), 'utf8').catch(() => ''))
+  let writes = Promise.resolve()
+  return {
+    get: (): Settings => structuredClone(current),
+    update(patch: Partial<Settings>): Promise<void> {
+      current = settingsSchema.parse({ ...current, ...patch })
+      const contents = JSON.stringify(current)
+      writes = writes.catch(() => {}).then(() => atomicWrite(directory, 'settings.json', contents))
+      return writes
+    },
+    flush: (): Promise<void> => writes,
   }
-}
-
-export async function readSettings(directory: string): Promise<Settings> {
-  try {
-    return parseSettings(await readFile(join(directory, 'settings.json'), 'utf8'))
-  } catch {
-    return { ...defaultSettings }
-  }
-}
-
-export async function writeSettings(directory: string, settings: Settings): Promise<void> {
-  await mkdir(directory, { recursive: true })
-  const temporary = join(directory, `settings.${crypto.randomUUID()}.tmp`)
-  await writeFile(temporary, JSON.stringify(settings), { mode: 0o600 })
-  await rename(temporary, join(directory, 'settings.json'))
 }

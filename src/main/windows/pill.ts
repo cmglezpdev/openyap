@@ -1,6 +1,6 @@
 import { join } from 'node:path'
 import { BrowserWindow, screen } from 'electron'
-import type { Settings } from '../storage/settings'
+import type { Settings } from '../../shared/settings'
 import { pillPosition, pillSize } from './position'
 
 export function createPill(settings: Settings): BrowserWindow {

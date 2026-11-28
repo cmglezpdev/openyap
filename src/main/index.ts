@@ -2,7 +2,7 @@ import { join } from 'node:path'
 import { app, BrowserWindow, nativeTheme } from 'electron'
 import { APP_NAME } from '../shared/app'
 import { connectCapture } from './capture'
-import { readSettings } from './storage/settings'
+import { createSettingsStore } from './storage/settings'
 import { createPill, loadPill } from './windows/pill'
 
 let mainWindow: BrowserWindow | null = null
@@ -41,8 +41,9 @@ function createWindow(): void {
 void app.whenReady().then(async () => {
   nativeTheme.themeSource = 'dark'
   const userData = app.getPath('userData')
-  const pill = createPill(await readSettings(userData))
-  connectCapture(pill, userData)
+  const settings = await createSettingsStore(userData)
+  const pill = createPill(settings.get())
+  connectCapture(pill, userData, settings)
   loadPill(pill)
   createWindow()
   app.on('activate', () => {
