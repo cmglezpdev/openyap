@@ -1,0 +1,126 @@
+import { maxAudioBytes } from '../../shared/ipc'
+import type { CaptureCommand, OpenYap } from '../../shared/ipc'
+import type { SessionId } from '../../shared/session'
+import { barCount } from '../../shared/pill'
+
+type Recording = {
+  type: 'recording'
+  id: SessionId
+  recorder: MediaRecorder
+  stream: MediaStream
+  context: AudioContext
+  frame: number
+}
+type Phase =
+  | { type: 'idle' }
+  | { type: 'acquiring'; id: SessionId; command: 'start' | 'stop' }
+  | Recording
+
+export function createCapture(api: Pick<OpenYap, 'captureFinished' | 'captureFailed'>, onLevels: (levels: readonly number[]) => void) {
+  let phase: Phase = { type: 'idle' }
+
+  function release(recording: Recording): void {
+    cancelAnimationFrame(recording.frame)
+    recording.stream.getTracks().forEach(track => { track.stop() })
+    void recording.context.close()
+    onLevels(Array.from({ length: barCount }, () => 0))
+  }
+
+  function stop(discard: boolean): void {
+    if (phase.type === 'acquiring') {
+      if (discard) phase = { type: 'idle' }
+      else phase.command = 'stop'
+      return
+    }
+    if (phase.type !== 'recording') return
+    const recording = phase
+    phase = { type: 'idle' }
+    if (discard) recording.recorder.onstop = null
+    if (recording.recorder.state !== 'inactive') recording.recorder.stop()
+    release(recording)
+  }
+
+  async function start(id: SessionId): Promise<void> {
+    stop(true)
+    const acquiring: Phase = { type: 'acquiring', id, command: 'start' }
+    phase = acquiring
+    let stream: MediaStream | undefined
+    let context: AudioContext | undefined
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false })
+      if (phase !== acquiring) {
+        stream.getTracks().forEach(track => { track.stop() })
+        return
+      }
+      const recorder = new MediaRecorder(stream, { mimeType: 'audio/webm;codecs=opus' })
+      context = new AudioContext()
+      const analyser = context.createAnalyser()
+      analyser.fftSize = 1024
+      analyser.smoothingTimeConstant = 0.4
+      context.createMediaStreamSource(stream).connect(analyser)
+      const samples = new Uint8Array(analyser.frequencyBinCount)
+      const levels = Array.from({ length: barCount }, () => 0)
+      const recording: Recording = { type: 'recording', id, recorder, stream, context, frame: 0 }
+      const chunks: Blob[] = []
+      recorder.ondataavailable = event => { if (event.data.size) chunks.push(event.data) }
+      recorder.onstart = () => { performance.mark(`openyap:media-start:${id}`) }
+      recorder.onstop = () => {
+        if (phase === recording) {
+          phase = { type: 'idle' }
+          release(recording)
+          api.captureFailed({ id, error: 'Microphone disconnected' })
+          return
+        }
+        const blob = new Blob(chunks, { type: recorder.mimeType })
+        if (blob.size === 0 || blob.size > maxAudioBytes) {
+          api.captureFailed({ id, error: blob.size ? 'Recording too long' : 'No audio captured' })
+          return
+        }
+        void blob.arrayBuffer().then(buffer => {
+          api.captureFinished({ id, audio: new Uint8Array(buffer), mimeType: 'audio/webm;codecs=opus' })
+        }).catch(() => { api.captureFailed({ id, error: 'Audio capture failed' }) })
+      }
+      recorder.onerror = () => {
+        if (phase !== recording) return
+        stop(true)
+        api.captureFailed({ id, error: 'Audio capture failed' })
+      }
+      function meter(): void {
+        analyser.getByteFrequencyData(samples)
+        for (let index = 0; index < barCount; index++) {
+          const low = Math.floor(80 * 100 ** (index / barCount) * analyser.fftSize / recording.context.sampleRate)
+          const high = Math.min(samples.length, Math.ceil(80 * 100 ** ((index + 1) / barCount) * analyser.fftSize / recording.context.sampleRate))
+          let peak = 0
+          for (let bin = low; bin < high; bin++) peak = Math.max(peak, samples[bin] ?? 0)
+          const target = peak / 255
+          const previous = levels[index] ?? 0
+          levels[index] = previous + (target - previous) * (target > previous ? 0.7 : 0.14)
+        }
+        onLevels(levels)
+        recording.frame = requestAnimationFrame(meter)
+      }
+      phase = recording
+      recorder.start()
+      meter()
+      if (acquiring.command === 'stop') stop(false)
+    } catch (error) {
+      stream?.getTracks().forEach(track => { track.stop() })
+      if (context) void context.close()
+      if (phase !== acquiring && !(phase.type === 'recording' && phase.id === id)) return
+      phase = { type: 'idle' }
+      const blocked = error instanceof DOMException && (error.name === 'NotAllowedError' || error.name === 'PermissionDeniedError')
+      api.captureFailed({ id, error: blocked ? 'Microphone blocked' : 'Microphone unavailable' })
+    }
+  }
+
+  return {
+    command(command: CaptureCommand): void {
+      if (command.type === 'start') {
+        void start(command.id)
+      } else if (phase.type !== 'idle' && phase.id === command.id) {
+        stop(command.type === 'cancel')
+      }
+    },
+    dispose(): void { stop(true) },
+  }
+}

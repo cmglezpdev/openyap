@@ -1,6 +1,11 @@
 import { join } from 'node:path'
 import { app, BrowserWindow, nativeTheme } from 'electron'
 import { APP_NAME } from '../shared/app'
+import { connectCapture } from './capture'
+import { readSettings } from './storage/settings'
+import { createPill, loadPill } from './windows/pill'
+
+let mainWindow: BrowserWindow | null = null
 
 function createWindow(): void {
   const window = new BrowserWindow({
@@ -10,13 +15,14 @@ function createWindow(): void {
     backgroundColor: '#0a0a0a',
     show: false,
     webPreferences: {
-      preload: join(__dirname, '../preload/index.js'),
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
     },
   })
 
+  mainWindow = window
+  window.once('closed', () => { mainWindow = null })
   window.once('ready-to-show', () => {
     if (process.env.OPENYAP_PERF === '1') {
       process.stdout.write(`OPENYAP_READY_TO_SHOW ${Date.now()}\n`, () => app.quit())
@@ -26,17 +32,21 @@ function createWindow(): void {
   })
 
   if (!app.isPackaged && process.env.ELECTRON_RENDERER_URL) {
-    void window.loadURL(process.env.ELECTRON_RENDERER_URL)
+    void window.loadURL(`${process.env.ELECTRON_RENDERER_URL}/app/index.html`)
   } else {
-    void window.loadFile(join(__dirname, '../renderer/index.html'))
+    void window.loadFile(join(__dirname, '../renderer/app/index.html'))
   }
 }
 
-void app.whenReady().then(() => {
+void app.whenReady().then(async () => {
   nativeTheme.themeSource = 'dark'
+  const userData = app.getPath('userData')
+  const pill = createPill(await readSettings(userData))
+  connectCapture(pill, userData)
+  loadPill(pill)
   createWindow()
   app.on('activate', () => {
-    if (BrowserWindow.getAllWindows().length === 0) createWindow()
+    if (!mainWindow) createWindow()
   })
 })
 

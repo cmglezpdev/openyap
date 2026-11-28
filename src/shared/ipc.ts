@@ -1,0 +1,42 @@
+import { z } from 'zod'
+import type { Session, SessionId } from './session'
+
+const sessionId = z.custom<SessionId>((value): value is SessionId =>
+  typeof value === 'string' && /^[a-f0-9-]{36}$/.test(value))
+
+export type CaptureCommand =
+  | { type: 'start'; id: SessionId }
+  | { type: 'stop'; id: SessionId }
+  | { type: 'cancel'; id: SessionId }
+
+export const maxAudioBytes = 100 * 1024 * 1024
+
+export const intents = {
+  toggle: z.undefined(),
+  cancel: z.undefined(),
+  captureFinished: z.object({
+    id: sessionId,
+    audio: z.instanceof(Uint8Array).refine(bytes => bytes.byteLength > 0 && bytes.byteLength <= maxAudioBytes),
+    mimeType: z.literal('audio/webm;codecs=opus'),
+  }).strict(),
+  captureFailed: z.object({ id: sessionId, error: z.string().min(1).max(2000) }).strict(),
+  dragStart: z.undefined(),
+  dragMove: z.object({ dx: z.number().finite().min(-20000).max(20000), dy: z.number().finite().min(-20000).max(20000) }).strict(),
+  dragEnd: z.undefined(),
+  loaded: z.undefined(),
+}
+
+export type Intent = keyof typeof intents
+export type Payload<K extends Intent> = z.infer<(typeof intents)[K]>
+export type PillEvents = {
+  captureCommand: CaptureCommand
+  sessions: readonly Session[]
+  captureError: string | null
+}
+export const events = ['captureCommand', 'sessions', 'captureError'] as const satisfies readonly (keyof PillEvents)[]
+export type OpenYap = { [K in Intent]: (...args: Payload<K> extends undefined ? [] : [payload: Payload<K>]) => void } & {
+  [K in keyof PillEvents as `on${Capitalize<K>}`]: (listener: (payload: PillEvents[K]) => void) => () => void
+}
+export type CaptureFinished = Payload<'captureFinished'>
+export type CaptureFailed = Payload<'captureFailed'>
+export const channel = (name: Intent | keyof PillEvents): string => `openyap:${name}`

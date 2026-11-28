@@ -8,13 +8,17 @@ export default defineConfig({
   preload: {
     build: {
       lib: { formats: ['cjs'] },
+      externalizeDeps: false,
     },
   },
   renderer: {
-    root: resolve('src/renderer/app'),
+    root: resolve('src/renderer'),
     build: {
       rolldownOptions: {
-        input: resolve('src/renderer/app/index.html'),
+        input: {
+          app: resolve('src/renderer/app/index.html'),
+          pill: resolve('src/renderer/pill/index.html'),
+        },
       },
     },
     resolve: {

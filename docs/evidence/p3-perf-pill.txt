@@ -1,0 +1,41 @@
+$ node scripts/measure-pill.mjs
+Built app, fake microphone, pointerup to sessions IPC and MediaRecorder start event; 1 first + 10 warm runs; recording limit 150 ms
+Run 1/11 first: recording=1.50 ms, media=183.40 ms, getUserMedia=121.50 ms, start-call=124.00 ms
+Run 2/11 warm: recording=0.90 ms, media=78.40 ms, getUserMedia=16.90 ms, start-call=18.30 ms
+Run 3/11 warm: recording=0.80 ms, media=78.30 ms, getUserMedia=17.10 ms, start-call=18.20 ms
+Run 4/11 warm: recording=1.80 ms, media=81.90 ms, getUserMedia=19.40 ms, start-call=22.30 ms
+Run 5/11 warm: recording=2.40 ms, media=87.30 ms, getUserMedia=24.10 ms, start-call=27.20 ms
+Run 6/11 warm: recording=1.90 ms, media=83.70 ms, getUserMedia=20.90 ms, start-call=23.90 ms
+Run 7/11 warm: recording=1.90 ms, media=91.60 ms, getUserMedia=27.90 ms, start-call=31.60 ms
+Run 8/11 warm: recording=2.20 ms, media=88.40 ms, getUserMedia=25.10 ms, start-call=28.10 ms
+Run 9/11 warm: recording=2.10 ms, media=80.50 ms, getUserMedia=17.60 ms, start-call=20.50 ms
+Run 10/11 warm: recording=2.00 ms, media=83.60 ms, getUserMedia=21.00 ms, start-call=23.70 ms
+Run 11/11 warm: recording=2.10 ms, media=82.40 ms, getUserMedia=18.70 ms, start-call=22.70 ms
+recording renderer CPU sample 1/6, app.getAppMetrics(): 1.0969%
+recording renderer CPU sample 2/6, app.getAppMetrics(): 1.0681%
+recording renderer CPU sample 3/6, app.getAppMetrics(): 1.0998%
+recording renderer CPU sample 4/6, app.getAppMetrics(): 1.1156%
+recording renderer CPU sample 5/6, app.getAppMetrics(): 1.0368%
+recording renderer CPU sample 6/6, app.getAppMetrics(): 1.1453%
+recording renderer CPU %, 6 x 300 ms, no fail limit: {"median":1.098332395705574,"min":1.036800417223508,"max":1.1453026111260087}
+processing renderer CPU sample 1/5, app.getAppMetrics(): 0.8683%
+processing renderer CPU sample 2/5, app.getAppMetrics(): 0.6943%
+processing renderer CPU sample 3/5, app.getAppMetrics(): 0.7092%
+processing renderer CPU sample 4/5, app.getAppMetrics(): 0.7343%
+processing renderer CPU sample 5/5, app.getAppMetrics(): 0.6805%
+processing renderer CPU %, 5 x 250 ms, no fail limit: {"median":0.7091779705910162,"min":0.680497796053144,"max":0.8683166005136587}
+all recording ms: {"median":1.9000000059604645,"min":0.800000011920929,"max":2.4000000059604645}
+all media start-event ms: {"median":83.59999999403954,"min":78.30000001192093,"max":183.40000000596046}
+all media start-call ms: {"median":23.69999998807907,"min":18.200000017881393,"max":124}
+warm recording ms: {"median":1.9500000029802322,"min":0.800000011920929,"max":2.4000000059604645}
+warm media start-event ms: {"median":83,"min":78.30000001192093,"max":91.59999999403954}
+warm media start-call ms: {"median":23.19999998807907,"min":18.200000017881393,"max":31.599999994039536}
+Completed audio files: 11; size bytes min=4924, max=33904; all microphone tracks ended=true
+Idle CPU sample 1/6, renderer pid=51605, app.getAppMetrics(): 0.0022%
+Idle CPU sample 2/6, renderer pid=51605, app.getAppMetrics(): 0.0018%
+Idle CPU sample 3/6, renderer pid=51605, app.getAppMetrics(): 0.0000%
+Idle CPU sample 4/6, renderer pid=51605, app.getAppMetrics(): 0.0000%
+Idle CPU sample 5/6, renderer pid=51605, app.getAppMetrics(): 0.0000%
+Idle CPU sample 6/6, renderer pid=51605, app.getAppMetrics(): 0.0673%
+Idle CPU %, 3 s settle then 6 x 2 s intervals: {"median":0.0009202223776449529,"min":0,"max":0.06725386060626334}; idle requestAnimationFrame calls=0
+Failed runs/checks: 0; captures: 11/11

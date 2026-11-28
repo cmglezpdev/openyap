@@ -1,5 +1,6 @@
 import { spawn } from 'node:child_process'
-import { access } from 'node:fs/promises'
+import { access, mkdtemp, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createInterface } from 'node:readline'
 import { fileURLToPath } from 'node:url'
@@ -14,7 +15,7 @@ if (!Number.isSafeInteger(count) || count < 1 || process.argv.length > 3) {
 const root = fileURLToPath(new URL('..', import.meta.url))
 try {
   await access(join(root, 'out/main/index.js'))
-  await access(join(root, 'out/renderer/index.html'))
+  await access(join(root, 'out/renderer/app/index.html'))
 } catch {
   console.error('Built app not found. Run pnpm build first.')
   process.exit(1)
@@ -27,15 +28,16 @@ const env = { ...process.env, OPENYAP_PERF: '1' }
 delete env.ELECTRON_RUN_AS_NODE
 delete env.ELECTRON_RENDERER_URL
 
-function measure() {
-  return new Promise((resolve) => {
+async function measure() {
+  const userData = await mkdtemp(join(tmpdir(), 'openyap-cold-start-'))
+  const result = await new Promise((resolve) => {
     let readyAt
     let invalidMarker = false
     let timedOut = false
     let spawnError
     let stderr = ''
     const startedAt = Date.now()
-    const child = spawn(electron, ['.'], { cwd: root, env, stdio: ['ignore', 'pipe', 'pipe'] })
+    const child = spawn(electron, ['.', `--user-data-dir=${userData}`], { cwd: root, env, stdio: ['ignore', 'pipe', 'pipe'] })
     const timer = setTimeout(() => {
       timedOut = true
       child.kill('SIGKILL')
@@ -72,6 +74,8 @@ function measure() {
       else resolve({ ok: true, elapsedMs: readyAt - startedAt })
     })
   })
+  await rm(userData, { recursive: true, force: true })
+  return result
 }
 
 console.log(`Process spawn to ready-to-show, built app, ${count} runs, limit ${limitMs} ms`)
