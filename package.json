@@ -20,6 +20,10 @@
     "perf:pill": "node scripts/measure-pill.mjs"
   },
   "dependencies": {
+    "@ai-sdk/gateway": "4.0.157",
+    "@ai-sdk/openai": "4.0.125",
+    "@ai-sdk/openai-compatible": "3.0.96",
+    "ai": "7.0.184",
     "class-variance-authority": "0.7.1",
     "cn": "0.5.2",
     "react": "19.3.1",
