@@ -50,7 +50,7 @@ test('transcription on Gateway and cleanup on a custom base URL work in the same
   }
 })
 
-test('an unconfigured cleanup keeps the audio and raw transcript for retry', async () => {
+test('an unconfigured cleanup delivers the raw transcript with no error', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'openyap-pipeline-'))
   const server = await providerServer('openai-compatible')
   try {
@@ -61,7 +61,8 @@ test('an unconfigured cleanup keeps the audio and raw transcript for retry', asy
     const dictation = createDictation({ ...createPipeline({ settings, secrets, readFile: async () => audio, providers }), deliver: async () => {} })
     dictation.start()
     dictation.stop('kept.webm')
-    await vi.waitFor(() => expect(dictation.getState().sessions[0]).toMatchObject({ state: 'failed', audioPath: 'kept.webm', rawText: 'hello open yap', error: 'Cleanup model is not configured', step: 'cleaning' }))
+    await vi.waitFor(() => expect(dictation.getState().sessions[0]).toMatchObject({ state: 'delivered', finalText: 'hello open yap', cleanupError: null }))
+    expect(server.requests).toHaveLength(1)
   } finally {
     await server.close()
     await rm(directory, { recursive: true, force: true })

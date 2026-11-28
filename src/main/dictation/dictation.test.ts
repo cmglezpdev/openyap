@@ -152,19 +152,17 @@ test('a second start while a session records is rejected', () => {
   expect(h.dictation.getState().sessions.map(item => item.state)).toEqual(['transcribing', 'recording'])
 })
 
-test('a cleaner failure keeps the raw text and audio', async () => {
+test('a failed cleanup delivers the raw transcript and records the cleanup error', async () => {
   const h = setup()
   const id = record(h.dictation, 'one.wav')
   pending(h.transcriptions, id).resolve('paid raw text')
   await reaches(h.dictation, id, 'cleaning')
-  expect(h.clean.mock.calls).toEqual([[{ sessionId: id, rawText: 'paid raw text' }]])
   pending(h.cleanups, id).reject(new Error('cleanup offline'))
-  await reaches(h.dictation, id, 'failed')
-  expect(session(h.dictation, id)).toEqual({
-    id, seq: 1, state: 'failed', step: 'cleaning', audioPath: 'one.wav',
-    rawText: 'paid raw text', error: 'cleanup offline',
-  })
-  expect(h.deliver).not.toHaveBeenCalled()
+  await reaches(h.dictation, id, 'delivering')
+  expect(session(h.dictation, id)).toMatchObject({ state: 'delivering', audioPath: 'one.wav', finalText: 'paid raw text', cleanupError: 'cleanup offline' })
+  expect(h.deliver.mock.calls).toEqual([[{ sessionId: id, finalText: 'paid raw text' }]])
+  await h.delivered(id)
+  expect(session(h.dictation, id)).toMatchObject({ state: 'delivered', finalText: 'paid raw text', cleanupError: 'cleanup offline' })
 })
 
 test('a deliverer rejection keeps both texts and releases the next session', async () => {
@@ -259,12 +257,11 @@ test('throwing listeners do not break the pipeline or other subscribers', async 
   expect(observer).toHaveBeenCalledTimes(6)
 })
 
-test.each(['transcribing', 'cleaning', 'delivering'] satisfies Session['state'][])(
+test.each(['transcribing', 'delivering'] satisfies Session['state'][])(
   'a synchronous throw during %s becomes a failure', async step => {
     const h = setup()
     const error = new Error(`${step} threw`)
     if (step === 'transcribing') h.transcribe.mockImplementationOnce(() => { throw error })
-    if (step === 'cleaning') h.clean.mockImplementationOnce(() => { throw error })
     if (step === 'delivering') h.deliver.mockImplementationOnce(() => { throw error })
     const id = record(h.dictation, 'one.wav')
     if (step !== 'transcribing') {
@@ -276,7 +273,7 @@ test.each(['transcribing', 'cleaning', 'delivering'] satisfies Session['state'][
     }
     await reaches(h.dictation, id, 'failed')
     const texts = step === 'transcribing' ? {}
-      : step === 'cleaning' ? { rawText: 'raw' } : { rawText: 'raw', finalText: 'Final.' }
+      : { rawText: 'raw', finalText: 'Final.' }
     expect(session(h.dictation, id)).toEqual({
       id, seq: 1, state: 'failed', step, audioPath: 'one.wav', error: error.message, ...texts,
     })
@@ -289,4 +286,15 @@ test('a rejection without an Error still records a message', async () => {
   pending(h.transcriptions, id).reject('offline')
   await reaches(h.dictation, id, 'failed')
   expect(session(h.dictation, id)).toMatchObject({ state: 'failed', error: 'offline' })
+})
+
+test('an empty transcript fails the session with No speech detected and calls no cleanup', async () => {
+  const clean = vi.fn(async () => 'unused')
+  const deliver = vi.fn(async () => {})
+  const dictation = createDictation({ transcribe: async () => ' \n\t ', clean, deliver })
+  const id = record(dictation, 'silent.webm')
+  await reaches(dictation, id, 'failed')
+  expect(session(dictation, id)).toMatchObject({ state: 'failed', error: 'No speech detected', step: 'transcribing', audioPath: 'silent.webm' })
+  expect(clean).not.toHaveBeenCalled()
+  expect(deliver).not.toHaveBeenCalled()
 })

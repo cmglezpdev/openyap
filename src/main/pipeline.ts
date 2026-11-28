@@ -21,7 +21,8 @@ export function createPipeline({ settings, secrets, readFile, providers }: {
   return {
     transcribe: ({ audioPath }) => run('transcription', async (client, model) => transcribe(client, model, await readFile(audioPath))),
     clean: ({ rawText }) => {
-      const { cleanupPrompt: prompt, dictionary } = settings.get()
+      const { cleanupPrompt: prompt, dictionary, models } = settings.get()
+      if (!models.cleanup) return Promise.resolve(rawText)
       return run('cleanup', (client, model) => clean(client, model, { rawText, prompt, dictionary }))
     },
   }

@@ -38,3 +38,20 @@ test('serialized position and model updates preserve every settings field and su
     await rm(directory, { recursive: true, force: true })
   }
 })
+
+test('settings subscribers see saved model changes immediately and can unsubscribe', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'openyap-settings-'))
+  try {
+    const store = await createSettingsStore(directory)
+    const snapshots: boolean[] = []
+    const unsubscribe = store.subscribe(settings => { snapshots.push(settings.models.transcription !== null) })
+    const config = { provider: 'gateway', baseUrl: null, keyRef: keyRef.parse(crypto.randomUUID()), model: 'model' } as const
+    await store.update({ models: { transcription: config, cleanup: null } })
+    await store.update({ models: { transcription: null, cleanup: null } })
+    unsubscribe()
+    await store.update({ models: { transcription: config, cleanup: null } })
+    expect(snapshots).toEqual([true, false])
+  } finally {
+    await rm(directory, { recursive: true, force: true })
+  }
+})

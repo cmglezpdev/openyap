@@ -17,12 +17,11 @@ const variants: Session[] = [
   { id: firstId, seq: 1, state: 'recording', startedAt: 10 },
   { id: firstId, seq: 1, state: 'transcribing', audioPath: 'one.wav' },
   { id: firstId, seq: 1, state: 'cleaning', audioPath: 'one.wav', rawText: 'raw' },
-  { id: firstId, seq: 1, state: 'ready', audioPath: 'one.wav', rawText: 'raw', finalText: 'final' },
-  { id: firstId, seq: 1, state: 'delivering', audioPath: 'one.wav', rawText: 'raw', finalText: 'final' },
-  { id: firstId, seq: 1, state: 'delivered', finalText: 'final' },
+  { id: firstId, seq: 1, state: 'ready', audioPath: 'one.wav', rawText: 'raw', finalText: 'final', cleanupError: null },
+  { id: firstId, seq: 1, state: 'delivering', audioPath: 'one.wav', rawText: 'raw', finalText: 'final', cleanupError: null },
+  { id: firstId, seq: 1, state: 'delivered', finalText: 'final', cleanupError: null },
   { id: firstId, seq: 1, state: 'cancelled' },
   { id: firstId, seq: 1, state: 'failed', audioPath: 'one.wav', error: 'offline', step: 'transcribing' },
-  { id: firstId, seq: 1, state: 'failed', audioPath: 'one.wav', error: 'offline', step: 'cleaning', rawText: 'raw' },
   { id: firstId, seq: 1, state: 'failed', audioPath: 'one.wav', error: 'offline', step: 'delivering', rawText: 'raw', finalText: 'final' },
 ]
 
@@ -30,7 +29,7 @@ const events: SessionEvent[] = [
   { type: 'stopped', audioPath: 'one.wav' },
   { type: 'cancelled' },
   { type: 'transcribed', id: firstId, rawText: 'raw' },
-  { type: 'cleaned', id: firstId, finalText: 'final' },
+  { type: 'cleaned', id: firstId, finalText: 'final', cleanupError: null },
   { type: 'deliveryStarted', id: firstId },
   { type: 'delivered', id: firstId },
   { type: 'failed', id: firstId, error: 'offline' },
@@ -39,7 +38,7 @@ const events: SessionEvent[] = [
 const accepted: Record<Session['state'], readonly SessionEvent['type'][]> = {
   recording: ['stopped', 'cancelled'],
   transcribing: ['transcribed', 'failed'],
-  cleaning: ['cleaned', 'failed'],
+  cleaning: ['cleaned'],
   ready: ['deliveryStarted'],
   delivering: ['delivered', 'failed'],
   delivered: [],
@@ -99,21 +98,21 @@ test('the full lifecycle preserves paid text until delivery and drops the audio 
     { type: 'started', id: firstId, startedAt: 10 },
     { type: 'stopped', audioPath: 'one.wav' },
     { type: 'transcribed', id: firstId, rawText: 'raw' },
-    { type: 'cleaned', id: firstId, finalText: 'final' },
+    { type: 'cleaned', id: firstId, finalText: 'final', cleanupError: null },
   ]
   for (const event of lifecycle) state = apply(state, event)
   expect(nextDeliverable(state)).toEqual({
-    id: firstId, seq: 1, state: 'ready', audioPath: 'one.wav', rawText: 'raw', finalText: 'final',
+    id: firstId, seq: 1, state: 'ready', audioPath: 'one.wav', rawText: 'raw', finalText: 'final', cleanupError: null,
   })
   state = apply(state, { type: 'deliveryStarted', id: firstId })
   expect(nextDeliverable(state)).toBeNull()
   state = apply(state, { type: 'delivered', id: firstId })
-  expect(state.sessions).toEqual([{ id: firstId, seq: 1, state: 'delivered', finalText: 'final' }])
+  expect(state.sessions).toEqual([{ id: firstId, seq: 1, state: 'delivered', finalText: 'final', cleanupError: null }])
 })
 
 test('only the earliest unfinished session can start delivery', () => {
   const later: Session = {
-    id: secondId, seq: 2, state: 'ready', audioPath: 'two.wav', rawText: 'two', finalText: 'Two.',
+    id: secondId, seq: 2, state: 'ready', audioPath: 'two.wav', rawText: 'two', finalText: 'Two.', cleanupError: null,
   }
   for (const earlier of variants) {
     const state = { sessions: [earlier, later], nextSeq: 3 }
@@ -128,13 +127,12 @@ test('only the earliest unfinished session can start delivery', () => {
 
 test('failures preserve the audio and every completed text', () => {
   for (const session of variants) {
-    if (session.state !== 'transcribing' && session.state !== 'cleaning' && session.state !== 'delivering') continue
+    if (session.state !== 'transcribing' && session.state !== 'delivering') continue
     const result = apply({ sessions: [session], nextSeq: 2 }, {
       type: 'failed', id: firstId, error: 'offline',
     })
-    expect(result.sessions).toEqual([{
-      ...session, state: 'failed', step: session.state, error: 'offline',
-    }])
+    expect(result.sessions[0]).toMatchObject({ state: 'failed', step: session.state, error: 'offline', audioPath: session.audioPath })
+    if (session.state === 'delivering') expect(result.sessions[0]).toMatchObject({ rawText: session.rawText, finalText: session.finalText })
   }
 })
 

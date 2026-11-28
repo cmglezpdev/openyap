@@ -9,13 +9,21 @@ export type SettingsStore = Awaited<ReturnType<typeof createSettingsStore>>
 export async function createSettingsStore(directory: string) {
   let current = parseSettings(await readFile(join(directory, 'settings.json'), 'utf8').catch(() => ''))
   let writes = Promise.resolve()
+  const listeners = new Set<(settings: Settings) => void>()
   return {
     get: (): Settings => structuredClone(current),
     update(patch: Partial<Settings>): Promise<void> {
       current = settingsSchema.parse({ ...current, ...patch })
       const contents = JSON.stringify(current)
       writes = writes.catch(() => {}).then(() => atomicWrite(directory, 'settings.json', contents))
+      for (const listener of [...listeners]) {
+        try { listener(structuredClone(current)) } catch { continue }
+      }
       return writes
+    },
+    subscribe(listener: (settings: Settings) => void): () => void {
+      listeners.add(listener)
+      return () => { listeners.delete(listener) }
     },
     flush: (): Promise<void> => writes,
   }
