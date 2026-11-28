@@ -1,0 +1,404 @@
+# OpenYap build plan
+
+OpenYap is an open source dictation app for macOS, written in Electron. You press a hotkey, speak, and the cleaned text is pasted where your cursor is. Windows and Linux come after macOS works.
+
+This plan splits the build into four spikes and eleven pull requests. Each pull request is one change with its own evidence. An owner runs one pull request per session and checks its boxes. Nothing in this plan is built yet.
+
+## Goal and definition of done
+
+Version 0.1 is done when all of these pass on the packaged macOS app:
+
+- You hold or toggle a hotkey in any app, speak, release, and the cleaned text appears at the cursor.
+- You start a second dictation while the first is still processing. Both texts are pasted in the order you spoke them.
+- Audio that was playing pauses when recording starts and resumes when recording stops.
+- API keys are never written to disk in plain text and never reach a renderer process.
+- The analytics page shows cost, requests, audio minutes, and words per day from real usage.
+
+## Scope
+
+Version 0.1 includes:
+
+- A floating pill window at the bottom center of the screen. You can drag it. Its position is saved.
+- A menu bar icon with a menu.
+- Hotkeys for toggle mode and for hold mode, both configurable.
+- Chained dictation.
+- Automatic paste at the cursor.
+- Two provider kinds: OpenAI-compatible with an optional base URL, and Vercel AI Gateway.
+- Two independent model configurations, one for transcription and one for cleanup. Each has its own provider kind, base URL, key, and model.
+- The target app of each dictation, and the project when OpenYap can infer it from the window title.
+- A model picker filled from each provider's model list.
+- A configurable cleanup prompt and a dictionary of custom words.
+- Pause and resume of system media.
+- A history of dictations and an analytics dashboard.
+
+Version 0.1 leaves out:
+
+- The notch presentation. Spike S4 decides if Electron can do it. It ships after 0.1.
+- Windows and Linux builds.
+- Local models such as whisper.cpp.
+- Meeting detection.
+
+## Decisions already made
+
+| Topic | Decision | Reason |
+| --- | --- | --- |
+| Shell | Electron 45 with electron-vite 6 | Electron 45 bundles Node 24, so `node:sqlite` works with no native module rebuild. |
+| UI | React 19, TypeScript, Tailwind 4, shadcn/ui, Motion | The stack you asked for. Motion drives the pill and page transitions. |
+| Charts | Recharts through the shadcn chart components | It matches the shadcn theme tokens, so the charts follow the black and gray palette. |
+| AI calls | `ai`, `@ai-sdk/openai-compatible`, `@ai-sdk/gateway` | `openwhispr-proxy` already proves this path for transcription, cleanup, model lists, and cost metadata. |
+| API keys | Electron `safeStorage` | It encrypts with a key held in the macOS Keychain. Windows uses DPAPI and Linux uses libsecret. |
+| Data | One SQLite file through `node:sqlite`, plus one settings JSON file validated with zod | Same storage approach as the proxy. |
+| Native code | One Swift helper process that talks JSON lines over stdio | Hold-to-talk, paste, and media control all need macOS APIs that Electron does not expose. |
+| Packaging | electron-builder | It produces the signed and notarized dmg and supports auto-update. |
+| Repository | One package, no monorepo | One app. Split later only if a second package appears. |
+
+## Architecture
+
+The main process owns all state. Renderer windows only draw and send intents.
+
+```text
+src/
+	shared/        types and zod schemas used by every process
+	main/
+		dictation/   session state machine, ordered delivery queue
+		providers/   OpenAI-compatible and Gateway adapters, model lists
+		secrets/     safeStorage wrapper
+		storage/     SQLite migrations, usage and history repositories
+		platform/    one interface for hotkeys, paste, media. macOS adapter first
+		windows/     pill window, main window, tray
+	preload/       typed IPC bridge
+	renderer/
+		pill/        the floating pill and its animations
+		app/         settings, dictionary, history, analytics
+native/
+	macos-helper/  Swift package
+```
+
+### The core data shape
+
+Chained dictation is the reason to settle this shape before any UI. A dictation session is one recording and its results. Many sessions exist at once. At most one session records at a time.
+
+```ts
+type SessionId = string & { readonly __brand: 'SessionId' };
+
+type Session =
+	| { id: SessionId; seq: number; state: 'recording'; startedAt: number }
+	| { id: SessionId; seq: number; state: 'transcribing'; audioPath: string }
+	| { id: SessionId; seq: number; state: 'cleaning'; audioPath: string; rawText: string }
+	| { id: SessionId; seq: number; state: 'ready'; rawText: string; finalText: string }
+	| { id: SessionId; seq: number; state: 'delivered'; finalText: string }
+	| { id: SessionId; seq: number; state: 'cancelled' }
+	| { id: SessionId; seq: number; state: 'failed'; audioPath: string; step: 'transcribing' | 'cleaning'; error: string };
+```
+
+Three rules follow from this shape:
+
+- `seq` increases with each recording. The delivery queue pastes session `n` only after every session below `n` is delivered, cancelled, or failed.
+- Transcription and cleanup run concurrently across sessions. Only delivery is ordered.
+- The audio file stays on disk until the session is delivered. A failed session can be retried from history, so a network error never loses what you said.
+
+A reducer in `src/main/dictation/` owns every transition. The pill, the tray, and the history page all render from the same session list.
+
+### Usage records
+
+Each provider call writes one row. The shape extends the proxy's `UsageRequest`.
+
+```ts
+type UsageRecord = {
+	id: number;
+	sessionId: SessionId;
+	kind: 'transcription' | 'cleanup';
+	createdAt: string;
+	provider: 'openai-compatible' | 'gateway';
+	model: string;
+	latencyMs: number;
+	audioSeconds: number | null;
+	inputTokens: number | null;
+	outputTokens: number | null;
+	costUsd: number | null;
+	words: number | null;
+};
+```
+
+`costUsd` is null when the provider does not report cost. The dashboard shows data coverage for null values, as the proxy dashboard does.
+
+### Model configuration
+
+Transcription and cleanup never share a configuration. Settings hold one `ModelConfig` per role.
+
+```ts
+type ModelConfig = {
+	provider: 'openai-compatible' | 'gateway';
+	baseUrl: string | null;
+	keyRef: string;
+	model: string;
+};
+
+type ModelSettings = { transcription: ModelConfig; cleanup: ModelConfig };
+```
+
+`keyRef` names an entry in the secrets store. Two roles can point at the same key, so one Gateway key serves both without a second paste.
+
+### Delivery target
+
+When the deliverer pastes a session, the helper reports where the text went. The history row of the session stores the target.
+
+```ts
+type DeliveryTarget = {
+	bundleId: string;
+	appName: string;
+	windowTitle: string | null;
+	project: string | null;
+};
+```
+
+`project` is inferred, never asked. A table of rules per `bundleId` extracts the project from `windowTitle`. For example, VS Code and Cursor put the workspace folder name in the title, and most terminals put the working directory there. A window with no matching rule has a null project. You can add or correct rules in settings. The window title stays on this machine.
+
+## What stays unproven until the spikes run
+
+Four parts of the product depend on macOS behavior that this plan has not tested. Each one gets a throwaway spike in `spikes/`, run with the Prototype playbook. Each spike ends with a short decision record in `docs/decisions/`.
+
+| Spike | Question | Fallback if the answer is no |
+| --- | --- | --- |
+| S1 | Can a frameless Electron window of type `panel` float above full-screen apps, take clicks without taking keyboard focus, and can the helper paste into the focused app with a synthetic Command+V? | Paste through the helper with the Accessibility API. |
+| S2 | Can the Swift helper report key down and key up for a chosen shortcut and swallow the keystroke, so that Option+D does not type `∂`? | Use `uiohook-napi` for key up, or ship toggle mode only with Electron `globalShortcut`. |
+| S3 | Can the helper detect that audio is playing and pause and resume it on macOS 26? Candidate: read the CoreAudio per-process output state, then send the media play key. | Mute system output during recording and restore the volume after. |
+| S4 | Can an Electron window sit over the menu bar area around the notch? | Build the notch view as a native panel in the Swift helper, after 0.1. |
+
+S1 runs first. If paste at the cursor fails, the product has no core loop.
+
+Each spike writes only inside its own folder, `spikes/s1/` to `spikes/s4/`, and its own file in `docs/decisions/`. The spikes can be written in parallel. Test them by hand one at a time, because they all act on the same keyboard, clipboard, and media playback.
+
+## Landing order
+
+Spikes: S1, S2, S3, S4.
+
+Pull requests: P1, P2, P3, P4, P5, P6, P7, P8, P9, P10, P11.
+
+### Dependency graph
+
+```text
+S1 ─┐
+S2 ─┤
+S3 ─┤   (spikes are independent of each other and of P1 to P4)
+S4 ─┘
+
+P1 ── P2 ── P3 ── P4 ─┬─ P5 ── P6 ── P7      native lane, needs S1, S2, S3
+                      ├─ P8 ── P9            renderer lane
+                      └─ P10                 needs P3 and P8
+P1 ── P11                                    can start any time after P1
+```
+
+- P1 to P4 land in sequence on trunk.
+- After P4, the native lane and the renderer lane run in parallel. The native lane edits `native/` and `src/main/platform/`. The renderer lane edits `src/renderer/app/` and `src/main/storage/`. The two lanes share no files.
+- P5, P6, and P7 stay in sequence because all three edit the helper's command dispatch.
+- Milestone M1 is reached after P6. From M1 you can use OpenYap for daily dictation.
+
+### Review-gated pull requests
+
+P3, P5, P6, P7, P8, P9, and P10 change what you see or touch. Each one waits for your review before merge.
+
+## Spikes
+
+### S1. Pill window and paste at the cursor
+
+Decision record: `docs/decisions/s1-pill-window-and-paste.md`.
+
+- [x] Build a bare Electron app with one transparent `panel` window, always on top. Evidence: `spikes/s1/app/main.js`.
+- [x] Build a Swift command line tool that posts Command+V with `CGEvent`. Evidence: `spikes/s1/tool/main.swift`.
+- [ ] Pass: with TextEdit focused, a click on the pill leaves the TextEdit caret blinking, and the tool pastes the clipboard text into TextEdit. The paste passes in 42 of 43 runs, `spikes/s1/out/focus-matrix.txt`. The click is not settled, because a synthetic click does not behave like a real click. Run `spikes/s1/check-click.sh` and click the pill once.
+- [x] Pass: the pill stays visible over a full-screen Safari window. Evidence: `spikes/s1/out/fullscreen.txt` and `spikes/s1/out/fs-panel-skip1.png`.
+- [x] Print the bundle id and the focused window title of the frontmost app through the Accessibility API. Evidence: `spikes/s1/out/titles.txt`.
+- [ ] Pass: the printed title contains the folder name for VS Code or Cursor, for Ghostty or Terminal, and for one browser chat tab. Record which apps give no usable title. Cursor passes. Ghostty gives the title `👻`, which is not usable. Terminal and a browser chat tab are not tested.
+- [x] Record the window options that worked and the permission prompts that appeared. No prompt appeared, because the tool used the grants of T3 Code.
+
+### S2. Key down and key up
+
+- [x] Build a separate Swift command line tool in `spikes/s2/` with a `CGEventTap` that prints `down` and `up` for one shortcut.
+- [x] Pass: holding Option+D prints one `down`, then one `up` on release, and TextEdit receives no `∂`. Evidence: 5 of 5 synthetic presses, in `spikes/s2/out/run.txt`. A physical press is not yet confirmed.
+- [x] Measure the delay between the physical key press and the printed line. Fail above 50 ms. Evidence: 420 synthetic presses, median 0.31 ms to 0.46 ms per round, slowest 13.0 ms, measured from the event timestamp, in `spikes/s2/out/latency.txt`.
+- [ ] Record which permission the tap needs, Accessibility or Input Monitoring. Open: the tap works with both granted and fails with neither. The single-permission test needs a manual grant.
+- Decision record: [`docs/decisions/s2-key-down-key-up.md`](decisions/s2-key-down-key-up.md). No fallback needed.
+
+### S3. Media pause and resume
+
+- [x] Build a separate Swift command line tool in `spikes/s3/` with `media status`, `media pause`, and `media resume`.
+- [x] Pass: with a YouTube video playing in a browser, `pause` stops it and `resume` restarts it.
+- [x] Pass: with Spotify or Music playing, the same. Tested with Music. Spotify is not installed.
+- [x] Pass: with nothing playing, `pause` then `resume` starts nothing.
+
+Result: yes, without the fallback, but not with the candidate. The CoreAudio flag with the play key starts paused media. P7 uses MediaRemote. See [the S3 decision record](decisions/s3-media-pause-resume.md).
+
+### S4. Notch placement
+
+- [x] Place an Electron window at the top center of the built-in display, over the menu bar. Evidence: `spikes/s4/out/desktop/shot-panel_status.png`.
+- [x] Pass: the window draws beside the notch and stays there across Spaces. Evidence: `spikes/s4/out/run-fs-transform0.jsonl`. The Space change tested is a full-screen Space.
+- [x] If Electron clamps the window below the menu bar, record that and stop. Electron clamps only below level `status`. Recorded in `docs/decisions/s4-notch-placement.md`.
+
+## Pull requests
+
+### P1. Scaffold
+
+- [ ] Depends on: nothing.
+- [ ] Files: repository root, `src/` skeleton, `.github/workflows/ci.yml`.
+- [ ] Change: `git init`, electron-vite project with React, TypeScript, Tailwind, and shadcn/ui. Add oxlint, vitest, Playwright for Electron, an MIT license, and a README.
+- [ ] Result: `pnpm dev` opens an empty dark window.
+- [ ] Unit: `pnpm test` runs one passing sample test.
+- [ ] Live: a Playwright test launches the built app and asserts that the window title is `OpenYap`.
+- [ ] Perf: record cold start time to first window as the baseline. Fail above 1.5 s on your machine.
+- [ ] CI runs lint, typecheck, unit tests, and the Playwright test on a macOS runner.
+
+### P2. Dictation session core
+
+- [ ] Depends on: P1.
+- [ ] Files: `src/shared/`, `src/main/dictation/`.
+- [ ] Change: the `Session` type, the reducer, and the ordered delivery queue. Transcriber, cleaner, and deliverer are injected functions. No Electron imports.
+- [ ] Result: a pure TypeScript module with no UI.
+- [ ] Unit: three sessions whose pipelines finish in the order 3, 1, 2 are delivered in the order 1, 2, 3.
+- [ ] Unit: a failed session 1 does not block the delivery of session 2.
+- [ ] Unit: a cancelled recording never reaches the transcriber.
+- [ ] Unit: a second `start` while a session records is rejected.
+- [ ] Live: not applicable. P3 drives this module through the real app.
+- [ ] Perf: not applicable. The module does no I/O.
+
+### P3. Audio capture and the pill window
+
+- [ ] Depends on: P2. Uses the window options recorded by S1.
+- [ ] Files: `src/main/windows/pill.ts`, `src/preload/`, `src/renderer/pill/`.
+- [ ] Change: the pill window, microphone permission request, recording with `MediaRecorder`, a live level meter, and typed IPC to the session core. A fake transcriber returns fixed text after 2 s.
+- [ ] Result: click the pill to record, click again to stop. The pill shows one indicator per session in flight.
+- [ ] Unit: the pill view renders each `Session` state.
+- [ ] Live: with a fake microphone stream, a Playwright test clicks the pill twice and asserts that one audio file larger than 1 kB exists.
+- [ ] Live: start a second recording within 1 s of stopping the first. Both sessions reach `ready`.
+- [ ] Live: drag the pill, restart the app, and the pill reopens at the saved position.
+- [ ] Perf: time from click to the `recording` state. Fail above 150 ms.
+- [ ] Perf: pill idle CPU. Fail above 1 percent with no session in flight.
+- [ ] Waits for your review.
+
+### P4. Providers, secrets, and real transcription
+
+- [ ] Depends on: P3.
+- [ ] Files: `src/main/providers/`, `src/main/secrets/`, `src/renderer/app/settings/`.
+- [ ] Change: the two provider kinds, `safeStorage` for keys, model listing, real transcription, and cleanup with the prompt and the dictionary. A minimal settings page edits the two `ModelConfig` values, one for transcription and one for cleanup.
+- [ ] Result: a recording produces cleaned text on the clipboard.
+- [ ] Unit: transcription on Gateway and cleanup on a custom base URL work in the same session, each with its own key.
+- [ ] Unit: each adapter against a local HTTP server that imitates `/models`, `/audio/transcriptions`, and `/chat/completions`.
+- [ ] Unit: the dictionary words appear in the cleanup request.
+- [ ] Unit: no IPC channel returns a stored key. The renderer receives only the last four characters.
+- [ ] Live: with a real Gateway key, record a sentence that contains a dictionary word and assert that the clipboard holds that word with the correct spelling.
+- [ ] Live: `grep` the app data directory for the key. Pass on zero matches.
+- [ ] Perf: time from stop to clipboard for a 10 s recording, split into transcription and cleanup. Record the baseline. No fail number, because the network dominates.
+
+### P5. Native helper and paste at the cursor
+
+- [ ] Depends on: P4 and S1.
+- [ ] Files: `native/macos-helper/`, `src/main/platform/`, the build scripts.
+- [ ] Change: the Swift helper with a JSON lines protocol and one command, `paste`. The deliverer writes the text to the clipboard, calls `paste`, then restores the previous clipboard. The `paste` reply carries the `DeliveryTarget`, and the deliverer stores it on the history row. An onboarding screen requests the Accessibility permission.
+- [ ] Result: dictated text lands in the focused app.
+- [ ] Unit: the platform interface with a fake helper process. A helper crash restarts the helper once and then reports the error.
+- [ ] Live: focus TextEdit, dictate two chained sentences, and assert that the document holds both in spoken order.
+- [ ] Live: the clipboard content from before the dictation is back after the paste.
+- [ ] Unit: the project rules extract the folder name from sample titles of VS Code, Cursor, and a terminal. An unknown app gives a null project.
+- [ ] Live: after a dictation into a Cursor window, the history row holds the Cursor bundle id and the workspace folder name.
+- [ ] Perf: time from `ready` to the paste event. Fail above 100 ms.
+- [ ] Waits for your review.
+
+### P6. Hotkeys
+
+- [ ] Depends on: P5 and S2.
+- [ ] Files: `native/macos-helper/`, `src/main/platform/`, `src/renderer/app/settings/`.
+- [ ] Change: key down and key up events from the helper, a toggle shortcut, a hold shortcut, and a shortcut recorder in settings.
+- [ ] Result: Option+D toggles a recording. The hold shortcut records while you hold it.
+- [ ] Unit: shortcut parsing and conflict detection between the two shortcuts.
+- [ ] Unit: a hold shorter than 200 ms cancels the session.
+- [ ] Live: in TextEdit, hold the shortcut, speak, release, and the text appears. TextEdit receives no stray character.
+- [ ] Perf: time from key down to the `recording` state. Fail above 100 ms.
+- [ ] Waits for your review. This is milestone M1.
+
+### P7. Media pause and resume
+
+- [ ] Depends on: P6 and S3.
+- [ ] Files: `native/macos-helper/`, `src/main/platform/`.
+- [ ] Change: pause media on the first `recording` state and resume when no session records. A setting turns it off.
+- [ ] Design: follow [the S3 decision record](decisions/s3-media-pause-resume.md). Read the playing state through `osascript`, then send the discrete MediaRemote pause and play commands. Do not use the play key.
+- [ ] Result: your video stops while you speak.
+- [ ] Unit: two chained recordings produce one pause and one resume. Nothing resumes if OpenYap paused nothing.
+- [ ] Live: the three S3 scenarios, driven through the hotkey.
+- [ ] Perf: time from key down to silence. Fail above 300 ms.
+- [ ] Waits for your review.
+
+### P8. Main window, tray, dictionary, prompt, and history
+
+- [ ] Depends on: P4.
+- [ ] Files: `src/main/windows/`, `src/main/storage/`, `src/renderer/app/`.
+- [ ] Change: the tray icon and menu, the main window with navigation, the full settings pages, the dictionary editor, the prompt editor, and a history page with retry for failed sessions.
+- [ ] Result: every setting in this plan has a control.
+- [ ] Unit: the settings schema rejects an invalid file and falls back to defaults.
+- [ ] Unit: the history repository returns sessions in reverse time order.
+- [ ] Live: change the cleanup prompt, dictate, and assert that the new prompt reached the provider.
+- [ ] Live: force a transcription failure, then retry from history. The text is delivered.
+- [ ] Perf: main window open time from the tray. Fail above 300 ms.
+- [ ] Waits for your review.
+
+### P9. Usage records and analytics
+
+- [ ] Depends on: P8.
+- [ ] Files: `src/main/storage/usage.ts`, `src/renderer/app/analytics/`.
+- [ ] Change: write one `UsageRecord` per provider call. Port the pure functions and their tests from `openwhispr-proxy/dashboard/src/features/usage/domain/`. Build the dashboard: summary cards, a daily timeline, a model comparison, an activity calendar, speaking stats, a breakdown of words and dictations by app and by project, and a request table.
+- [ ] Result: the analytics page shows your real usage.
+- [ ] Unit: the ported tests pass against `UsageRecord`.
+- [ ] Unit: a record with a null cost counts as missing coverage and not as zero.
+- [ ] Live: dictate twice with a Gateway key. The dashboard total equals the sum of the two reported costs.
+- [ ] Perf: dashboard render time with 10,000 seeded records. Fail above 500 ms.
+- [ ] Optional: import an existing proxy `usage.db`.
+- [ ] Waits for your review.
+
+### P10. Visual design and animation pass
+
+- [ ] Depends on: P3 and P8.
+- [ ] Files: `src/renderer/`.
+- [ ] Change: run the Prototype playbook first with two or three pill animation variants behind one switcher. Then apply the chosen design to the pill, the page transitions, and the charts.
+- [ ] Result: the black and gray design with the animations you picked.
+- [ ] Unit: not applicable beyond the existing render tests.
+- [ ] Live: screenshots of every pill state and every page, in the pull request.
+- [ ] Perf: pill animation frame time during a recording. Fail below 60 frames per second.
+- [ ] Waits for your review.
+
+### P11. Packaging and release
+
+- [ ] Depends on: P1. Lands last.
+- [ ] Files: `electron-builder.yml`, `.github/workflows/release.yml`.
+- [ ] Change: a signed and notarized dmg for Apple Silicon and Intel, the bundled helper binary, auto-update from GitHub Releases, and release-please.
+- [ ] Result: a downloadable dmg.
+- [ ] Unit: not applicable.
+- [ ] Live: install the dmg on a clean user account, complete onboarding, and pass the five checks under "Goal and definition of done".
+- [ ] Perf: packaged cold start time against the P1 baseline. Fail above twice the baseline.
+- [ ] Needs an Apple Developer ID certificate. Without one, the dmg ships unsigned and Gatekeeper warns on first open.
+
+## After 0.1
+
+1. Notch presentation, on the path that S4 selects.
+2. Windows adapter for `src/main/platform/`.
+3. Linux adapter for `src/main/platform/`.
+4. Meeting detection.
+
+## How to run this plan with pstack
+
+- Run one spike or one pull request per thread. Start the thread with `/pstack:poteto-mode` and the id, for example `P2 from docs/plan.md`.
+- Spikes use the Prototype playbook. Pull requests use the Feature playbook.
+- P2 and the `src/main/platform/` interface in P5 cross a function boundary that later work depends on. Run the `architect` skill for those two designs.
+- Check a box only with evidence in the pull request: a test name, a screenshot, or a measured number.
+- `~/Dev/openwhispr` is a reference for how another dictation app solves a problem, for example hotkeys, paste, or media control. Read it when a spike is stuck. Do not copy its code.
+- When a spike picks its fallback, update the affected pull request section in this file before the pull request starts.
+
+## Open product questions
+
+These have defaults. The work proceeds on the default unless you change it. Both shortcuts are settings that the user can rebind. The table only fixes the values on first launch.
+
+| Question | Default |
+| --- | --- |
+| License | MIT |
+| Default toggle shortcut | Option+D |
+| Default hold shortcut | Right Option held alone. Control+D ends input in every terminal, and Command+D is the bookmark shortcut in browsers. A global shortcut on either key breaks those apps. |
+| Keep audio files after delivery | Delete after delivery. Keep only for failed sessions. |
+| Store transcript text in history | Yes, on this machine only. |
