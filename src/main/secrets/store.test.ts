@@ -1,4 +1,4 @@
-import { mkdtemp, readFile, rm, stat } from 'node:fs/promises'
+import { mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { expect, test } from 'vitest'
@@ -17,7 +17,7 @@ test('secret storage encrypts keys atomically with mode 0600, derives lastFour, 
     expect((await stat(file)).mode & 0o777).toBe(0o600)
     const contents = await readFile(file, 'utf8')
     expect(contents).not.toContain('secret-first-1234')
-    expect(contents).not.toContain('lastFour')
+    expect(contents).toContain('lastFour')
     expect(await createSecretStore({ directory, cipher }).read(first)).toBe('secret-first-1234')
     await store.retain([second])
     await expect(store.read(first)).rejects.toThrow('Stored key is missing')
@@ -38,4 +38,28 @@ test('unavailable encryption refuses to add a key with no plaintext fallback', a
   } finally {
     await rm(directory, { recursive: true, force: true })
   }
+})
+
+
+test('listing new keys never decrypts and legacy unreadable keys do not hide healthy keys', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'openyap-secrets-'))
+  const cipher = testCipher()
+  const first = keyRef.parse(crypto.randomUUID())
+  const broken = keyRef.parse(crypto.randomUUID())
+  try {
+    await writeFile(join(directory, 'secrets.json'), JSON.stringify({
+      [first]: cipher.encrypt('legacy-1234').toString('base64'),
+      [broken]: Buffer.from('unreadable').toString('base64'),
+    }))
+    let decryptions = 0
+    const checkingCipher = { ...cipher, decrypt(data: Buffer) { decryptions++; return cipher.decrypt(data) } }
+    const store = createSecretStore({ directory, cipher: checkingCipher })
+    expect(await store.list()).toEqual([{ ref: first, lastFour: '1234' }, { ref: broken, lastFour: null }])
+    expect(await store.list()).toHaveLength(2)
+    expect(decryptions).toBe(2)
+    await expect(store.read(broken)).rejects.toThrow('Stored key cannot be read. Add it again.')
+    const added = await store.add('new-key-5678')
+    const restarted = createSecretStore({ directory, cipher: { ...cipher, decrypt() { throw new Error('Unavailable') } } })
+    expect(await restarted.list()).toEqual([{ ref: first, lastFour: '1234' }, { ref: broken, lastFour: null }, { ref: added, lastFour: '5678' }])
+  } finally { await rm(directory, { recursive: true, force: true }) }
 })

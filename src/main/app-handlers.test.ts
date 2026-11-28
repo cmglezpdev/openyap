@@ -130,3 +130,24 @@ test.each(['{ not json', '{"unknown":true}'])('invalid settings survive launch, 
     await rm(directory, { recursive: true, force: true })
   }
 })
+
+
+test('an unreadable legacy key stays visible while Add, Save, and Clear reply ok after persisting', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'openyap-ipc-'))
+  try {
+    const broken = crypto.randomUUID()
+    await writeFile(join(directory, 'secrets.json'), JSON.stringify({ [broken]: Buffer.from('unreadable').toString('base64') }))
+    const settings = await createSettingsStore(directory)
+    const secrets = createSecretStore({ directory, cipher: testCipher() })
+    const handlers = createAppHandlers({ settings, secrets, providers })
+    expect(await handleAppRequest(handlers, 'getSettings', undefined)).toMatchObject({ ok: true, value: { keys: [{ ref: broken, lastFour: null }] } })
+    const added = await handleAppRequest(handlers, 'addKey', { key: 'replacement-5678' })
+    expect(added.ok).toBe(true)
+    if (!added.ok) throw new Error('Key addition failed')
+    const config = { provider: 'gateway', baseUrl: null, keyRef: added.value.ref, model: 'model' }
+    expect(await handleAppRequest(handlers, 'saveModelConfig', { role: 'transcription', config })).toMatchObject({ ok: true })
+    expect((await createSettingsStore(directory)).get().models.transcription).toEqual(config)
+    expect(await handleAppRequest(handlers, 'saveModelConfig', { role: 'transcription', config: null })).toMatchObject({ ok: true })
+    expect((await createSettingsStore(directory)).get().models.transcription).toBeNull()
+  } finally { await rm(directory, { recursive: true, force: true }) }
+})

@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { baseUrl, keyRef, modelConfig, modelRole, providerKind, settingsSchema } from './settings'
 import { modelInfo } from './providers'
 
-export const keyView = z.object({ ref: keyRef, lastFour: z.string().length(4) }).strict()
+export const keyView = z.object({ ref: keyRef, lastFour: z.string().length(4).nullable() }).strict()
 export const settingsView = z.object({ models: settingsSchema.shape.models, keys: z.array(keyView) }).strict()
 export const requests = {
   getSettings: { input: z.undefined(), output: settingsView },

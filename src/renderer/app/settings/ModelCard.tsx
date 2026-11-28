@@ -107,9 +107,10 @@ export function ModelCard({ role, config, keys, onSaved, onKeyAdded }: {
           <Label htmlFor={`${id}-key`}>Stored key</Label>
           <NativeSelect id={`${id}-key`} value={draft.keyRef ?? ''} onChange={event => { changeSource({ keyRef: event.target.value ? keyRef.parse(event.target.value) : null }) }}>
             <NativeSelectOption value="">Choose a key</NativeSelectOption>
-            {keys.map(key => <NativeSelectOption key={key.ref} value={key.ref}>••••{key.lastFour}</NativeSelectOption>)}
+            {keys.map(key => <NativeSelectOption key={key.ref} value={key.ref}>{key.lastFour === null ? 'Unreadable stored key' : `••••${key.lastFour}`}</NativeSelectOption>)}
           </NativeSelect>
         </div>
+        {keys.some(key => key.ref === draft.keyRef && key.lastFour === null) && <p role="status" className="text-sm text-muted-foreground">Stored key cannot be read. Add it again.</p>}
         <div className="grid gap-2">
           <Label htmlFor={`${id}-new-key`}>New API key</Label>
           <div className="flex gap-2">

@@ -7,7 +7,8 @@ import { atomicWrite } from '../storage/atomic-write'
 
 export type Cipher = { isAvailable(): boolean; encrypt(plain: string): Buffer; decrypt(data: Buffer): string }
 export type SecretStore = ReturnType<typeof createSecretStore>
-const entries = z.record(keyRef, z.string().regex(/^[A-Za-z0-9+/]+={0,2}$/))
+const ciphertext = z.string().regex(/^[A-Za-z0-9+/]+={0,2}$/)
+const entries = z.record(keyRef, z.union([ciphertext, z.object({ ciphertext, lastFour: z.string().length(4).nullable() }).strict()]))
 
 export function createSecretStore({ directory, cipher }: { directory: string; cipher: Cipher }) {
   const loaded = readFile(join(directory, 'secrets.json'), 'utf8').then(contents => entries.parse(JSON.parse(contents))).catch((error: unknown) => {
@@ -31,7 +32,7 @@ export function createSecretStore({ directory, cipher }: { directory: string; ci
         } catch {
           throw new Error('Could not encrypt key')
         }
-        const next = { ...current, [ref]: encrypted }
+        const next = { ...current, [ref]: { ciphertext: encrypted, lastFour: key.slice(-4) } }
         await atomicWrite(directory, 'secrets.json', JSON.stringify(next))
         Object.assign(current, next)
         return ref
@@ -42,19 +43,25 @@ export function createSecretStore({ directory, cipher }: { directory: string; ci
         const encrypted = current[ref]
         if (!encrypted) throw new Error('Stored key is missing')
         try {
-          return cipher.decrypt(Buffer.from(encrypted, 'base64'))
+          return cipher.decrypt(Buffer.from(typeof encrypted === 'string' ? encrypted : encrypted.ciphertext, 'base64'))
         } catch {
-          throw new Error('Could not decrypt key')
+          throw new Error('Stored key cannot be read. Add it again.')
         }
       })
     },
-    list(): Promise<{ ref: KeyRef; lastFour: string }[]> {
+    list(): Promise<{ ref: KeyRef; lastFour: string | null }[]> {
       return serialize(async current => {
-        try {
-          return Object.entries(current).map(([ref, encrypted]) => ({ ref: keyRef.parse(ref), lastFour: cipher.decrypt(Buffer.from(encrypted, 'base64')).slice(-4) }))
-        } catch {
-          throw new Error('Could not decrypt stored keys')
-        }
+        let migrated = false
+        const result = Object.entries(current).map(([ref, entry]) => {
+          if (typeof entry !== 'string') return { ref: keyRef.parse(ref), lastFour: entry.lastFour }
+          let lastFour: string | null = null
+          try { lastFour = cipher.decrypt(Buffer.from(entry, 'base64')).slice(-4) } catch { /* Keep unreadable entries replaceable. */ }
+          current[keyRef.parse(ref)] = { ciphertext: entry, lastFour }
+          migrated = true
+          return { ref: keyRef.parse(ref), lastFour }
+        })
+        if (migrated) await atomicWrite(directory, 'secrets.json', JSON.stringify(current))
+        return result
       })
     },
     retain(refs: readonly KeyRef[]): Promise<void> {
