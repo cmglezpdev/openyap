@@ -31,7 +31,7 @@ export type PillEvents = {
   captureError: string | null
 }
 export const events = ['captureCommand', 'sessions', 'captureError'] as const satisfies readonly (keyof PillEvents)[]
-export type OpenYap = { [K in Intent]: (payload: Payload<K>) => void } & {
+export type OpenYap = { [K in Intent]: (...args: Payload<K> extends undefined ? [] : [payload: Payload<K>]) => void } & {
   [K in keyof PillEvents as `on${Capitalize<K>}`]: (listener: (payload: PillEvents[K]) => void) => () => void
 }
 export type CaptureFinished = Payload<'captureFinished'>

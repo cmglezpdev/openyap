@@ -13,17 +13,17 @@ function Pill() {
     const api = window.openyap
     const capture = createCapture(api, setLevel)
     const off = [api.onSessions(setSessions), api.onCaptureCommand(capture.command), api.onCaptureError(setError)]
-    api.loaded(undefined)
+    api.loaded()
     return () => {
       off.forEach(unsubscribe => { unsubscribe() })
       capture.dispose()
     }
   }, [])
   return <PillView sessions={sessions} level={level} error={error}
-    onToggle={() => { window.openyap.toggle(undefined) }}
-    onDragStart={() => { window.openyap.dragStart(undefined) }}
+    onToggle={() => { window.openyap.toggle() }}
+    onDragStart={() => { window.openyap.dragStart() }}
     onDragMove={window.openyap.dragMove}
-    onDragEnd={() => { window.openyap.dragEnd(undefined) }} />
+    onDragEnd={() => { window.openyap.dragEnd() }} />
 }
 
 const root = document.getElementById('root')
