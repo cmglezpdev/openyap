@@ -39,6 +39,12 @@ export function createRecorder(deps: {
           return
       }
     },
+    cancel(): void {
+      if (phase.type !== 'capturing') return
+      deps.sendCommand({ type: 'cancel', id: phase.id })
+      deps.dictation.cancel()
+      phase = { type: 'idle' }
+    },
     async captureFinished(input: CaptureFinished): Promise<void> {
       if (phase.type !== 'stopping' || phase.id !== input.id || phase.result !== 'pending') return
       phase = { type: 'stopping', id: input.id, result: 'saving' }

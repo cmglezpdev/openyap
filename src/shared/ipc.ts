@@ -11,6 +11,7 @@ export type CaptureCommand =
 
 export const intents = {
   toggle: z.undefined(),
+  cancel: z.undefined(),
   captureFinished: z.object({
     id: sessionId,
     audio: z.instanceof(Uint8Array).refine(bytes => bytes.byteLength > 0 && bytes.byteLength <= 100 * 1024 * 1024),

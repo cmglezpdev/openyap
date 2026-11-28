@@ -1,5 +1,6 @@
 import type { CaptureCommand, OpenYap } from '../../shared/ipc'
 import type { SessionId } from '../../shared/session'
+import { barCount } from '../../shared/pill'
 
 type Recording = {
   type: 'recording'
@@ -14,14 +15,14 @@ type Phase =
   | { type: 'acquiring'; id: SessionId; command: 'start' | 'stop' }
   | Recording
 
-export function createCapture(api: Pick<OpenYap, 'captureFinished' | 'captureFailed'>, onLevel: (level: number) => void) {
+export function createCapture(api: Pick<OpenYap, 'captureFinished' | 'captureFailed'>, onLevels: (levels: readonly number[]) => void) {
   let phase: Phase = { type: 'idle' }
 
   function release(recording: Recording): void {
     cancelAnimationFrame(recording.frame)
     recording.stream.getTracks().forEach(track => { track.stop() })
     void recording.context.close()
-    onLevel(0)
+    onLevels(Array.from({ length: barCount }, () => 0))
   }
 
   function stop(discard: boolean): void {
@@ -53,9 +54,11 @@ export function createCapture(api: Pick<OpenYap, 'captureFinished' | 'captureFai
       const recorder = new MediaRecorder(stream, { mimeType: 'audio/webm;codecs=opus' })
       context = new AudioContext()
       const analyser = context.createAnalyser()
-      analyser.fftSize = 256
+      analyser.fftSize = 1024
+      analyser.smoothingTimeConstant = 0.4
       context.createMediaStreamSource(stream).connect(analyser)
-      const samples = new Uint8Array(analyser.fftSize)
+      const samples = new Uint8Array(analyser.frequencyBinCount)
+      const levels = Array.from({ length: barCount }, () => 0)
       const recording: Recording = { type: 'recording', id, recorder, stream, context, frame: 0 }
       const chunks: Blob[] = []
       recorder.ondataavailable = event => { if (event.data.size) chunks.push(event.data) }
@@ -71,9 +74,17 @@ export function createCapture(api: Pick<OpenYap, 'captureFinished' | 'captureFai
         api.captureFailed({ id, error: 'Audio capture failed' })
       }
       function meter(): void {
-        analyser.getByteTimeDomainData(samples)
-        const power = samples.reduce((sum, sample) => sum + ((sample - 128) / 128) ** 2, 0) / samples.length
-        onLevel(Math.min(1, Math.sqrt(power) * 4))
+        analyser.getByteFrequencyData(samples)
+        for (let index = 0; index < barCount; index++) {
+          const low = Math.floor(80 * 100 ** (index / barCount) * analyser.fftSize / recording.context.sampleRate)
+          const high = Math.min(samples.length, Math.ceil(80 * 100 ** ((index + 1) / barCount) * analyser.fftSize / recording.context.sampleRate))
+          let peak = 0
+          for (let bin = low; bin < high; bin++) peak = Math.max(peak, samples[bin] ?? 0)
+          const target = peak / 255
+          const previous = levels[index] ?? 0
+          levels[index] = previous + (target - previous) * (target > previous ? 0.7 : 0.14)
+        }
+        onLevels(levels)
         recording.frame = requestAnimationFrame(meter)
       }
       phase = recording

@@ -16,6 +16,7 @@ function on<K extends keyof PillEvents>(name: K) {
 
 contextBridge.exposeInMainWorld('openyap', {
   toggle: send('toggle'),
+  cancel: send('cancel'),
   captureFinished: send('captureFinished'),
   captureFailed: send('captureFailed'),
   dragStart: send('dragStart'),

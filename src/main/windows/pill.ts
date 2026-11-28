@@ -38,3 +38,22 @@ export function loadPill(pill: BrowserWindow): void {
     void pill.loadURL(`${process.env.ELECTRON_RENDERER_URL}/pill/index.html`)
   }
 }
+
+export function resizePill(pill: BrowserWindow, size: { width: number; height: number }): void {
+  if (pill.isDestroyed()) return
+  const bounds = pill.getBounds()
+  if (bounds.width === size.width && bounds.height === size.height) return
+  const position = pillPosition({
+    x: bounds.x + (bounds.width - size.width) / 2,
+    y: bounds.y + bounds.height - size.height,
+  }, screen.getAllDisplays().map(display => display.workArea), screen.getPrimaryDisplay().workArea, size)
+  pill.setBounds({ ...position, ...size }, false)
+}
+
+export function savedPillPosition(pill: BrowserWindow) {
+  const bounds = pill.getBounds()
+  return {
+    x: Math.round(bounds.x + (bounds.width - pillSize.width) / 2),
+    y: bounds.y + bounds.height - pillSize.height,
+  }
+}

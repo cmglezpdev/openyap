@@ -81,3 +81,23 @@ test('save failure cancels and a late save after cancellation cannot stop the ne
   await result
   expect(h.dictation.getState().sessions.map(session => session.state)).toEqual(['cancelled', 'cancelled', 'recording'])
 })
+
+test('cancel discards capture without saving or transcribing and allows a new recording', async () => {
+  const h = setup()
+  h.recorder.cancel()
+  h.recorder.cancel()
+  expect(h.commands).toEqual([{ type: 'start', id: h.id }, { type: 'cancel', id: h.id }])
+  expect(h.dictation.getState().sessions[0]?.state).toBe('cancelled')
+  await h.recorder.captureFinished(h.audio)
+  expect(h.saveAudio).not.toHaveBeenCalled()
+  h.recorder.toggle()
+  expect(h.dictation.getState().sessions.map(session => session.state)).toEqual(['cancelled', 'recording'])
+})
+test('cancel while stop is pending preserves the confirmed audio', async () => {
+  const h = setup()
+  h.recorder.toggle()
+  h.recorder.cancel()
+  expect(h.commands.at(-1)).toEqual({ type: 'stop', id: h.id })
+  await h.recorder.captureFinished(h.audio)
+  expect(h.dictation.getState().sessions[0]?.state).toBe('transcribing')
+})
