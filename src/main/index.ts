@@ -18,6 +18,10 @@ function createWindow(): void {
   })
 
   window.once('ready-to-show', () => {
+    if (process.env.OPENYAP_PERF === '1') {
+      process.stdout.write(`OPENYAP_READY_TO_SHOW ${Date.now()}\n`, () => app.quit())
+      return
+    }
     window.show()
   })
 

@@ -15,7 +15,8 @@
     "lint": "oxlint .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "perf:cold-start": "node scripts/measure-cold-start.mjs"
   },
   "dependencies": {
     "class-variance-authority": "0.7.1",
