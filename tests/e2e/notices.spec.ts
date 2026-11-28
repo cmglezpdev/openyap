@@ -93,6 +93,21 @@ test('with transcription configured and cleanup not configured, a recording copi
   } finally { await h.close() }
 })
 
+test('clearing a saved cleanup model makes the next recording copy the raw transcript', async () => {
+  const h = await scenario({ rawText: 'Raw transcript from the provider.' }, false)
+  try {
+    await configureCompatible(h.page, h.server.url, 'notice-fixture-key-5678')
+    const card = h.page.locator('[data-slot="card"][aria-label="Cleanup"]')
+    await card.getByRole('button', { name: 'Clear', exact: true }).click()
+    await expect(card.getByRole('status')).toHaveText('Cleared')
+    await expect(card.getByRole('button', { name: 'Clear', exact: true })).toHaveCount(0)
+    await h.record()
+    await expect.poll(() => h.pill.evaluate(() => Reflect.get(window, 'observations').some((item: { state: string }) => item.state === 'delivered'))).toBe(true)
+    expect(await h.app.evaluate(async ({ clipboard }) => await clipboard.readText() === 'Raw transcript from the provider.')).toBe(true)
+    expect(h.server.requests.filter(request => request.path === '/chat/completions')).toHaveLength(0)
+  } finally { await h.close() }
+})
+
 test('a transcription provider error shows the Error popup with its reason and keeps the audio', async () => {
   const h = await scenario({ transcriptionError: 'Transcription service rejected the request' })
   try {

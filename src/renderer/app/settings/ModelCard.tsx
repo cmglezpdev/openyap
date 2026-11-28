@@ -74,6 +74,20 @@ export function ModelCard({ role, config, keys, onSaved, onKeyAdded }: {
     } catch { setMessage('Could not save model') } finally { setBusy(false) }
   }
 
+  async function clear(): Promise<void> {
+    setBusy(true)
+    setMessage('')
+    try {
+      const reply = await window.openyapApp.saveModelConfig({ role, config: null })
+      if (reply.ok) {
+        onSaved(reply.value)
+        setDraft(draftFromConfig(null))
+        setModels([])
+        setMessage('Cleared')
+      } else setMessage(reply.error)
+    } catch { setMessage('Could not clear model') } finally { setBusy(false) }
+  }
+
   return <Card aria-label={title}>
     <CardHeader><CardTitle>{title}</CardTitle></CardHeader>
     <CardContent>
@@ -111,6 +125,7 @@ export function ModelCard({ role, config, keys, onSaved, onKeyAdded }: {
           {listingError && <p role="status" className="break-words text-xs text-muted-foreground">{listingError}. Enter a model ID to continue.</p>}
         </div>
         <Button type="button" disabled={!complete || busy} onClick={() => { void save() }}>Save</Button>
+        {config && <Button type="button" variant="ghost" disabled={busy} onClick={() => { void clear() }}>Clear</Button>}
         {message && <p role="status" className="break-words text-sm text-muted-foreground">{message}</p>}
       </fieldset>
     </CardContent>
