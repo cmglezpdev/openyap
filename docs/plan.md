@@ -108,7 +108,7 @@ Three rules follow from this shape:
 
 - `seq` increases with each recording. Delivery starts for session `n` only after every session below `n` is delivered, cancelled, or failed. A `delivering` session holds the queue until it settles.
 - Transcription and cleanup run concurrently across sessions. Only delivery is ordered.
-- `audioPath` stays with a session through delivery and any failure. Cleanup failures keep `rawText`; delivery failures keep both `rawText` and `finalText`, so retrying can reuse work already paid for.
+- `audioPath` stays with a session until it is delivered, and a failed session keeps it. A failed session can be retried from history, so a network error never loses what you said. A cleanup failure also keeps `rawText`. A delivery failure keeps `rawText` and `finalText`. A retry can then skip the steps already paid for.
 
 A reducer in `src/main/dictation/` owns every transition. The pill, the tray, and the history page all render from the same session list.
 
@@ -263,16 +263,16 @@ Result: yes, without the fallback, but not with the candidate. The CoreAudio fla
 
 ### P2. Dictation session core
 
-- [ ] Depends on: P1.
-- [ ] Files: `src/shared/`, `src/main/dictation/`.
-- [ ] Change: the `Session` type, the reducer, and the ordered delivery queue. Transcriber, cleaner, and deliverer are injected functions. No Electron imports.
-- [ ] Result: a pure TypeScript module with no UI.
-- [ ] Unit: three sessions whose pipelines finish in the order 3, 1, 2 are delivered in the order 1, 2, 3.
-- [ ] Unit: a failed session 1 does not block the delivery of session 2.
-- [ ] Unit: a cancelled recording never reaches the transcriber.
-- [ ] Unit: a second `start` while a session records is rejected.
-- [ ] Live: not applicable. P3 drives this module through the real app.
-- [ ] Perf: not applicable. The module does no I/O.
+- [x] Depends on: P1. Evidence: P1 merged as pull request #1, commit `1b038ff` on `main`.
+- [x] Files: `src/shared/`, `src/main/dictation/`. Evidence: `git diff --stat main..p2-dictation-core` lists `src/shared/session.ts`, four files in `src/main/dictation/`, and this plan.
+- [x] Change: the `Session` type, the reducer, and the ordered delivery queue. Transcriber, cleaner, and deliverer are injected functions. No Electron imports. Evidence: `Session` in `src/shared/session.ts`, `transition` and `nextDeliverable` in `src/main/dictation/reducer.ts`, and `createDictation` in `src/main/dictation/dictation.ts`, which takes `transcribe`, `clean`, and `deliver`. The delivery queue is the `nextDeliverable` selector over the session list. `rg -n "electron|node:fs" src/main/dictation src/shared/session.ts` prints nothing. `pnpm lint` and `pnpm typecheck` exit 0.
+- [x] Result: a pure TypeScript module with no UI. Evidence: the three source files import only each other. `pnpm test` passes 23 of 23 tests in the `node` environment.
+- [x] Unit: three sessions whose pipelines finish in the order 3, 1, 2 are delivered in the order 1, 2, 3. Evidence: `three sessions whose pipelines finish in the order 3, 1, 2 are delivered in the order 1, 2, 3` in `src/main/dictation/dictation.test.ts`, passed. The test fails when `nextDeliverable` is changed to return any `ready` session.
+- [x] Unit: a failed session 1 does not block the delivery of session 2. Evidence: `a failed session 1 does not block the delivery of session 2` in `src/main/dictation/dictation.test.ts`, passed.
+- [x] Unit: a cancelled recording never reaches the transcriber. Evidence: `a cancelled recording never reaches the transcriber` in `src/main/dictation/dictation.test.ts`, passed. The test fails when `cancel` is changed to start the pipeline.
+- [x] Unit: a second `start` while a session records is rejected. Evidence: `a second start while a session records is rejected` in `src/main/dictation/dictation.test.ts`, passed.
+- [x] Live: not applicable. P3 drives this module through the real app. Evidence: `src/main/index.ts` does not import `src/main/dictation/`, so the app cannot reach this code yet.
+- [x] Perf: not applicable. The module does no I/O. Evidence: the module has no import outside `src/shared/session.ts` and its own folder, and uses no timer.
 
 ### P3. Audio capture and the pill window
 
