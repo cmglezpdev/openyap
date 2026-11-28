@@ -32,7 +32,7 @@ export function presentationOf(sessions: readonly Session[]): Presentation {
 
 export const capsuleSizes: Record<Presentation['kind'], { width: number; height: number }> = {
   idle: { width: 104, height: 26 },
-  recording: { width: 156, height: 32 },
+  recording: { width: 128, height: 32 },
   processing: { width: 156, height: 28 },
 }
 export function pillWindowSize(presentation: Presentation, error: string | null = null) {
