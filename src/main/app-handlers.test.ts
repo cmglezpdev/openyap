@@ -37,14 +37,14 @@ test('no IPC channel returns a stored key', async () => {
     const serialized = JSON.stringify(replies)
     expect(serialized).not.toContain(key)
     expect(serialized).toContain('9876')
-    expect(serialized).toContain('••••')
+    expect(serialized).toContain('HTTP 400')
     expect(replies.at(-1)).toMatchObject({ ok: false })
     const dictation = createDictation({ ...createPipeline({ settings, secrets, readFile: async () => new Uint8Array([0x1a, 0x45, 0xdf, 0xa3]), providers }), deliver: async () => {} })
     const broadcasts: unknown[] = []
     const controller = createCaptureController({ dictation, settings, saveAudio: async () => 'failed.webm', removeAudio: async () => {}, sendCommand: () => {}, publish: snapshot => { broadcasts.push(structuredClone(snapshot)) } })
     dictation.start()
     dictation.stop('failed.webm')
-    await vi.waitFor(() => expect(dictation.getState().sessions[0]).toMatchObject({ state: 'failed', error: 'Provider rejected ••••', audioPath: 'failed.webm' }))
+    await vi.waitFor(() => expect(dictation.getState().sessions[0]).toMatchObject({ state: 'failed', error: 'HTTP 400: Provider rejected ••••', audioPath: 'failed.webm' }))
     expect(JSON.stringify(broadcasts)).not.toContain(key)
     expect(JSON.stringify(broadcasts)).toContain('••••')
     expect(JSON.stringify(broadcasts)).toContain('"notice":{"kind":"error"')
@@ -149,5 +149,23 @@ test('an unreadable legacy key stays visible while Add, Save, and Clear reply ok
     expect((await createSettingsStore(directory)).get().models.transcription).toEqual(config)
     expect(await handleAppRequest(handlers, 'saveModelConfig', { role: 'transcription', config: null })).toMatchObject({ ok: true })
     expect((await createSettingsStore(directory)).get().models.transcription).toBeNull()
+  } finally { await rm(directory, { recursive: true, force: true }) }
+})
+
+
+test('Gateway IPC rejects a custom base URL for listing and saving before provider access', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'openyap-ipc-'))
+  try {
+    const settings = await createSettingsStore(directory)
+    const secrets = createSecretStore({ directory, cipher: testCipher() })
+    const added = await secrets.add('fixture-1234')
+    const gateway = vi.fn(providers.gateway)
+    const handlers = createAppHandlers({ settings, secrets, providers: { ...providers, gateway } })
+    const source = { provider: 'gateway', baseUrl: 'https://other.example/v1', keyRef: added }
+    expect(await handleAppRequest(handlers, 'listModels', source)).toMatchObject({ ok: false })
+    expect(await handleAppRequest(handlers, 'saveModelConfig', { role: 'transcription', config: { ...source, model: 'model' } })).toMatchObject({ ok: false })
+    await expect(handlers.listModels({ ...source, provider: 'gateway' })).rejects.toThrow('Gateway does not accept a base URL')
+    expect(gateway).not.toHaveBeenCalled()
+    expect(settings.get().models.transcription).toBeNull()
   } finally { await rm(directory, { recursive: true, force: true }) }
 })

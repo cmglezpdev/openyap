@@ -17,11 +17,15 @@ export function createAppHandlers({ settings, secrets, providers }: { settings: 
       return { ref, lastFour: key.slice(-4) }
     },
     async saveModelConfig({ role, config }) {
-      if (config) await secrets.read(config.keyRef)
+      if (config) {
+        if (config.provider === 'gateway' && config.baseUrl !== null) throw new Error('Gateway does not accept a base URL')
+        await secrets.read(config.keyRef)
+      }
       await settings.update({ models: { ...settings.get().models, [role]: config } })
       return getSettings()
     },
     async listModels({ provider, baseUrl, keyRef }) {
+      if (provider === 'gateway' && baseUrl !== null) throw new Error('Gateway does not accept a base URL')
       const apiKey = await secrets.read(keyRef)
       return withProviderKey(apiKey, () => providers[provider]({ apiKey, baseUrl }).listModels())
     },

@@ -15,6 +15,26 @@ export type ProviderOptions = { apiKey: string; baseUrl: string | null }
 export type Providers = Record<ProviderKind, (options: ProviderOptions) => ProviderClient>
 const openAIModels = z.object({ data: z.array(z.object({ id: z.string(), name: z.string().nullish() })) })
 
+
+async function listWithTimeout<T>(operation: (fetchModels: typeof fetch) => Promise<T>): Promise<T> {
+  const signal = AbortSignal.timeout(10_000)
+  let status: number | undefined
+  try {
+    return await operation(async (input, init) => {
+      const response = await fetch(input, { ...init, signal })
+      status = response.status
+      if (!response.ok) {
+        await response.body?.cancel()
+        throw new Error('Model listing failed')
+      }
+      return response
+    })
+  } catch {
+    if (signal.aborted) throw new Error('Model listing timed out after 10 seconds')
+    throw new Error(`Model listing failed${status === undefined ? '' : ` (HTTP ${status})`}`)
+  }
+}
+
 export const providers: Providers = {
   'openai-compatible': ({ apiKey, baseUrl }) => {
     const baseURL = (baseUrl ?? 'https://api.openai.com/v1').replace(/\/+$/, '')
@@ -24,9 +44,10 @@ export const providers: Providers = {
       transcriptionModel: id => audio.transcription(id),
       languageModel: id => chat.languageModel(id),
       async listModels() {
-        const response = await fetch(`${baseURL}/models`, { headers: { Authorization: `Bearer ${apiKey}` }, signal: AbortSignal.timeout(30_000) })
-        if (!response.ok) throw new Error(`Model listing failed (${response.status}): ${await response.text()}`)
-        return openAIModels.parse(await response.json()).data.map(model => ({ id: model.id, name: model.name ?? null, role: 'unknown' }))
+        return listWithTimeout(async fetchModels => {
+          const response = await fetchModels(`${baseURL}/models`, { headers: { Authorization: `Bearer ${apiKey}` } })
+          return openAIModels.parse(await response.json()).data.map(model => ({ id: model.id, name: model.name ?? null, role: 'unknown' }))
+        })
       },
     }
   },
@@ -36,8 +57,11 @@ export const providers: Providers = {
       transcriptionModel: id => gateway.transcriptionModel(id),
       languageModel: id => gateway.languageModel(id),
       async listModels() {
-        const { models } = await gateway.getAvailableModels()
-        return models.map(model => ({ id: model.id, name: model.name, role: model.modelType === 'transcription' ? 'transcription' : model.modelType === 'language' ? 'cleanup' : 'unknown' }))
+        return listWithTimeout(async fetchModels => {
+          const listing = createGateway({ apiKey, ...(baseUrl ? { baseURL: baseUrl.replace(/\/+$/, '') } : {}), fetch: fetchModels })
+          const { models } = await listing.getAvailableModels()
+          return models.map(model => ({ id: model.id, name: model.name, role: model.modelType === 'transcription' ? 'transcription' : model.modelType === 'language' ? 'cleanup' : 'unknown' }))
+        })
       },
     }
   },

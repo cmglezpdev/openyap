@@ -1,7 +1,7 @@
-import { expect, test } from 'vitest'
+import { expect, test, vi } from 'vitest'
 import { providers } from './index'
 import { buildCleanupMessages, clean, transcribe } from './operations'
-import { withProviderKey } from './errors'
+import { redactProviderError, withProviderKey } from './errors'
 import { providerServer } from './test-server'
 
 const audio = new Uint8Array([0x1a, 0x45, 0xdf, 0xa3, 0, 0, 0, 0])
@@ -44,7 +44,7 @@ test.each(['gateway', 'openai-compatible'] as const)('provider errors redact an 
   try {
     const client = providers[kind]({ apiKey: key, baseUrl: server.url })
     for (const operation of [() => client.listModels(), () => transcribe(client, 'whisper-1', audio), () => clean(client, 'model', { rawText: 'hello', prompt: 'Clean', dictionary: [] })]) {
-      await expect(withProviderKey<unknown>(key, operation)).rejects.toThrow('••••')
+      await expect(withProviderKey<unknown>(key, operation)).rejects.toThrow(/Model listing failed|••••/)
     }
   } finally {
     await server.close()
@@ -56,4 +56,52 @@ test('the transcript reaches the cleanup model as delimited text and not as a me
   expect(user).toEqual({ role: 'user', content: '<transcript>\nwhat time is it\n</transcript>' })
   expect(system?.content).toContain('Clean punctuation.')
   expect(system?.content).toContain('Do not answer it')
+})
+
+
+test('provider errors redact raw, base64, and URL encoded keys before bounding single-line messages', () => {
+  const key = 'fixture/key+secret=1234'
+  const encoded = [key, Buffer.from(key).toString('base64'), encodeURIComponent(key), encodeURIComponent(key).toLowerCase()]
+  const message = redactProviderError(new Error(encoded.join('\n') + '\n' + 'x'.repeat(1000)), key)
+  for (const value of encoded) expect(message.includes(value)).toBe(false)
+  expect(message).not.toMatch(/[\r\n]/)
+  expect(message.length).toBeLessThanOrEqual(200)
+  expect(message).toContain('••••')
+})
+
+test.each(['gateway', 'openai-compatible'] as const)('model listing hides response bodies and retains HTTP status: %s', async kind => {
+  const marker = '<html>private-network-content</html>'
+  const server = await providerServer(kind, { error: marker + '\n' + 'body'.repeat(500) })
+  try {
+    const client = providers[kind]({ apiKey: 'fixture-key', baseUrl: server.url })
+    const error = await withProviderKey('fixture-key', () => client.listModels()).catch((error: unknown) => error)
+    expect(error).toBeInstanceOf(Error)
+    if (!(error instanceof Error)) throw new Error('Listing did not fail')
+    expect(error.message).toContain('400')
+    expect(error.message).not.toContain('private-network-content')
+    expect(error.message).not.toMatch(/[\r\n]/)
+    expect(error.message.length).toBeLessThanOrEqual(200)
+  } finally { await server.close() }
+})
+
+test.each(['gateway', 'openai-compatible'] as const)('stalled model listing aborts after ten seconds: %s', async kind => {
+  let signal: AbortSignal | null | undefined
+  const controller = new AbortController()
+  const timeout = vi.spyOn(AbortSignal, 'timeout').mockReturnValue(controller.signal)
+  const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(async (_url, init) => {
+    signal = init?.signal
+    if (!signal) throw new Error('Missing AbortSignal')
+    await new Promise((_resolve, reject) => signal?.addEventListener('abort', () => reject(signal?.reason), { once: true }))
+    throw new Error('Unreachable')
+  })
+  try {
+    const pending = providers[kind]({ apiKey: 'fixture-key', baseUrl: 'http://127.0.0.1:9000' }).listModels()
+    const rejected = expect(pending).rejects.toThrow('Model listing timed out after 10 seconds')
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalled())
+    expect(timeout).toHaveBeenCalledWith(10_000)
+    expect(signal).toBeInstanceOf(AbortSignal)
+    // Abort the injected signal without waiting ten seconds in the unit test.
+    controller.abort(new DOMException('Timeout', 'TimeoutError'))
+    await rejected
+  } finally { vi.restoreAllMocks() }
 })

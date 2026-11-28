@@ -8,7 +8,7 @@ export const requests = {
   getSettings: { input: z.undefined(), output: settingsView },
   addKey: { input: z.object({ key: z.string().trim().min(5).max(8192) }).strict(), output: keyView },
   saveModelConfig: { input: z.object({ role: modelRole, config: modelConfig.nullable() }).strict(), output: settingsView },
-  listModels: { input: z.object({ provider: providerKind, baseUrl, keyRef }).strict(), output: z.array(modelInfo) },
+  listModels: { input: z.object({ provider: providerKind, baseUrl, keyRef }).strict().refine(value => value.provider !== 'gateway' || value.baseUrl === null, 'Gateway does not accept a base URL'), output: z.array(modelInfo) },
 }
 export type Request = keyof typeof requests
 export type RequestInput<K extends Request> = z.infer<(typeof requests)[K]['input']>
