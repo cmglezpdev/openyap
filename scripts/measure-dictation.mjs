@@ -115,7 +115,8 @@ try {
   console.log(`Completed recordings: ${timings.length}/${count}; failed runs/setup: ${failures}`)
   if (app) {
     try {
-      if (savedClipboard) await app.evaluate(async ({ clipboard, ClipboardItem }, values) => {
+      if (savedClipboard) await app.evaluate(async ({ clipboard, ClipboardItem }, items) => {
+        const values = items.filter(item => item.length > 0)
         if (!values.length) { clipboard.clear(); return }
         await clipboard.write(values.map(item => new ClipboardItem(Object.fromEntries(item.map(value => [value.type, value.kind === 'bookmark' ? value.data : new Blob([Uint8Array.from(Buffer.from(value.data, 'base64'))])])))))
       }, savedClipboard)

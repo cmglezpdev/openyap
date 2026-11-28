@@ -13,7 +13,8 @@ export async function saveClipboard(app: ElectronApplication) {
 }
 
 export async function restoreClipboard(app: ElectronApplication, saved: Awaited<ReturnType<typeof saveClipboard>>): Promise<void> {
-  await app.evaluate(async ({ clipboard, ClipboardItem }, values) => {
+  await app.evaluate(async ({ clipboard, ClipboardItem }, items) => {
+    const values = items.filter(item => item.length > 0)
     if (!values.length) { clipboard.clear(); return }
     await clipboard.write(values.map(item => new ClipboardItem(Object.fromEntries(item.map(value => [value.type,
       value.kind === 'bookmark' ? value.data : new Blob([Uint8Array.from(Buffer.from(value.data, 'base64'))]),
