@@ -1,0 +1,17 @@
+* { box-sizing: border-box; }
+html, body, #root { width: 100%; height: 100%; margin: 0; overflow: hidden; background: transparent; }
+#root { display: grid; place-items: center; }
+.pill { position: relative; display: flex; align-items: center; gap: 10px; width: 228px; height: 48px; padding: 0 18px; border: 1px solid #4a4a4a; border-radius: 28px; background: #171717; color: #eeeeee; font: 13px -apple-system, BlinkMacSystemFont, sans-serif; cursor: pointer; user-select: none; touch-action: none; }
+.pill:hover { background: #242424; }
+.pill:focus-visible { outline: 2px solid #aaa; outline-offset: 2px; }
+.mic { font-size: 14px; color: #aaa; }
+.caption { white-space: nowrap; }
+.sessions { display: flex; gap: 4px; margin-left: auto; max-width: 70px; flex-wrap: wrap; }
+.indicator { width: 7px; height: 7px; border-radius: 50%; background: #ddd; }
+.recording { background: #f27777; }
+.processing { animation: pulse 1s ease-in-out infinite alternate; }
+.ready { background: #94d4a8; }
+.meter { position: absolute; left: 9px; width: 3px; height: 24px; border-radius: 3px; background: #f27777; }
+.blocked { border-color: #e19777; color: #edbb9f; font-size: 11px; }
+@keyframes pulse { to { opacity: 0.3; } }
+@media (prefers-reduced-motion: reduce) { .processing { animation: none; } }
