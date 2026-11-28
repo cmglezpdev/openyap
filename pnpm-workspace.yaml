@@ -1,0 +1,4 @@
+allowBuilds:
+  electron: true
+minimumReleaseAgeExclude:
+  - lucide-react@1.82.0
