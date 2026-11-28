@@ -1,33 +1,28 @@
-Command: pnpm test:e2e
 $ playwright test
 
 Running 14 tests using 1 worker
 
-(node:98431) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
-(Use `node --trace-warnings ...` to show where the warning was created)
-  ✓   1 tests/e2e/app.spec.ts:4:1 › the built app opens a dark OpenYap window (670ms)
-  ✓   2 tests/e2e/app.spec.ts:22:1 › activating the app reopens a closed main window while the pill stays open (737ms)
+  ✓   1 tests/e2e/app.spec.ts:4:1 › the built app opens a dark OpenYap window (630ms)
+  ✓   2 tests/e2e/app.spec.ts:22:1 › activating the app reopens a closed main window while the pill stays open (713ms)
 Fake microphone capture, macOS permission status: granted
-Saved audio files: 1; bytes: 9753; WebM header verified below
+Saved audio files: 1; bytes: 9754; WebM header verified below
   ✓   3 tests/e2e/pill.spec.ts:8:1 › start and confirm save exactly one microphone recording larger than 1 kB (2.2s)
-Second recording gap: 222.30 ms; ready sessions observed: 2
-  ✓   4 tests/e2e/pill.spec.ts:40:1 › a second recording starts under 1 s after stop and both ready states reach the pill (7.3s)
-  ✓   5 tests/e2e/pill.spec.ts:84:1 › pointer drag persists the pill position across a restart (905ms)
-  ✓   6 tests/e2e/pill.spec.ts:113:1 › denied microphone permission cancels capture and displays the blocked state (466ms)
-  ✓   7 tests/e2e/pill.spec.ts:136:1 › permission handlers allow only pill audio and deny camera and main-window audio (987ms)
+Second recording gap: 209.80 ms; ready sessions observed: 2
+  ✓   4 tests/e2e/pill.spec.ts:40:1 › a second recording starts under 1 s after stop and both ready states reach the pill (7.2s)
+  ✓   5 tests/e2e/pill.spec.ts:84:1 › pointer drag persists the pill position across a restart (839ms)
+  ✓   6 tests/e2e/pill.spec.ts:113:1 › denied microphone permission cancels capture and displays the blocked state (460ms)
+  ✓   7 tests/e2e/pill.spec.ts:136:1 › permission handlers allow only pill audio and deny camera and main-window audio (1.0s)
 Native microphone status without fake flags: granted
-  ✓   8 tests/e2e/pill.spec.ts:167:1 › normal macOS capture requests the system microphone permission API (705ms)
+  ✓   8 tests/e2e/pill.spec.ts:167:1 › normal macOS capture requests the system microphone permission API (703ms)
   ✓   9 tests/e2e/pill.spec.ts:190:1 › cancel discards the microphone capture without an audio file or transcription (1.3s)
-Live frequency bars, 25 samples over 2 s, reduced motion enabled: max=17.69 px, largest band spread=14.69 px
+Live frequency bars, 25 samples over 2 s, reduced motion enabled: max=16.88 px, largest band spread=13.88 px
   ✓  10 tests/e2e/pill.spec.ts:215:1 › frequency bars follow fake microphone audio and idle has no bars or animation loop (4.1s)
-  ✓  11 tests/e2e/pill.spec.ts:262:1 › the capsule body drags in recording and processing while the controls stay clickable (5.5s)
+  ✓  11 tests/e2e/pill.spec.ts:262:1 › the capsule body drags in recording and processing while the controls stay clickable (5.7s)
   ✓  12 tests/e2e/pill.spec.ts:299:1 › a recorder that stops on its own reports the failure and allows another recording (1.2s)
 Real safeStorage encryption available: true; mock Keychain flag: false
 Clipboard has provider cleanup text; recursive key-byte scan: zero matches; real macOS Keychain run completed unattended
-  ✓  13 tests/e2e/providers.spec.ts:12:1 › a recording produces cleaned text on the clipboard and no key bytes in app data (2.1s)
+  ✓  13 tests/e2e/providers.spec.ts:12:1 › a recording produces cleaned text on the clipboard and no key bytes in app data (2.3s)
   -  14 tests/e2e/providers.spec.ts:49:1 › with a real Gateway key, record a sentence that contains a dictionary word and assert that the clipboard holds that word with the correct spelling
 
   1 skipped
-  13 passed (28.4s)
-
-Exit code: 0
+  13 passed (28.6s)

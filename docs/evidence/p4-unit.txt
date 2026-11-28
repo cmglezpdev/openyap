@@ -1,86 +1,13 @@
-Command: pnpm test --reporter=verbose
-$ vitest run --reporter=verbose
+$ vitest run
 (!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
   - ESM syntax in a file loaded as CommonJS (vitest.config.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
 Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
 
  RUN  v5.1.2 /Users/cmglezpdev/.t3/worktrees/openyap/t3-402f51ab-fd0a50ec0380c8d5
 
- ✓ src/main/dictation/reducer.test.ts > only valid events are accepted in every session state 2ms
- ✓ src/main/dictation/reducer.test.ts > unknown session ids are rejected for every targeted event 0ms
- ✓ src/main/dictation/reducer.test.ts > recordings receive increasing sequence numbers and cannot overlap or reuse ids 0ms
- ✓ src/main/dictation/reducer.test.ts > the full lifecycle preserves paid text until delivery and drops the audio reference after delivery 0ms
- ✓ src/main/dictation/reducer.test.ts > only the earliest unfinished session can start delivery 0ms
- ✓ src/main/dictation/reducer.test.ts > failures preserve the audio and every completed text 0ms
- ✓ src/main/dictation/reducer.test.ts > transitions never mutate their input, for accepted or rejected events 2ms
- ✓ src/shared/app.test.ts > the app identifies itself as OpenYap 1ms
- ✓ src/main/dictation/dictation.test.ts > three sessions whose pipelines finish in the order 3, 1, 2 are delivered in the order 1, 2, 3 5ms
- ✓ src/main/dictation/dictation.test.ts > a failed session 1 does not block the delivery of session 2 0ms
- ✓ src/main/dictation/dictation.test.ts > a cancelled recording never reaches the transcriber 0ms
- ✓ src/main/dictation/dictation.test.ts > a second start while a session records is rejected 1ms
- ✓ src/main/dictation/dictation.test.ts > a cleaner failure keeps the raw text and audio 2ms
- ✓ src/main/dictation/dictation.test.ts > a deliverer rejection keeps both texts and releases the next session 0ms
- ✓ src/main/dictation/dictation.test.ts > a delivery in flight holds back a ready later session until it settles 0ms
- ✓ src/main/dictation/dictation.test.ts > a cancelled session 1 does not block session 2 0ms
- ✓ src/main/dictation/dictation.test.ts > stop and cancel with no recording give not-recording 0ms
- ✓ src/main/dictation/dictation.test.ts > subscribers see every accepted state and unsubscribe stops notifications 0ms
- ✓ src/main/dictation/dictation.test.ts > throwing listeners do not break the pipeline or other subscribers 0ms
- ✓ src/main/dictation/dictation.test.ts > a synchronous throw during transcribing becomes a failure 0ms
- ✓ src/main/dictation/dictation.test.ts > a synchronous throw during cleaning becomes a failure 0ms
- ✓ src/main/dictation/dictation.test.ts > a synchronous throw during delivering becomes a failure 0ms
- ✓ src/main/dictation/dictation.test.ts > a rejection without an Error still records a message 1ms
- ✓ src/main/windows/position.test.ts > default pill position is bottom center of the primary work area 1ms
- ✓ src/main/windows/position.test.ts > saved position stays on its connected display and clamps fully inside it 0ms
- ✓ src/main/windows/position.test.ts > a removed display restores to the nearest connected work area 0ms
- ✓ src/main/windows/position.test.ts > expanded presentations clamp their full width and height to a connected display 0ms
- ✓ src/shared/ipc.test.ts > capture IPC accepts WebM bytes and rejects paths, empty audio, wrong MIME, and extra fields 2ms
- ✓ src/shared/ipc.test.ts > capture IPC caps audio at 100 MiB 0ms
- ✓ src/shared/ipc.test.ts > drag IPC rejects non-finite and excessive movement 0ms
- ✓ src/renderer/app/settings/form.test.ts > a model draft becomes a config only when provider, URL, key, and model are complete 2ms
- ✓ src/renderer/app/settings/form.test.ts > compatible model drafts use the default URL or preserve a custom URL 0ms
- ✓ src/main/dictation/recorder.test.ts > main starts capture and repeated stops wait for exactly one saved audio result 4ms
- ✓ src/main/dictation/recorder.test.ts > unexpected audio and stale failures cannot stop the recording 1ms
- ✓ src/main/dictation/recorder.test.ts > capture failure cancels, releases capture, and allows another recording 0ms
- ✓ src/main/dictation/recorder.test.ts > save failure reports an error, cancels, and a late save after cancellation cannot stop the next session 0ms
- ✓ src/main/dictation/recorder.test.ts > cancel discards capture without saving or transcribing and allows a new recording 0ms
- ✓ src/main/dictation/recorder.test.ts > cancel while stop is pending preserves the confirmed audio 0ms
- ✓ src/main/storage/settings.test.ts > existing settings with only pillPosition keep their position and receive new defaults 1ms
- ✓ src/main/storage/settings.test.ts > invalid settings fall back to defaults:  0ms
- ✓ src/main/storage/settings.test.ts > invalid settings fall back to defaults: null 0ms
- ✓ src/main/storage/settings.test.ts > invalid settings fall back to defaults: { 0ms
- ✓ src/main/storage/settings.test.ts > invalid settings fall back to defaults: {"pillPosition":{"x":"3","y":4}} 0ms
- ✓ src/main/storage/settings.test.ts > invalid settings fall back to defaults: {"pillPosition":{"x":3}} 0ms
- ✓ src/main/storage/settings.test.ts > invalid settings fall back to defaults: {"pillPosition":{"x":1.5,"y":3}} 0ms
- ✓ src/main/storage/settings.test.ts > invalid settings fall back to defaults: {"pillPosition":null,"extra":true} 0ms
- ✓ src/main/storage/settings.test.ts > serialized position and model updates preserve every settings field and survive restart 6ms
- ✓ src/main/secrets/store.test.ts > secret storage encrypts keys atomically with mode 0600, derives lastFour, and retains only used refs 7ms
- ✓ src/main/secrets/store.test.ts > unavailable encryption refuses to add a key with no plaintext fallback 1ms
- ✓ src/renderer/pill/PillView.test.tsx > pill renders recording with the required indicator 4ms
- ✓ src/renderer/pill/PillView.test.tsx > pill renders transcribing with the required indicator 1ms
- ✓ src/renderer/pill/PillView.test.tsx > pill renders cleaning with the required indicator 1ms
- ✓ src/renderer/pill/PillView.test.tsx > pill renders ready with the required indicator 1ms
- ✓ src/renderer/pill/PillView.test.tsx > pill renders delivering with the required indicator 1ms
- ✓ src/renderer/pill/PillView.test.tsx > pill renders delivered with the required indicator 1ms
- ✓ src/renderer/pill/PillView.test.tsx > pill renders cancelled with the required indicator 1ms
- ✓ src/renderer/pill/PillView.test.tsx > pill renders failed with the required indicator 1ms
- ✓ src/renderer/pill/PillView.test.tsx > pill shows one indicator per session in flight and a visible permission failure 2ms
- ✓ src/renderer/pill/PillView.test.tsx > presentation is idle for terminal sessions and gives recording priority over older processing 0ms
- ✓ src/renderer/pill/PillView.test.tsx > presentation labels the oldest processing session by sequence rather than array order 0ms
- ✓ src/main/providers/providers.test.ts > each adapter against a local HTTP server: gateway 23ms
- ✓ src/main/providers/providers.test.ts > each adapter against a local HTTP server: openai-compatible 11ms
- ✓ src/main/providers/providers.test.ts > the dictionary words appear in the cleanup request 3ms
- ✓ src/main/providers/providers.test.ts > provider errors redact an echoed API key: gateway 5ms
- ✓ src/main/providers/providers.test.ts > provider errors redact an echoed API key: openai-compatible 5ms
- ✓ src/main/app-handlers.test.ts > no IPC channel returns a stored key 72ms
- ✓ src/main/app-handlers.test.ts > saving either role retains shared keys until neither role uses them 6ms
- ✓ src/main/app-handlers.test.ts > app requests validate inputs and outputs before replying 1ms
- ✓ src/main/pipeline.test.ts > transcription on Gateway and cleanup on a custom base URL work in the same session, each with its own key 116ms
- ✓ src/main/pipeline.test.ts > an unconfigured cleanup keeps the audio and raw transcript for retry 55ms
 
  Test Files  13 passed (13)
       Tests  70 passed (70)
-   Start at  12:54:34
-   Duration  340ms (import 48%, tests 37%, transform 12%, worker 3%)
+   Start at  12:57:54
+   Duration  390ms (transform 40%, import 33%, tests 24%, worker 3%)
 
-
-Exit code: 0
