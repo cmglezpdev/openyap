@@ -26,20 +26,20 @@ function Sparkle() {
   return <svg className="sparkle" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 1c2 10 5 13 15 15-10 2-13 5-15 15C14 21 11 18 1 16 11 14 14 11 16 1Z" /></svg>
 }
 
-function Content({ presentation, barsRef, onToggle, onCancel }: Pick<Props, 'barsRef' | 'onToggle' | 'onCancel'> & { presentation: Presentation }) {
-  switch (presentation.kind) {
+function Content({ kind, active, label, barsRef, onToggle, onCancel }: Pick<Props, 'barsRef' | 'onToggle' | 'onCancel'> & { kind: Presentation['kind']; active: boolean; label: string }) {
+  switch (kind) {
     case 'idle':
       return <span className="idle-dots" aria-hidden="true">{Array.from({ length: barCount }, (_, index) => <i key={index} />)}</span>
     case 'recording':
       return <>
         <button className="control" data-control aria-label="Cancel recording" onClick={onCancel}><Cross /></button>
         <div className="audio-bars" ref={barsRef} role="img" aria-label="Live microphone audio levels">
-          {Array.from({ length: barCount }, (_, index) => <i className="audio-bar" key={index} data-bar={index} />)}
+          {active && Array.from({ length: barCount }, (_, index) => <i className="audio-bar" key={index} data-bar={index} />)}
         </div>
         <button className="control" data-control aria-label="Confirm recording" onClick={onToggle}><Check /></button>
       </>
     case 'processing':
-      return <><span className="status-label">{presentation.label}</span><Sparkle /></>
+      return <><span className="status-label">{label}</span><Sparkle /></>
   }
 }
 
@@ -47,6 +47,9 @@ export function PillView({ sessions, barsRef, error, onToggle, onCancel, onDragS
   const gesture = useRef<Gesture | null>(null)
   const presentation = presentationOf(sessions)
   const active = sessions.filter(session => indicators[session.state].kind !== 'idle')
+  const processing = presentationOf(sessions.filter(session => indicators[session.state].kind === 'processing'))
+  const label = processing.kind === 'processing' ? processing.label : 'Pasting…'
+  const kinds: readonly Presentation['kind'][] = ['idle', 'recording', 'processing']
   const size = error ? capsuleSizes.processing : capsuleSizes[presentation.kind]
   const interactiveBody = presentation.kind !== 'recording'
   function finish(event: PointerEvent<HTMLDivElement>, cancelled = false): void {
@@ -95,8 +98,14 @@ export function PillView({ sessions, barsRef, error, onToggle, onCancel, onDragS
       onPointerUp={event => { finish(event) }}
       onPointerCancel={event => { finish(event, true) }}
     >
-      <div className="capsule-content" key={error ?? presentation.kind}>
-        {error ? <span className="blocked-label">{error}</span> : <Content presentation={presentation} barsRef={barsRef} onToggle={onToggle} onCancel={onCancel} />}
+      {kinds.map(kind => {
+        const active = !error && presentation.kind === kind
+        return <div className={`capsule-content ${kind}-content`} key={kind} data-active={active} aria-hidden={!active} inert={!active}>
+          <Content kind={kind} active={active} label={label} barsRef={barsRef} onToggle={onToggle} onCancel={onCancel} />
+        </div>
+      })}
+      <div className="capsule-content blocked-content" data-active={Boolean(error)} aria-hidden={!error} inert={!error}>
+        <span className="blocked-label">{error}</span>
       </div>
     </div>
   </>

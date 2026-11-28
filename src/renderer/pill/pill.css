@@ -2,10 +2,11 @@
 * { box-sizing: border-box; }
 html, body, #root { width: 100%; height: 100%; margin: 0; overflow: hidden; background: transparent; }
 #root { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 6px; padding: 4px; }
-.capsule { flex-shrink: 0; position: relative; border: 3px solid #e8e9df; border-radius: 40px; background: #191a17; color: #ededdf; font: 600 18px -apple-system, BlinkMacSystemFont, sans-serif; user-select: none; touch-action: none; cursor: pointer; transition: width 180ms ease, height 180ms ease, border-color 180ms ease; }
+.capsule { flex-shrink: 0; position: relative; overflow: hidden; border: 3px solid #e8e9df; border-radius: 40px; background: #191a17; color: #ededdf; font: 600 18px -apple-system, BlinkMacSystemFont, sans-serif; user-select: none; touch-action: none; cursor: pointer; transition: width 180ms ease, height 180ms ease, border-color 180ms ease; }
 .capsule:focus-visible, .control:focus-visible { outline: 2px solid #eee; outline-offset: 2px; }
-.capsule-content { width: 100%; height: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 11px; animation: content-enter 180ms ease both; }
-.idle .capsule-content { justify-content: center; }
+.capsule-content { position: absolute; inset: 0; width: 100%; height: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 11px; opacity: 0; visibility: hidden; pointer-events: none; transition: opacity 180ms ease, visibility 0s linear 180ms; }
+.capsule-content[data-active="true"] { opacity: 1; visibility: visible; pointer-events: auto; transition-delay: 0s; }
+.idle-content, .blocked-content { justify-content: center; }
 .idle-dots { display: flex; gap: 5px; align-items: center; }
 .idle-dots i { width: 4px; height: 4px; border-radius: 50%; background: #747570; }
 .control { flex-shrink: 0; display: grid; place-items: center; width: 34px; height: 34px; padding: 8px; border: 0; border-radius: 50%; background: #8b8d87; color: #edeedf; cursor: pointer; }
@@ -33,8 +34,6 @@ html, body, #root { width: 100%; height: 100%; margin: 0; overflow: hidden; back
 .session-dot.processing { border: 0; background: #c0a0df; animation: none; }
 .session-dot.ready { background: #ffb27f; }
 .blocked { border-color: #e2ad96; }
-.blocked .capsule-content { justify-content: center; }
 .blocked-label { font-size: 14px; color: #edc3ae; }
 @keyframes border-turn { to { --border-angle: 360deg; } }
-@keyframes content-enter { from { opacity: 0; } to { opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .capsule { transition: none; } .capsule-content, .processing { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .capsule { transition: none; } .capsule-content { transition: none; } .processing { animation: none; } }
