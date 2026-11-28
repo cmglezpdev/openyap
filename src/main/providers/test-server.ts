@@ -3,7 +3,7 @@ import type { IncomingHttpHeaders } from 'node:http'
 import type { ProviderKind } from '../../shared/settings'
 
 export type ProviderRequest = { path: string; method: string | undefined; headers: IncomingHttpHeaders; body: string }
-export async function providerServer(kind: ProviderKind, options: { error?: string; delay?: number; rawText?: string; finalText?: string } = {}) {
+export async function providerServer(kind: ProviderKind, options: { error?: string; transcriptionError?: string; cleanupError?: string; delay?: number; rawText?: string; finalText?: string } = {}) {
   const requests: ProviderRequest[] = []
   const server = createServer(async (request, response) => {
     const chunks: Buffer[] = []
@@ -12,9 +12,10 @@ export async function providerServer(kind: ProviderKind, options: { error?: stri
     requests.push({ path, method: request.method, headers: request.headers, body: Buffer.concat(chunks).toString('utf8') })
     if (options.delay && request.method === 'POST') await new Promise(resolve => setTimeout(resolve, options.delay))
     response.setHeader('Content-Type', 'application/json')
-    if (options.error) {
+    const error = options.error ?? (path.endsWith('/audio/transcriptions') || path.endsWith('/transcription-model') ? options.transcriptionError : path.endsWith('/chat/completions') || path.endsWith('/language-model') ? options.cleanupError : undefined)
+    if (error) {
       response.statusCode = 400
-      response.end(JSON.stringify({ error: { message: options.error, type: 'invalid_request_error' } }))
+      response.end(JSON.stringify({ error: { message: error, type: 'invalid_request_error' } }))
       return
     }
     if (path.endsWith('/models')) {

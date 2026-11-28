@@ -22,8 +22,8 @@ export async function restoreClipboard(app: ElectronApplication, saved: Awaited<
   }, saved)
 }
 
-export async function configureCompatible(page: Page, url: string, key: string): Promise<void> {
-  for (const role of ['Transcription', 'Cleanup']) {
+export async function configureCompatible(page: Page, url: string, key: string, roles: readonly ('Transcription' | 'Cleanup')[] = ['Transcription', 'Cleanup']): Promise<void> {
+  for (const role of roles) {
     const card = page.locator(`[data-slot="card"][aria-label="${role}"]`)
     await card.getByLabel('Provider', { exact: true }).selectOption('openai-compatible')
     await card.getByLabel('Base URL', { exact: true }).fill(url)

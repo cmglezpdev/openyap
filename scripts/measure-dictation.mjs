@@ -1,5 +1,5 @@
 import { execFile } from 'node:child_process'
-import { mkdtemp, realpath, readFile, readdir, rm, writeFile } from 'node:fs/promises'
+import { mkdtemp, realpath, readdir, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { promisify } from 'node:util'
@@ -101,11 +101,14 @@ try {
     console.log(`Run ${run + 1}/${count}, ms: ${JSON.stringify(timing)}`)
   }
   const files = await readdir(join(userData, 'recordings'))
-  if (files.length !== count) throw new Error('Recording work is missing')
-  for (const file of files) {
-    const audio = await readFile(join(userData, 'recordings', file))
-    if (audio.length <= 1024 || !audio.subarray(0, 4).equals(Buffer.from([0x1a, 0x45, 0xdf, 0xa3]))) throw new Error('Invalid WebM recording')
-  }
+  if (files.length !== 0) throw new Error('Successful dictation retained audio')
+  const work = await pill.evaluate(() => ({
+    transcribed: window.dictationPerf.events.filter(item => item.state === 'cleaning').length,
+    delivered: window.dictationPerf.events.filter(item => item.state === 'delivered').length,
+    audible: performance.getEntriesByType('mark').filter(entry => entry.name.startsWith('openyap:audio-signal:')).length,
+  }))
+  if (work.transcribed !== count || work.delivered !== count || work.audible !== count) throw new Error('Audible recording or provider work is missing')
+  console.log(`Transcribed: ${work.transcribed}; delivered: ${work.delivered}; audible: ${work.audible}; retained audio files: ${files.length}`)
   for (const metric of ['stopToClipboard', 'transcription', 'cleanup']) console.log(`${metric}, ms, ${count} completed recordings: ${JSON.stringify(summarize(timings.map(timing => timing[metric])))}`)
 } catch (error) {
   failures++
