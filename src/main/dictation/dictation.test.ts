@@ -298,3 +298,12 @@ test('an empty transcript fails the session with No speech detected and calls no
   expect(clean).not.toHaveBeenCalled()
   expect(deliver).not.toHaveBeenCalled()
 })
+
+test('an empty cleanup result delivers the raw transcript and reports a cleanup error', async () => {
+  const delivered: string[] = []
+  const dictation = createDictation({ transcribe: async () => 'raw words', clean: async () => '  \n', deliver: async ({ finalText }) => { delivered.push(finalText) } })
+  const id = record(dictation, 'kept.webm')
+  await reaches(dictation, id, 'delivered')
+  expect(session(dictation, id)).toMatchObject({ state: 'delivered', finalText: 'raw words', cleanupError: 'Cleanup returned no text' })
+  expect(delivered).toEqual(['raw words'])
+})

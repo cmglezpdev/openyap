@@ -71,6 +71,7 @@ export function createDictation(deps: {
     let finalText: string
     try {
       finalText = await deps.clean({ sessionId: id, rawText })
+      if (!finalText.trim()) throw new Error('Cleanup returned no text')
     } catch (error) {
       dispatch({ type: 'cleaned', id, finalText: rawText, cleanupError: errorMessage(error) })
       return

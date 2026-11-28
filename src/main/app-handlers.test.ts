@@ -1,4 +1,4 @@
-import { mkdtemp, rm } from 'node:fs/promises'
+import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { expect, test, vi } from 'vitest'
@@ -67,9 +67,28 @@ test('a key added for one role survives saving the other role, and unused keys a
     const saved = await handlers.saveModelConfig({ role: 'cleanup', config: { provider: 'gateway', baseUrl: null, keyRef: second.ref, model: 'model' } })
     expect(saved.keys).toEqual([first, second])
     await handlers.saveModelConfig({ role: 'cleanup', config: null })
-    await pruneUnusedKeys(settings, secrets)
+    await pruneUnusedKeys(await createSettingsStore(directory), secrets)
     expect(await secrets.list()).toEqual([first])
     await expect(handlers.saveModelConfig({ role: 'cleanup', config: { provider: 'gateway', baseUrl: null, keyRef: second.ref, model: 'model' } })).rejects.toThrow('Stored key is missing')
+  } finally {
+    await rm(directory, { recursive: true, force: true })
+  }
+})
+
+test('startup pruning keeps every key when the settings file is missing or invalid', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'openyap-ipc-'))
+  try {
+    const secrets = createSecretStore({ directory, cipher: testCipher() })
+    const ref = await secrets.add('kept-key-4321')
+    await pruneUnusedKeys(await createSettingsStore(directory), secrets)
+    await writeFile(join(directory, 'settings.json'), '{ not json')
+    await pruneUnusedKeys(await createSettingsStore(directory), secrets)
+    await writeFile(join(directory, 'settings.json'), JSON.stringify({ unknown: true }))
+    await pruneUnusedKeys(await createSettingsStore(directory), secrets)
+    expect(await secrets.list()).toEqual([{ ref, lastFour: '4321' }])
+    await writeFile(join(directory, 'settings.json'), JSON.stringify({ pillPosition: null }))
+    await pruneUnusedKeys(await createSettingsStore(directory), secrets)
+    expect(await secrets.list()).toEqual([])
   } finally {
     await rm(directory, { recursive: true, force: true })
   }

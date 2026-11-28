@@ -7,11 +7,19 @@ import { atomicWrite } from './atomic-write'
 export type SettingsStore = Awaited<ReturnType<typeof createSettingsStore>>
 
 export async function createSettingsStore(directory: string) {
-  let current = parseSettings(await readFile(join(directory, 'settings.json'), 'utf8').catch(() => ''))
+  const contents = await readFile(join(directory, 'settings.json'), 'utf8').catch(() => null)
+  let current = parseSettings(contents ?? '')
+  let loadedFromFile = false
+  try {
+    loadedFromFile = contents !== null && settingsSchema.safeParse(JSON.parse(contents)).success
+  } catch {
+    loadedFromFile = false
+  }
   let writes = Promise.resolve()
   const listeners = new Set<(settings: Settings) => void>()
   return {
     get: (): Settings => structuredClone(current),
+    loadedFromFile: (): boolean => loadedFromFile,
     update(patch: Partial<Settings>): Promise<void> {
       current = settingsSchema.parse({ ...current, ...patch })
       const contents = JSON.stringify(current)
