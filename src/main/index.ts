@@ -1,11 +1,12 @@
 import { join } from 'node:path'
 import { app, BrowserWindow, nativeTheme } from 'electron'
+import { APP_NAME } from '../shared/app'
 
 function createWindow(): void {
   const window = new BrowserWindow({
     width: 1000,
     height: 700,
-    title: 'OpenYap',
+    title: APP_NAME,
     backgroundColor: '#0a0a0a',
     show: false,
     webPreferences: {
