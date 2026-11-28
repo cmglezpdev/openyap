@@ -1,0 +1,19 @@
+import { z } from 'zod'
+import { baseUrl, keyRef, modelConfig, modelRole, providerKind, settingsSchema } from './settings'
+import { modelInfo } from './providers'
+
+export const keyView = z.object({ ref: keyRef, lastFour: z.string().length(4) }).strict()
+export const settingsView = z.object({ models: settingsSchema.shape.models, keys: z.array(keyView) }).strict()
+export const requests = {
+  getSettings: { input: z.undefined(), output: settingsView },
+  addKey: { input: z.object({ key: z.string().trim().min(5).max(8192) }).strict(), output: keyView },
+  saveModelConfig: { input: z.object({ role: modelRole, config: modelConfig.nullable() }).strict(), output: settingsView },
+  listModels: { input: z.object({ provider: providerKind, baseUrl, keyRef }).strict(), output: z.array(modelInfo) },
+}
+export type Request = keyof typeof requests
+export type RequestInput<K extends Request> = z.infer<(typeof requests)[K]['input']>
+export type RequestOutput<K extends Request> = z.infer<(typeof requests)[K]['output']>
+export type SettingsView = z.infer<typeof settingsView>
+export type Reply<T> = { ok: true; value: T } | { ok: false; error: string }
+export type OpenYapApp = { [K in Request]: (...args: RequestInput<K> extends undefined ? [] : [input: RequestInput<K>]) => Promise<Reply<RequestOutput<K>>> }
+export const requestNames = Object.keys(requests).filter((name): name is Request => Object.hasOwn(requests, name))

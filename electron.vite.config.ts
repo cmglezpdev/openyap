@@ -7,7 +7,7 @@ export default defineConfig({
   main: {},
   preload: {
     build: {
-      lib: { formats: ['cjs'] },
+      lib: { entry: { index: resolve('src/preload/index.ts'), app: resolve('src/preload/app.ts') }, formats: ['cjs'] },
       externalizeDeps: false,
     },
   },

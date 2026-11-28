@@ -1,6 +1,9 @@
 import { join } from 'node:path'
 import { app, BrowserWindow, nativeTheme } from 'electron'
 import { APP_NAME } from '../shared/app'
+import { registerAppIpc } from './app-ipc'
+import { createAppHandlers } from './app-handlers'
+import { providers } from './providers'
 import { connectCapture } from './capture'
 import { createSecretStore } from './secrets/store'
 import { safeStorageCipher } from './secrets/safe-storage'
@@ -17,12 +20,15 @@ function createWindow(): void {
     backgroundColor: '#0a0a0a',
     show: false,
     webPreferences: {
+      preload: join(__dirname, '../preload/app.js'),
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
     },
   })
 
+  window.webContents.on('will-navigate', event => { event.preventDefault() })
+  window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
   mainWindow = window
   window.once('closed', () => { mainWindow = null })
   window.once('ready-to-show', () => {
@@ -48,6 +54,7 @@ void app.whenReady().then(async () => {
   const secrets = createSecretStore({ directory: userData, cipher: safeStorageCipher })
   connectCapture(pill, userData, settings, secrets)
   loadPill(pill)
+  registerAppIpc(() => mainWindow, createAppHandlers({ settings, secrets, providers }))
   createWindow()
   app.on('activate', () => {
     if (!mainWindow) createWindow()

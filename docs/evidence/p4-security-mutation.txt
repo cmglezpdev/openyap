@@ -1,0 +1,41 @@
+Mutation: addKey returns the entire key as lastFour.
+Expected: no IPC channel returns a stored key fails.
+
+$ vitest run -- src/main/app-handlers.test.ts
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - ESM syntax in a file loaded as CommonJS (vitest.config.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+
+ RUN  v5.1.2 /Users/cmglezpdev/.t3/worktrees/openyap/t3-402f51ab-fd0a50ec0380c8d5
+
+ ❯ src/main/app-handlers.test.ts (3 tests | 1 failed) 31ms
+   × no IPC channel returns a stored key 24ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/main/app-handlers.test.ts > no IPC channel returns a stored key
+AssertionError: expected '[{"ok":true,"value":{"models":{"trans…' not to contain 'private-ipc-key-9876'
+
+Expected: "private-ipc-key-9876"
+Received: "[{"ok":true,"value":{"models":{"transcription":{"provider":"openai-compatible","baseUrl":"http://127.0.0.1:58620","keyRef":"371c3de2-a4e6-45b6-ac5a-8e889cc616c5","model":"whisper-1"},"cleanup":{"provider":"openai-compatible","baseUrl":"http://127.0.0.1:58620","keyRef":"371c3de2-a4e6-45b6-ac5a-8e889cc616c5","model":"whisper-1"}},"keys":[{"ref":"371c3de2-a4e6-45b6-ac5a-8e889cc616c5","lastFour":"9876"}]}},{"ok":true,"value":{"models":{"transcription":{"provider":"openai-compatible","baseUrl":"http://127.0.0.1:58620","keyRef":"371c3de2-a4e6-45b6-ac5a-8e889cc616c5","model":"whisper-1"},"cleanup":{"provider":"openai-compatible","baseUrl":"http://127.0.0.1:58620","keyRef":"371c3de2-a4e6-45b6-ac5a-8e889cc616c5","model":"whisper-1"}},"keys":[{"ref":"371c3de2-a4e6-45b6-ac5a-8e889cc616c5","lastFour":"9876"}]}},{"ok":true,"value":{"ref":"d3de0d23-920c-4463-85b1-eabad8a51828","lastFour":"private-ipc-key-9876"}},{"ok":false,"error":"[\n  {\n    \"origin\": \"string\",\n    \"code\": \"too_big\",\n    \"maximum\": 4,\n    \"inclusive\": true,\n    \"exact\": true,\n    \"path\": [\n      \"lastFour\"\n    ],\n    \"message\": \"Too big: expected string to have <=4 characters\"\n  }\n]"},{"ok":true,"value":{"models":{"transcription":{"provider":"openai-compatible","baseUrl":"http://127.0.0.1:58620","keyRef":"371c3de2-a4e6-45b6-ac5a-8e889cc616c5","model":"whisper-1"},"cleanup":{"provider":"openai-compatible","baseUrl":"http://127.0.0.1:58620","keyRef":"371c3de2-a4e6-45b6-ac5a-8e889cc616c5","model":"whisper-1"}},"keys":[{"ref":"371c3de2-a4e6-45b6-ac5a-8e889cc616c5","lastFour":"9876"}]}},{"ok":true,"value":{"models":{"transcription":{"provider":"openai-compatible","baseUrl":"http://127.0.0.1:58620","keyRef":"371c3de2-a4e6-45b6-ac5a-8e889cc616c5","model":"whisper-1"},"cleanup":{"provider":"openai-compatible","baseUrl":"http://127.0.0.1:58620","keyRef":"371c3de2-a4e6-45b6-ac5a-8e889cc616c5","model":"whisper-1"}},"keys":[{"ref":"371c3de2-a4e6-45b6-ac5a-8e889cc616c5","lastFour":"9876"}]}},{"ok":false,"error":"Model listing failed (400): {\"error\":{\"message\":\"Provider rejected ••••\",\"type\":\"invalid_request_error\"}}"},{"ok":false,"error":"Model listing failed (400): {\"error\":{\"message\":\"Provider rejected ••••\",\"type\":\"invalid_request_error\"}}"}]"
+
+ ❯ src/main/app-handlers.test.ts:41:28
+     39|     for (const name of requestNames) await checkRequest(name)
+     40|     const serialized = JSON.stringify(replies)
+     41|     expect(serialized).not.toContain(key)
+       |                            ^
+     42|     expect(serialized).toContain('9876')
+     43|     expect(serialized).toContain('••••')
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed | 11 passed (12)
+      Tests  1 failed | 67 passed (68)
+   Start at  12:42:46
+   Duration  332ms (import 42%, tests 34%, transform 21%, worker 3%)
+
+[ELIFECYCLE] Test failed. See above for more details.
+
+Exit code: 1
+Mutation restored in finally.
