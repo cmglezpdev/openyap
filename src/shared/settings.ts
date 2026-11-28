@@ -6,8 +6,8 @@ export const keyRef = z.custom<KeyRef>((value): value is KeyRef =>
 export const providerKind = z.enum(['openai-compatible', 'gateway'])
 export const modelRole = z.enum(['transcription', 'cleanup'])
 export const baseUrl = z.url().refine(value => {
-  const url = new URL(value)
-  return ['http:', 'https:'].includes(url.protocol) && !url.username && !url.password
+  const url = URL.parse(value)
+  return url !== null && ['http:', 'https:'].includes(url.protocol) && !url.username && !url.password
 }, 'Use an HTTP URL without credentials').nullable()
 export const modelConfig = z.discriminatedUnion('provider', [
   z.object({ provider: z.literal('openai-compatible'), baseUrl, keyRef, model: z.string().trim().min(1) }).strict(),

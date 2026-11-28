@@ -1,3 +1,5 @@
+import { SettingsPage } from './settings/SettingsPage'
+
 export function App() {
-  return <main className="min-h-screen bg-background" />
+  return <SettingsPage />
 }
