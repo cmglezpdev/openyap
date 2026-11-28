@@ -14,7 +14,7 @@ test('start and confirm save exactly one microphone recording larger than 1 kB',
     await expect(pill.locator('[data-state="recording"]')).toHaveCount(1)
     await audioStarted(pill)
     await pill.waitForTimeout(700)
-    await expect.poll(() => pill.locator('.audio-bar').evaluateAll(bars => Math.max(...bars.map(bar => bar.getBoundingClientRect().height)))).toBeGreaterThan(12)
+    await expect.poll(() => pill.locator('.audio-bar').evaluateAll(bars => Math.max(...bars.map(bar => bar.getBoundingClientRect().height)))).toBeGreaterThan(7)
     await pill.screenshot({ path: resolve('docs/evidence/p3-pill-recording.png') })
     await pill.getByRole('button', { name: 'Confirm recording' }).click()
     await expect(pill.locator('[data-state="recording"]')).toHaveCount(0)

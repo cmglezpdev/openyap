@@ -31,12 +31,12 @@ export function presentationOf(sessions: readonly Session[]): Presentation {
 }
 
 export const capsuleSizes: Record<Presentation['kind'], { width: number; height: number }> = {
-  idle: { width: 144, height: 56 },
-  recording: { width: 208, height: 64 },
-  processing: { width: 230, height: 56 },
+  idle: { width: 104, height: 26 },
+  recording: { width: 156, height: 32 },
+  processing: { width: 156, height: 28 },
 }
 export function pillWindowSize(presentation: Presentation, error: string | null = null) {
   const capsule = error ? capsuleSizes.processing : capsuleSizes[presentation.kind]
-  return { width: capsule.width + 8, height: capsule.height + (presentation.kind === 'idle' ? 8 : 24) }
+  return { width: capsule.width + 8, height: capsule.height + (presentation.kind === 'idle' ? 8 : 18) }
 }
 export const barCount = 10

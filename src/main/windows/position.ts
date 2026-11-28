@@ -1,5 +1,7 @@
+import { pillWindowSize } from '../../shared/pill'
+
 type Rectangle = { x: number; y: number; width: number; height: number }
-export const pillSize = { width: 152, height: 64 }
+export const pillSize = pillWindowSize({ kind: 'idle' })
 
 export function pillPosition(saved: { x: number; y: number } | null, areas: readonly Rectangle[], primary: Rectangle, size = pillSize) {
   const desired = saved ?? {

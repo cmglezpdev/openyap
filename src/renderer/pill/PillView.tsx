@@ -22,8 +22,8 @@ function Cross() {
 function Check() {
   return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5L20 7" /></svg>
 }
-function Sparkle() {
-  return <svg className="sparkle" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 1c2 10 5 13 15 15-10 2-13 5-15 15C14 21 11 18 1 16 11 14 14 11 16 1Z" /></svg>
+function Working() {
+  return <span className="working" aria-hidden="true"><i /><i /><i /></span>
 }
 
 function Content({ kind, active, label, barsRef, onToggle, onCancel }: Pick<Props, 'barsRef' | 'onToggle' | 'onCancel'> & { kind: Presentation['kind']; active: boolean; label: string }) {
@@ -39,7 +39,7 @@ function Content({ kind, active, label, barsRef, onToggle, onCancel }: Pick<Prop
         <button className="control" data-control aria-label="Confirm recording" onClick={onToggle}><Check /></button>
       </>
     case 'processing':
-      return <><span className="status-label">{label}</span><Sparkle /></>
+      return <><span className="status-label">{label}</span><Working /></>
   }
 }
 
