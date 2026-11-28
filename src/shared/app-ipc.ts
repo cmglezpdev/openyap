@@ -14,6 +14,12 @@ export type Request = keyof typeof requests
 export type RequestInput<K extends Request> = z.infer<(typeof requests)[K]['input']>
 export type RequestOutput<K extends Request> = z.infer<(typeof requests)[K]['output']>
 export type SettingsView = z.infer<typeof settingsView>
-export type Reply<T> = { ok: true; value: T } | { ok: false; error: string }
+export function replySchema<T extends z.ZodType>(value: T) {
+  return z.discriminatedUnion('ok', [
+    z.object({ ok: z.literal(true), value }).strict(),
+    z.object({ ok: z.literal(false), error: z.string() }).strict(),
+  ])
+}
+export type Reply<T> = z.infer<ReturnType<typeof replySchema<z.ZodType<T>>>>
 export type OpenYapApp = { [K in Request]: (...args: RequestInput<K> extends undefined ? [] : [input: RequestInput<K>]) => Promise<Reply<RequestOutput<K>>> }
 export const requestNames = Object.keys(requests).filter((name): name is Request => Object.hasOwn(requests, name))

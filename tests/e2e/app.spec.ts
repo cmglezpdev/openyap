@@ -29,6 +29,8 @@ test('activating the app reopens a closed main window while the pill stays open'
     await expect.poll(titles).toEqual(['OpenYap Pill'])
     await app.evaluate(({ app }) => { app.emit('activate') })
     await expect.poll(titles).toEqual(['OpenYap', 'OpenYap Pill'])
+    const reopened = await windowByTitle(app, 'OpenYap')
+    expect(await reopened.evaluate(() => globalThis.window.openyapApp.getSettings())).toMatchObject({ ok: true, value: { models: { transcription: null, cleanup: null }, keys: [] } })
   } finally {
     await cleanup(app, userData)
   }

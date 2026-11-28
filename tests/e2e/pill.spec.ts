@@ -1,6 +1,8 @@
 import { readFile, readdir, stat } from 'node:fs/promises'
 import { resolve, join } from 'node:path'
 import { expect, test } from '@playwright/test'
+import { providerServer } from '../../src/main/providers/test-server'
+import { configureCompatible, restoreClipboard, saveClipboard } from './provider-helpers'
 import { audioStarted, cleanup, launch, observe, temporaryUserData, windowByTitle } from './helpers'
 
 test('start and confirm save exactly one microphone recording larger than 1 kB', async () => {
@@ -37,8 +39,11 @@ test('start and confirm save exactly one microphone recording larger than 1 kB',
 
 test('a second recording starts under 1 s after stop and both ready states reach the pill', async () => {
   const userData = await temporaryUserData()
+  const server = await providerServer('openai-compatible', { delay: 2000 })
   const app = await launch(userData)
+  const clipboard = await saveClipboard(app)
   try {
+    await configureCompatible(await windowByTitle(app, 'OpenYap'), server.url, 'pill-fixture-key-1234')
     const pill = await windowByTitle(app, 'OpenYap Pill')
     await observe(pill)
     const start = pill.getByRole('button', { name: 'Start recording', exact: true })
@@ -67,9 +72,12 @@ test('a second recording starts under 1 s after stop and both ready states reach
       const values = Reflect.get(window, 'observations') as { id: string; state: string }[]
       return new Set(values.filter(item => item.state === 'ready').map(item => item.id)).size
     })).toBe(2)
+    await expect(pill.locator('[data-session-id]')).toHaveCount(0, { timeout: 10_000 })
     console.log(`Second recording gap: ${gap.toFixed(2)} ms; ready sessions observed: 2`)
   } finally {
+    await restoreClipboard(app, clipboard)
     await cleanup(app, userData)
+    await server.close()
   }
 })
 
@@ -253,8 +261,11 @@ test('frequency bars follow fake microphone audio and idle has no bars or animat
 
 test('the capsule body drags in recording and processing while the controls stay clickable', async () => {
   const userData = await temporaryUserData()
+  const server = await providerServer('openai-compatible', { delay: 2000 })
   const app = await launch(userData)
+  const clipboard = await saveClipboard(app)
   try {
+    await configureCompatible(await windowByTitle(app, 'OpenYap'), server.url, 'pill-fixture-key-1234')
     const pill = await windowByTitle(app, 'OpenYap Pill')
     await pill.getByRole('button', { name: 'Start recording', exact: true }).click()
     await audioStarted(pill)
@@ -277,8 +288,11 @@ test('the capsule body drags in recording and processing while the controls stay
     await audioStarted(pill)
     await pill.getByRole('button', { name: 'Cancel recording' }).click()
     await expect(pill.locator('[data-state="recording"]')).toHaveCount(0)
+    await expect(pill.locator('[data-session-id]')).toHaveCount(0, { timeout: 10_000 })
   } finally {
+    await restoreClipboard(app, clipboard)
     await cleanup(app, userData)
+    await server.close()
   }
 })
 

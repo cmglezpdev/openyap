@@ -14,7 +14,7 @@ export function createAppHandlers({ settings, secrets, providers }: { settings: 
     getSettings,
     async addKey({ key }) {
       const ref = await secrets.add(key)
-      return { ref, lastFour: key.slice(-4) }
+      return { ref, lastFour: (await secrets.read(ref)).slice(-4) }
     },
     async saveModelConfig({ role, config }) {
       if (config) await secrets.read(config.keyRef)

@@ -17,7 +17,7 @@ import { resizePill, savedPillPosition } from './windows/pill'
 export function connectCapture(pill: BrowserWindow, userData: string, settings: SettingsStore, secrets: SecretStore): void {
   const dictation = createDictation({
     ...createPipeline({ settings, secrets, readFile, providers }),
-    deliver: async ({ finalText }) => { clipboard.writeText(finalText) },
+    deliver: async ({ finalText }) => { await clipboard.writeText(finalText) },
   })
   let captureError: string | null = null
   const recorder = createRecorder({

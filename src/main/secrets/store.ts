@@ -14,7 +14,7 @@ export function createSecretStore({ directory, cipher }: { directory: string; ci
     if (error instanceof Error && 'code' in error && error.code === 'ENOENT') return entries.parse({})
     throw new Error('Could not read encrypted keys')
   })
-  let pending: Promise<unknown> = loaded
+  let pending: Promise<unknown> = loaded.catch(() => {})
   function serialize<T>(operation: (current: z.infer<typeof entries>) => Promise<T>): Promise<T> {
     const result = pending.catch(() => {}).then(async () => operation(await loaded))
     pending = result

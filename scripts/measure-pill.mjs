@@ -2,12 +2,17 @@ import { _electron } from '@playwright/test'
 import { mkdtemp, realpath, readdir, stat, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { providerServer } from '../src/main/providers/test-server.ts'
+import { configureCompatible, restoreClipboard, saveClipboard } from '../tests/e2e/provider-helpers.ts'
+import { windowByTitle } from '../tests/e2e/helpers.ts'
 
 const userData = await realpath(await mkdtemp(join(tmpdir(), 'openyap-perf-pill-')))
 const env = { ...process.env }
 for (const name of ['ELECTRON_RUN_AS_NODE', 'ELECTRON_RENDERER_URL', 'OPENYAP_PERF']) delete env[name]
 const count = 11
 let app
+let savedClipboard
+const server = await providerServer('openai-compatible', { delay: 2000 })
 let failures = 0
 const times = []
 const summarize = values => {
@@ -28,6 +33,8 @@ try {
     if (!pill) await new Promise(resolve => setTimeout(resolve, 25))
   }
   if (!pill) throw new Error('Pill window missing')
+  savedClipboard = await saveClipboard(app)
+  await configureCompatible(await windowByTitle(app, 'OpenYap'), server.url, 'pill-perf-key-1234')
   await pill.getByRole('button').waitFor()
   await pill.evaluate(() => {
     window.pillPerf = { clicks: [], recording: [], streams: [], microphones: [], mediaCalls: [], frames: 0 }
@@ -125,7 +132,10 @@ try {
   failures++
   console.error(error)
 } finally {
-  if (app) await app.close()
+  if (app) {
+    try { if (savedClipboard) await restoreClipboard(app, savedClipboard) } finally { await app.close() }
+  }
+  await server.close()
   await rm(userData, { recursive: true, force: true })
 }
 if (failures) process.exitCode = 1

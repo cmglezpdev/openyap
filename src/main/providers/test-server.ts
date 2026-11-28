@@ -10,7 +10,7 @@ export async function providerServer(kind: ProviderKind, options: { error?: stri
     for await (const chunk of request) chunks.push(Buffer.from(chunk))
     const path = request.url ?? ''
     requests.push({ path, method: request.method, headers: request.headers, body: Buffer.concat(chunks).toString('utf8') })
-    if (options.delay) await new Promise(resolve => setTimeout(resolve, options.delay))
+    if (options.delay && request.method === 'POST') await new Promise(resolve => setTimeout(resolve, options.delay))
     response.setHeader('Content-Type', 'application/json')
     if (options.error) {
       response.statusCode = 400

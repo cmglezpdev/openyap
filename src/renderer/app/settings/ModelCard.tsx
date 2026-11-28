@@ -1,6 +1,7 @@
 import { useId, useState } from 'react'
 import type { SettingsView } from '../../../shared/app-ipc'
 import type { ModelInfo } from '../../../shared/providers'
+import type { ModelDraft } from '../../../shared/model-draft'
 import { baseUrl, keyRef, providerKind } from '../../../shared/settings'
 import type { ModelConfig, ModelRole } from '../../../shared/settings'
 import { Button } from '../components/ui/button'
@@ -27,6 +28,13 @@ export function ModelCard({ role, config, keys, onSaved, onKeyAdded }: {
   const complete = configFromDraft(draft)
   const title = role === 'transcription' ? 'Transcription' : 'Cleanup'
 
+  function changeSource(patch: Partial<ModelDraft>): void {
+    setDraft(current => ({ ...current, ...patch }))
+    setModels([])
+    setListingError('')
+    setMessage('')
+  }
+
   async function loadModels(): Promise<void> {
     const url = baseUrl.safeParse(draft.provider === 'gateway' ? null : draft.baseUrl.trim() || null)
     if (!draft.keyRef || !url.success) return
@@ -47,7 +55,7 @@ export function ModelCard({ role, config, keys, onSaved, onKeyAdded }: {
       const reply = await window.openyapApp.addKey({ key: newKey })
       if (reply.ok) {
         onKeyAdded(reply.value)
-        setDraft(current => ({ ...current, keyRef: reply.value.ref }))
+        changeSource({ keyRef: reply.value.ref })
         setNewKey('')
       } else setMessage(reply.error)
     } catch { setMessage('Could not store key') } finally { setBusy(false) }
@@ -72,18 +80,18 @@ export function ModelCard({ role, config, keys, onSaved, onKeyAdded }: {
       <fieldset disabled={busy} className="grid gap-4">
         <div className="grid gap-2">
           <Label htmlFor={`${id}-provider`}>Provider</Label>
-          <NativeSelect id={`${id}-provider`} value={draft.provider} onChange={event => { setDraft({ ...draft, provider: providerKind.parse(event.target.value), model: '' }); setMessage('') }}>
+          <NativeSelect id={`${id}-provider`} value={draft.provider} onChange={event => { changeSource({ provider: providerKind.parse(event.target.value), model: '' }) }}>
             <NativeSelectOption value="gateway">Vercel AI Gateway</NativeSelectOption>
             <NativeSelectOption value="openai-compatible">OpenAI-compatible</NativeSelectOption>
           </NativeSelect>
         </div>
         {draft.provider === 'openai-compatible' && <div className="grid gap-2">
           <Label htmlFor={`${id}-url`}>Base URL</Label>
-          <Input id={`${id}-url`} type="url" placeholder="https://api.openai.com/v1" value={draft.baseUrl} onChange={event => { setDraft({ ...draft, baseUrl: event.target.value }); setMessage('') }} />
+          <Input id={`${id}-url`} type="url" placeholder="https://api.openai.com/v1" value={draft.baseUrl} onChange={event => { changeSource({ baseUrl: event.target.value }) }} />
         </div>}
         <div className="grid gap-2">
           <Label htmlFor={`${id}-key`}>Stored key</Label>
-          <NativeSelect id={`${id}-key`} value={draft.keyRef ?? ''} onChange={event => { setDraft({ ...draft, keyRef: event.target.value ? keyRef.parse(event.target.value) : null }); setMessage('') }}>
+          <NativeSelect id={`${id}-key`} value={draft.keyRef ?? ''} onChange={event => { changeSource({ keyRef: event.target.value ? keyRef.parse(event.target.value) : null }) }}>
             <NativeSelectOption value="">Choose a key</NativeSelectOption>
             {keys.map(key => <NativeSelectOption key={key.ref} value={key.ref}>••••{key.lastFour}</NativeSelectOption>)}
           </NativeSelect>

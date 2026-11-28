@@ -11,6 +11,7 @@ import { providers } from './providers'
 import { providerServer } from './providers/test-server'
 import { createSecretStore } from './secrets/store'
 import { testCipher } from './secrets/test-cipher'
+import { requestFixture } from './request-fixture'
 import { createSettingsStore } from './storage/settings'
 
 test('no IPC channel returns a stored key', async () => {
@@ -24,15 +25,10 @@ test('no IPC channel returns a stored key', async () => {
     const handlers = createAppHandlers({ settings, secrets, providers })
     const config = { provider: 'openai-compatible', baseUrl: server.url, keyRef: ref, model: 'whisper-1' } as const
     await settings.update({ models: { transcription: config, cleanup: config } })
-    const inputs = {
-      getSettings: undefined,
-      addKey: { key },
-      saveModelConfig: { role: 'transcription', config },
-      listModels: { provider: 'openai-compatible', baseUrl: server.url, keyRef: ref },
-    } satisfies { [K in Request]: RequestInput<K> }
+    const values = { key, role: 'transcription', config, provider: 'openai-compatible', baseUrl: server.url, keyRef: ref }
     const replies: unknown[] = []
     async function checkRequest<K extends Request>(name: K): Promise<void> {
-      const input = requests[name].input.parse(inputs[name]) as RequestInput<K>
+      const input = requests[name].input.parse(requestFixture(requests[name].input, values)) as RequestInput<K>
       const direct = await handlers[name](input).then(value => ({ ok: true, value }), (error: unknown) => ({ ok: false, error: error instanceof Error ? error.message : String(error) }))
       replies.push(direct, await handleAppRequest(handlers, name, input))
     }

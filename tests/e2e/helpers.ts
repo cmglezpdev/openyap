@@ -8,14 +8,15 @@ export async function temporaryUserData(): Promise<string> {
   return realpath(await mkdtemp(join(tmpdir(), 'openyap-e2e-')))
 }
 
-export async function launch(userData: string, fakeMicrophone = true, fakeUi = true): Promise<ElectronApplication> {
+export async function launch(userData: string, fakeMicrophone = true, fakeUi = true, extraArgs: string[] = []): Promise<ElectronApplication> {
   const env: Record<string, string> = {}
   for (const [key, value] of Object.entries(process.env)) if (value !== undefined) env[key] = value
   delete env.ELECTRON_RUN_AS_NODE
   delete env.ELECTRON_RENDERER_URL
   delete env.OPENYAP_PERF
+  delete env.OPENYAP_GATEWAY_KEY
   const app = await _electron.launch({
-    args: ['.', `--user-data-dir=${userData}`, ...(fakeMicrophone ? ['--use-fake-device-for-media-stream'] : []), ...(fakeUi ? ['--use-fake-ui-for-media-stream'] : [])], env,
+    args: ['.', `--user-data-dir=${userData}`, ...(fakeMicrophone ? ['--use-fake-device-for-media-stream'] : []), ...(fakeUi ? ['--use-fake-ui-for-media-stream'] : []), ...extraArgs], env,
   })
   try {
     expect(await app.evaluate(({ app }) => app.getPath('userData'))).toBe(userData)
