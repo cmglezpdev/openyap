@@ -366,6 +366,11 @@ Added after a manual test of the first version:
 - [ ] Perf: main window open time from the tray. Fail above 300 ms.
 - [ ] Waits for your review.
 
+- [ ] Bind each stored key to its provider and host.
+- [ ] Do not reject a recording at the silence gate when the level meter never ran.
+- [ ] Escape a dictated `</transcript>` in the cleanup prompt.
+- [ ] Keep memory consistent with disk when a settings write fails.
+
 ### P9. Usage records and analytics
 
 - [ ] Depends on: P8.
@@ -390,6 +395,9 @@ Added after a manual test of the first version:
 - [ ] Perf: pill animation frame time during a recording. Fail below 60 frames per second.
 - [ ] Waits for your review.
 
+- [ ] Queue notices instead of keeping one slot, and keep a pending error when toggling.
+- [ ] Make long error text readable in an expandable popup, with no timeout while hovered.
+
 ### P11. Packaging and release
 
 - [ ] Depends on: P1. Lands last.
@@ -400,6 +408,8 @@ Added after a manual test of the first version:
 - [ ] Live: install the dmg on a clean user account, complete onboarding, and pass the five checks under "Goal and definition of done".
 - [ ] Perf: packaged cold start time against the P1 baseline. Fail above twice the baseline.
 - [ ] Needs an Apple Developer ID certificate. Without one, the dmg ships unsigned and Gatekeeper warns on first open.
+
+- [ ] Refuse the Linux `basic_text` safeStorage backend.
 
 ## After 0.1
 
