@@ -22,3 +22,21 @@ test('compatible model drafts use the default URL or preserve a custom URL', () 
   const config = configFromDraft(draft)
   expect(draftFromConfig(config)).toEqual(draft)
 })
+
+
+test('changing provider or base URL clears the selected stored key until explicitly reselected', async () => {
+  const { changeDraftSource } = await import('./form')
+  const draft = { provider: 'openai-compatible', baseUrl: 'https://first.example/v1', keyRef: ref, model: 'model' } as const
+  expect(changeDraftSource(draft, { provider: 'gateway' }).keyRef).toBeNull()
+  expect(changeDraftSource(draft, { baseUrl: 'https://second.example/v1' }).keyRef).toBeNull()
+  expect(changeDraftSource(draft, { baseUrl: draft.baseUrl }).keyRef).toBe(ref)
+  expect(changeDraftSource(draft, { keyRef: ref }).keyRef).toBe(ref)
+})
+
+test('base URL draft errors use shared validation and explain a missing scheme', async () => {
+  const { baseUrlError } = await import('./form')
+  expect(baseUrlError('localhost:11434/v1')).toContain('Enter a full URL starting with https://')
+  expect(baseUrlError('http://remote.example/v1')).toContain('http:// is allowed')
+  expect(baseUrlError('http://localhost:11434/v1')).toBeNull()
+  expect(baseUrlError('')).toBeNull()
+})

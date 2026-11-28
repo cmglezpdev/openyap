@@ -9,7 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card'
 import { Input } from '../components/ui/input'
 import { Label } from '../components/ui/label'
 import { NativeSelect, NativeSelectOption } from '../components/ui/native-select'
-import { configFromDraft, draftFromConfig } from './form'
+import { baseUrlError, changeDraftSource, configFromDraft, draftFromConfig } from './form'
 
 export function ModelCard({ role, config, keys, onSaved, onKeyAdded }: {
   role: ModelRole
@@ -26,10 +26,11 @@ export function ModelCard({ role, config, keys, onSaved, onKeyAdded }: {
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
   const complete = configFromDraft(draft)
+  const urlError = draft.provider === 'openai-compatible' ? baseUrlError(draft.baseUrl) : null
   const title = role === 'transcription' ? 'Transcription' : 'Cleanup'
 
   function changeSource(patch: Partial<ModelDraft>): void {
-    setDraft(current => ({ ...current, ...patch }))
+    setDraft(current => changeDraftSource(current, patch))
     setModels([])
     setListingError('')
     setMessage('')
@@ -101,7 +102,8 @@ export function ModelCard({ role, config, keys, onSaved, onKeyAdded }: {
         </div>
         {draft.provider === 'openai-compatible' && <div className="grid gap-2">
           <Label htmlFor={`${id}-url`}>Base URL</Label>
-          <Input id={`${id}-url`} type="url" placeholder="https://api.openai.com/v1" value={draft.baseUrl} onChange={event => { changeSource({ baseUrl: event.target.value }) }} />
+          <Input id={`${id}-url`} type="url" aria-invalid={Boolean(urlError)} aria-describedby={urlError ? `${id}-url-error` : undefined} placeholder="https://api.openai.com/v1" value={draft.baseUrl} onChange={event => { changeSource({ baseUrl: event.target.value }) }} />
+          {urlError && <p id={`${id}-url-error`} role="status" className="text-xs text-muted-foreground">{urlError}</p>}
         </div>}
         <div className="grid gap-2">
           <Label htmlFor={`${id}-key`}>Stored key</Label>
@@ -121,7 +123,7 @@ export function ModelCard({ role, config, keys, onSaved, onKeyAdded }: {
         <div className="grid gap-2">
           <Label htmlFor={`${id}-model`}>Model</Label>
           <Input id={`${id}-model`} list={`${id}-models`} value={draft.model} placeholder="Choose or enter a model ID" onChange={event => { setDraft({ ...draft, model: event.target.value }); setMessage('') }} />
-          <Button type="button" variant="secondary" disabled={!draft.keyRef || busy} onClick={() => { void loadModels() }}>Load models</Button>
+          <Button type="button" variant="secondary" disabled={!draft.keyRef || Boolean(urlError) || busy} onClick={() => { void loadModels() }}>Load models</Button>
           <datalist id={`${id}-models`}>{models.map(model => <option key={model.id} value={model.id}>{model.name ?? model.id}</option>)}</datalist>
           {listingError && <p role="status" className="break-words text-xs text-muted-foreground">{listingError}. Enter a model ID to continue.</p>}
         </div>
