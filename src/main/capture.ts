@@ -1,6 +1,6 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { app, clipboard, screen } from 'electron'
+import { app, clipboard } from 'electron'
 import type { BrowserWindow } from 'electron'
 import { createPipeline } from './pipeline'
 import { providers } from './providers'
@@ -11,9 +11,8 @@ import { removeAudio } from './audio-files'
 import { registerPillIpc, sendPill } from './ipc'
 import { installPermissions } from './permissions'
 import type { SettingsStore } from './storage/settings'
-import { pillPosition } from './windows/position'
 import { presentationOf, pillWindowSize } from '../shared/pill'
-import { resizePill, savedPillPosition } from './windows/pill'
+import { movePill, resizePill, savedPillPosition } from './windows/pill'
 
 export function connectCapture(pill: BrowserWindow, userData: string, settings: SettingsStore, secrets: SecretStore, openSettings: () => void): void {
   const dictation = createDictation({
@@ -46,11 +45,10 @@ export function connectCapture(pill: BrowserWindow, userData: string, settings: 
     captureFinished: controller.captureFinished,
     captureFailed: controller.captureFailed,
     loaded: controller.loaded,
-    dragStart() { drag = pill.getBounds() },
+    dragStart() { drag = savedPillPosition(pill) },
     dragMove({ dx, dy }) {
       if (!drag) return
-      const position = pillPosition({ x: drag.x + dx, y: drag.y + dy }, screen.getAllDisplays().map(display => display.workArea), screen.getPrimaryDisplay().workArea, pill.getBounds())
-      pill.setPosition(position.x, position.y, false)
+      movePill(pill, { x: drag.x + dx, y: drag.y + dy })
     },
     dragEnd() {
       if (!drag) return

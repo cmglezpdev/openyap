@@ -18,3 +18,15 @@ test('a removed display restores to the nearest connected work area', () => {
 test('expanded presentations clamp their full width and height to a connected display', () => {
   expect(pillPosition({ x: 1400, y: 890 }, [primary], primary, { width: 238, height: 88 })).toEqual({ x: 1202, y: 812 })
 })
+
+test.each([{ x: 0, y: 25 }, { x: 1328, y: 25 }, { x: 0, y: 866 }, { x: 1328, y: 866 }])('a notice resize returns the pill to its exact anchor at screen edges: %j', async anchor => {
+  const { pillBoundsFromAnchor, pillSize } = await import('./position')
+  const idle = pillBoundsFromAnchor(anchor, pillSize, [primary], primary)
+  const notice = pillBoundsFromAnchor(anchor, { width: 328, height: 150 }, [primary], primary)
+  expect(notice.x).toBeGreaterThanOrEqual(primary.x)
+  expect(notice.y).toBeGreaterThanOrEqual(primary.y)
+  expect(notice.x + notice.width).toBeLessThanOrEqual(primary.x + primary.width)
+  expect(notice.y + notice.height).toBeLessThanOrEqual(primary.y + primary.height)
+  expect(pillBoundsFromAnchor(anchor, pillSize, [primary], primary)).toEqual(idle)
+  expect(idle).toEqual({ ...anchor, ...pillSize })
+})
