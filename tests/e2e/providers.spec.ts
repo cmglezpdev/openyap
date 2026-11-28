@@ -28,7 +28,7 @@ test('a recording produces cleaned text on the clipboard and no key bytes in app
     await audioStarted(pill)
     await pill.waitForTimeout(800)
     await pill.getByRole('button', { name: 'Confirm recording' }).click()
-    await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readText() === 'OpenYap cleaned this dictation.')).toBe(true)
+    await expect.poll(() => app.evaluate(async ({ clipboard }) => await clipboard.readText() === 'OpenYap cleaned this dictation.')).toBe(true)
     expect(server.requests.some(request => request.path === '/audio/transcriptions')).toBe(true)
     expect(server.requests.some(request => request.path === '/chat/completions')).toBe(true)
     await expect.poll(() => keyMatches(userData, key)).toEqual([])
@@ -55,7 +55,7 @@ test('with a real Gateway key, record a sentence that contains a dictionary word
   await writeFile(join(userData, 'settings.json'), JSON.stringify({ pillPosition: null, dictionary: ['OpenYap'] }))
   const wav = join(userData, 'openyap-dictionary.wav')
   await exec('say', ['-o', wav, '--data-format=LEI16@16000', 'I use OpenYap to turn my spoken ideas into clear written words.'])
-  const app = await launch(userData, true, true, [`--use-file-for-fake-audio-capture=${wav}`])
+  const app = await launch(userData, true, true, ['--no-sandbox', `--use-file-for-fake-audio-capture=${wav}`])
   const clipboard = await saveClipboard(app)
   let closed = false
   try {
@@ -84,9 +84,13 @@ test('with a real Gateway key, record a sentence that contains a dictionary word
     await observe(pill)
     await pill.evaluate(() => {
       const failures: string[] = []
-      Object.assign(window, { failures })
+      const texts: { raw: string; final: string }[] = []
+      Object.assign(window, { failures, texts })
       window.openyap.onSessions(sessions => {
-        for (const session of sessions) if (session.state === 'failed' && !failures.includes(session.error)) failures.push(session.error)
+        for (const session of sessions) {
+          if (session.state === 'failed' && !failures.includes(session.error)) failures.push(session.error)
+          if (session.state === 'ready' && !texts.length) texts.push({ raw: session.rawText, final: session.finalText })
+        }
       })
     })
     await pill.getByRole('button', { name: 'Start recording', exact: true }).click()
@@ -95,7 +99,10 @@ test('with a real Gateway key, record a sentence that contains a dictionary word
     await pill.getByRole('button', { name: 'Confirm recording' }).click()
     await expect.poll(() => pill.evaluate(() => (window as unknown as { observations: { state: string }[] }).observations.find(item => ['delivered', 'failed'].includes(item.state))?.state), { timeout: 120_000 }).toBeDefined()
     expect(await pill.evaluate(() => (window as unknown as { failures: string[] }).failures)).toEqual([])
-    expect(await app.evaluate(({ clipboard }) => clipboard.readText().includes('OpenYap'))).toBe(true)
+    const [text] = await pill.evaluate(() => (window as unknown as { texts: { raw: string; final: string }[] }).texts)
+    console.log(`Transcript: ${JSON.stringify(text?.raw)}; cleaned: ${JSON.stringify(text?.final)}`)
+    expect(text?.final).toContain('OpenYap')
+    expect(await app.evaluate(async ({ clipboard }, final) => await clipboard.readText() === final, text?.final)).toBe(true)
     await expect.poll(() => keyMatches(userData, key)).toEqual([])
     await restoreClipboard(app, clipboard)
     await app.close()

@@ -1,0 +1,14 @@
+$ node scripts/measure-dictation.mjs
+Transcription: gateway openai/whisper-1
+Cleanup: gateway openai/gpt-4o-mini
+5 runs; real Gateway providers; 10 s macOS speech capture per run; no latency fail limit
+Stage times use sessions IPC received by the pill. Stop-to-clipboard includes audio saving, provider calls, delivery, IPC, and clipboard read observation. The network is expected to dominate; no limiter has been profiled.
+Run 1/5, ms: {"stopToClipboard":4253.199999988079,"transcription":3356.0999999940395,"cleanup":873.9000000059605}
+Run 2/5, ms: {"stopToClipboard":3467.5999999940395,"transcription":2218.699999988079,"cleanup":1225.6000000238419}
+Run 3/5, ms: {"stopToClipboard":3992.7999999821186,"transcription":2310.9000000059605,"cleanup":1654.2000000178814}
+Run 4/5, ms: {"stopToClipboard":3036.5,"transcription":1624.800000011921,"cleanup":1392.199999988079}
+Run 5/5, ms: {"stopToClipboard":2814.4000000059605,"transcription":1568.9000000059605,"cleanup":1220.2999999821186}
+stopToClipboard, ms, 5 completed recordings: {"median":3467.5999999940395,"min":2814.4000000059605,"max":4253.199999988079}
+transcription, ms, 5 completed recordings: {"median":2218.699999988079,"min":1568.9000000059605,"max":3356.0999999940395}
+cleanup, ms, 5 completed recordings: {"median":1225.6000000238419,"min":873.9000000059605,"max":1654.2000000178814}
+Completed recordings: 5/5; failed runs/setup: 0

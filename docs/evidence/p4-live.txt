@@ -1,0 +1,12 @@
+
+Running 2 tests using 1 worker
+
+Real safeStorage encryption available: true; mock Keychain flag: false
+Clipboard has provider cleanup text; recursive key-byte scan: zero matches; real macOS Keychain run completed unattended
+  ✓  1 tests/e2e/providers.spec.ts:12:1 › a recording produces cleaned text on the clipboard and no key bytes in app data (2.2s)
+Transcription live Gateway model: openai/whisper-1
+Cleanup live Gateway model: openai/gpt-4o-mini
+Transcript: "I use OpenYAP to turn my spoken ideas into clear written words. I use OpenYAP"; cleaned: "I use OpenYap to turn my spoken ideas into clear written words. I use OpenYap."
+  ✓  2 tests/e2e/providers.spec.ts:49:1 › with a real Gateway key, record a sentence that contains a dictionary word and assert that the clipboard holds that word with the correct spelling (16.6s)
+
+  2 passed (19.0s)

@@ -25,7 +25,7 @@ try {
   const wav = join(userData, 'ten-seconds.wav')
   await promisify(execFile)('say', ['-r', '145', '-o', wav, '--data-format=LEI16@16000', 'I use OpenYap to turn spoken ideas into clear written words. This is a ten second dictation measurement with a real transcription model and a real cleanup model.'])
   await writeFile(join(userData, 'settings.json'), JSON.stringify({ dictionary: ['OpenYap'] }))
-  app = await _electron.launch({ args: ['.', `--user-data-dir=${userData}`, '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', `--use-file-for-fake-audio-capture=${wav}`], env })
+  app = await _electron.launch({ args: ['.', `--user-data-dir=${userData}`, '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', '--no-sandbox', `--use-file-for-fake-audio-capture=${wav}`], env })
   if (await app.evaluate(({ app }) => app.getPath('userData')) !== userData) throw new Error('userData isolation failed')
   savedClipboard = await app.evaluate(async ({ clipboard }) => Promise.all((await clipboard.read()).map(item => Promise.all(item.types.map(async type => {
     const value = await item.getType(type)
