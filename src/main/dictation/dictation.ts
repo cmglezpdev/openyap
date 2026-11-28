@@ -1,0 +1,108 @@
+import type { SessionId } from '../../shared/session'
+import { initialState, nextDeliverable, transition } from './reducer'
+import type { DictationState, SessionEvent } from './reducer'
+
+export type Transcriber = (input: { sessionId: SessionId; audioPath: string }) => Promise<string>
+export type Cleaner = (input: { sessionId: SessionId; rawText: string }) => Promise<string>
+export type Deliverer = (input: { sessionId: SessionId; finalText: string }) => Promise<void>
+
+export type CommandResult =
+  | { ok: true; id: SessionId }
+  | { ok: false; reason: 'already-recording' | 'not-recording' }
+
+export type Dictation = {
+  start(): CommandResult
+  stop(audioPath: string): CommandResult
+  cancel(): CommandResult
+  getState(): DictationState
+  subscribe(listener: (state: DictationState) => void): () => void
+}
+
+function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : String(error)
+}
+
+export function createDictation(deps: {
+  transcribe: Transcriber
+  clean: Cleaner
+  deliver: Deliverer
+}): Dictation {
+  let state = initialState
+  const listeners = new Set<(state: DictationState) => void>()
+
+  function dispatch(event: SessionEvent): void {
+    const result = transition(state, event)
+    if (!result.ok) throw new Error(`Rejected internal event ${event.type}: ${result.reason}`)
+    state = result.state
+    for (const listener of [...listeners]) {
+      try {
+        listener(result.state)
+      } catch {
+        continue
+      }
+    }
+    const next = nextDeliverable(state)
+    if (next) {
+      dispatch({ type: 'deliveryStarted', id: next.id })
+      void deliver(next.id, next.finalText)
+    }
+  }
+
+  async function deliver(id: SessionId, finalText: string): Promise<void> {
+    try {
+      await deps.deliver({ sessionId: id, finalText })
+    } catch (error) {
+      dispatch({ type: 'failed', id, error: errorMessage(error) })
+      return
+    }
+    dispatch({ type: 'delivered', id })
+  }
+
+  async function process(id: SessionId, audioPath: string): Promise<void> {
+    let rawText: string
+    try {
+      rawText = await deps.transcribe({ sessionId: id, audioPath })
+    } catch (error) {
+      dispatch({ type: 'failed', id, error: errorMessage(error) })
+      return
+    }
+    dispatch({ type: 'transcribed', id, rawText })
+    let finalText: string
+    try {
+      finalText = await deps.clean({ sessionId: id, rawText })
+    } catch (error) {
+      dispatch({ type: 'failed', id, error: errorMessage(error) })
+      return
+    }
+    dispatch({ type: 'cleaned', id, finalText })
+  }
+
+  return {
+    start() {
+      if (state.sessions.some(session => session.state === 'recording')) {
+        return { ok: false, reason: 'already-recording' }
+      }
+      const id = crypto.randomUUID() as SessionId
+      dispatch({ type: 'started', id, startedAt: Date.now() })
+      return { ok: true, id }
+    },
+    stop(audioPath) {
+      const recording = state.sessions.find(session => session.state === 'recording')
+      if (!recording) return { ok: false, reason: 'not-recording' }
+      dispatch({ type: 'stopped', audioPath })
+      void process(recording.id, audioPath)
+      return { ok: true, id: recording.id }
+    },
+    cancel() {
+      const recording = state.sessions.find(session => session.state === 'recording')
+      if (!recording) return { ok: false, reason: 'not-recording' }
+      dispatch({ type: 'cancelled' })
+      return { ok: true, id: recording.id }
+    },
+    getState: () => state,
+    subscribe(listener) {
+      listeners.add(listener)
+      return () => { listeners.delete(listener) }
+    },
+  }
+}
