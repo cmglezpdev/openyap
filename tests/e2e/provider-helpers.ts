@@ -4,12 +4,14 @@ import { expect } from '@playwright/test'
 import type { ElectronApplication, Page } from '@playwright/test'
 
 export async function saveClipboard(app: ElectronApplication) {
-  return app.evaluate(async ({ clipboard }) => Promise.all((await clipboard.read()).map(item => Promise.all(item.types.map(async type => {
+  const saved = await app.evaluate(async ({ clipboard }) => Promise.all((await clipboard.read()).map(item => Promise.all(item.types.map(async type => {
     const value = await item.getType(type)
     return value instanceof Blob
       ? { type, kind: 'blob' as const, data: Buffer.from(await value.arrayBuffer()).toString('base64') }
       : { type, kind: 'bookmark' as const, data: value }
   })))))
+  await app.evaluate(async ({ clipboard }) => { await clipboard.writeText('OpenYap E2E clipboard sentinel') })
+  return saved
 }
 
 export async function restoreClipboard(app: ElectronApplication, saved: Awaited<ReturnType<typeof saveClipboard>>): Promise<void> {
@@ -30,7 +32,7 @@ export async function configureCompatible(page: Page, url: string, key: string, 
     if (role === 'Transcription') {
       await card.getByLabel('New API key', { exact: true }).fill(key)
       await card.getByRole('button', { name: 'Add key', exact: true }).click()
-      await expect(card.getByLabel('New API key', { exact: true })).toHaveValue('')
+      await expect.poll(() => card.getByLabel('New API key', { exact: true }).evaluate(input => input instanceof HTMLInputElement && input.value.length === 0)).toBe(true)
     } else await card.getByLabel('Stored key', { exact: true }).selectOption({ label: `••••${key.slice(-4)}` })
     await card.getByRole('button', { name: 'Load models', exact: true }).click()
     await expect(card.locator('datalist option')).toHaveCount(2)

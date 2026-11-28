@@ -1,10 +1,11 @@
+import { captureEvidence } from './evidence'
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
 import { readFile, writeFile } from 'node:fs/promises'
-import { join, resolve } from 'node:path'
+import { join } from 'node:path'
 import { expect, test } from '@playwright/test'
 import { providerServer } from '../../src/main/providers/test-server'
-import { audioStarted, cleanup, launch, observe, temporaryUserData, windowByTitle } from './helpers'
+import { audioAudible, audioStarted, cleanup, launch, observe, temporaryUserData, windowByTitle } from './helpers'
 import { configureCompatible, keyMatches, restoreClipboard, saveClipboard } from './provider-helpers'
 
 const exec = promisify(execFile)
@@ -23,10 +24,10 @@ test('a recording produces cleaned text on the clipboard and no key bytes in app
     expect(await page.evaluate(() => typeof window.openyap)).toBe('undefined')
     expect(await pill.evaluate(() => typeof window.openyapApp)).toBe('undefined')
     await configureCompatible(page, server.url, key)
-    await page.screenshot({ path: resolve('docs/evidence/p4-settings.png'), fullPage: true })
+    await captureEvidence(page, 'p4-settings.png', { fullPage: true })
     await pill.getByRole('button', { name: 'Start recording', exact: true }).click()
     await audioStarted(pill)
-    await pill.waitForTimeout(800)
+    await audioAudible(pill)
     await pill.getByRole('button', { name: 'Confirm recording' }).click()
     await expect.poll(() => app.evaluate(async ({ clipboard }) => await clipboard.readText() === 'OpenYap cleaned this dictation.')).toBe(true)
     expect(server.requests.some(request => request.path === '/audio/transcriptions')).toBe(true)
@@ -66,7 +67,7 @@ test('with a real Gateway key, record a sentence that contains a dictionary word
       if (role === 'Transcription') {
         await card.getByLabel('New API key', { exact: true }).fill(key)
         await card.getByRole('button', { name: 'Add key', exact: true }).click()
-        await expect(card.getByLabel('New API key', { exact: true })).toHaveValue('')
+        await expect.poll(() => card.getByLabel('New API key', { exact: true }).evaluate(input => input instanceof HTMLInputElement && input.value.length === 0)).toBe(true)
       } else await card.getByLabel('Stored key', { exact: true }).selectOption({ label: `••••${key.slice(-4)}` })
       await card.getByRole('button', { name: 'Load models', exact: true }).click()
       await expect.poll(() => card.locator('datalist option').count(), { timeout: 30_000 }).toBeGreaterThan(0)

@@ -1,5 +1,6 @@
+import { captureEvidence } from './evidence'
 import { readFile, readdir, stat } from 'node:fs/promises'
-import { resolve, join } from 'node:path'
+import { join } from 'node:path'
 import { expect, test } from '@playwright/test'
 import { configuredCapture } from './configured-capture'
 import { audioAudible, audioStarted, launch, observe, temporaryUserData, windowByTitle } from './helpers'
@@ -11,18 +12,18 @@ test('start and confirm save exactly one microphone recording larger than 1 kB',
   try {
     const pill = await windowByTitle(app, 'OpenYap Pill')
     console.log(`Fake microphone capture, macOS permission status: ${await app.evaluate(({ systemPreferences }) => systemPreferences.getMediaAccessStatus('microphone'))}`)
-    await pill.screenshot({ path: resolve('docs/evidence/p3-pill-idle.png') })
+    await captureEvidence(pill, 'p3-pill-idle.png')
     await pill.getByRole('button', { name: 'Start recording', exact: true }).click()
     await expect(pill.locator('[data-state="recording"]')).toHaveCount(1)
     await audioStarted(pill)
     await audioAudible(pill)
     await pill.waitForTimeout(700)
     await expect.poll(() => pill.locator('.audio-bar').evaluateAll(bars => Math.max(...bars.map(bar => bar.getBoundingClientRect().height)))).toBeGreaterThan(7)
-    await pill.screenshot({ path: resolve('docs/evidence/p3-pill-recording.png') })
+    await captureEvidence(pill, 'p3-pill-recording.png')
     await pill.getByRole('button', { name: 'Confirm recording' }).click()
     await expect(pill.locator('[data-state="recording"]')).toHaveCount(0)
     await pill.waitForTimeout(250)
-    await pill.screenshot({ path: resolve('docs/evidence/p3-pill-processing.png') })
+    await captureEvidence(pill, 'p3-pill-processing.png')
     const directory = join(userData, 'recordings')
     const files = await readdir(directory)
     expect(files).toHaveLength(1)

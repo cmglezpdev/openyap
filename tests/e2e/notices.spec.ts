@@ -1,13 +1,12 @@
-import { readdir, stat, writeFile } from 'node:fs/promises'
-import { join, resolve } from 'node:path'
+import { captureEvidence, writeEvidence } from './evidence'
+import { readdir, stat } from 'node:fs/promises'
+import { join } from 'node:path'
 import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
 import { providerServer } from '../../src/main/providers/test-server'
 import { silenceThreshold } from '../../src/renderer/pill/audio-level'
-import { audioStarted, cleanup, launch, observe, temporaryUserData, windowByTitle } from './helpers'
+import { audioAudible, audioStarted, cleanup, launch, observe, temporaryUserData, windowByTitle } from './helpers'
 import { configureCompatible, restoreClipboard, saveClipboard } from './provider-helpers'
-
-let tonePeak: number | null = null
 
 async function scenario(options: Parameters<typeof providerServer>[1] = {}, configure = true) {
   const userData = await temporaryUserData()
@@ -26,10 +25,11 @@ async function scenario(options: Parameters<typeof providerServer>[1] = {}, conf
         throw error
       })
     },
-    async record() {
+    async record(audible = true) {
       await pill.getByRole('button', { name: 'Start recording', exact: true }).click()
       await audioStarted(pill)
-      await pill.waitForTimeout(900)
+      if (audible) await audioAudible(pill)
+      else await expect.poll(() => pill.evaluate(() => Number(Reflect.get(window, 'microphoneTonePeak')))).toBeGreaterThan(silenceThreshold)
       await pill.getByRole('button', { name: 'Confirm recording' }).click()
     },
     async close() {
@@ -55,14 +55,14 @@ test('the pill is disabled on first launch, shows setup help, records nothing, a
     const capsule = h.pill.locator('.capsule')
     await expect(capsule).toHaveAttribute('aria-disabled', 'true')
     await expect(capsule).toHaveClass(/disabled/)
-    await h.pill.screenshot({ path: resolve('docs/evidence/p4-pill-disabled.png') })
+    await captureEvidence(h.pill, 'p4-pill-disabled.png')
     const initial = await h.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find(window => window.getTitle() === 'OpenYap Pill')?.getBounds())
     await capsule.hover()
     await expect(h.pill.getByRole('status')).toHaveText('Set up a transcription API key in Settings first.')
     await expect(h.pill.getByText('Error', { exact: true })).toHaveCount(0)
     await h.pill.waitForTimeout(250)
     await expect(h.pill.getByRole('status')).toBeVisible()
-    await h.pill.screenshot({ path: resolve('docs/evidence/p4-pill-setup-popup.png'), animations: 'disabled' })
+    await captureEvidence(h.pill, 'p4-pill-setup-popup.png', { animations: 'disabled' })
     await h.app.evaluate(({ BrowserWindow }) => { BrowserWindow.getAllWindows().find(window => window.getTitle() === 'OpenYap')?.hide() })
     await capsule.click({ force: true })
     await expect.poll(() => h.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find(window => window.getTitle() === 'OpenYap')?.isFocused())).toBe(true)
@@ -87,7 +87,7 @@ test('with transcription configured and cleanup not configured, a recording copi
     expect(h.server.requests.filter(request => request.path === '/audio/transcriptions')).toHaveLength(1)
     expect(h.server.requests.filter(request => request.path === '/chat/completions')).toHaveLength(0)
     await expect(h.pill.getByRole('alert')).toHaveCount(0)
-    tonePeak = await observedPeak(h.pill)
+    const tonePeak = await observedPeak(h.pill)
     expect(tonePeak).toBeGreaterThan(silenceThreshold)
     console.log(`Default fake microphone tone peak: ${tonePeak}; silence threshold: ${silenceThreshold}`)
   } finally { await h.close() }
@@ -119,7 +119,7 @@ test('a transcription provider error shows the Error popup with its reason and k
     expect((await stat(join(h.userData, 'recordings', files[0] ?? ''))).size).toBeGreaterThan(1024)
     await expect(h.pill.locator('[data-presentation="idle"]')).toHaveCount(1)
     await h.pill.waitForTimeout(250)
-    await h.pill.screenshot({ path: resolve('docs/evidence/p4-pill-error-popup.png'), animations: 'disabled' })
+    await captureEvidence(h.pill, 'p4-pill-error-popup.png', { animations: 'disabled' })
   } finally { await h.close() }
 })
 
@@ -133,27 +133,40 @@ test('a silent capture shows No audio detected, sends no provider request, and l
       navigator.mediaDevices.getUserMedia = async constraints => {
         const microphone = await acquire(constraints)
         const context = new AudioContext()
+        const source = context.createMediaStreamSource(microphone)
+        const analyser = context.createAnalyser()
+        source.connect(analyser)
+        const samples = new Float32Array(analyser.fftSize)
+        let frame = 0
+        function observeTone(): void {
+          analyser.getFloatTimeDomainData(samples)
+          Reflect.set(window, 'microphoneTonePeak', Math.max(Number(Reflect.get(window, 'microphoneTonePeak')) || 0, ...samples.map(Math.abs)))
+          frame = requestAnimationFrame(observeTone)
+        }
+        observeTone()
         const gain = context.createGain()
         gain.gain.value = 0
         const destination = context.createMediaStreamDestination()
-        context.createMediaStreamSource(microphone).connect(gain).connect(destination)
+        source.connect(gain).connect(destination)
         for (const track of destination.stream.getTracks()) {
           const stop = track.stop.bind(track)
-          track.stop = () => { stop(); microphone.getTracks().forEach(input => { input.stop() }); void context.close() }
+          track.stop = () => { cancelAnimationFrame(frame); stop(); microphone.getTracks().forEach(input => { input.stop() }); void context.close() }
         }
         await context.resume()
         return destination.stream
       }
     })
-    await h.record()
+    await h.record(false)
     await expect(h.pill.getByRole('alert')).toContainText('No audio detected')
     expect(h.server.requests.filter(request => request.method === 'POST')).toHaveLength(0)
     expect(await h.files()).toEqual([])
     expect(await h.pill.evaluate(() => Reflect.get(window, 'observations').some((item: { state: string }) => item.state === 'cancelled'))).toBe(true)
     const silentPeak = await observedPeak(h.pill)
     expect(silentPeak).toBeLessThan(silenceThreshold)
+    const tonePeak = await h.pill.evaluate(() => Number(Reflect.get(window, 'microphoneTonePeak')))
+    expect(tonePeak).toBeGreaterThan(silenceThreshold)
     const measurement = { threshold: silenceThreshold, thresholdDbFS: 20 * Math.log10(silenceThreshold), defaultFakeDeviceTonePeak: tonePeak, silentCapturePeak: silentPeak, method: 'The default fake microphone is acquired normally, then routed through a zero-gain Web Audio node. MediaRecorder and the AudioWorklet run unchanged. Electron sandbox stays enabled.' }
-    await writeFile(resolve('docs/evidence/p4-silence.txt'), JSON.stringify(measurement, null, 2) + '\n')
+    await writeEvidence('p4-silence.txt', JSON.stringify(measurement, null, 2) + '\n')
     console.log(`Silent capture peak: ${silentPeak}; threshold: ${silenceThreshold}; sandbox enabled; provider POSTs: 0`)
   } finally { await h.close() }
 })
