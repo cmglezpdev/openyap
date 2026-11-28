@@ -1,6 +1,6 @@
 import { mkdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { screen } from 'electron'
+import { app, screen } from 'electron'
 import type { BrowserWindow } from 'electron'
 import { createDictation } from './dictation/dictation'
 import { createRecorder } from './dictation/recorder'
@@ -59,13 +59,17 @@ export function connectCapture(pill: BrowserWindow, userData: string): void {
       if (!drag) return
       drag = null
       const { x, y } = pill.getBounds()
-      writes = writes.then(() => writeSettings(userData, { pillPosition: { x, y } }))
+      writes = writes.catch(() => {}).then(() => writeSettings(userData, { pillPosition: { x, y } }))
       void writes.catch(error => { console.error('Saving pill position failed', error) })
     },
   })
   pill.webContents.on('render-process-gone', () => {
     const recording = dictation.getState().sessions.find(session => session.state === 'recording')
     if (recording) recorder.captureFailed({ id: recording.id, error: 'Capture process closed' })
+  })
+  app.once('before-quit', event => {
+    event.preventDefault()
+    void writes.catch(() => {}).then(() => { app.quit() })
   })
   pill.once('closed', unsubscribe)
 }

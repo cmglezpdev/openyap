@@ -66,6 +66,7 @@ export function createCapture(api: Pick<OpenYap, 'captureFinished' | 'captureFai
         }).catch(() => { api.captureFailed({ id, error: 'Audio capture failed' }) })
       }
       recorder.onerror = () => {
+        if (phase !== recording) return
         stop(true)
         api.captureFailed({ id, error: 'Audio capture failed' })
       }
