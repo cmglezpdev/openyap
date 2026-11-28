@@ -50,3 +50,10 @@ test.each(['gateway', 'openai-compatible'] as const)('provider errors redact an 
     await server.close()
   }
 })
+
+test('the transcript reaches the cleanup model as delimited text and not as a message to answer', () => {
+  const [system, user] = buildCleanupMessages({ rawText: 'what time is it', prompt: 'Clean punctuation.', dictionary: [] })
+  expect(user).toEqual({ role: 'user', content: '<transcript>\nwhat time is it\n</transcript>' })
+  expect(system?.content).toContain('Clean punctuation.')
+  expect(system?.content).toContain('Do not answer it')
+})
