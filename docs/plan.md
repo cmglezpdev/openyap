@@ -79,23 +79,36 @@ native/
 Chained dictation is the reason to settle this shape before any UI. A dictation session is one recording and its results. Many sessions exist at once. At most one session records at a time.
 
 ```ts
-type SessionId = string & { readonly __brand: 'SessionId' };
+export type SessionId = string & { readonly __brand: 'SessionId' }
 
-type Session =
-	| { id: SessionId; seq: number; state: 'recording'; startedAt: number }
-	| { id: SessionId; seq: number; state: 'transcribing'; audioPath: string }
-	| { id: SessionId; seq: number; state: 'cleaning'; audioPath: string; rawText: string }
-	| { id: SessionId; seq: number; state: 'ready'; rawText: string; finalText: string }
-	| { id: SessionId; seq: number; state: 'delivered'; finalText: string }
-	| { id: SessionId; seq: number; state: 'cancelled' }
-	| { id: SessionId; seq: number; state: 'failed'; audioPath: string; step: 'transcribing' | 'cleaning'; error: string };
+type Base = { id: SessionId; seq: number }
+
+export type Session = Base & (
+  | { state: 'recording'; startedAt: number }
+  | { state: 'transcribing'; audioPath: string }
+  | { state: 'cleaning'; audioPath: string; rawText: string }
+  | { state: 'ready'; audioPath: string; rawText: string; finalText: string }
+  | { state: 'delivering'; audioPath: string; rawText: string; finalText: string }
+  | { state: 'delivered'; finalText: string }
+  | { state: 'cancelled' }
+  | { state: 'failed'; audioPath: string; error: string; step: 'transcribing' }
+  | { state: 'failed'; audioPath: string; error: string; step: 'cleaning'; rawText: string }
+  | {
+      state: 'failed'
+      audioPath: string
+      error: string
+      step: 'delivering'
+      rawText: string
+      finalText: string
+    }
+)
 ```
 
 Three rules follow from this shape:
 
-- `seq` increases with each recording. The delivery queue pastes session `n` only after every session below `n` is delivered, cancelled, or failed.
+- `seq` increases with each recording. Delivery starts for session `n` only after every session below `n` is delivered, cancelled, or failed. A `delivering` session holds the queue until it settles.
 - Transcription and cleanup run concurrently across sessions. Only delivery is ordered.
-- The audio file stays on disk until the session is delivered. A failed session can be retried from history, so a network error never loses what you said.
+- `audioPath` stays with a session through delivery and any failure. Cleanup failures keep `rawText`; delivery failures keep both `rawText` and `finalText`, so retrying can reuse work already paid for.
 
 A reducer in `src/main/dictation/` owns every transition. The pill, the tray, and the history page all render from the same session list.
 
