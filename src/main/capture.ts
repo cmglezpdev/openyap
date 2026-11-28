@@ -1,7 +1,10 @@
-import { mkdir, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { app, screen } from 'electron'
+import { app, clipboard, screen } from 'electron'
 import type { BrowserWindow } from 'electron'
+import { createPipeline } from './pipeline'
+import { providers } from './providers'
+import type { SecretStore } from './secrets/store'
 import { createDictation } from './dictation/dictation'
 import { createRecorder } from './dictation/recorder'
 import { registerPillIpc, sendPill } from './ipc'
@@ -11,11 +14,10 @@ import { pillPosition } from './windows/position'
 import { presentationOf, pillWindowSize } from '../shared/pill'
 import { resizePill, savedPillPosition } from './windows/pill'
 
-export function connectCapture(pill: BrowserWindow, userData: string, settings: SettingsStore): void {
+export function connectCapture(pill: BrowserWindow, userData: string, settings: SettingsStore, secrets: SecretStore): void {
   const dictation = createDictation({
-    transcribe: () => new Promise(resolve => { setTimeout(() => resolve('This is a test dictation.'), 2000) }),
-    clean: async ({ rawText }) => rawText,
-    deliver: async () => {},
+    ...createPipeline({ settings, secrets, readFile, providers }),
+    deliver: async ({ finalText }) => { clipboard.writeText(finalText) },
   })
   let captureError: string | null = null
   const recorder = createRecorder({

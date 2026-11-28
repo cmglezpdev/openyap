@@ -2,6 +2,8 @@ import { join } from 'node:path'
 import { app, BrowserWindow, nativeTheme } from 'electron'
 import { APP_NAME } from '../shared/app'
 import { connectCapture } from './capture'
+import { createSecretStore } from './secrets/store'
+import { safeStorageCipher } from './secrets/safe-storage'
 import { createSettingsStore } from './storage/settings'
 import { createPill, loadPill } from './windows/pill'
 
@@ -43,7 +45,8 @@ void app.whenReady().then(async () => {
   const userData = app.getPath('userData')
   const settings = await createSettingsStore(userData)
   const pill = createPill(settings.get())
-  connectCapture(pill, userData, settings)
+  const secrets = createSecretStore({ directory: userData, cipher: safeStorageCipher })
+  connectCapture(pill, userData, settings, secrets)
   loadPill(pill)
   createWindow()
   app.on('activate', () => {
