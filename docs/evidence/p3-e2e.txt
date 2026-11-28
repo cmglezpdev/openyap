@@ -1,18 +1,23 @@
 $ playwright test
 
-Running 7 tests using 1 worker
+Running 10 tests using 1 worker
 
-(node:95828) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(node:41542) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
 (Use `node --trace-warnings ...` to show where the warning was created)
-  ✓  1 tests/e2e/app.spec.ts:4:1 › the built app opens a dark OpenYap window (578ms)
+  ✓   1 tests/e2e/app.spec.ts:4:1 › the built app opens a dark OpenYap window (790ms)
 Fake microphone capture, macOS permission status: granted
-Saved audio files: 1; bytes: 7822; WebM header verified below
-  ✓  2 tests/e2e/pill.spec.ts:6:1 › two pill clicks save exactly one microphone recording larger than 1 kB (1.5s)
-Second recording gap: 42.50 ms; ready sessions observed: 2
-  ✓  3 tests/e2e/pill.spec.ts:34:1 › a second recording starts under 1 s after stop and both ready states reach the pill (4.7s)
-  ✓  4 tests/e2e/pill.spec.ts:71:1 › pointer drag persists the pill position across a restart (877ms)
-  ✓  5 tests/e2e/pill.spec.ts:100:1 › denied microphone permission cancels capture and displays the blocked state (602ms)
-  ✓  6 tests/e2e/pill.spec.ts:123:1 › permission handlers allow only pill audio and deny camera and main-window audio (1.1s)
-  ✓  7 tests/e2e/pill.spec.ts:154:1 › normal macOS capture requests the system microphone permission API (609ms)
+Saved audio files: 1; bytes: 9754; WebM header verified below
+  ✓   2 tests/e2e/pill.spec.ts:6:1 › start and confirm save exactly one microphone recording larger than 1 kB (2.1s)
+Second recording gap: 224.80 ms; ready sessions observed: 2
+  ✓   3 tests/e2e/pill.spec.ts:38:1 › a second recording starts under 1 s after stop and both ready states reach the pill (4.9s)
+  ✓   4 tests/e2e/pill.spec.ts:76:1 › pointer drag persists the pill position across a restart (810ms)
+  ✓   5 tests/e2e/pill.spec.ts:105:1 › denied microphone permission cancels capture and displays the blocked state (477ms)
+  ✓   6 tests/e2e/pill.spec.ts:128:1 › permission handlers allow only pill audio and deny camera and main-window audio (959ms)
+Native microphone status without fake flags: granted
+  ✓   7 tests/e2e/pill.spec.ts:159:1 › normal macOS capture requests the system microphone permission API (657ms)
+  ✓   8 tests/e2e/pill.spec.ts:182:1 › cancel discards the microphone capture without an audio file or transcription (1.2s)
+Live frequency bars, 25 samples over 2 s, reduced motion enabled: max=27.59 px, largest band spread=23.59 px
+  ✓   9 tests/e2e/pill.spec.ts:207:1 › frequency bars follow fake microphone audio and idle has no bars or animation loop (6.3s)
+  ✓  10 tests/e2e/pill.spec.ts:254:1 › the capsule body drags in recording and processing while the controls stay clickable (1.5s)
 
-  7 passed (10.3s)
+  10 passed (20.0s)

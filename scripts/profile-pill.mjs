@@ -26,7 +26,7 @@ try {
   console.log('Separate diagnostic run, built app, Chromium CPU Profiler from before click to MediaRecorder start event. Not used as a latency sample.')
   console.log(JSON.stringify({ durationMs: (profile.endTime - profile.startTime) / 1000, totalSamples: total, hot }, null, 2))
   console.log(await app.evaluate(({ app, systemPreferences }) => ({ metrics: app.getAppMetrics().map(metric => ({ type: metric.type, cpu: metric.cpu.percentCPUUsage })), microphoneStatus: systemPreferences.getMediaAccessStatus('microphone') })))
-  await pill.getByRole('button').click()
+  await pill.getByRole('button', { name: 'Confirm recording' }).click()
 } finally {
   await app.close()
   await rm(userData, { recursive: true, force: true })

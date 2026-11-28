@@ -3,19 +3,23 @@ import { resolve, join } from 'node:path'
 import { expect, test } from '@playwright/test'
 import { audioStarted, cleanup, launch, observe, temporaryUserData, windowByTitle } from './helpers'
 
-test('two pill clicks save exactly one microphone recording larger than 1 kB', async () => {
+test('start and confirm save exactly one microphone recording larger than 1 kB', async () => {
   const userData = await temporaryUserData()
   const app = await launch(userData)
   try {
     const pill = await windowByTitle(app, 'OpenYap Pill')
     console.log(`Fake microphone capture, macOS permission status: ${await app.evaluate(({ systemPreferences }) => systemPreferences.getMediaAccessStatus('microphone'))}`)
+    await pill.screenshot({ path: resolve('docs/evidence/p3-pill-idle.png') })
     await pill.getByRole('button', { name: 'Start recording', exact: true }).click()
     await expect(pill.locator('[data-state="recording"]')).toHaveCount(1)
     await audioStarted(pill)
     await pill.waitForTimeout(700)
+    await expect.poll(() => pill.locator('.audio-bar').evaluateAll(bars => Math.max(...bars.map(bar => bar.getBoundingClientRect().height)))).toBeGreaterThan(12)
     await pill.screenshot({ path: resolve('docs/evidence/p3-pill-recording.png') })
-    await pill.getByRole('button', { name: 'Stop recording' }).click()
+    await pill.getByRole('button', { name: 'Confirm recording' }).click()
     await expect(pill.locator('[data-state="recording"]')).toHaveCount(0)
+    await pill.waitForTimeout(250)
+    await pill.screenshot({ path: resolve('docs/evidence/p3-pill-processing.png') })
     const directory = join(userData, 'recordings')
     const files = await readdir(directory)
     expect(files).toHaveLength(1)
@@ -25,7 +29,7 @@ test('two pill clicks save exactly one microphone recording larger than 1 kB', a
     expect(bytes).toBeGreaterThan(1024)
     console.log(`Saved audio files: ${files.length}; bytes: ${bytes}; WebM header verified below`)
     expect((await readFile(file)).subarray(0, 4)).toEqual(Buffer.from([0x1a, 0x45, 0xdf, 0xa3]))
-    await expect(pill.getByRole('meter')).toHaveCount(0)
+    await expect(pill.locator('.audio-bar')).toHaveCount(0)
   } finally {
     await cleanup(app, userData)
   }
@@ -37,13 +41,14 @@ test('a second recording starts under 1 s after stop and both ready states reach
   try {
     const pill = await windowByTitle(app, 'OpenYap Pill')
     await observe(pill)
-    const button = pill.getByRole('button')
-    await button.click()
+    const start = pill.getByRole('button', { name: 'Start recording', exact: true })
+    const confirm = pill.getByRole('button', { name: 'Confirm recording' })
+    await start.click()
     await audioStarted(pill)
     await pill.waitForTimeout(350)
-    await button.click()
+    await confirm.click()
     await expect(pill.locator('[data-state="transcribing"]')).toHaveCount(1)
-    await button.click()
+    await start.click()
     await expect(pill.locator('[data-state="recording"]')).toHaveCount(1)
     await expect(pill.locator('[data-session-id]')).toHaveCount(2)
     const gap = await pill.evaluate(() => {
@@ -57,7 +62,7 @@ test('a second recording starts under 1 s after stop and both ready states reach
     expect(gap).toBeLessThan(1000)
     await expect.poll(() => pill.evaluate(() => performance.getEntriesByType('mark').filter(entry => entry.name.startsWith('openyap:media-start:')).length)).toBe(2)
     await pill.waitForTimeout(350)
-    await button.click()
+    await confirm.click()
     await expect.poll(() => pill.evaluate(() => {
       const values = Reflect.get(window, 'observations') as { id: string; state: string }[]
       return new Set(values.filter(item => item.state === 'ready').map(item => item.id)).size
@@ -144,7 +149,7 @@ test('permission handlers allow only pill audio and deny camera and main-window 
     expect(otherWindow).toBe('NotAllowedError')
     await pill.getByRole('button').click()
     await audioStarted(pill)
-    await pill.getByRole('button').click()
+    await pill.getByRole('button', { name: 'Confirm recording' }).click()
     await expect(pill.locator('[data-state="recording"]')).toHaveCount(0)
   } finally {
     await cleanup(app, userData)
@@ -157,6 +162,7 @@ test('normal macOS capture requests the system microphone permission API', async
   const app = await launch(userData, false, false)
   try {
     const pill = await windowByTitle(app, 'OpenYap Pill')
+    console.log(`Native microphone status without fake flags: ${await app.evaluate(({ systemPreferences }) => systemPreferences.getMediaAccessStatus('microphone'))}`)
     await app.evaluate(({ systemPreferences }) => {
       Object.assign(globalThis, { microphoneRequests: [] })
       systemPreferences.askForMediaAccess = async mediaType => {
@@ -168,6 +174,109 @@ test('normal macOS capture requests the system microphone permission API', async
     await pill.getByRole('button').click()
     await expect(pill.getByText('Microphone blocked', { exact: true })).toBeVisible()
     expect(await app.evaluate(() => Reflect.get(globalThis, 'microphoneRequests'))).toEqual(['microphone'])
+  } finally {
+    await cleanup(app, userData)
+  }
+})
+
+test('cancel discards the microphone capture without an audio file or transcription', async () => {
+  const userData = await temporaryUserData()
+  const app = await launch(userData)
+  try {
+    const pill = await windowByTitle(app, 'OpenYap Pill')
+    await observe(pill)
+    await pill.getByRole('button', { name: 'Start recording', exact: true }).click()
+    await audioStarted(pill)
+    await pill.getByRole('button', { name: 'Cancel recording' }).click()
+    await expect(pill.locator('[data-presentation="idle"]')).toHaveCount(1)
+    await pill.waitForTimeout(250)
+    const files = await readdir(join(userData, 'recordings')).catch(error => {
+      if (error.code === 'ENOENT') return []
+      throw error
+    })
+    expect(files).toHaveLength(0)
+    expect(await pill.evaluate(() => {
+      const values = Reflect.get(window, 'observations') as { state: string }[]
+      return { cancelled: values.some(item => item.state === 'cancelled'), transcribed: values.some(item => item.state === 'transcribing') }
+    })).toEqual({ cancelled: true, transcribed: false })
+  } finally {
+    await cleanup(app, userData)
+  }
+})
+
+test('frequency bars follow fake microphone audio and idle has no bars or animation loop', async () => {
+  const userData = await temporaryUserData()
+  const app = await launch(userData)
+  try {
+    const pill = await windowByTitle(app, 'OpenYap Pill')
+    await pill.emulateMedia({ reducedMotion: 'reduce' })
+    await pill.evaluate(() => {
+      Object.assign(window, { audioFrames: 0 })
+      const original = window.requestAnimationFrame.bind(window)
+      window.requestAnimationFrame = callback => {
+        Reflect.set(window, 'audioFrames', Number(Reflect.get(window, 'audioFrames')) + 1)
+        return original(callback)
+      }
+    })
+    await pill.waitForTimeout(300)
+    await expect(pill.locator('.audio-bar')).toHaveCount(0)
+    expect(await pill.evaluate(() => Reflect.get(window, 'audioFrames'))).toBe(0)
+    expect(await pill.evaluate(() => document.getAnimations().filter(animation => animation.playState === 'running').length)).toBe(0)
+    await pill.getByRole('button', { name: 'Start recording', exact: true }).click()
+    await audioStarted(pill)
+    const samples: number[][] = []
+    for (let sample = 0; sample < 25; sample++) {
+      samples.push(await pill.locator('.audio-bar').evaluateAll(bars => bars.map(bar => bar.getBoundingClientRect().height)))
+      await pill.waitForTimeout(80)
+    }
+    expect(samples.every(sample => sample.length === 10)).toBe(true)
+    const maximum = Math.max(...samples.flat())
+    const spread = Math.max(...Array.from({ length: 10 }, (_, index) => {
+      const values = samples.map(sample => sample[index] ?? 0)
+      return Math.max(...values) - Math.min(...values)
+    }))
+    expect(maximum).toBeGreaterThan(5)
+    expect(spread).toBeGreaterThan(0.5)
+    console.log(`Live frequency bars, 25 samples over 2 s, reduced motion enabled: max=${maximum.toFixed(2)} px, largest band spread=${spread.toFixed(2)} px`)
+    await pill.getByRole('button', { name: 'Confirm recording' }).click()
+    await expect(pill.locator('[data-presentation="idle"]')).toHaveCount(1)
+    await pill.waitForTimeout(300)
+    const frames = await pill.evaluate(() => Reflect.get(window, 'audioFrames'))
+    await pill.waitForTimeout(300)
+    expect(await pill.evaluate(() => Reflect.get(window, 'audioFrames'))).toBe(frames)
+    await expect(pill.locator('.audio-bar')).toHaveCount(0)
+    expect(await pill.evaluate(() => document.getAnimations().filter(animation => animation.playState === 'running').length)).toBe(0)
+  } finally {
+    await cleanup(app, userData)
+  }
+})
+
+test('the capsule body drags in recording and processing while the controls stay clickable', async () => {
+  const userData = await temporaryUserData()
+  const app = await launch(userData)
+  try {
+    const pill = await windowByTitle(app, 'OpenYap Pill')
+    await pill.getByRole('button', { name: 'Start recording', exact: true }).click()
+    await audioStarted(pill)
+    for (const kind of ['recording', 'processing']) {
+      await expect(pill.locator(`[data-presentation="${kind}"]`)).toHaveCount(1)
+      const before = await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find(window => window.getTitle() === 'OpenYap Pill')?.getBounds())
+      const box = await pill.locator('.capsule').boundingBox()
+      if (!before || !box) throw new Error('Pill bounds missing')
+      await pill.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+      await pill.mouse.down()
+      await pill.mouse.move(box.x + box.width / 2 - 40, box.y + box.height / 2 - 30)
+      await pill.mouse.up()
+      await expect.poll(() => app.evaluate(({ BrowserWindow }) => {
+        const bounds = BrowserWindow.getAllWindows().find(window => window.getTitle() === 'OpenYap Pill')?.getBounds()
+        return bounds && { x: bounds.x, y: bounds.y }
+      })).toEqual({ x: before.x - 40, y: before.y - 30 })
+      if (kind === 'recording') await pill.getByRole('button', { name: 'Confirm recording' }).click()
+    }
+    await pill.getByRole('button', { name: 'Start recording', exact: true }).click()
+    await audioStarted(pill)
+    await pill.getByRole('button', { name: 'Cancel recording' }).click()
+    await expect(pill.locator('[data-state="recording"]')).toHaveCount(0)
   } finally {
     await cleanup(app, userData)
   }

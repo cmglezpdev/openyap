@@ -1,47 +1,37 @@
 Separate diagnostic run, built app, Chromium CPU Profiler from before click to MediaRecorder start event. Not used as a latency sample.
 {
-  "durationMs": 223.476,
-  "totalSamples": 166,
+  "durationMs": 215.309,
+  "totalSamples": 134,
   "hot": [
     {
       "function": "(idle)",
-      "samples": 153,
-      "percentage": 92.16867469879519
+      "samples": 121,
+      "percentage": 90.29850746268657
     },
     {
       "function": "(program)",
       "samples": 6,
-      "percentage": 3.6144578313253013
-    },
-    {
-      "function": "SyntheticBaseEvent",
-      "samples": 1,
-      "percentage": 0.6024096385542169
+      "percentage": 4.477611940298507
     },
     {
       "function": "start",
-      "samples": 1,
-      "percentage": 0.6024096385542169
+      "samples": 3,
+      "percentage": 2.2388059701492535
     },
     {
-      "function": "addEventListener",
+      "function": "computeAriaRole",
       "samples": 1,
-      "percentage": 0.6024096385542169
+      "percentage": 0.746268656716418
     },
     {
-      "function": "requestAnimationFrame",
+      "function": "",
       "samples": 1,
-      "percentage": 0.6024096385542169
+      "percentage": 0.746268656716418
     },
     {
-      "function": "start",
+      "function": "SelectorEvaluatorImpl",
       "samples": 1,
-      "percentage": 0.6024096385542169
-    },
-    {
-      "function": "meter",
-      "samples": 1,
-      "percentage": 0.6024096385542169
+      "percentage": 0.746268656716418
     }
   ]
 }
