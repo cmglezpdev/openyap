@@ -1,4 +1,4 @@
-import { readFile } from 'node:fs/promises'
+import { readFile, rename } from 'node:fs/promises'
 import { join } from 'node:path'
 import { parseSettings, settingsSchema } from '../../shared/settings'
 import type { Settings } from '../../shared/settings'
@@ -14,6 +14,9 @@ export async function createSettingsStore(directory: string) {
     loadedFromFile = contents !== null && settingsSchema.safeParse(JSON.parse(contents)).success
   } catch {
     loadedFromFile = false
+  }
+  if (contents !== null && !loadedFromFile) {
+    await rename(join(directory, 'settings.json'), join(directory, `settings.invalid-${Date.now()}-${crypto.randomUUID()}.json`))
   }
   let writes = Promise.resolve()
   const listeners = new Set<(settings: Settings) => void>()

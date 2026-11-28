@@ -1,4 +1,4 @@
-import { mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { expect, test, vi } from 'vitest'
@@ -88,7 +88,7 @@ test('startup pruning keeps every key when the settings file is missing or inval
     expect(await secrets.list()).toEqual([{ ref, lastFour: '4321' }])
     await writeFile(join(directory, 'settings.json'), JSON.stringify({ pillPosition: null }))
     await pruneUnusedKeys(await createSettingsStore(directory), secrets)
-    expect(await secrets.list()).toEqual([])
+    expect(await secrets.list()).toEqual([{ ref, lastFour: '4321' }])
   } finally {
     await rm(directory, { recursive: true, force: true })
   }
@@ -103,6 +103,29 @@ test('app requests validate inputs and outputs before replying', async () => {
     expect(await handleAppRequest(handlers, 'addKey', { key: 'test-key', extra: true })).toMatchObject({ ok: false })
     expect(await secrets.list()).toEqual([])
     expect(await handleAppRequest({ ...handlers, getSettings: async () => ({ ...await handlers.getSettings(undefined), extra: true }) }, 'getSettings', undefined)).toMatchObject({ ok: false })
+  } finally {
+    await rm(directory, { recursive: true, force: true })
+  }
+})
+
+
+test.each(['{ not json', '{"unknown":true}'])('invalid settings survive launch, pill drag, quit, and relaunch without losing keys: %s', async invalid => {
+  const directory = await mkdtemp(join(tmpdir(), 'openyap-recovery-'))
+  try {
+    const cipher = testCipher()
+    const secrets = createSecretStore({ directory, cipher })
+    const refs = await Promise.all([secrets.add('first-1111'), secrets.add('second-2222')])
+    await writeFile(join(directory, 'settings.json'), invalid)
+    const firstLaunch = await createSettingsStore(directory)
+    await pruneUnusedKeys(firstLaunch, secrets)
+    await firstLaunch.update({ pillPosition: { x: 20, y: 40 } })
+    await firstLaunch.flush()
+    const nextSecrets = createSecretStore({ directory, cipher })
+    await pruneUnusedKeys(await createSettingsStore(directory), nextSecrets)
+    expect((await nextSecrets.list()).map(key => key.ref)).toEqual(refs)
+    const backup = (await readdir(directory)).find(name => /^settings\.invalid-.+\.json$/.test(name))
+    expect(backup).toBeDefined()
+    expect(await readFile(join(directory, backup ?? ''), 'utf8')).toBe(invalid)
   } finally {
     await rm(directory, { recursive: true, force: true })
   }

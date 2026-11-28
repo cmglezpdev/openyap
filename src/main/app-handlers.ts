@@ -30,7 +30,8 @@ export function createAppHandlers({ settings, secrets, providers }: { settings: 
 
 export async function pruneUnusedKeys(settings: SettingsStore, secrets: SecretStore): Promise<void> {
   if (!settings.loadedFromFile()) return
-  await secrets.retain(Object.values(settings.get().models).flatMap(model => model ? [model.keyRef] : []) satisfies KeyRef[])
+  const refs = Object.values(settings.get().models).flatMap(model => model ? [model.keyRef] : []) satisfies KeyRef[]
+  if (refs.length > 0) await secrets.retain(refs)
 }
 
 export async function handleAppRequest<K extends Request>(handlers: AppHandlers, name: K, input: unknown): Promise<Reply<RequestOutput<K>>> {
