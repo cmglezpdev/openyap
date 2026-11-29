@@ -164,11 +164,11 @@ export function rawHelper() {
   child.on('error', error => { pending?.reject(error) })
   child.on('exit', code => { pending?.reject(new Error(`Helper exited ${code}`)) })
   return {
-    paste() {
+    paste(text) {
       if (pending) throw new Error('Only one live paste at a time')
       return new Promise((resolve, reject) => {
         pending = { resolve, reject }
-        child.stdin.write(JSON.stringify({ id: ++id, command: 'paste' }) + '\n')
+        child.stdin.write(JSON.stringify({ id: ++id, command: 'paste', text }) + '\n')
       })
     },
     close() { child.stdin.end() },

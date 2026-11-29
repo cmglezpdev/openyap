@@ -6,7 +6,7 @@ export const pasteResult = z.object({
   bundleId: z.string(), appName: z.string(), windowTitle: z.string().nullable(), documentUrl: z.string().nullable(),
 }).strict()
 const reply = z.discriminatedUnion('ok', [
-  z.object({ id: z.number().int(), ok: z.literal(true), result: pasteResult }).strict(),
+  z.object({ id: z.number().int(), ok: z.literal(true), read: z.boolean(), result: pasteResult }).strict(),
   z.object({ id: z.number().int().nullable(), ok: z.literal(false), error: z.object({
     code: z.enum(['accessibility-denied', 'no-focused-app', 'unknown-command', 'bad-request']), message: z.string(),
   }).strict() }).strict(),
@@ -19,7 +19,8 @@ type HelperChild = {
   once(event: 'error', listener: (error: Error) => void): unknown
   once(event: 'exit', listener: (code: number | null, signal: NodeJS.Signals | null) => void): unknown
 }
-type Pending = { id: number; retries: number; resolve(value: z.infer<typeof pasteResult>): void; reject(error: Error): void }
+type Pasted = { result: z.infer<typeof pasteResult>; read: boolean }
+type Pending = { id: number; text: string; retries: number; resolve(value: Pasted): void; reject(error: Error): void }
 type State =
   | { kind: 'stopped' }
   | { kind: 'running'; child: HelperChild }
@@ -39,7 +40,7 @@ export function createHelperProcess({ spawn }: { spawn(): HelperChild }) {
   }
   function send(request: Pending): void {
     if (state.kind !== 'running') return
-    state.child.stdin.write(`${JSON.stringify({ id: request.id, command: 'paste' })}\n`)
+    state.child.stdin.write(`${JSON.stringify({ id: request.id, command: 'paste', text: request.text })}\n`)
   }
   function start(): void {
     let child: HelperChild
@@ -58,7 +59,7 @@ export function createHelperProcess({ spawn }: { spawn(): HelperChild }) {
         pending.delete(request.id)
         if (value.ok) {
           for (const remaining of pending.values()) remaining.retries = 0
-          request.resolve(value.result)
+          request.resolve({ result: value.result, read: value.read })
         } else request.reject(new Error(`${value.error.code}: ${value.error.message}`))
       } catch (error) { fail(new Error(`Malformed helper reply: ${error instanceof Error ? error.message : String(error)}`)) }
     })
@@ -77,12 +78,12 @@ export function createHelperProcess({ spawn }: { spawn(): HelperChild }) {
   }
   start()
   return {
-    paste(): Promise<z.infer<typeof pasteResult>> {
+    paste(text: string): Promise<Pasted> {
       if (state.kind !== 'running') start()
       const current = currentState()
       if (current.kind === 'failed') return Promise.reject(current.error)
       return new Promise((resolve, reject) => {
-        const request = { id: nextId++, retries: 0, resolve, reject }
+        const request = { id: nextId++, text, retries: 0, resolve, reject }
         pending.set(request.id, request)
         send(request)
       })

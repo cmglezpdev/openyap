@@ -11,10 +11,10 @@ export function createMacosPlatform(): Platform {
     : join(app.getAppPath(), 'native/macos-helper/.build/release/openyap-helper')
   const helper = createHelperProcess({ spawn: () => spawn(path, [], { stdio: 'pipe' }) })
   return {
-    async paste() {
-      const result = await helper.paste()
+    async paste(text) {
+      const { result, read } = await helper.paste(text)
       performance.mark('openyap:paste-reply')
-      return { bundleId: result.bundleId, appName: result.appName, windowTitle: result.windowTitle, project: projectFor(result.bundleId, result) }
+      return { read, target: { bundleId: result.bundleId, appName: result.appName, windowTitle: result.windowTitle, project: projectFor(result.bundleId, result) } }
     },
     accessibility: () => systemPreferences.isTrustedAccessibilityClient(false) ? 'granted' : 'denied',
     requestAccessibility() { systemPreferences.isTrustedAccessibilityClient(true) },

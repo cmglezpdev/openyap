@@ -8,7 +8,7 @@ console.log(execFileSync('uptime', { encoding: 'utf8' }).trim())
 console.log(`Logical cores: ${execFileSync('sysctl', ['-n', 'hw.logicalcpu'], { encoding: 'utf8' }).trim()}`)
 console.log('Claim: ready-to-helper-reply remains below 100 ms across at least 20 real TextEdit pastes.')
 console.log('Start timestamp: performance.mark(openyap:ready:<session id>) in src/main/capture.ts, on the first synchronous publication of ready, before delivery starts.')
-console.log('End timestamp: performance.mark(openyap:paste-reply) in src/main/platform/macos.ts, immediately after the validated helper paste reply resolves, following Command+V key up.')
+console.log('End timestamp: performance.mark(openyap:paste-reply) in src/main/platform/macos.ts, immediately after the validated helper paste reply resolves. The helper replies when the target first reads the dictation from the pasteboard (or at its 1000 ms cap), after Command+V key up, so the interval now includes the target\'s read.')
 console.log('Both timestamps use the Electron main process performance clock. Provider latency, audio capture, clipboard restoration and AX verification are outside this interval.')
 console.log('Release Swift helper, built unpackaged Electron app, warm helper, sequential sessions, real TextEdit and fake audio device/local provider. The helper deliberately waits 20 ms between key down/up. This is a threshold check, no speedup claim or profiled limiter.')
 let h

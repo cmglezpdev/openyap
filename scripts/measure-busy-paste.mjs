@@ -18,7 +18,7 @@ let app
 let helper
 let saved
 let failures = 0
-const results = new Map(busyMs.map(ms => [ms, { dictation: 0, oldClipboard: 0, other: 0 }]))
+const results = new Map(busyMs.map(ms => [ms, { dictation: 0, oldClipboard: 0, other: 0, clipboardRestored: 0 }]))
 async function ax(...args) {
   const { stdout } = await exec(driver, args.map(String))
   return stdout.trim() ? JSON.parse(stdout) : null
@@ -60,7 +60,7 @@ app.whenReady().then(() => {
     reply = await helper.paste(text)
     assert.equal(reply.result.bundleId, bundleId, 'Paste reached a different app')
     assert.equal(reply.result.windowTitle, title, 'Paste reached a different window')
-    return { bundleId: reply.result.bundleId, appName: reply.result.appName, windowTitle: reply.result.windowTitle, project: null }
+    return { read: reply.read, target: { bundleId: reply.result.bundleId, appName: reply.result.appName, windowTitle: reply.result.windowTitle, project: null } }
   } } })
   console.log(`Isolated target: ${JSON.stringify({ bundleId, pid, title })}`)
   console.log(`Real helper Command+V and the real createDeliverer from src/main/platform/deliverer.ts (restore delay ${clipboardRestoreDelayMs} ms). Electron clipboard in the target's main process. The renderer blocks its main thread for busyMs, starting just before each paste.`)
@@ -88,13 +88,15 @@ app.whenReady().then(() => {
     const restored = Date.now()
     await wait(busy + 400)
     const observed = await page.evaluate(() => ({ text: document.getElementById('t').value, pastes: window.pastes, busy: window.busy }))
+    const clipboardRestored = await clipboard.readText() === marker
+    if (clipboardRestored) result.clipboardRestored++
     const outcome = observed.text === token ? 'dictation' : observed.text === marker ? 'oldClipboard' : 'other'
     result[outcome]++
-    console.log(`busy=${busy} ms round=${round}: ${outcome === 'dictation' ? 'PASS dictation' : outcome === 'oldClipboard' ? 'FAIL old clipboard' : 'FAIL other'}; textarea=${JSON.stringify(observed.text)}; helperRead=${reply.read ?? 'n/a'}; deliverMs=${restored - started}; pasteEventAfterDeliverStartMs=${observed.pastes[0] ? Math.round(observed.pastes[0].at - started) : 'none'}`)
+    console.log(`busy=${busy} ms round=${round}: ${outcome === 'dictation' ? 'PASS dictation' : outcome === 'oldClipboard' ? 'FAIL old clipboard' : 'FAIL other'}; textarea=${JSON.stringify(observed.text)}; helperRead=${reply.read ?? 'n/a'}; deliverMs=${restored - started}; pasteEventAfterDeliverStartMs=${observed.pastes[0] ? Math.round(observed.pastes[0].at - started) : 'none'}; oldClipboardRestoredAfter=${clipboardRestored}`)
   }
   for (const [busy, result] of results) console.log(JSON.stringify({ busyMs: busy, ...result }))
   const lost = [...results.values()].reduce((sum, result) => sum + result.oldClipboard + result.other, 0)
-  console.log(lost ? `REPRODUCED: ${lost} of ${rounds * busyMs.length} pastes did not deliver the dictation` : `NOT REPRODUCED: all ${rounds * busyMs.length} pastes delivered the dictation`)
+  console.log(lost ? `REPRODUCED: ${lost} of ${rounds * busyMs.length} pastes did not deliver the dictation` : `ALL DELIVERED: all ${rounds * busyMs.length} pastes delivered the dictation`)
   if (lost) process.exitCode = 1
 } catch (error) {
   failures++

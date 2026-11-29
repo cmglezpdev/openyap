@@ -14,7 +14,7 @@ try {
     const token = `Restore-${round}-${delay}\n`
     await h.app.evaluate(({ clipboard }, text) => clipboard.writeText(text), token)
     await h.focus()
-    const reply = await helper.paste()
+    const reply = await helper.paste(token)
     assert.equal(reply.result.bundleId, h.target.bundleId, 'Paste reached a different app')
     assert.equal(reply.result.windowTitle, h.target.title, 'Paste reached a different window')
     await wait(delay)

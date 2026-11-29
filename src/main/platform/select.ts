@@ -1,4 +1,4 @@
-import { app } from 'electron'
+import { app, clipboard } from 'electron'
 import { z } from 'zod'
 import { createMacosPlatform } from './macos'
 import type { Platform } from './platform'
@@ -8,7 +8,10 @@ export function createPlatform(): Platform {
     const mode = z.enum(['clipboard-only']).optional().parse(process.env.OPENYAP_PLATFORM)
     const forced = z.enum(['granted', 'denied']).optional().parse(process.env.OPENYAP_ACCESSIBILITY)
     if (mode) return {
-      paste: async () => ({ bundleId: 'test.clipboard', appName: 'Clipboard test', windowTitle: null, project: null }),
+      async paste(text) {
+        clipboard.writeText(text)
+        return { read: true, target: { bundleId: 'test.clipboard', appName: 'Clipboard test', windowTitle: null, project: null } }
+      },
       accessibility: () => z.enum(['granted', 'denied']).parse(process.env.OPENYAP_ACCESSIBILITY ?? forced ?? 'granted'),
       requestAccessibility() {},
       dispose() {},
