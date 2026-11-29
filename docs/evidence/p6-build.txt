@@ -1,0 +1,45 @@
+$ node scripts/build-helper.mjs && electron-vite build
+[Planning deferred tasks]
+[16 / 21]
+[17 / 22] openyap-helper-product
+[31 / 85]
+[40 / 85]
+[42 / 85]
+[49 / 85]
+[53 / 85]
+[58 / 85]
+[63 / 85]
+[64 / 85]
+[75 / 85]
+[78 / 85]
+[80 / 85]
+[81 / 85] openyap-helper-product
+[83 / 85] openyap-helper-product
+[85 / 85] openyap-helper-product
+Build complete! (4.36 sec)
+vite v8.4.0 building ssr environment for production...
+transforming...
+✓ 37 modules transformed.
+rendering chunks...
+out/main/index.js  56.01 kB
+✓ built in 14ms
+vite v8.4.0 building ssr environment for production...
+transforming...
+✓ 81 modules transformed.
+rendering chunks...
+out/preload/app.js      0.63 kB
+out/preload/index.js  122.75 kB
+✓ built in 13ms
+vite v8.4.0 building client environment for production...
+transforming...
+✓ 2356 modules transformed.
+rendering chunks...
+out/renderer/assets/peak-meter-cE4I79vk.js    0.60 kB
+out/renderer/pill/index.html                  0.71 kB
+out/renderer/app/index.html                   0.71 kB
+out/renderer/assets/pill-BlMuRv6r.css         4.41 kB
+out/renderer/assets/app-DWlCmpb1.css         35.70 kB
+out/renderer/assets/pill-D9Z-ulxj.js         16.18 kB
+out/renderer/assets/app-Dyvv6d67.js         136.40 kB
+out/renderer/assets/schemas-CeS348uA.js     692.58 kB
+✓ built in 111ms

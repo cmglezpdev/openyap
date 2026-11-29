@@ -1,16 +1,16 @@
 $ node scripts/live-paste.mjs textedit
 Native permissions: {"accessibility":true,"postEvents":true}
 Focused editor: {"control":"AXTextArea","focused":22381}
-Isolated target: {"bundleId":"com.apple.TextEdit","documentUrl":"file:///private/tmp/openyap-p5-zjNm6h/p5-paste-workspace/p5-openyap-p5-zjNm6h.txt","pid":22381,"title":"p5-openyap-p5-zjNm6h.txt"}
+Isolated target: {"bundleId":"com.apple.TextEdit","documentUrl":"file:///private/tmp/openyap-p5-1HMCzs/p5-paste-workspace/p5-openyap-p5-1HMCzs.txt","pid":22381,"title":"p5-openyap-p5-1HMCzs.txt"}
 Provider completion order: 2, 1
-Document read through Accessibility: {"text":"First spoken sentence.\nSecond spoken sentence.\n","title":"p5-openyap-p5-zjNm6h.txt"}
-Delivered sessions: [{"id":"b1297d26-ede6-4e5d-9fb0-72e57ca25f9b","seq":1,"state":"delivered","target":{"bundleId":"com.apple.TextEdit","appName":"TextEdit","windowTitle":"p5-openyap-p5-zjNm6h.txt","project":null},"finalText":"First spoken sentence.\n","cleanupError":null},{"id":"a2a14ab0-1c01-4d1d-9f33-ea4fb15d3836","seq":2,"state":"delivered","target":{"bundleId":"com.apple.TextEdit","appName":"TextEdit","windowTitle":"p5-openyap-p5-zjNm6h.txt","project":null},"finalText":"Second spoken sentence.\n","cleanupError":null}]
+Document read through Accessibility: {"text":"First spoken sentence.\nSecond spoken sentence.\n","title":"p5-openyap-p5-1HMCzs.txt"}
+Delivered sessions: [{"id":"d9d08339-e9b2-45a7-b9a4-291f0b5d2894","seq":1,"state":"delivered","target":{"bundleId":"com.apple.TextEdit","appName":"TextEdit","windowTitle":"p5-openyap-p5-1HMCzs.txt","project":null},"finalText":"First spoken sentence.\n","cleanupError":null},{"id":"a2e29be6-73e7-49e2-893a-c4a325e655da","seq":2,"state":"delivered","target":{"bundleId":"com.apple.TextEdit","appName":"TextEdit","windowTitle":"p5-openyap-p5-1HMCzs.txt","project":null},"finalText":"Second spoken sentence.\n","cleanupError":null}]
 Clipboard restored: true
 PASS: two MediaRecorder captures using the Chromium fake microphone, local fake transcription provider, real helper, spoken-order paste
 Original clipboard restored; temporary target document closed.
 
 $ node scripts/live-helper-target.mjs
-focused Calculator: {"id":1,"ok":true,"result":{"documentUrl":null,"bundleId":"com.apple.calculator","appName":"Calculator","windowTitle":"Calculator"}}
-focused Dictionary: {"ok":true,"result":{"documentUrl":null,"windowTitle":"Dictionary","bundleId":"com.apple.Dictionary","appName":"Dictionary"},"id":2}
-focused Calculator: {"ok":true,"result":{"documentUrl":null,"windowTitle":"Calculator","bundleId":"com.apple.calculator","appName":"Calculator"},"id":3}
+focused Calculator: {"ok":true,"id":1,"result":{"documentUrl":null,"bundleId":"com.apple.calculator","appName":"Calculator","windowTitle":"Calculator"}}
+focused Dictionary: {"result":{"documentUrl":null,"bundleId":"com.apple.Dictionary","appName":"Dictionary","windowTitle":"Dictionary"},"id":2,"ok":true}
+focused Calculator: {"result":{"documentUrl":null,"bundleId":"com.apple.calculator","appName":"Calculator","windowTitle":"Calculator"},"id":3,"ok":true}
 PASS: one helper process reports the app that is focused at each paste

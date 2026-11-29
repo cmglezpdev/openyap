@@ -7,7 +7,7 @@ import { providerServer } from '../src/main/providers/test-server.ts'
 
 const exec = promisify(execFile)
 export const wait = ms => new Promise(resolve => setTimeout(resolve, ms))
-export async function harness(kind = 'textedit', providerOptions = {}) {
+export async function harness(kind = 'textedit', providerOptions = {}, { configure = true } = {}) {
   const directory = await realpath(await mkdtemp('/tmp/openyap-p5-'))
   const driver = join(directory, 'accessibility')
   let app
@@ -61,19 +61,23 @@ export async function harness(kind = 'textedit', providerOptions = {}) {
     }
     const page = await window('OpenYap')
     await expect(page.getByRole('heading', { name: 'Settings', exact: true })).toBeVisible()
-    const card = page.locator('[data-slot="card"][aria-label="Transcription"]')
-    await card.getByLabel('Provider', { exact: true }).selectOption('openai-compatible')
-    await card.getByLabel('Base URL', { exact: true }).fill(server.url)
-    await card.getByLabel('New API key', { exact: true }).fill('local-paste-fixture-key-9876')
-    await card.getByRole('button', { name: 'Add key', exact: true }).click()
-    await expect(card.getByLabel('New API key', { exact: true })).toHaveValue('')
-    await card.getByLabel('Model', { exact: true }).fill('whisper-1')
-    await card.getByRole('button', { name: 'Save', exact: true }).click()
-    await expect(card.getByRole('status')).toHaveText('Saved')
+    if (configure) {
+      const card = page.locator('[data-slot="card"][aria-label="Transcription"]')
+      await card.getByLabel('Provider', { exact: true }).selectOption('openai-compatible')
+      await card.getByLabel('Base URL', { exact: true }).fill(server.url)
+      await card.getByLabel('New API key', { exact: true }).fill('local-paste-fixture-key-9876')
+      await card.getByRole('button', { name: 'Add key', exact: true }).click()
+      await expect(card.getByLabel('New API key', { exact: true })).toHaveValue('')
+      await card.getByLabel('Model', { exact: true }).fill('whisper-1')
+      await card.getByRole('button', { name: 'Save', exact: true }).click()
+      await expect(card.getByRole('status')).toHaveText('Saved')
+    }
     const pill = await window('OpenYap Pill')
     await pill.evaluate(() => {
       window.pasteSessions = []
+      window.pasteNotice = null
       window.openyap.onSessions(sessions => { window.pasteSessions = sessions })
+      window.openyap.onNotice(notice => { window.pasteNotice = notice })
     })
     await app.evaluate(({ app }) => {
       app.hide()

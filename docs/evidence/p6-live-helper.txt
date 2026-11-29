@@ -1,3 +1,4 @@
+$ node scripts/live-helper-hotkeys.mjs
 Native permissions: {"accessibility":true,"postEvents":true}
 Option+D, 5 presses with repeats: toggle down and up 5 times, TextEdit text ""
 Option released before D: one down, one up, TextEdit text ""

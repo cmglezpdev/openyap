@@ -28,6 +28,12 @@ function configure(hotkeys) {
 }
 const post = (...steps) => ax('post', ...steps)
 const text = async () => (await ax('read', bundleId, target.pid)).text
+async function eventually(expected, message) {
+  const deadline = performance.now() + 3000
+  let value = await text()
+  while (value !== expected && performance.now() < deadline) { await wait(100); value = await text() }
+  assert.equal(value, expected, message)
+}
 const phases = () => events.splice(0).map(event => `${event.action}:${event.phase}`)
 const d = (key, flags = '-') => `d:${key}:${flags}`
 const u = (key, flags = '-') => `u:${key}:${flags}`
@@ -76,7 +82,7 @@ try {
   await post(d(61, 'o'), 'w:50', d(7, 'o'), 'w:30', u(7, 'o'), 'w:300', u(61))
   await wait(200)
   assert.deepEqual(phases(), ['hold:down', 'hold:cancel'])
-  assert.equal(await text(), '≈', 'Right Option plus a letter must type normally')
+  await eventually('≈', 'Right Option plus a letter must type normally')
   console.log('Right Option plus X: hold down, hold cancel, no hold up, TextEdit text "≈"')
 
   await post(d(61, 'o'), 'w:50', d(2, 'o'), 'w:100', u(2, 'o'), 'w:50', u(61))

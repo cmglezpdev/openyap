@@ -21,7 +21,7 @@ export function createMacosPlatform(): Platform {
     onHotkey: listener => helper.onHotkey(event => {
       // `at` is the event time on the process.hrtime clock. The mark carries it on the performance clock.
       const startTime = performance.now() - (Number(process.hrtime.bigint()) / 1e6 - event.at)
-      performance.mark(`openyap:hotkey:${event.action}:${event.phase}`, { startTime })
+      performance.mark(`openyap:hotkey:${event.action}:${event.phase}`, { startTime, detail: { receivedAt: performance.now() } })
       listener(event)
     }),
     accessibility: () => systemPreferences.isTrustedAccessibilityClient(false) ? 'granted' : 'denied',
