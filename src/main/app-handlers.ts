@@ -1,4 +1,5 @@
 import type { Platform } from './platform/platform'
+import { hotkeyConflict } from '../shared/hotkeys'
 import { requests } from '../shared/app-ipc'
 import type { Reply, Request, RequestInput, RequestOutput, SettingsView } from '../shared/app-ipc'
 import type { KeyRef } from '../shared/settings'
@@ -9,8 +10,14 @@ import type { SettingsStore } from './storage/settings'
 
 export type AppHandlers = { [K in Request]: (input: RequestInput<K>) => Promise<RequestOutput<K>> }
 
-export function createAppHandlers({ settings, secrets, providers, platform }: { platform: Pick<Platform, 'accessibility' | 'requestAccessibility'>; settings: SettingsStore; secrets: SecretStore; providers: Providers }): AppHandlers {
-  const getSettings = async (): Promise<SettingsView> => ({ models: settings.get().models, keys: await secrets.list() })
+export function createAppHandlers({ settings, secrets, providers, platform, hotkeys }: {
+  platform: Pick<Platform, 'accessibility' | 'requestAccessibility'>
+  hotkeys: { suspend(suspended: boolean): void }
+  settings: SettingsStore
+  secrets: SecretStore
+  providers: Providers
+}): AppHandlers {
+  const getSettings = async (): Promise<SettingsView> => ({ models: settings.get().models, hotkeys: settings.get().hotkeys, keys: await secrets.list() })
   return {
     getSettings,
     async getAccessibility() { return platform.accessibility() },
@@ -27,6 +34,13 @@ export function createAppHandlers({ settings, secrets, providers, platform }: { 
       await settings.update({ models: { ...settings.get().models, [role]: config } })
       return getSettings()
     },
+    async saveHotkeys({ hotkeys: next }) {
+      const conflict = hotkeyConflict(next)
+      if (conflict) throw new Error(conflict)
+      await settings.update({ hotkeys: next })
+      return getSettings()
+    },
+    async suspendHotkeys({ suspended }) { hotkeys.suspend(suspended) },
     async listModels({ provider, baseUrl, keyRef }) {
       if (provider === 'gateway' && baseUrl !== null) throw new Error('Gateway does not accept a base URL')
       const apiKey = await secrets.read(keyRef)

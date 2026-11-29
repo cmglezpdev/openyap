@@ -23,29 +23,35 @@ export function createRecorder(deps: {
     phase = { type: 'idle' }
   }
 
+  function start(): SessionId | null {
+    if (phase.type !== 'idle') return null
+    const started = deps.dictation.start()
+    if (!started.ok) return null
+    phase = { type: 'capturing', id: started.id }
+    deps.sendCommand({ type: 'start', id: started.id })
+    return started.id
+  }
+
+  function stop(id: SessionId): void {
+    if (phase.type !== 'capturing' || phase.id !== id) return
+    phase = { type: 'stopping', id, result: 'pending' }
+    deps.sendCommand({ type: 'stop', id })
+  }
+
+  function cancel(id?: SessionId): void {
+    if (phase.type !== 'capturing' || (id && phase.id !== id)) return
+    deps.sendCommand({ type: 'cancel', id: phase.id })
+    deps.dictation.cancel()
+    phase = { type: 'idle' }
+  }
+
   return {
+    start,
+    stop,
+    cancel,
     toggle(): void {
-      switch (phase.type) {
-        case 'idle': {
-          const started = deps.dictation.start()
-          if (!started.ok) return
-          phase = { type: 'capturing', id: started.id }
-          deps.sendCommand({ type: 'start', id: started.id })
-          return
-        }
-        case 'capturing':
-          phase = { type: 'stopping', id: phase.id, result: 'pending' }
-          deps.sendCommand({ type: 'stop', id: phase.id })
-          return
-        case 'stopping':
-          return
-      }
-    },
-    cancel(): void {
-      if (phase.type !== 'capturing') return
-      deps.sendCommand({ type: 'cancel', id: phase.id })
-      deps.dictation.cancel()
-      phase = { type: 'idle' }
+      if (phase.type === 'idle') start()
+      else if (phase.type === 'capturing') stop(phase.id)
     },
     async captureFinished(input: CaptureFinished): Promise<void> {
       if (phase.type !== 'stopping' || phase.id !== input.id || phase.result !== 'pending') return
