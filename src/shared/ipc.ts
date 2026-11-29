@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import type { RecordingSound } from './sounds'
 import type { PillNotice } from './pill'
 import type { Session, SessionId } from './session'
 
@@ -35,8 +36,9 @@ export type PillEvents = {
   sessions: readonly Session[]
   notice: PillNotice | null
   configured: boolean
+  recordingSound: RecordingSound
 }
-export const events = ['captureCommand', 'sessions', 'notice', 'configured'] as const satisfies readonly (keyof PillEvents)[]
+export const events = ['captureCommand', 'sessions', 'notice', 'configured', 'recordingSound'] as const satisfies readonly (keyof PillEvents)[]
 export type OpenYap = { [K in Intent]: (...args: Payload<K> extends undefined ? [] : [payload: Payload<K>]) => void } & {
   [K in keyof PillEvents as `on${Capitalize<K>}`]: (listener: (payload: PillEvents[K]) => void) => () => void
 }
