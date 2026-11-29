@@ -1,0 +1,30 @@
+Native permissions: {"accessibility":true,"postEvents":true}
+Isolated target: {"bundleId":"com.github.Electron","pid":46635,"title":"OpenYap busy target openyap-busy-Eks3VQ"}
+Real helper Command+V and the real createDeliverer from src/main/platform/deliverer.ts (restore delay 80 ms). Electron clipboard in the target's main process. The renderer blocks its main thread for busyMs, starting just before each paste.
+busy=0 ms round=1: PASS dictation; textarea="Dictation 1-0"; helperRead=n/a; deliverMs=115; pasteEventAfterDeliverStartMs=73
+busy=150 ms round=1: FAIL old clipboard; textarea="Old clipboard 1-150"; helperRead=n/a; deliverMs=109; pasteEventAfterDeliverStartMs=153
+busy=300 ms round=1: FAIL old clipboard; textarea="Old clipboard 1-300"; helperRead=n/a; deliverMs=105; pasteEventAfterDeliverStartMs=301
+busy=600 ms round=1: FAIL old clipboard; textarea="Old clipboard 1-600"; helperRead=n/a; deliverMs=108; pasteEventAfterDeliverStartMs=602
+busy=0 ms round=2: PASS dictation; textarea="Dictation 2-0"; helperRead=n/a; deliverMs=106; pasteEventAfterDeliverStartMs=7
+busy=150 ms round=2: FAIL old clipboard; textarea="Old clipboard 2-150"; helperRead=n/a; deliverMs=110; pasteEventAfterDeliverStartMs=151
+busy=300 ms round=2: FAIL old clipboard; textarea="Old clipboard 2-300"; helperRead=n/a; deliverMs=110; pasteEventAfterDeliverStartMs=301
+busy=600 ms round=2: FAIL old clipboard; textarea="Old clipboard 2-600"; helperRead=n/a; deliverMs=108; pasteEventAfterDeliverStartMs=602
+busy=0 ms round=3: PASS dictation; textarea="Dictation 3-0"; helperRead=n/a; deliverMs=111; pasteEventAfterDeliverStartMs=6
+busy=150 ms round=3: FAIL old clipboard; textarea="Old clipboard 3-150"; helperRead=n/a; deliverMs=109; pasteEventAfterDeliverStartMs=151
+busy=300 ms round=3: FAIL old clipboard; textarea="Old clipboard 3-300"; helperRead=n/a; deliverMs=110; pasteEventAfterDeliverStartMs=302
+busy=600 ms round=3: FAIL old clipboard; textarea="Old clipboard 3-600"; helperRead=n/a; deliverMs=109; pasteEventAfterDeliverStartMs=604
+busy=0 ms round=4: PASS dictation; textarea="Dictation 4-0"; helperRead=n/a; deliverMs=110; pasteEventAfterDeliverStartMs=5
+busy=150 ms round=4: FAIL old clipboard; textarea="Old clipboard 4-150"; helperRead=n/a; deliverMs=108; pasteEventAfterDeliverStartMs=151
+busy=300 ms round=4: FAIL old clipboard; textarea="Old clipboard 4-300"; helperRead=n/a; deliverMs=106; pasteEventAfterDeliverStartMs=302
+busy=600 ms round=4: FAIL old clipboard; textarea="Old clipboard 4-600"; helperRead=n/a; deliverMs=106; pasteEventAfterDeliverStartMs=602
+busy=0 ms round=5: PASS dictation; textarea="Dictation 5-0"; helperRead=n/a; deliverMs=110; pasteEventAfterDeliverStartMs=8
+busy=150 ms round=5: FAIL old clipboard; textarea="Old clipboard 5-150"; helperRead=n/a; deliverMs=106; pasteEventAfterDeliverStartMs=151
+busy=300 ms round=5: FAIL old clipboard; textarea="Old clipboard 5-300"; helperRead=n/a; deliverMs=108; pasteEventAfterDeliverStartMs=302
+busy=600 ms round=5: FAIL old clipboard; textarea="Old clipboard 5-600"; helperRead=n/a; deliverMs=110; pasteEventAfterDeliverStartMs=601
+{"busyMs":0,"dictation":5,"oldClipboard":0,"other":0}
+{"busyMs":150,"dictation":0,"oldClipboard":5,"other":0}
+{"busyMs":300,"dictation":0,"oldClipboard":5,"other":0}
+{"busyMs":600,"dictation":0,"oldClipboard":5,"other":0}
+REPRODUCED: 15 of 20 pastes did not deliver the dictation
+Setup/run errors: 0
+Original clipboard restored; busy target closed.
