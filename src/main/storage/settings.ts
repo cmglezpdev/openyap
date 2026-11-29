@@ -23,13 +23,15 @@ export async function createSettingsStore(directory: string) {
   return {
     get: (): Settings => structuredClone(current),
     loadedFromFile: (): boolean => loadedFromFile,
-    update(patch: Partial<Settings>): Promise<void> {
-      current = settingsSchema.parse({ ...current, ...patch })
-      const contents = JSON.stringify(current)
-      writes = writes.catch(() => {}).then(() => atomicWrite(directory, 'settings.json', contents))
-      for (const listener of [...listeners]) {
-        try { listener(structuredClone(current)) } catch { continue }
-      }
+    update(patch: Partial<Settings> | ((current: Settings) => Partial<Settings>)): Promise<void> {
+      writes = writes.catch(() => {}).then(async () => {
+        const next = settingsSchema.parse({ ...current, ...(typeof patch === 'function' ? patch(structuredClone(current)) : patch) })
+        await atomicWrite(directory, 'settings.json', JSON.stringify(next))
+        current = next
+        for (const listener of [...listeners]) {
+          try { listener(structuredClone(current)) } catch { continue }
+        }
+      })
       return writes
     },
     subscribe(listener: (settings: Settings) => void): () => void {

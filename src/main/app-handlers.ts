@@ -32,7 +32,7 @@ export function createAppHandlers({ settings, secrets, providers, platform, hotk
         if (config.provider === 'gateway' && config.baseUrl !== null) throw new Error('Gateway does not accept a base URL')
         await secrets.read(config.keyRef, config)
       }
-      await settings.update({ models: { ...settings.get().models, [role]: config } })
+      await settings.update(current => ({ models: { ...current.models, [role]: config } }))
       return getSettings()
     },
     async saveHotkeys({ hotkeys: next }) {
