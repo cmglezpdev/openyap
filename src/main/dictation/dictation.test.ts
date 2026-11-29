@@ -203,6 +203,41 @@ test('a delivery in flight holds back a ready later session until it settles', a
   await h.delivered(second)
 })
 
+test.each(['delivered', 'failed'] as const)('close waits for an in-flight delivery to become %s and prevents later deliveries', async outcome => {
+  const h = setup()
+  const first = record(h.dictation, 'one.wav')
+  const second = record(h.dictation, 'two.wav')
+  const third = record(h.dictation, 'three.wav')
+  await h.finish(first, 'One.')
+  await h.finish(second, 'Two.')
+  const closed = vi.fn()
+  const closing = h.dictation.close().then(closed)
+  await h.finish(third, 'Three.')
+  expect(closed).not.toHaveBeenCalled()
+  expect(session(h.dictation, first).state).toBe('delivering')
+  if (outcome === 'delivered') await h.delivered(first)
+  else {
+    pending(h.deliveries, first).reject(new Error('paste unavailable'))
+    await reaches(h.dictation, first, 'failed')
+  }
+  await closing
+  expect(closed).toHaveBeenCalledTimes(1)
+  expect(h.deliver.mock.calls).toEqual([[{ sessionId: first, finalText: 'One.' }]])
+  expect(session(h.dictation, second)).toMatchObject({ state: 'ready', audioPath: 'two.wav' })
+  expect(session(h.dictation, third)).toMatchObject({ state: 'ready', audioPath: 'three.wav' })
+  await h.dictation.close()
+})
+
+test('close resolves without waiting for transcription and still prevents its later delivery', async () => {
+  const h = setup()
+  const id = record(h.dictation, 'one.wav')
+  await h.dictation.close()
+  expect(session(h.dictation, id).state).toBe('transcribing')
+  await h.finish(id, 'One.')
+  expect(session(h.dictation, id)).toMatchObject({ state: 'ready', audioPath: 'one.wav' })
+  expect(h.deliver).not.toHaveBeenCalled()
+})
+
 test('a cancelled session 1 does not block session 2', async () => {
   const h = setup()
   const first = started(h.dictation.start())
