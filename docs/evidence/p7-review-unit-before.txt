@@ -1,0 +1,119 @@
+npm warn Unknown user config "always-auth" (//pkgs.dev.azure.com/aoshield/e6a4b023-1b0d-499d-b232-6f3661a3c5ce/_packaging/UICoreLibraries/npm/registry/:always-auth). This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+npm warn Unknown user config "always-auth" (//pkgs.dev.azure.com/aoshield/e6a4b023-1b0d-499d-b232-6f3661a3c5ce/_packaging/UICoreLibraries/npm/registry/:always-auth). This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+npm notice run openyap@0.0.0 test
+npm notice run vitest run src/main/media-control.test.ts
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - ESM syntax in a file loaded as CommonJS (vitest.config.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+
+ RUN  v5.1.2 /Users/cmglezpdev/.t3/worktrees/openyap/t3-ca6bbff6-a816651509dc2a23
+
+ ❯ src/main/media-control.test.ts (17 tests | 8 failed) 12ms
+   × a failed send logs and never interrupts dictation or disposal 3ms
+   × a rejected pause never plays when its reply arrives during recording 1ms
+   × a rejected pause never plays when its reply arrives during grace 0ms
+   × a rejected pause never plays when its reply arrives during timer 0ms
+   × a rejected pause never plays when its reply arrives during dispose 0ms
+   × dispose waits for pause ownership before sending play 0ms
+   × a new recording pauses without a read after an in-flight resume 0ms
+   × a new recording pauses without a read after an acknowledged resume 0ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 8 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/main/media-control.test.ts > a failed send logs and never interrupts dictation or disposal
+AssertionError: expected [ [ 'pause' ], [ 'play' ] ] to deeply equal [ [ 'pause' ] ]
+
+- Expected
++ Received
+
+  [
+    [
+      "pause",
+    ],
++   [
++     "play",
++   ],
+  ]
+
+ ❯ src/main/media-control.test.ts:141:39
+    139|   await h.control.dispose()
+    140|   expect(log).toHaveBeenCalledWith('Media pause failed', expect.any(Er…
+    141|   expect(h.platform.media.mock.calls).toEqual([['pause']])
+       |                                       ^
+    142| })
+    143|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/4]⎯
+
+ FAIL  src/main/media-control.test.ts > a rejected pause never plays when its reply arrives during recording
+ FAIL  src/main/media-control.test.ts > a rejected pause never plays when its reply arrives during grace
+ FAIL  src/main/media-control.test.ts > a rejected pause never plays when its reply arrives during timer
+ FAIL  src/main/media-control.test.ts > a rejected pause never plays when its reply arrives during dispose
+AssertionError: expected [ [ 'pause' ], [ 'play' ] ] to deeply equal [ [ 'pause' ] ]
+
+- Expected
++ Received
+
+  [
+    [
+      "pause",
+    ],
++   [
++     "play",
++   ],
+  ]
+
+ ❯ src/main/media-control.test.ts:159:39
+    157|   await vi.advanceTimersByTimeAsync(resumeGraceMs)
+    158|   await (disposed ?? h.control.dispose())
+    159|   expect(h.platform.media.mock.calls).toEqual([['pause']])
+       |                                       ^
+    160| })
+    161|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/4]⎯
+
+ FAIL  src/main/media-control.test.ts > dispose waits for pause ownership before sending play
+AssertionError: expected [ [ 'pause' ], [ 'play' ] ] to deeply equal [ [ 'pause' ] ]
+
+- Expected
++ Received
+
+  [
+    [
+      "pause",
+    ],
++   [
++     "play",
++   ],
+  ]
+
+ ❯ src/main/media-control.test.ts:169:39
+    167|   await h.read(true)
+    168|   const done = h.control.dispose()
+    169|   expect(h.platform.media.mock.calls).toEqual([['pause']])
+       |                                       ^
+    170|   pause.resolve()
+    171|   await done
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/4]⎯
+
+ FAIL  src/main/media-control.test.ts > a new recording pauses without a read after an in-flight resume
+ FAIL  src/main/media-control.test.ts > a new recording pauses without a read after an acknowledged resume
+AssertionError: expected "vi.fn()" to be called 1 times, but got 2 times
+ ❯ src/main/media-control.test.ts:186:35
+    184|   await vi.advanceTimersByTimeAsync(phase === 'in-flight' ? 2000 : 1)
+    185|   h.dictation.start()
+    186|   expect(h.platform.mediaPlaying).toHaveBeenCalledTimes(1)
+       |                                   ^
+    187|   expect(h.platform.media.mock.calls).toEqual([['pause'], ['play'], ['…
+    188|   play.resolve()
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/4]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  8 failed | 9 passed (17)
+   Start at  15:42:01
+   Duration  126ms (import 49%, transform 29%, tests 18%, worker 3%)
+
