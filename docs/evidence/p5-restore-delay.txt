@@ -1,6 +1,6 @@
-(node:80223) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Users/cmglezpdev/.t3/worktrees/openyap/t3-ba66c439-d21cff8cdc5a601b/src/main/providers/test-server.ts is not specified and it doesn't parse as CommonJS.
+(node:80223) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file://~/.t3/worktrees/openyap/t3-ba66c439-d21cff8cdc5a601b/src/main/providers/test-server.ts is not specified and it doesn't parse as CommonJS.
 Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
-To eliminate this warning, add "type": "module" to /Users/cmglezpdev/.t3/worktrees/openyap/t3-ba66c439-d21cff8cdc5a601b/package.json.
+To eliminate this warning, add "type": "module" to ~/.t3/worktrees/openyap/t3-ba66c439-d21cff8cdc5a601b/package.json.
 (Use `node --trace-warnings ...` to show where the warning was created)
 Native permissions: {"accessibility":true,"postEvents":true}
 Focused editor: {"control":"AXTextArea","focused":22381}

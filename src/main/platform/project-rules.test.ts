@@ -2,7 +2,7 @@ import { expect, test } from 'vitest'
 import { projectFor } from './project-rules'
 
 test('Cursor extracts the workspace from the observed S1 title', () => {
-  expect(projectFor('com.todesktop.230313mzl4w4u92', { windowTitle: 'README.md — byo-harness', documentUrl: 'file:///Users/cmglezpdev/Dev/learning/byo-harness/README.md' })).toBe('byo-harness')
+  expect(projectFor('com.todesktop.230313mzl4w4u92', { windowTitle: 'README.md — byo-harness', documentUrl: 'file:///Users/me/Dev/byo-harness/README.md' })).toBe('byo-harness')
 })
 test('Cursor extracts the temporary workspace seen in the P5 live check', () => {
   expect(projectFor('com.todesktop.230313mzl4w4u92', { windowTitle: 'p5-openyap-p5-uL5Gp4.txt — p5-paste-workspace', documentUrl: 'file:///private/var/folders/k3/jr8v9npn2mz9q1bmg1fl345w0000gn/T/openyap-p5-uL5Gp4/p5-paste-workspace/p5-openyap-p5-uL5Gp4.txt' })).toBe('p5-paste-workspace')

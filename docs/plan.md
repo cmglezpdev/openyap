@@ -326,16 +326,17 @@ Added after the review before merge:
 
 ### P5. Native helper and paste at the cursor
 
-- [ ] Depends on: P4 and S1.
-- [ ] Files: `native/macos-helper/`, `src/main/platform/`, the build scripts.
-- [ ] Change: the Swift helper with a JSON lines protocol and one command, `paste`. The deliverer writes the text to the clipboard, calls `paste`, then restores the previous clipboard. The `paste` reply carries the `DeliveryTarget`, and the deliverer stores it on the history row. An onboarding screen requests the Accessibility permission.
-- [ ] Result: dictated text lands in the focused app.
-- [ ] Unit: the platform interface with a fake helper process. A helper crash restarts the helper once and then reports the error.
-- [ ] Live: focus TextEdit, dictate two chained sentences, and assert that the document holds both in spoken order.
-- [ ] Live: the clipboard content from before the dictation is back after the paste.
-- [ ] Unit: the project rules extract the folder name from sample titles of VS Code, Cursor, and a terminal. An unknown app gives a null project.
-- [ ] Live: after a dictation into a Cursor window, the history row holds the Cursor bundle id and the workspace folder name.
-- [ ] Perf: time from `ready` to the paste event. Fail above 100 ms.
+- [x] Depends on: P4 and S1. P4 merged as #4. The S1 decision record selects the synthetic Command+V.
+- [x] Files: `native/macos-helper/`, `src/main/platform/`, the build scripts. Also `src/shared/session.ts` and `src/main/dictation/`, because the delivered session carries the target, and `src/renderer/app/App.tsx` for onboarding.
+- [x] Change: the Swift helper with a JSON lines protocol and one command, `paste`. The deliverer writes the text to the clipboard, calls `paste`, then restores the previous clipboard. The `paste` reply carries the `DeliveryTarget`, and the deliverer stores it on the delivered session. An onboarding screen requests the Accessibility permission. Evidence: `docs/evidence/p5-unit.txt`, `docs/evidence/p5-e2e.txt`, `docs/evidence/p5-onboarding.png`. Not done here: the history row. History storage arrives in P8, which must persist `target` from the delivered session.
+- [x] Result: dictated text lands in the focused app. Evidence: `docs/evidence/p5-live-textedit.txt`.
+- [x] Unit: the platform interface with a fake helper process. A helper crash restarts the helper once and then reports the error. Evidence: `src/main/platform/helper-process.test.ts`, tests `one crash restarts and resends the request and a successful reply resets the budget` and `a second crash rejects with the exit and the next paste starts a fresh helper`.
+- [x] Live: focus TextEdit, dictate two chained sentences, and assert that the document holds both in spoken order. Evidence: `docs/evidence/p5-live-textedit.txt`. The provider answered the second recording first. The audio comes from the Chromium fake microphone and the transcripts from the local test provider. The paste and the document read are real.
+- [x] Live: the clipboard content from before the dictation is back after the paste. Evidence: `Clipboard restored: true` in `docs/evidence/p5-live-textedit.txt`, and 20 of 20 runs in `docs/evidence/p5-perf-paste.txt`.
+- [x] Unit: the project rules extract the folder name from sample titles of VS Code, Cursor, and a terminal. An unknown app gives a null project. Evidence: `src/main/platform/project-rules.test.ts`. The sample titles come from the installed apps, in `docs/evidence/p5-project-titles.txt`.
+- [ ] Live: after a dictation into a Cursor window, the history row holds the Cursor bundle id and the workspace folder name. Proven for the delivered session: its target holds `com.todesktop.230313mzl4w4u92` and the folder name, in `docs/evidence/p5-live-cursor.txt`. Open: the history row does not exist until P8.
+- [x] Perf: time from `ready` to the paste event. Fail above 100 ms. Evidence: 20 of 20 pastes, median 25.4 ms, slowest 51.3 ms, in `docs/evidence/p5-perf-paste.txt`. The slowest run is the first paste after launch.
+- [x] Live, added: one helper process reports the app that is focused at each paste, after the focus moves between apps. Evidence: `docs/evidence/p5-live-target-switch.txt`.
 - [ ] Waits for your review.
 
 ### P6. Hotkeys
@@ -371,6 +372,7 @@ Added after the review before merge:
 - [ ] Result: every setting in this plan has a control.
 - [ ] Unit: the settings schema rejects an invalid file and falls back to defaults.
 - [ ] Unit: the history repository returns sessions in reverse time order.
+- [ ] The history row stores the `DeliveryTarget` of the delivered session. Live: after a dictation into a Cursor window, the history row holds the Cursor bundle id and the workspace folder name. Moved from P5.
 - [ ] Live: change the cleanup prompt, dictate, and assert that the new prompt reached the provider.
 - [ ] Live: force a transcription failure, then retry from history. The text is delivered.
 - [ ] History shows two retry cases. A session whose transcription failed can be transcribed and cleaned again from its audio. A session that was delivered with a `cleanupError` can be cleaned again from its raw transcript, or transcribed and cleaned from zero. The `delivered` state keeps only `finalText` today, so this needs the raw transcript and the audio path on the history row.

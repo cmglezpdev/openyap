@@ -1,13 +1,11 @@
-(node:18139) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Users/cmglezpdev/.t3/worktrees/openyap/t3-ba66c439-d21cff8cdc5a601b/src/main/providers/test-server.ts is not specified and it doesn't parse as CommonJS.
-Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
-To eliminate this warning, add "type": "module" to /Users/cmglezpdev/.t3/worktrees/openyap/t3-ba66c439-d21cff8cdc5a601b/package.json.
-(Use `node --trace-warnings ...` to show where the warning was created)
+$ node scripts/live-paste.mjs textedit
 Native permissions: {"accessibility":true,"postEvents":true}
 Focused editor: {"control":"AXTextArea","focused":22381}
-Isolated target: {"bundleId":"com.apple.TextEdit","documentUrl":"file:///private/tmp/openyap-p5-4hVRIn/p5-paste-workspace/p5-openyap-p5-4hVRIn.txt","pid":22381,"title":"p5-openyap-p5-4hVRIn.txt"}
+Isolated target: {"bundleId":"com.apple.TextEdit","documentUrl":"file:///private/tmp/openyap-p5-udwYjT/p5-paste-workspace/p5-openyap-p5-udwYjT.txt","pid":22381,"title":"p5-openyap-p5-udwYjT.txt"}
 Provider completion order: 2, 1
-Document read through Accessibility: {"text":"First spoken sentence.\nSecond spoken sentence.\n","title":"p5-openyap-p5-4hVRIn.txt"}
-Delivered sessions: [{"id":"7dc09848-74ab-46f2-bd3f-94a08fafe7d1","seq":1,"state":"delivered","target":{"bundleId":"com.apple.TextEdit","appName":"TextEdit","windowTitle":"p5-openyap-p5-4hVRIn.txt","project":null},"finalText":"First spoken sentence.\n","cleanupError":null},{"id":"0a3b2a0c-1c7d-4b28-b0a1-4439b00ff6ae","seq":2,"state":"delivered","target":{"bundleId":"com.apple.TextEdit","appName":"TextEdit","windowTitle":"p5-openyap-p5-4hVRIn.txt","project":null},"finalText":"Second spoken sentence.\n","cleanupError":null}]
+Document read through Accessibility: {"text":"First spoken sentence.\nSecond spoken sentence.\n","title":"p5-openyap-p5-udwYjT.txt"}
+Delivered sessions: [{"id":"487de936-6c13-4854-bf31-fd71ce90bb74","seq":1,"state":"delivered","target":{"bundleId":"com.apple.TextEdit","appName":"TextEdit","windowTitle":"p5-openyap-p5-udwYjT.txt","project":null},"finalText":"First spoken sentence.\n","cleanupError":null},{"id":"be675749-16e5-480d-b837-f25d99e0f2ed","seq":2,"state":"delivered","target":{"bundleId":"com.apple.TextEdit","appName":"TextEdit","windowTitle":"p5-openyap-p5-udwYjT.txt","project":null},"finalText":"Second spoken sentence.\n","cleanupError":null}]
 Clipboard restored: true
 PASS: two MediaRecorder captures using the Chromium fake microphone, local fake transcription provider, real helper, spoken-order paste
 Original clipboard restored; temporary target document closed.
+exit=0
