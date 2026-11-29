@@ -1,0 +1,39 @@
+$ node scripts/measure-paste.mjs
+(node:7947) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Users/cmglezpdev/.t3/worktrees/openyap/t3-ba66c439-d21cff8cdc5a601b/src/main/providers/test-server.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /Users/cmglezpdev/.t3/worktrees/openyap/t3-ba66c439-d21cff8cdc5a601b/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+20:16  up 3 days, 10:52, 3 users, load averages: 3.08 3.05 3.14
+Logical cores: 15
+Claim: ready-to-helper-reply remains below 100 ms across at least 20 real TextEdit pastes.
+Start timestamp: performance.mark(openyap:ready:<session id>) in src/main/capture.ts, on the first synchronous publication of ready, before delivery starts.
+End timestamp: performance.mark(openyap:paste-reply) in src/main/platform/macos.ts, immediately after the validated helper paste reply resolves, following Command+V key up.
+Both timestamps use the Electron main process performance clock. Provider latency, audio capture, clipboard restoration and AX verification are outside this interval.
+Release Swift helper, built unpackaged Electron app, warm helper, sequential sessions, real TextEdit and fake audio device/local provider. The helper deliberately waits 20 ms between key down/up. This is a threshold check, no speedup claim or profiled limiter.
+Native permissions: {"accessibility":true,"postEvents":true}
+Focused editor: {"control":"AXTextArea","focused":22381}
+Isolated target: {"bundleId":"com.apple.TextEdit","documentUrl":"file:///private/tmp/openyap-p5-DpDPhp/p5-paste-workspace/p5-openyap-p5-DpDPhp.txt","pid":22381,"title":"p5-openyap-p5-DpDPhp.txt"}
+Run 1/20: 97.737 ms; TextEdit content and clipboard verified
+Run 2/20: 21.659 ms; TextEdit content and clipboard verified
+Run 3/20: 24.610 ms; TextEdit content and clipboard verified
+Run 4/20: 25.246 ms; TextEdit content and clipboard verified
+Run 5/20: 25.178 ms; TextEdit content and clipboard verified
+Run 6/20: 26.070 ms; TextEdit content and clipboard verified
+Run 7/20: 24.051 ms; TextEdit content and clipboard verified
+Run 8/20: 24.829 ms; TextEdit content and clipboard verified
+Run 9/20: 26.405 ms; TextEdit content and clipboard verified
+Run 10/20: 26.612 ms; TextEdit content and clipboard verified
+Run 11/20: 24.857 ms; TextEdit content and clipboard verified
+Run 12/20: 25.706 ms; TextEdit content and clipboard verified
+Run 13/20: 24.455 ms; TextEdit content and clipboard verified
+Run 14/20: 25.944 ms; TextEdit content and clipboard verified
+Run 15/20: 26.912 ms; TextEdit content and clipboard verified
+Run 16/20: 23.287 ms; TextEdit content and clipboard verified
+Run 17/20: 24.910 ms; TextEdit content and clipboard verified
+Run 18/20: 26.284 ms; TextEdit content and clipboard verified
+Run 19/20: 26.124 ms; TextEdit content and clipboard verified
+Run 20/20: 26.185 ms; TextEdit content and clipboard verified
+ready-to-helper-reply ms: {"median":25.476145499999802,"min":21.658833999999842,"max":97.73666700000012}
+stop-intent-to-delivered-observation ms, includes runner IPC/polling and local fake provider: {"median":214.86906250000175,"min":207.8252500000017,"max":465.90512499999977}
+Verified pastes: 20/20; failures: 0
+Original clipboard restored; temporary target document closed.

@@ -1,0 +1,13 @@
+(node:18138) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Users/cmglezpdev/.t3/worktrees/openyap/t3-ba66c439-d21cff8cdc5a601b/src/main/providers/test-server.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /Users/cmglezpdev/.t3/worktrees/openyap/t3-ba66c439-d21cff8cdc5a601b/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+Native permissions: {"accessibility":true,"postEvents":true}
+Focused editor: {"control":"AXTextArea","focused":20207}
+Isolated target: {"bundleId":"com.todesktop.230313mzl4w4u92","documentUrl":"","pid":20207,"title":"p5-openyap-p5-Y2gcqL.txt — p5-paste-workspace"}
+Provider completion order: 2, 1
+Document read through Accessibility: {"text":"First spoken sentence.\nSecond spoken sentence.\n","title":"p5-openyap-p5-Y2gcqL.txt — p5-paste-workspace"}
+Delivered sessions: [{"id":"15acb868-cb2d-4cfe-930d-a8fde9730bba","seq":1,"state":"delivered","target":{"bundleId":"com.todesktop.230313mzl4w4u92","appName":"Cursor","windowTitle":"p5-openyap-p5-Y2gcqL.txt — p5-paste-workspace","project":"p5-paste-workspace"},"finalText":"First spoken sentence.\n","cleanupError":null},{"id":"ce8d9497-1962-4bc6-b88f-d2b2d094263c","seq":2,"state":"delivered","target":{"bundleId":"com.todesktop.230313mzl4w4u92","appName":"Cursor","windowTitle":"p5-openyap-p5-Y2gcqL.txt — p5-paste-workspace","project":"p5-paste-workspace"},"finalText":"Second spoken sentence.\n","cleanupError":null}]
+Clipboard restored: true
+PASS: two MediaRecorder captures using the Chromium fake microphone, local fake transcription provider, real helper, spoken-order paste
+Original clipboard restored; temporary target document closed.
