@@ -76,7 +76,11 @@ export function connectCapture(pill: BrowserWindow, userData: string, settings: 
   })
   app.once('before-quit', event => {
     event.preventDefault()
-    void settings.flush().catch(() => {}).then(() => { app.quit() })
+    const timeout = Promise.withResolvers<void>()
+    const timer = setTimeout(timeout.resolve, 3_000)
+    void Promise.race([dictation.close(), timeout.promise])
+      .finally(() => { clearTimeout(timer) })
+      .then(() => settings.flush()).catch(() => {}).then(() => { app.quit() })
   })
   pill.once('closed', controller.dispose)
 }

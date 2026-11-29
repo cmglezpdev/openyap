@@ -15,6 +15,7 @@ export type Dictation = {
   start(): CommandResult
   stop(audioPath: string): CommandResult
   cancel(): CommandResult
+  close(): Promise<void>
   getState(): DictationState
   subscribe(listener: (state: DictationState) => void): () => void
 }
@@ -29,6 +30,7 @@ export function createDictation(deps: {
   deliver: Deliverer
 }): Dictation {
   let state = initialState
+  let closed = false
   const listeners = new Set<(state: DictationState) => void>()
 
   function dispatch(event: SessionEvent): void {
@@ -42,7 +44,7 @@ export function createDictation(deps: {
         continue
       }
     }
-    const next = nextDeliverable(state)
+    const next = closed ? null : nextDeliverable(state)
     if (next) {
       dispatch({ type: 'deliveryStarted', id: next.id })
       void deliver(next.id, next.finalText)
@@ -102,6 +104,18 @@ export function createDictation(deps: {
       if (!recording) return { ok: false, reason: 'not-recording' }
       dispatch({ type: 'cancelled' })
       return { ok: true, id: recording.id }
+    },
+    close() {
+      closed = true
+      if (!state.sessions.some(session => session.state === 'delivering')) return Promise.resolve()
+      return new Promise(resolve => {
+        const listener = (snapshot: DictationState): void => {
+          if (snapshot.sessions.some(session => session.state === 'delivering')) return
+          listeners.delete(listener)
+          resolve()
+        }
+        listeners.add(listener)
+      })
     },
     getState: () => state,
     subscribe(listener) {
