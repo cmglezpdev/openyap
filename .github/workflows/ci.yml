@@ -23,3 +23,12 @@ jobs:
       - run: pnpm test
       - run: pnpm build
       - run: pnpm test:e2e
+        env:
+          OPENYAP_E2E_VISIBLE: '1'
+      - uses: actions/upload-artifact@v7.0.2
+        if: failure()
+        with:
+          name: test-results
+          path: test-results/
+          if-no-files-found: ignore
+          retention-days: 7

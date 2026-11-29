@@ -9,6 +9,7 @@ import { connectCapture } from './capture'
 import { createSecretStore } from './secrets/store'
 import { safeStorageCipher } from './secrets/safe-storage'
 import { createSettingsStore } from './storage/settings'
+import { background, showWindow, startInBackground } from './windows/background'
 import { createPill, loadPill } from './windows/pill'
 
 let mainWindow: BrowserWindow | null = null
@@ -25,6 +26,7 @@ function createWindow(): void {
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
+      backgroundThrottling: !background,
     },
   })
 
@@ -37,7 +39,7 @@ function createWindow(): void {
       process.stdout.write(`OPENYAP_READY_TO_SHOW ${Date.now()}\n`, () => app.quit())
       return
     }
-    window.show()
+    showWindow(window)
   })
 
   if (!app.isPackaged && process.env.ELECTRON_RENDERER_URL) {
@@ -46,6 +48,8 @@ function createWindow(): void {
     void window.loadFile(join(__dirname, '../renderer/app/index.html'))
   }
 }
+
+startInBackground()
 
 void app.whenReady().then(async () => {
   nativeTheme.themeSource = 'dark'
@@ -58,8 +62,7 @@ void app.whenReady().then(async () => {
   await pruneUnusedKeys(settings, secrets).catch(error => { console.error('Pruning unused keys failed', error) })
   connectCapture(pill, userData, settings, secrets, () => {
     if (!mainWindow) createWindow()
-    mainWindow?.show()
-    mainWindow?.focus()
+    if (mainWindow) showWindow(mainWindow)
   }, platform)
   loadPill(pill)
   registerAppIpc(() => mainWindow, createAppHandlers({ settings, secrets, providers, platform }))

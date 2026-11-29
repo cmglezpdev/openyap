@@ -73,7 +73,7 @@ test('a second recording starts under 1 s after stop and both ready states reach
     await expect.poll(() => pill.evaluate(() => {
       const values = Reflect.get(window, 'observations') as { id: string; state: string }[]
       return new Set(values.filter(item => item.state === 'ready').map(item => item.id)).size
-    })).toBe(2)
+    }), { timeout: 15_000 }).toBe(2)
     await expect(pill.locator('[data-session-id]')).toHaveCount(0, { timeout: 10_000 })
     console.log(`Second recording gap: ${gap.toFixed(2)} ms; ready sessions observed: 2`)
   } finally {

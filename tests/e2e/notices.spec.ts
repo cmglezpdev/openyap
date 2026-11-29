@@ -65,7 +65,12 @@ test('the pill is disabled on first launch, shows setup help, records nothing, a
     await captureEvidence(h.pill, 'p4-pill-setup-popup.png', { animations: 'disabled' })
     await h.app.evaluate(({ BrowserWindow }) => { BrowserWindow.getAllWindows().find(window => window.getTitle() === 'OpenYap')?.hide() })
     await capsule.click({ force: true })
-    await expect.poll(() => h.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find(window => window.getTitle() === 'OpenYap')?.isFocused())).toBe(true)
+    // Background runs never take focus, so they check that Settings is shown again. CI runs visible and checks focus.
+    const focusable = process.env.OPENYAP_E2E_VISIBLE === '1'
+    await expect.poll(() => h.app.evaluate(({ BrowserWindow }, focusable) => {
+      const settings = BrowserWindow.getAllWindows().find(window => window.getTitle() === 'OpenYap')
+      return focusable ? settings?.isFocused() : settings?.isVisible()
+    }, focusable)).toBe(true)
     expect(await h.pill.evaluate(() => Reflect.get(window, 'observations').some((item: { state: string }) => item.state === 'recording'))).toBe(false)
     expect(await h.files()).toEqual([])
     expect(h.server.requests).toHaveLength(0)
@@ -113,7 +118,7 @@ test('a transcription provider error shows the Error popup with its reason and k
   try {
     await h.record()
     await expect(h.pill.getByRole('alert')).toContainText('Transcription service rejected the request')
-    await expect(h.pill.getByText('Error', { exact: true })).toBeVisible()
+    await expect(h.pill.getByRole('img', { name: 'Error', exact: true })).toBeVisible()
     const files = await h.files()
     expect(files).toHaveLength(1)
     expect((await stat(join(h.userData, 'recordings', files[0] ?? ''))).size).toBeGreaterThan(1024)

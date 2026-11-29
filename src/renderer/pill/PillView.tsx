@@ -1,6 +1,6 @@
 import { useRef } from 'react'
 import type { PointerEvent, Ref } from 'react'
-import { barCount, capsuleSizes, indicators, noticeHeight, noticeWidth, presentationOf } from '../../shared/pill'
+import { barCount, capsuleSizes, indicators, noticeMaxHeight, noticeWidth, presentationOf } from '../../shared/pill'
 import type { PillNotice, Presentation } from '../../shared/pill'
 import type { Session } from '../../shared/session'
 
@@ -23,6 +23,9 @@ function Cross() {
 }
 function Check() {
   return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5L20 7" /></svg>
+}
+function Alert() {
+  return <svg viewBox="0 0 24 24" role="img" aria-label="Error"><circle cx="12" cy="12" r="9" /><path d="M12 7.5v5M12 16.5v.01" /></svg>
 }
 function Working() {
   return <span className="working" aria-hidden="true"><i /><i /><i /></span>
@@ -63,8 +66,8 @@ export function PillView({ sessions, barsRef, notice, configured, onHover, onTog
     else if (!cancelled && interactiveBody) onToggle()
   }
   return <div className="pill-surface" onPointerEnter={() => { onHover(true) }} onPointerLeave={() => { onHover(false) }}>
-    {notice && <div className={`pill-notice ${notice.kind}`} role={notice.kind === 'error' ? 'alert' : 'status'} style={{ width: noticeWidth, height: noticeHeight(notice) }}>
-      {notice.kind === 'error' && <strong>Error</strong>}
+    {notice && <div className={`pill-notice ${notice.kind}`} role={notice.kind === 'error' ? 'alert' : 'status'} style={{ maxWidth: noticeWidth, maxHeight: noticeMaxHeight(notice) }}>
+      {notice.kind === 'error' && <Alert />}
       <p>{notice.message}</p>
     </div>}
     {active.length > 0 && <div className={`session-dots ${active.length === 1 ? 'single' : ''}`} aria-live="polite">

@@ -63,12 +63,13 @@ test('the setup popup shows the setup hint without an Error title', () => {
   const html = renderToStaticMarkup(<PillView sessions={[]} notice={{ kind: 'setup', message: 'Set up a transcription API key in Settings first.' }} {...actions} configured={false} />)
   expect(html).toContain('role="status"')
   expect(html).toContain('Set up a transcription API key in Settings first.')
-  expect(html).not.toContain('<strong>Error</strong>')
+  expect(html).not.toContain('aria-label="Error"')
 })
 
-test('the error popup shows Error above the reason', () => {
+test('the error popup marks the reason as an error', () => {
   const html = renderToStaticMarkup(<PillView sessions={[]} notice={{ kind: 'error', message: 'Provider unavailable' }} {...actions} />)
   expect(html).toContain('role="alert"')
-  expect(html).toContain('<strong>Error</strong><p>Provider unavailable</p>')
+  expect(html).toContain('aria-label="Error"')
+  expect(html).toContain('<p>Provider unavailable</p>')
   expect(html).not.toContain('blocked-content')
 })

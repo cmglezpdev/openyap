@@ -18,6 +18,8 @@ export async function launch(userData: string, fakeMicrophone = true, fakeUi = t
   env.OPENYAP_PLATFORM = 'clipboard-only'
   env.OPENYAP_ACCESSIBILITY = 'granted'
   Object.assign(env, platformEnv)
+  if (process.env.OPENYAP_E2E_VISIBLE === '1') delete env.OPENYAP_BACKGROUND
+  else env.OPENYAP_BACKGROUND = '1'
   const app = await _electron.launch({
     args: ['.', `--user-data-dir=${userData}`, ...(fakeMicrophone ? ['--use-fake-device-for-media-stream'] : []), ...(fakeUi ? ['--use-fake-ui-for-media-stream'] : []), ...extraArgs], env,
   })
