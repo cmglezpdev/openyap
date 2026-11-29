@@ -1,0 +1,481 @@
+#!/usr/bin/env node
+// Drives one isolated OpenYap instance for verification. See ../SKILL.md for the commands.
+// `launch` starts a detached daemon that owns the Electron app, a fake provider server, and a
+// throwaway user-data directory. Every other command talks to that daemon over 127.0.0.1.
+import { execFile, spawn } from 'node:child_process'
+import { createHash } from 'node:crypto'
+import { appendFile, mkdir, mkdtemp, readdir, readFile, realpath, rm, stat, writeFile } from 'node:fs/promises'
+import { closeSync, openSync } from 'node:fs'
+import { createServer } from 'node:http'
+import { tmpdir } from 'node:os'
+import { dirname, join, relative, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { promisify, stripVTControlCharacters } from 'node:util'
+
+const exec = promisify(execFile)
+const script = fileURLToPath(import.meta.url)
+const repo = resolve(dirname(script), '../../../..')
+const artifactsRoot = join(repo, 'verify-artifacts')
+const stateDir = join(artifactsRoot, '.state')
+const titles = { settings: 'OpenYap', pill: 'OpenYap Pill' }
+const booleans = new Set(['visible', 'force', 'full-page', 'enabled', 'disabled', 'loose', 'help'])
+
+function parse(argv) {
+  const args = {}
+  for (let index = 0; index < argv.length; index++) {
+    const item = argv[index]
+    if (!item.startsWith('--')) throw new Error(`Unexpected argument: ${item}`)
+    const key = item.slice(2)
+    if (booleans.has(key)) args[key] = true
+    else {
+      if (index + 1 >= argv.length) throw new Error(`Missing value for --${key}`)
+      args[key] = argv[++index]
+    }
+  }
+  return args
+}
+
+const statePath = name => join(stateDir, `${name}.json`)
+const readState = async name => JSON.parse(await readFile(statePath(name), 'utf8').catch(() => 'null'))
+const alive = pid => { try { process.kill(pid, 0); return true } catch { return false } }
+const wait = ms => new Promise(done => setTimeout(done, ms))
+
+async function newestMtime(directory) {
+  let newest = 0
+  for (const entry of await readdir(directory, { withFileTypes: true })) {
+    const path = join(directory, entry.name)
+    if (entry.isDirectory()) {
+      if (entry.name !== '.build' && entry.name !== 'node_modules') newest = Math.max(newest, await newestMtime(path))
+    } else newest = Math.max(newest, (await stat(path)).mtimeMs)
+  }
+  return newest
+}
+
+async function buildInfo() {
+  const built = await stat(join(repo, 'out/main/index.js')).then(value => value.mtimeMs, () => null)
+  const source = Math.max(await newestMtime(join(repo, 'src')), await newestMtime(join(repo, 'native/macos-helper')))
+  return { built, source, exists: built !== null, stale: built === null || source > built }
+}
+
+async function tree(directory, base = directory) {
+  const found = []
+  for (const entry of await readdir(directory, { withFileTypes: true }).catch(() => [])) {
+    const path = join(directory, entry.name)
+    if (entry.isDirectory()) found.push(...await tree(path, base))
+    else if (entry.isFile()) found.push({ path: relative(base, path), bytes: (await stat(path).catch(() => ({ size: 0 }))).size })
+  }
+  return found
+}
+
+// ---------------------------------------------------------------- daemon
+
+async function daemon(name, options) {
+  const { _electron, expect } = await import('@playwright/test')
+  const { providerServer } = await import(join(repo, 'src/main/providers/test-server.ts'))
+  const run = `${name}-${new Date().toISOString().replace(/[-:]/g, '').replace('T', '-').slice(0, 15)}`
+  const artifacts = join(artifactsRoot, run)
+  await mkdir(artifacts, { recursive: true })
+  const log = async entry => appendFile(join(artifacts, 'actions.jsonl'), `${JSON.stringify({ at: new Date().toISOString(), ...entry })}\n`)
+  const userData = await realpath(await mkdtemp(join(tmpdir(), 'openyap-verify-')))
+  const provider = await providerServer('openai-compatible', options.provider)
+  const token = crypto.randomUUID()
+  let app
+  let stopping = false
+
+  // Same environment as tests/e2e/helpers.ts: no real paste, no Dock icon, no focus change.
+  const env = {}
+  for (const [key, value] of Object.entries(process.env)) if (value !== undefined) env[key] = value
+  for (const key of ['ELECTRON_RUN_AS_NODE', 'ELECTRON_RENDERER_URL', 'OPENYAP_PERF', 'OPENYAP_GATEWAY_KEY']) delete env[key]
+  env.OPENYAP_PLATFORM = 'clipboard-only'
+  env.OPENYAP_ACCESSIBILITY = options.accessibility
+  if (options.visible) delete env.OPENYAP_BACKGROUND
+  else env.OPENYAP_BACKGROUND = '1'
+
+  async function page(which = 'settings') {
+    const title = titles[which]
+    if (!title) throw new Error(`Unknown window "${which}". Use settings or pill.`)
+    const deadline = Date.now() + 10_000
+    for (;;) {
+      for (const candidate of app.windows()) {
+        if (!candidate.isClosed() && await candidate.title().catch(() => null) === title) {
+          await candidate.waitForLoadState('domcontentloaded')
+          return candidate
+        }
+      }
+      if (Date.now() > deadline) throw new Error(`Window missing: ${title}`)
+      await wait(100)
+    }
+  }
+
+  async function observe() {
+    const pill = await page('pill')
+    await pill.evaluate(() => {
+      if (Reflect.get(window, 'verifyLog')) return
+      const verifyLog = { sessions: [], notices: [], configured: [] }
+      Object.assign(window, { verifyLog })
+      const seen = new Map()
+      window.openyap.onSessions(sessions => {
+        for (const session of sessions) {
+          if (seen.get(session.id) === session.state) continue
+          seen.set(session.id, session.state)
+          verifyLog.sessions.push({ ...session, at: Math.round(performance.now()) })
+        }
+      })
+      window.openyap.onNotice(notice => { verifyLog.notices.push({ notice, at: Math.round(performance.now()) }) })
+      window.openyap.onConfigured(configured => { verifyLog.configured.push({ configured, at: Math.round(performance.now()) }) })
+    })
+    return pill
+  }
+
+  function locate(root, a) {
+    let scope = root
+    if (a.card) scope = scope.locator(`[data-slot="card"][aria-label="${a.card}"]`)
+    if (a.group) scope = scope.getByRole('group', { name: a.group, exact: true })
+    if (a.role) return scope.getByRole(a.role, a.name === undefined ? {} : { name: a.name, exact: !a.loose })
+    if (a.label) return scope.getByLabel(a.label, { exact: true })
+    if (a.testid) return scope.getByTestId(a.testid)
+    if (a.text) return scope.getByText(a.text, { exact: !a.loose })
+    if (a.css) return scope.locator(a.css)
+    if (scope === root) throw new Error('Give a target: --role [--name], --label, --testid, --text, --css, --card or --group')
+    return scope
+  }
+
+  const out = path => resolve(artifacts, path)
+  const timeout = a => Number(a.timeout ?? 10_000)
+
+  const commands = {
+    async doctor() {
+      const build = await buildInfo()
+      const pid = app.process().pid
+      const windows = await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().map(window => window.getTitle()).sort())
+      const info = await app.evaluate(({ app }) => ({ userData: app.getPath('userData'), appPath: app.getAppPath(), version: process.versions.electron, platform: process.env.OPENYAP_PLATFORM, accessibility: process.env.OPENYAP_ACCESSIBILITY, background: process.env.OPENYAP_BACKGROUND === '1' }))
+      const providerUp = await fetch(`${provider.url}/models`).then(response => response.ok, () => false)
+      const configured = windows.includes(titles.pill) ? await (await page('pill')).locator('.capsule').getAttribute('data-configured') === 'true' : null
+      const checks = {
+        appProcessAlive: alive(pid),
+        ownsUserData: info.userData === userData,
+        runsThisCheckout: info.appPath === repo,
+        clipboardOnly: info.platform === 'clipboard-only',
+        pillWindowOpen: windows.includes(titles.pill),
+        buildMatchesLaunch: build.built === state.builtAt,
+        buildNotStale: !build.stale,
+        providerUp,
+      }
+      return { ok: Object.values(checks).every(Boolean), checks, name, run, pid, daemonPid: process.pid, windows, ...info, configured, providerUrl: provider.url, artifacts, head: state.head }
+    },
+    async click(a) { await locate(await page(a.window), a).click({ timeout: timeout(a), force: Boolean(a.force) }); return {} },
+    async hover(a) { await locate(await page(a.window), a).hover({ timeout: timeout(a), force: Boolean(a.force) }); return {} },
+    async fill(a) { await locate(await page(a.window), a).fill(String(a.value ?? ''), { timeout: timeout(a) }); return {} },
+    async select(a) {
+      const choice = a['option-label'] === undefined ? String(a.value) : { label: a['option-label'] }
+      return { selected: await locate(await page(a.window), a).selectOption(choice, { timeout: timeout(a) }) }
+    },
+    async press(a) { await (await page(a.window)).keyboard.press(a.key); return {} },
+    async keydown(a) { await (await page(a.window)).keyboard.down(a.key); return {} },
+    async keyup(a) { await (await page(a.window)).keyboard.up(a.key); return {} },
+    async text(a) { return { texts: await locate(await page(a.window), a).allInnerTexts() } },
+    async value(a) { return { value: await locate(await page(a.window), a).inputValue({ timeout: timeout(a) }) } },
+    async attr(a) { return { value: await locate(await page(a.window), a).getAttribute(a.attr, { timeout: timeout(a) }) } },
+    async count(a) { return { count: await locate(await page(a.window), a).count() } },
+    async wait(a) {
+      const target = locate(await page(a.window), a)
+      const options = { timeout: timeout(a) }
+      const checked = []
+      if (a.count !== undefined) { await expect(target).toHaveCount(Number(a.count), options); checked.push(`count=${a.count}`) }
+      if (a['has-text'] !== undefined) { await expect(target).toContainText(a['has-text'], options); checked.push('has-text') }
+      if (a['text-is'] !== undefined) { await expect(target).toHaveText(a['text-is'], options); checked.push('text-is') }
+      if (a['value-is'] !== undefined) { await expect(target).toHaveValue(a['value-is'], options); checked.push('value-is') }
+      if (a['attr-is'] !== undefined) {
+        const [attribute, ...rest] = a['attr-is'].split('=')
+        await expect(target).toHaveAttribute(attribute, rest.join('='), options)
+        checked.push(`attr ${attribute}`)
+      }
+      if (a.enabled) { await expect(target).toBeEnabled(options); checked.push('enabled') }
+      if (a.disabled) { await expect(target).toBeDisabled(options); checked.push('disabled') }
+      if (a.state === 'hidden') { await expect(target).toBeHidden(options); checked.push('hidden') }
+      if (a.state === 'visible' || checked.length === 0) { await expect(target).toBeVisible(options); checked.push('visible') }
+      return { checked }
+    },
+    async 'wait-audio'(a) {
+      const pill = await page('pill')
+      await expect.poll(() => pill.evaluate(() => {
+        const recording = performance.getEntriesByType('mark').filter(entry => entry.name.startsWith('openyap:media-start:')).at(-1)
+        return Boolean(recording && performance.getEntriesByName(recording.name.replace('media-start:', 'audio-signal:')).length)
+      }), { timeout: timeout(a) }).toBe(true)
+      return { audible: true }
+    },
+    async drag(a) {
+      const pill = await page('pill')
+      const box = await pill.locator('.capsule').boundingBox()
+      if (!box) throw new Error('Pill capsule missing')
+      const x = box.x + box.width / 2
+      const y = box.y + box.height / 2
+      await pill.mouse.move(x, y)
+      await pill.mouse.down()
+      await pill.mouse.move(x + Number(a.dx ?? 0), y + Number(a.dy ?? 0), { steps: 1 })
+      await pill.mouse.up()
+      return {}
+    },
+    async snapshot(a) {
+      const targeted = ['card', 'group', 'role', 'label', 'testid', 'text', 'css'].some(key => a[key] !== undefined)
+      const text = await locate(await page(a.window), targeted ? a : { css: 'body' }).ariaSnapshot({ timeout: timeout(a) })
+      if (a.path) { await mkdir(dirname(out(a.path)), { recursive: true }); await writeFile(out(a.path), `${text}\n`) }
+      return { path: a.path ? out(a.path) : null, snapshot: text }
+    },
+    async screenshot(a) {
+      if (!a.path) throw new Error('--path is required')
+      await mkdir(dirname(out(a.path)), { recursive: true })
+      await (await page(a.window)).screenshot({ path: out(a.path), fullPage: Boolean(a['full-page']), animations: 'disabled' })
+      return { path: out(a.path) }
+    },
+    async reload(a) {
+      const target = await page(a.window)
+      await target.reload()
+      if ((a.window ?? 'settings') === 'pill') await observe()
+      return {}
+    },
+    async sessions(a) {
+      const pill = await observe()
+      const read = () => pill.evaluate(() => Reflect.get(window, 'verifyLog'))
+      if (a['wait-state']) {
+        await expect.poll(async () => (await read()).sessions.filter(item => item.state === a['wait-state']).length, { timeout: timeout(a) }).toBeGreaterThanOrEqual(Number(a.count ?? 1))
+      }
+      return read()
+    },
+    async requests() {
+      return { providerUrl: provider.url, requests: provider.requests.map(request => ({ method: request.method, path: request.path, bytes: request.body.length, authorization: request.headers.authorization ? `…${String(request.headers.authorization).slice(-4)}` : null })) }
+    },
+    async files() {
+      const all = await tree(userData)
+      const mine = all.filter(file => /^(settings.*\.json|secrets\.json|recordings\/)/.test(file.path))
+      return { userData, files: mine, otherFiles: all.length - mine.length }
+    },
+    async settings() {
+      return { path: join(userData, 'settings.json'), settings: JSON.parse(await readFile(join(userData, 'settings.json'), 'utf8').catch(() => 'null')) }
+    },
+    async 'grep-data'(a) {
+      if (!a.text) throw new Error('--text is required')
+      const needle = Buffer.from(a.text)
+      const matches = []
+      for (const file of await tree(userData)) {
+        const contents = await readFile(join(userData, file.path)).catch(() => null)
+        if (contents?.includes(needle)) matches.push(file.path)
+      }
+      return { matches }
+    },
+    async windows() {
+      return { windows: await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().map(window => ({ title: window.getTitle(), visible: window.isVisible(), focused: window.isFocused(), bounds: window.getBounds() }))) }
+    },
+    // The clipboard belongs to the person using this Mac. Report a fingerprint, never the contents, and never write to it.
+    async clipboard(a) {
+      const text = await app.evaluate(({ clipboard }) => clipboard.readText())
+      const reply = { length: text.length, sha256: createHash('sha256').update(text).digest('hex') }
+      return a.equals === undefined ? reply : { ...reply, equals: text === a.equals }
+    },
+    // Stands in for the user closing the Settings window, clicking the Dock icon, and granting or revoking Accessibility in System Settings.
+    async 'close-window'(a) { await (await page(a.window)).close(); return {} },
+    async activate() { await app.evaluate(({ app }) => { app.emit('activate') }); return {} },
+    async 'set-accessibility'(a) {
+      if (!['granted', 'denied'].includes(a.value)) throw new Error('--value must be granted or denied')
+      await app.evaluate((_electron, value) => { process.env.OPENYAP_ACCESSIBILITY = value }, a.value)
+      return {}
+    },
+    // Runs the same Settings clicks as tests/e2e/provider-helpers.ts configureCompatible, against the daemon's fake provider.
+    async 'configure-models'(a) {
+      const settings = await page('settings')
+      const key = a.key ?? 'verify-fixture-key-4321'
+      const roles = String(a.roles ?? 'Transcription,Cleanup').split(',')
+      for (const [index, role] of roles.entries()) {
+        const card = settings.locator(`[data-slot="card"][aria-label="${role}"]`)
+        await card.getByLabel('Provider', { exact: true }).selectOption('openai-compatible')
+        await card.getByLabel('Base URL', { exact: true }).fill(provider.url)
+        if (index === 0) {
+          await card.getByLabel('New API key', { exact: true }).fill(key)
+          await card.getByRole('button', { name: 'Add key', exact: true }).click()
+          await expect(card.getByLabel('New API key', { exact: true })).toHaveValue('')
+        } else await card.getByLabel('Stored key', { exact: true }).selectOption({ label: `••••${key.slice(-4)}` })
+        await card.getByRole('button', { name: 'Load models', exact: true }).click()
+        await expect(card.locator('datalist option')).toHaveCount(2)
+        await card.getByLabel('Model', { exact: true }).fill(role === 'Transcription' ? 'whisper-1' : 'cleanup-model')
+        await card.getByRole('button', { name: 'Save', exact: true }).click()
+        await expect(card.getByRole('status')).toHaveText('Saved')
+      }
+      return { roles, key, providerUrl: provider.url }
+    },
+  }
+
+  async function shutdown(reason) {
+    if (stopping) return
+    stopping = true
+    const summary = { reason }
+    try {
+      if (app && alive(app.process().pid)) {
+        summary.final = {
+          sessions: await commands.sessions({}).catch(error => String(error)),
+          requests: (await commands.requests()).requests,
+          files: (await commands.files()).files,
+        }
+        await app.close()
+      }
+    } catch (error) { summary.error = String(error) } finally {
+      await provider.close().catch(() => {})
+      await rm(userData, { recursive: true, force: true })
+      await rm(statePath(name), { force: true })
+      await writeFile(join(artifacts, 'final-state.json'), JSON.stringify(summary, null, 2))
+      await log({ command: 'stop', result: { reason } })
+    }
+    return summary
+  }
+
+  const state = { name, run, daemonPid: process.pid, token, userData, artifacts, providerUrl: provider.url, options, head: options.head, ready: false }
+  try {
+    state.builtAt = (await buildInfo()).built
+    app = await _electron.launch({ cwd: repo, env, args: ['.', `--user-data-dir=${userData}`, '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] })
+    if (await app.evaluate(({ app }) => app.getPath('userData')) !== userData) throw new Error('App data isolation failed')
+    state.appPid = app.process().pid
+    await page('settings')
+    await observe()
+    // Ready means the Settings renderer answered: either onboarding or the Settings heading is on screen.
+    await expect((await page('settings')).locator('main')).toBeVisible()
+  } catch (error) {
+    await shutdown(`launch failed: ${error}`)
+    await writeFile(statePath(name), JSON.stringify({ ...state, failed: String(error?.stack ?? error) }))
+    process.exit(1)
+  }
+
+  const server = createServer(async (request, response) => {
+    const chunks = []
+    for await (const chunk of request) chunks.push(chunk)
+    response.setHeader('Content-Type', 'application/json')
+    let body
+    try {
+      const { command, args, token: given } = JSON.parse(Buffer.concat(chunks).toString('utf8'))
+      if (given !== token) throw new Error('Bad token')
+      if (command === 'stop') {
+        body = { ok: true, ...(await shutdown('stop command')), artifacts }
+        response.end(JSON.stringify(body), () => process.exit(0))
+        return
+      }
+      if (!Object.hasOwn(commands, command)) throw new Error(`Unknown command: ${command}`)
+      const result = await commands[command](args)
+      body = { ok: true, ...result }
+      await log({ command, args, result: body })
+    } catch (error) {
+      body = { ok: false, error: stripVTControlCharacters(String(error?.message ?? error)) }
+      await log({ command: 'error', result: body }).catch(() => {})
+    }
+    response.end(JSON.stringify(body))
+  })
+  await new Promise(done => { server.listen(0, '127.0.0.1', done) })
+  state.port = server.address().port
+  state.ready = true
+  await writeFile(statePath(name), JSON.stringify(state, null, 2))
+  await log({ command: 'launch', result: { run, userData, providerUrl: provider.url, options } })
+  for (const signal of ['SIGTERM', 'SIGINT']) process.on(signal, () => { void shutdown(signal).then(() => process.exit(0)) })
+}
+
+// ---------------------------------------------------------------- client
+
+const usage = `control-openyap <command> [--instance default] [flags]
+
+  launch   [--visible] [--accessibility granted|denied] [--provider-delay ms] [--raw-text t] [--final-text t]
+           [--transcription-error msg] [--cleanup-error msg]
+  doctor   read-only health report, exit 1 when the instance is not worth driving
+  stop     close the app, restore the clipboard, delete the user-data directory, keep the artifacts
+
+  Target flags: --window settings|pill (default settings), --card <aria-label>, --group <name>,
+                then one of --role <role> [--name <name>] | --label <label> | --testid <id> | --text <text> | --css <selector>
+  click | hover   [--force]
+  fill            --value <text>
+  select          --value <option value> | --option-label <label>
+  press | keydown | keyup   --key <Playwright key>, sent to --window
+  text | count | value | attr --attr <name>
+  wait            [--state visible|hidden] [--count n] [--has-text t] [--text-is t] [--value-is t] [--attr-is name=value] [--enabled] [--disabled] [--timeout ms]
+  wait-audio      the pill recorder has an audible fake-microphone signal
+  drag            --dx <px> --dy <px>   drag the pill capsule
+  configure-models [--roles Transcription,Cleanup] [--key <fixture key>]   fills Settings through the UI
+  sessions        [--wait-state delivered] [--count n] [--timeout ms]      session states the pill received
+  requests | files | settings | windows | grep-data --text t
+  clipboard       [--equals t]   length and SHA-256 of the system clipboard text, never the text itself
+  snapshot        [target] [--path file]   ARIA snapshot, path is relative to the run's artifact folder
+  screenshot      --path file [--full-page]
+  reload | close-window | activate | set-accessibility --value granted|denied
+`
+
+async function send(name, command, args) {
+  const state = await readState(name)
+  if (!state?.ready) throw new Error(`No ready instance named "${name}". Run launch first.`)
+  if (!alive(state.daemonPid)) throw new Error(`Instance "${name}" is dead (daemon pid ${state.daemonPid} is gone). Run stop to clear it, then launch.`)
+  const response = await fetch(`http://127.0.0.1:${state.port}/`, { method: 'POST', body: JSON.stringify({ command, args, token: state.token }) })
+  return response.json()
+}
+
+async function launch(name, args) {
+  const existing = await readState(name)
+  if (existing && alive(existing.daemonPid)) throw new Error(`Instance "${name}" is already running (daemon pid ${existing.daemonPid}). Drive it, stop it, or pick another --instance.`)
+  if (existing) throw new Error(`A dead instance named "${name}" left state behind. Run stop --instance ${name} first.`)
+  const build = await buildInfo()
+  if (!build.exists) throw new Error('No build in out/. Run: pnpm install --frozen-lockfile && pnpm build')
+  if (build.stale) throw new Error('out/ is older than src/ or native/macos-helper/. Run: pnpm build')
+  const head = (await exec('git', ['-C', repo, 'rev-parse', '--short', 'HEAD'])).stdout.trim() + ((await exec('git', ['-C', repo, 'status', '--porcelain', '--', 'src', 'native'])).stdout.trim() ? '+dirty' : '')
+  const provider = {}
+  if (args['provider-delay']) provider.delay = Number(args['provider-delay'])
+  for (const [flag, option] of [['raw-text', 'rawText'], ['final-text', 'finalText'], ['transcription-error', 'transcriptionError'], ['cleanup-error', 'cleanupError']]) if (args[flag] !== undefined) provider[option] = args[flag]
+  const options = { visible: Boolean(args.visible), accessibility: args.accessibility ?? 'granted', provider, head }
+  await mkdir(stateDir, { recursive: true })
+  const logPath = join(stateDir, `${name}.daemon.log`)
+  const logFile = openSync(logPath, 'w')
+  const child = spawn(process.execPath, [script, '__daemon', name, JSON.stringify(options)], { cwd: repo, detached: true, stdio: ['ignore', logFile, logFile] })
+  child.unref()
+  closeSync(logFile)
+  const deadline = Date.now() + 60_000
+  for (;;) {
+    const state = await readState(name)
+    if (state?.ready) return { ok: true, name, run: state.run, appPid: state.appPid, daemonPid: state.daemonPid, userData: state.userData, providerUrl: state.providerUrl, artifacts: state.artifacts, head }
+    if (state?.failed) { await rm(statePath(name), { force: true }); throw new Error(`Launch failed: ${state.failed}`) }
+    if (!alive(child.pid) || Date.now() > deadline) {
+      if (alive(child.pid)) process.kill(child.pid, 'SIGTERM')
+      throw new Error(`Daemon did not become ready. Log: ${logPath}\n${await readFile(logPath, 'utf8').catch(() => '')}`)
+    }
+    await wait(150)
+  }
+}
+
+async function stop(name) {
+  const state = await readState(name)
+  if (!state) return { ok: true, note: `No instance named "${name}".` }
+  if (alive(state.daemonPid) && state.ready) {
+    const reply = await send(name, 'stop', {}).catch(error => ({ ok: false, error: String(error) }))
+    for (let tries = 0; tries < 50 && alive(state.daemonPid); tries++) await wait(100)
+    if (reply.ok && !alive(state.daemonPid)) return reply
+  }
+  // The daemon is gone or stuck. Kill only the pids this run recorded, and only when their command line still names this run.
+  const killed = []
+  for (const [pid, marker] of [[state.daemonPid, `__daemon ${name}`], [state.appPid, state.userData]]) {
+    if (!pid || !alive(pid)) continue
+    const command = (await exec('ps', ['-p', String(pid), '-o', 'command=']).catch(() => ({ stdout: '' }))).stdout
+    if (command.includes(marker)) { process.kill(pid, 'SIGTERM'); killed.push(pid) }
+  }
+  await wait(500)
+  if (state.userData?.includes('openyap-verify-')) await rm(state.userData, { recursive: true, force: true })
+  await rm(statePath(name), { force: true })
+  return { ok: true, forced: true, killed, artifacts: state.artifacts }
+}
+
+async function main() {
+  const [command, ...rest] = process.argv.slice(2)
+  if (command === '__daemon') { await daemon(rest[0], JSON.parse(rest[1])); return }
+  if (!command || command === 'help' || command === '--help') { process.stdout.write(usage); return }
+  const { instance: name = 'default', ...args } = parse(rest)
+  let result
+  if (command === 'launch') result = await launch(name, args)
+  else if (command === 'stop') result = await stop(name)
+  else result = await send(name, command, args)
+  console.log(JSON.stringify(result, null, 2))
+  if (!result.ok) process.exitCode = 1
+}
+
+main().catch(error => {
+  console.log(JSON.stringify({ ok: false, error: String(error?.message ?? error) }, null, 2))
+  process.exitCode = 1
+})

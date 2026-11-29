@@ -1,0 +1,55 @@
+# OpenYap verification map
+
+This directory is the maintained source for verifying what a user can do in OpenYap. Read this index, then use the matching feature file as the recipe. `C` is `.claude/skills/verify-openyap/scripts/control-openyap.mjs`, run from the repo root.
+
+## Baseline preconditions
+
+- `pnpm build` has run since the last source change.
+- `$C launch` succeeded, with the launch flags the feature file names.
+- `$C doctor` reports `ok: true`.
+- The baseline state is a first launch: no models, no keys, hotkeys `Option + D` and `Right Option`, pill disabled.
+- Never drive an instance this run did not launch.
+
+## Driving conventions
+
+- Start each recipe from the baseline state unless its preconditions say otherwise. To get back to baseline, `$C stop` and `$C launch`.
+- Treat every command as literal. Keep quoted names and flags unchanged.
+- Prefer roles, labels, and test ids. Use `--css` only for the pill's `data-*` attributes.
+- Wait with `$C wait`, `$C wait-audio`, or `$C sessions --wait-state`. Do not sleep.
+- Provider behavior is set at launch. A recipe that needs an error or a delay names the launch flag.
+
+## Proof and skip reporting
+
+- Capture the user action and the resulting state, not only the final screen.
+- Pill and Settings proof includes a screenshot, and an ARIA snapshot where the state has named elements.
+- Mutation proof includes a second view of the stored value: `$C settings`, `$C files`, or a `$C reload` followed by a read.
+- Dictation proof includes `$C sessions`, `$C requests`, and `$C files`.
+- Save artifacts under `<feature>/` in the run folder so the feature is clear from the path.
+- Report an entry point you could not reach with the command you tried and the precondition that was missing.
+- Do not report a skipped entry point as verified through a different one. Hotkey entry points are not reachable in this instance. See each file's `Gotchas`.
+
+## Feature entry contract
+
+Each feature file starts with an H1 title and one paragraph on the user-visible behavior. It then has exactly four H2 sections in this order.
+
+1. `Sub-features` lists short IDs with one line for each behavior.
+2. `How to get to it (user POV)` lists every user entry point.
+3. `Driving it with control-openyap` starts with `Preconditions:` and uses labeled bullets that pair each user action with an exact command and the observable result.
+4. `Gotchas` lists traps that can waste or invalidate a verification run.
+
+Keep implementation details out of the map. Name only user paths, stable handles, required state, commands, and observable proof.
+
+## Features
+
+- [Dictation](./dictation.md) covers record, confirm, transcription, cleanup, delivery, cancel, and overlapping recordings.
+- [Model settings](./model-settings.md) covers provider, base URL, API keys, model listing, save, and clear for Transcription and Cleanup.
+- [Hotkeys](./hotkeys.md) covers recording, rejecting, clearing, and persisting the Toggle and Hold shortcuts.
+- [Accessibility onboarding](./onboarding.md) covers the permission screen and its handoff to Settings.
+- [Pill states and position](./pill.md) covers the disabled pill, setup and error notices, and dragging the pill.
+
+## Proven recipes
+
+Only recipes run end to end through `control-openyap` are listed here. Add a line when you prove another.
+
+- `dictation`: `Record` through `Proof`, on commit `9049e55`.
+- `model-settings`, `hotkeys`, `onboarding`, `pill`: partly run. Each file's first Gotcha names the bullets that were run and the ones that were not.
