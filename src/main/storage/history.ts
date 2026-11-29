@@ -1,0 +1,91 @@
+import type { DatabaseSync } from 'node:sqlite'
+import { z } from 'zod'
+import { deliveryTarget } from '../../shared/delivery'
+import { sessionId } from '../../shared/session'
+import type { Session, SessionId } from '../../shared/session'
+import type { Dictation } from '../dictation/dictation'
+
+const base = z.object({
+  id: sessionId, startedAt: z.number(), audioPath: z.string().nullable(),
+  rawText: z.string().nullable(), finalText: z.string().nullable(),
+  error: z.string().nullable(), cleanupError: z.string().nullable(), target: deliveryTarget.nullable(),
+})
+const paid = { audioPath: z.string(), rawText: z.string(), finalText: z.string() }
+const historyRow = z.discriminatedUnion('state', [
+  base.extend({ state: z.literal('transcribing'), audioPath: z.string() }),
+  base.extend({ state: z.literal('cleaning'), audioPath: z.string(), rawText: z.string() }),
+  base.extend({ state: z.literal('ready'), ...paid }),
+  base.extend({ state: z.literal('delivering'), ...paid }),
+  base.extend({ state: z.literal('delivered'), rawText: z.string(), finalText: z.string(), target: deliveryTarget }),
+  z.discriminatedUnion('step', [
+    base.extend({ state: z.literal('failed'), step: z.literal('transcribing'), audioPath: z.string(), error: z.string() }),
+    base.extend({ state: z.literal('failed'), step: z.literal('delivering'), error: z.string(), ...paid }),
+  ]),
+])
+export type HistoryRow = z.infer<typeof historyRow>
+export type History = ReturnType<typeof createHistory>
+export type RedoResult = Pick<Extract<HistoryRow, { state: 'delivered' }>, 'rawText' | 'finalText' | 'cleanupError' | 'audioPath'>
+
+const columns = `id, started_at AS startedAt, state, failed_step AS step, error, audio_path AS audioPath,
+  raw_text AS rawText, final_text AS finalText, cleanup_error AS cleanupError,
+  bundle_id AS bundleId, app_name AS appName, window_title AS windowTitle, project`
+function parseRow(input: unknown): HistoryRow {
+  const row = z.object({ bundleId: z.string().nullable(), appName: z.string().nullable(), windowTitle: z.string().nullable(), project: z.string().nullable() }).passthrough().parse(input)
+  return historyRow.parse({ ...row, target: row.bundleId === null ? null : { bundleId: row.bundleId, appName: row.appName, windowTitle: row.windowTitle, project: row.project } })
+}
+
+export function createHistory(db: DatabaseSync) {
+  db.exec(`UPDATE history SET
+    failed_step = CASE WHEN state IN ('transcribing', 'cleaning') THEN 'transcribing' ELSE 'delivering' END,
+    error = CASE WHEN state = 'delivering'
+      THEN 'OpenYap quit during the paste. Check whether the text arrived before you paste it again'
+      ELSE 'OpenYap quit before this dictation finished' END,
+    state = 'failed'
+    WHERE state IN ('transcribing', 'cleaning', 'ready', 'delivering')`)
+  const listeners = new Set<() => void>()
+  function changed(): void {
+    for (const listener of [...listeners]) { try { listener() } catch (error) { console.error('History subscriber failed', error) } }
+  }
+  const upsert = db.prepare(`INSERT INTO history
+    (id, started_at, state, failed_step, error, audio_path, raw_text, final_text, cleanup_error, bundle_id, app_name, window_title, project)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    ON CONFLICT(id) DO UPDATE SET started_at=excluded.started_at, state=excluded.state, failed_step=excluded.failed_step,
+    error=excluded.error, audio_path=excluded.audio_path, raw_text=excluded.raw_text, final_text=excluded.final_text,
+    cleanup_error=excluded.cleanup_error, bundle_id=excluded.bundle_id, app_name=excluded.app_name, window_title=excluded.window_title, project=excluded.project`)
+  return {
+    record(session: Session): void {
+      if (session.state === 'recording' || session.state === 'cancelled') return
+      const target = session.state === 'delivered' ? session.target : null
+      upsert.run(session.id, session.startedAt, session.state, session.state === 'failed' ? session.step : null,
+        session.state === 'failed' ? session.error : null,
+        session.state === 'delivered' && !session.cleanupError ? null : session.audioPath,
+        'rawText' in session ? session.rawText : null, 'finalText' in session ? session.finalText : null,
+        'cleanupError' in session ? session.cleanupError : null,
+        target?.bundleId ?? null, target?.appName ?? null, target?.windowTitle ?? null, target?.project ?? null)
+      changed()
+    },
+    list(limit: number): HistoryRow[] { return db.prepare(`SELECT ${columns} FROM history ORDER BY started_at DESC, rowid DESC LIMIT ?`).all(limit).map(parseRow) },
+    get(id: SessionId): HistoryRow | null {
+      const row = db.prepare(`SELECT ${columns} FROM history WHERE id = ?`).get(id)
+      return row ? parseRow(row) : null
+    },
+    saveRedo(id: SessionId, result: RedoResult): void {
+      db.prepare(`UPDATE history SET raw_text = ?, final_text = ?, cleanup_error = ?, audio_path = ? WHERE id = ? AND state = 'delivered'`)
+        .run(result.rawText, result.finalText, result.cleanupError, result.audioPath, id)
+      changed()
+    },
+    subscribe(listener: () => void): () => void { listeners.add(listener); return () => { listeners.delete(listener) } },
+  }
+}
+
+export function recordHistory(dictation: Dictation, history: History): () => void {
+  let previous = dictation.getState().sessions
+  return dictation.subscribe(state => {
+    const before = previous
+    previous = state.sessions
+    for (const session of state.sessions) {
+      if (before.includes(session)) continue
+      try { history.record(session) } catch (error) { console.error('Recording dictation history failed', error) }
+    }
+  })
+}

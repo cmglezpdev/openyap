@@ -4,7 +4,7 @@ import react from '@vitejs/plugin-react'
 import { defineConfig } from 'electron-vite'
 
 export default defineConfig({
-  main: {},
+  main: { build: { rolldownOptions: { external: ['node:sqlite'] } } },
   preload: {
     build: {
       lib: { entry: { index: resolve('src/preload/index.ts'), app: resolve('src/preload/app.ts') }, formats: ['cjs'] },
