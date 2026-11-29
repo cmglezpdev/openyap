@@ -149,7 +149,8 @@ async function daemon(name, options) {
       const pid = app.process().pid
       const windows = await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().map(window => window.getTitle()).sort())
       const info = await app.evaluate(({ app }) => ({ userData: app.getPath('userData'), appPath: app.getAppPath(), version: process.versions.electron, platform: process.env.OPENYAP_PLATFORM, accessibility: process.env.OPENYAP_ACCESSIBILITY, background: process.env.OPENYAP_BACKGROUND === '1' }))
-      const providerUp = await fetch(`${provider.url}/models`).then(response => response.ok, () => false)
+      // The probe is marked so `requests` can leave it out and list only what the app sent.
+      const providerUp = await fetch(`${provider.url}/models`, { headers: { 'x-openyap-verify': 'doctor' } }).then(response => response.ok, () => false)
       const configured = windows.includes(titles.pill) ? await (await page('pill')).locator('.capsule').getAttribute('data-configured') === 'true' : null
       const checks = {
         appProcessAlive: alive(pid),
@@ -249,7 +250,7 @@ async function daemon(name, options) {
       return read()
     },
     async requests() {
-      return { providerUrl: provider.url, requests: provider.requests.map(request => ({ method: request.method, path: request.path, bytes: request.body.length, authorization: request.headers.authorization ? `…${String(request.headers.authorization).slice(-4)}` : null })) }
+      return { providerUrl: provider.url, requests: provider.requests.filter(request => !request.headers['x-openyap-verify']).map(request => ({ method: request.method, path: request.path, bytes: request.body.length, authorization: request.headers.authorization ? `…${String(request.headers.authorization).slice(-4)}` : null })) }
     },
     async files() {
       const all = await tree(userData)
