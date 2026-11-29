@@ -1,25 +1,29 @@
+import { captureEvidence } from './evidence'
 import { readFile, readdir, stat } from 'node:fs/promises'
-import { resolve, join } from 'node:path'
+import { join } from 'node:path'
 import { expect, test } from '@playwright/test'
-import { audioStarted, cleanup, launch, observe, temporaryUserData, windowByTitle } from './helpers'
+import { configuredCapture } from './configured-capture'
+import { audioAudible, audioStarted, launch, observe, temporaryUserData, windowByTitle } from './helpers'
 
 test('start and confirm save exactly one microphone recording larger than 1 kB', async () => {
   const userData = await temporaryUserData()
-  const app = await launch(userData)
+  const fixture = await configuredCapture(userData)
+  const app = fixture.app
   try {
     const pill = await windowByTitle(app, 'OpenYap Pill')
     console.log(`Fake microphone capture, macOS permission status: ${await app.evaluate(({ systemPreferences }) => systemPreferences.getMediaAccessStatus('microphone'))}`)
-    await pill.screenshot({ path: resolve('docs/evidence/p3-pill-idle.png') })
+    await captureEvidence(pill, 'p3-pill-idle.png')
     await pill.getByRole('button', { name: 'Start recording', exact: true }).click()
     await expect(pill.locator('[data-state="recording"]')).toHaveCount(1)
     await audioStarted(pill)
+    await audioAudible(pill)
     await pill.waitForTimeout(700)
     await expect.poll(() => pill.locator('.audio-bar').evaluateAll(bars => Math.max(...bars.map(bar => bar.getBoundingClientRect().height)))).toBeGreaterThan(7)
-    await pill.screenshot({ path: resolve('docs/evidence/p3-pill-recording.png') })
+    await captureEvidence(pill, 'p3-pill-recording.png')
     await pill.getByRole('button', { name: 'Confirm recording' }).click()
     await expect(pill.locator('[data-state="recording"]')).toHaveCount(0)
     await pill.waitForTimeout(250)
-    await pill.screenshot({ path: resolve('docs/evidence/p3-pill-processing.png') })
+    await captureEvidence(pill, 'p3-pill-processing.png')
     const directory = join(userData, 'recordings')
     const files = await readdir(directory)
     expect(files).toHaveLength(1)
@@ -31,13 +35,14 @@ test('start and confirm save exactly one microphone recording larger than 1 kB',
     expect((await readFile(file)).subarray(0, 4)).toEqual(Buffer.from([0x1a, 0x45, 0xdf, 0xa3]))
     await expect(pill.locator('.audio-bar')).toHaveCount(0)
   } finally {
-    await cleanup(app, userData)
+    await fixture.close(app)
   }
 })
 
 test('a second recording starts under 1 s after stop and both ready states reach the pill', async () => {
   const userData = await temporaryUserData()
-  const app = await launch(userData)
+  const fixture = await configuredCapture(userData)
+  const app = fixture.app
   try {
     const pill = await windowByTitle(app, 'OpenYap Pill')
     await observe(pill)
@@ -45,6 +50,7 @@ test('a second recording starts under 1 s after stop and both ready states reach
     const confirm = pill.getByRole('button', { name: 'Confirm recording' })
     await start.click()
     await audioStarted(pill)
+    await audioAudible(pill)
     await pill.waitForTimeout(350)
     await confirm.click()
     await expect(pill.locator('[data-state="transcribing"]')).toHaveCount(1)
@@ -61,21 +67,24 @@ test('a second recording starts under 1 s after stop and both ready states reach
     })
     expect(gap).toBeLessThan(1000)
     await expect.poll(() => pill.evaluate(() => performance.getEntriesByType('mark').filter(entry => entry.name.startsWith('openyap:media-start:')).length)).toBe(2)
+    await audioAudible(pill)
     await pill.waitForTimeout(350)
     await confirm.click()
     await expect.poll(() => pill.evaluate(() => {
       const values = Reflect.get(window, 'observations') as { id: string; state: string }[]
       return new Set(values.filter(item => item.state === 'ready').map(item => item.id)).size
     })).toBe(2)
+    await expect(pill.locator('[data-session-id]')).toHaveCount(0, { timeout: 10_000 })
     console.log(`Second recording gap: ${gap.toFixed(2)} ms; ready sessions observed: 2`)
   } finally {
-    await cleanup(app, userData)
+    await fixture.close(app)
   }
 })
 
 test('pointer drag persists the pill position across a restart', async () => {
   const userData = await temporaryUserData()
-  let app = await launch(userData)
+  const fixture = await configuredCapture(userData)
+  let app = fixture.app
   try {
     const pill = await windowByTitle(app, 'OpenYap Pill')
     const before = await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find(window => window.getTitle() === 'OpenYap Pill')?.getBounds())
@@ -98,13 +107,14 @@ test('pointer drag persists the pill position across a restart', async () => {
     await windowByTitle(app, 'OpenYap Pill')
     expect(await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find(window => window.getTitle() === 'OpenYap Pill')?.getBounds())).toEqual(dragged)
   } finally {
-    await cleanup(app, userData)
+    await fixture.close(app)
   }
 })
 
 test('denied microphone permission cancels capture and displays the blocked state', async () => {
   const userData = await temporaryUserData()
-  const app = await launch(userData, true, false)
+  const fixture = await configuredCapture(userData, true, false)
+  const app = fixture.app
   try {
     const pill = await windowByTitle(app, 'OpenYap Pill')
     await observe(pill)
@@ -121,13 +131,14 @@ test('denied microphone permission cancels capture and displays the blocked stat
     })).toBe(true)
     await expect(pill.locator('[data-session-id]')).toHaveCount(0)
   } finally {
-    await cleanup(app, userData)
+    await fixture.close(app)
   }
 })
 
 test('permission handlers allow only pill audio and deny camera and main-window audio', async () => {
   const userData = await temporaryUserData()
-  const app = await launch(userData, true, false)
+  const fixture = await configuredCapture(userData, true, false)
+  const app = fixture.app
   try {
     const pill = await windowByTitle(app, 'OpenYap Pill')
     const main = await windowByTitle(app, 'OpenYap')
@@ -149,17 +160,19 @@ test('permission handlers allow only pill audio and deny camera and main-window 
     expect(otherWindow).toBe('NotAllowedError')
     await pill.getByRole('button').click()
     await audioStarted(pill)
+    await audioAudible(pill)
     await pill.getByRole('button', { name: 'Confirm recording' }).click()
     await expect(pill.locator('[data-state="recording"]')).toHaveCount(0)
   } finally {
-    await cleanup(app, userData)
+    await fixture.close(app)
   }
 })
 
 test('normal macOS capture requests the system microphone permission API', async () => {
   test.skip(process.platform !== 'darwin')
   const userData = await temporaryUserData()
-  const app = await launch(userData, false, false)
+  const fixture = await configuredCapture(userData, false, false)
+  const app = fixture.app
   try {
     const pill = await windowByTitle(app, 'OpenYap Pill')
     console.log(`Native microphone status without fake flags: ${await app.evaluate(({ systemPreferences }) => systemPreferences.getMediaAccessStatus('microphone'))}`)
@@ -175,18 +188,20 @@ test('normal macOS capture requests the system microphone permission API', async
     await expect(pill.getByText('Microphone blocked', { exact: true })).toBeVisible()
     expect(await app.evaluate(() => Reflect.get(globalThis, 'microphoneRequests'))).toEqual(['microphone'])
   } finally {
-    await cleanup(app, userData)
+    await fixture.close(app)
   }
 })
 
 test('cancel discards the microphone capture without an audio file or transcription', async () => {
   const userData = await temporaryUserData()
-  const app = await launch(userData)
+  const fixture = await configuredCapture(userData)
+  const app = fixture.app
   try {
     const pill = await windowByTitle(app, 'OpenYap Pill')
     await observe(pill)
     await pill.getByRole('button', { name: 'Start recording', exact: true }).click()
     await audioStarted(pill)
+    await audioAudible(pill)
     await pill.getByRole('button', { name: 'Cancel recording' }).click()
     await expect(pill.locator('[data-presentation="idle"]')).toHaveCount(1)
     await pill.waitForTimeout(250)
@@ -200,13 +215,14 @@ test('cancel discards the microphone capture without an audio file or transcript
       return { cancelled: values.some(item => item.state === 'cancelled'), transcribed: values.some(item => item.state === 'transcribing') }
     })).toEqual({ cancelled: true, transcribed: false })
   } finally {
-    await cleanup(app, userData)
+    await fixture.close(app)
   }
 })
 
 test('frequency bars follow fake microphone audio and idle has no bars or animation loop', async () => {
   const userData = await temporaryUserData()
-  const app = await launch(userData)
+  const fixture = await configuredCapture(userData)
+  const app = fixture.app
   try {
     const pill = await windowByTitle(app, 'OpenYap Pill')
     await pill.emulateMedia({ reducedMotion: 'reduce' })
@@ -224,6 +240,7 @@ test('frequency bars follow fake microphone audio and idle has no bars or animat
     expect(await pill.evaluate(() => document.getAnimations().filter(animation => animation.playState === 'running').length)).toBe(0)
     await pill.getByRole('button', { name: 'Start recording', exact: true }).click()
     await audioStarted(pill)
+    await audioAudible(pill)
     const samples: number[][] = []
     for (let sample = 0; sample < 25; sample++) {
       samples.push(await pill.locator('.audio-bar').evaluateAll(bars => bars.map(bar => bar.getBoundingClientRect().height)))
@@ -247,17 +264,19 @@ test('frequency bars follow fake microphone audio and idle has no bars or animat
     await expect(pill.locator('.audio-bar')).toHaveCount(0)
     expect(await pill.evaluate(() => document.getAnimations().filter(animation => animation.playState === 'running').length)).toBe(0)
   } finally {
-    await cleanup(app, userData)
+    await fixture.close(app)
   }
 })
 
 test('the capsule body drags in recording and processing while the controls stay clickable', async () => {
   const userData = await temporaryUserData()
-  const app = await launch(userData)
+  const fixture = await configuredCapture(userData)
+  const app = fixture.app
   try {
     const pill = await windowByTitle(app, 'OpenYap Pill')
     await pill.getByRole('button', { name: 'Start recording', exact: true }).click()
     await audioStarted(pill)
+    await audioAudible(pill)
     for (const kind of ['recording', 'processing']) {
       await expect(pill.locator(`[data-presentation="${kind}"]`)).toHaveCount(1)
       const before = await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find(window => window.getTitle() === 'OpenYap Pill')?.getBounds())
@@ -275,16 +294,19 @@ test('the capsule body drags in recording and processing while the controls stay
     }
     await pill.getByRole('button', { name: 'Start recording', exact: true }).click()
     await audioStarted(pill)
+    await audioAudible(pill)
     await pill.getByRole('button', { name: 'Cancel recording' }).click()
     await expect(pill.locator('[data-state="recording"]')).toHaveCount(0)
+    await expect(pill.locator('[data-session-id]')).toHaveCount(0, { timeout: 10_000 })
   } finally {
-    await cleanup(app, userData)
+    await fixture.close(app)
   }
 })
 
 test('a recorder that stops on its own reports the failure and allows another recording', async () => {
   const userData = await temporaryUserData()
-  const app = await launch(userData)
+  const fixture = await configuredCapture(userData)
+  const app = fixture.app
   try {
     const pill = await windowByTitle(app, 'OpenYap Pill')
     await pill.evaluate(() => {
@@ -296,6 +318,7 @@ test('a recorder that stops on its own reports the failure and allows another re
     })
     await pill.getByRole('button', { name: 'Start recording', exact: true }).click()
     await audioStarted(pill)
+    await audioAudible(pill)
     await pill.evaluate(() => { (Reflect.get(window, 'activeRecorder') as MediaRecorder).stop() })
     await expect(pill.getByText('Microphone disconnected', { exact: true })).toBeVisible()
     await expect(pill.locator('[data-session-id]')).toHaveCount(0)
@@ -303,6 +326,6 @@ test('a recorder that stops on its own reports the failure and allows another re
     await pill.getByRole('button').click()
     await expect(pill.getByRole('button', { name: 'Confirm recording' })).toBeVisible()
   } finally {
-    await cleanup(app, userData)
+    await fixture.close(app)
   }
 })

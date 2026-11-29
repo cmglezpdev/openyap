@@ -7,7 +7,7 @@ export default defineConfig({
   main: {},
   preload: {
     build: {
-      lib: { formats: ['cjs'] },
+      lib: { entry: { index: resolve('src/preload/index.ts'), app: resolve('src/preload/app.ts') }, formats: ['cjs'] },
       externalizeDeps: false,
     },
   },
@@ -24,6 +24,16 @@ export default defineConfig({
     resolve: {
       alias: { '@': resolve('src/renderer/app') },
     },
-    plugins: [react(), tailwindcss()],
+    plugins: [react(), tailwindcss(), {
+      name: 'development-csp',
+      transformIndexHtml: {
+        order: 'pre',
+        handler(html, context) {
+          if (!context.server) return html
+          return html.replace("script-src 'self';", "script-src 'self' 'unsafe-inline';")
+            .replace("connect-src 'self';", "connect-src 'self' ws://localhost:* ws://127.0.0.1:* ws://[::1]:*;")
+        },
+      },
+    }],
   },
 })

@@ -62,6 +62,7 @@ export function createDictation(deps: {
     let rawText: string
     try {
       rawText = await deps.transcribe({ sessionId: id, audioPath })
+      if (!rawText.trim()) throw new Error('No speech detected')
     } catch (error) {
       dispatch({ type: 'failed', id, error: errorMessage(error) })
       return
@@ -70,11 +71,12 @@ export function createDictation(deps: {
     let finalText: string
     try {
       finalText = await deps.clean({ sessionId: id, rawText })
+      if (!finalText.trim()) throw new Error('Cleanup returned no text')
     } catch (error) {
-      dispatch({ type: 'failed', id, error: errorMessage(error) })
+      dispatch({ type: 'cleaned', id, finalText: rawText, cleanupError: errorMessage(error) })
       return
     }
-    dispatch({ type: 'cleaned', id, finalText })
+    dispatch({ type: 'cleaned', id, finalText, cleanupError: null })
   }
 
   return {

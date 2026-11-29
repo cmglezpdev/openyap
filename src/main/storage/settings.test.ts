@@ -1,14 +1,57 @@
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { expect, test } from 'vitest'
-import { parseSettings } from './settings'
+import { parseSettings, settingsSchema, keyRef } from '../../shared/settings'
+import { createSettingsStore } from './settings'
 
-test('settings restore integer coordinates including negative display positions', () => {
-  expect(parseSettings('{"pillPosition":{"x":-900,"y":120}}')).toEqual({ pillPosition: { x: -900, y: 120 } })
-  expect(parseSettings('{"pillPosition":null}')).toEqual({ pillPosition: null })
+const defaults = settingsSchema.parse({})
+
+test('existing settings with only pillPosition keep their position and receive new defaults', () => {
+  expect(parseSettings('{"pillPosition":{"x":-900,"y":120}}')).toEqual({ ...defaults, pillPosition: { x: -900, y: 120 } })
 })
 
-test.each(['', '{}', 'null', '{', '{"pillPosition":{"x":"3","y":4}}',
+test.each(['', 'null', '{', '{"pillPosition":{"x":"3","y":4}}',
   '{"pillPosition":{"x":3}}', '{"pillPosition":{"x":1.5,"y":3}}', '{"pillPosition":null,"extra":true}'])(
   'invalid settings fall back to defaults: %s', contents => {
-    expect(parseSettings(contents)).toEqual({ pillPosition: null })
+    expect(parseSettings(contents)).toEqual(defaults)
   },
 )
+
+test('serialized position and model updates preserve every settings field and survive restart', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'openyap-settings-'))
+  try {
+    await writeFile(join(directory, 'settings.json'), '{"pillPosition":{"x":2,"y":3}}')
+    const store = await createSettingsStore(directory)
+    const config = { provider: 'gateway', baseUrl: null, keyRef: keyRef.parse(crypto.randomUUID()), model: 'model' } as const
+    await Promise.all([
+      store.update({ models: { transcription: config, cleanup: null }, dictionary: ['OpenYap'] }),
+      store.update({ pillPosition: { x: -50, y: 30 } }),
+      store.update({ cleanupPrompt: 'Fix punctuation.' }),
+    ])
+    await store.flush()
+    expect(JSON.parse(await readFile(join(directory, 'settings.json'), 'utf8'))).toEqual(store.get())
+    expect((await createSettingsStore(directory)).get()).toEqual({ pillPosition: { x: -50, y: 30 }, models: { transcription: config, cleanup: null }, dictionary: ['OpenYap'], cleanupPrompt: 'Fix punctuation.' })
+    store.get().dictionary.push('mutation')
+    expect(store.get().dictionary).toEqual(['OpenYap'])
+  } finally {
+    await rm(directory, { recursive: true, force: true })
+  }
+})
+
+test('settings subscribers see saved model changes immediately and can unsubscribe', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'openyap-settings-'))
+  try {
+    const store = await createSettingsStore(directory)
+    const snapshots: boolean[] = []
+    const unsubscribe = store.subscribe(settings => { snapshots.push(settings.models.transcription !== null) })
+    const config = { provider: 'gateway', baseUrl: null, keyRef: keyRef.parse(crypto.randomUUID()), model: 'model' } as const
+    await store.update({ models: { transcription: config, cleanup: null } })
+    await store.update({ models: { transcription: null, cleanup: null } })
+    unsubscribe()
+    await store.update({ models: { transcription: config, cleanup: null } })
+    expect(snapshots).toEqual([true, false])
+  } finally {
+    await rm(directory, { recursive: true, force: true })
+  }
+})

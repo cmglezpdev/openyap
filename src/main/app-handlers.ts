@@ -1,0 +1,49 @@
+import { requests } from '../shared/app-ipc'
+import type { Reply, Request, RequestInput, RequestOutput, SettingsView } from '../shared/app-ipc'
+import type { KeyRef } from '../shared/settings'
+import type { Providers } from './providers'
+import { withProviderKey } from './providers/errors'
+import type { SecretStore } from './secrets/store'
+import type { SettingsStore } from './storage/settings'
+
+export type AppHandlers = { [K in Request]: (input: RequestInput<K>) => Promise<RequestOutput<K>> }
+
+export function createAppHandlers({ settings, secrets, providers }: { settings: SettingsStore; secrets: SecretStore; providers: Providers }): AppHandlers {
+  const getSettings = async (): Promise<SettingsView> => ({ models: settings.get().models, keys: await secrets.list() })
+  return {
+    getSettings,
+    async addKey({ key }) {
+      const ref = await secrets.add(key)
+      return { ref, lastFour: key.slice(-4) }
+    },
+    async saveModelConfig({ role, config }) {
+      if (config) {
+        if (config.provider === 'gateway' && config.baseUrl !== null) throw new Error('Gateway does not accept a base URL')
+        await secrets.read(config.keyRef)
+      }
+      await settings.update({ models: { ...settings.get().models, [role]: config } })
+      return getSettings()
+    },
+    async listModels({ provider, baseUrl, keyRef }) {
+      if (provider === 'gateway' && baseUrl !== null) throw new Error('Gateway does not accept a base URL')
+      const apiKey = await secrets.read(keyRef)
+      return withProviderKey(apiKey, () => providers[provider]({ apiKey, baseUrl }).listModels())
+    },
+  }
+}
+
+export async function pruneUnusedKeys(settings: SettingsStore, secrets: SecretStore): Promise<void> {
+  if (!settings.loadedFromFile()) return
+  const refs = Object.values(settings.get().models).flatMap(model => model ? [model.keyRef] : []) satisfies KeyRef[]
+  if (refs.length > 0) await secrets.retain(refs)
+}
+
+export async function handleAppRequest<K extends Request>(handlers: AppHandlers, name: K, input: unknown): Promise<Reply<RequestOutput<K>>> {
+  try {
+    const parsed = requests[name].input.parse(input) as RequestInput<K>
+    const value = requests[name].output.parse(await handlers[name](parsed)) as RequestOutput<K>
+    return { ok: true, value }
+  } catch (error) {
+    return { ok: false, error: error instanceof Error ? error.message : 'Request failed' }
+  }
+}

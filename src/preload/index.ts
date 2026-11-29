@@ -16,6 +16,7 @@ function on<K extends keyof PillEvents>(name: K) {
 
 contextBridge.exposeInMainWorld('openyap', {
   toggle: send('toggle'),
+  hover: send('hover'),
   cancel: send('cancel'),
   captureFinished: send('captureFinished'),
   captureFailed: send('captureFailed'),
@@ -25,5 +26,6 @@ contextBridge.exposeInMainWorld('openyap', {
   loaded: send('loaded'),
   onCaptureCommand: on('captureCommand'),
   onSessions: on('sessions'),
-  onCaptureError: on('captureError'),
+  onNotice: on('notice'),
+  onConfigured: on('configured'),
 } satisfies OpenYap)

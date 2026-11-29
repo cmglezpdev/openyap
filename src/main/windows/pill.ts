@@ -1,7 +1,9 @@
 import { join } from 'node:path'
 import { BrowserWindow, screen } from 'electron'
-import type { Settings } from '../storage/settings'
-import { pillPosition, pillSize } from './position'
+import type { Settings } from '../../shared/settings'
+import { pillBoundsFromAnchor, pillPosition, pillSize } from './position'
+
+const anchors = new WeakMap<BrowserWindow, { x: number; y: number }>()
 
 export function createPill(settings: Settings): BrowserWindow {
   const position = pillPosition(settings.pillPosition, screen.getAllDisplays().map(display => display.workArea), screen.getPrimaryDisplay().workArea)
@@ -23,6 +25,7 @@ export function createPill(settings: Settings): BrowserWindow {
       sandbox: true,
     },
   })
+  anchors.set(pill, position)
   pill.setAlwaysOnTop(true, 'screen-saver')
   pill.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true, skipTransformProcessType: true })
   pill.once('ready-to-show', () => { pill.showInactive() })
@@ -43,17 +46,19 @@ export function resizePill(pill: BrowserWindow, size: { width: number; height: n
   if (pill.isDestroyed()) return
   const bounds = pill.getBounds()
   if (bounds.width === size.width && bounds.height === size.height) return
-  const position = pillPosition({
-    x: bounds.x + (bounds.width - size.width) / 2,
-    y: bounds.y + bounds.height - size.height,
-  }, screen.getAllDisplays().map(display => display.workArea), screen.getPrimaryDisplay().workArea, size)
-  pill.setBounds({ ...position, ...size }, false)
+  pill.setBounds(pillBoundsFromAnchor(savedPillPosition(pill), size, screen.getAllDisplays().map(display => display.workArea), screen.getPrimaryDisplay().workArea), false)
+}
+
+export function movePill(pill: BrowserWindow, position: { x: number; y: number }): void {
+  const areas = screen.getAllDisplays().map(display => display.workArea)
+  const primary = screen.getPrimaryDisplay().workArea
+  const anchor = pillPosition(position, areas, primary)
+  anchors.set(pill, anchor)
+  pill.setBounds(pillBoundsFromAnchor(anchor, pill.getBounds(), areas, primary), false)
 }
 
 export function savedPillPosition(pill: BrowserWindow) {
-  const bounds = pill.getBounds()
-  return {
-    x: Math.round(bounds.x + (bounds.width - pillSize.width) / 2),
-    y: bounds.y + bounds.height - pillSize.height,
-  }
+  const anchor = anchors.get(pill)
+  if (!anchor) throw new Error('Pill position is unavailable')
+  return { ...anchor }
 }

@@ -1,13 +1,18 @@
 import { _electron } from '@playwright/test'
-import { mkdtemp, realpath, readdir, stat, rm } from 'node:fs/promises'
+import { mkdtemp, realpath, readdir, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { providerServer } from '../src/main/providers/test-server.ts'
+import { configureCompatible, restoreClipboard, saveClipboard } from '../tests/e2e/provider-helpers.ts'
+import { windowByTitle } from '../tests/e2e/helpers.ts'
 
 const userData = await realpath(await mkdtemp(join(tmpdir(), 'openyap-perf-pill-')))
 const env = { ...process.env }
 for (const name of ['ELECTRON_RUN_AS_NODE', 'ELECTRON_RENDERER_URL', 'OPENYAP_PERF']) delete env[name]
 const count = 11
 let app
+let savedClipboard
+const server = await providerServer('openai-compatible', { delay: 2000 })
 let failures = 0
 const times = []
 const summarize = values => {
@@ -28,12 +33,16 @@ try {
     if (!pill) await new Promise(resolve => setTimeout(resolve, 25))
   }
   if (!pill) throw new Error('Pill window missing')
+  savedClipboard = await saveClipboard(app)
+  await configureCompatible(await windowByTitle(app, 'OpenYap'), server.url, 'pill-perf-key-1234')
   await pill.getByRole('button').waitFor()
   await pill.evaluate(() => {
-    window.pillPerf = { clicks: [], recording: [], streams: [], microphones: [], mediaCalls: [], frames: 0 }
+    window.pillPerf = { clicks: [], recording: [], delivered: [], failures: [], streams: [], microphones: [], mediaCalls: [], frames: 0 }
     window.addEventListener('pointerup', () => { window.pillPerf.clicks.push(performance.now()) }, true)
     window.openyap.onSessions(sessions => {
       for (const session of sessions) {
+        if (session.state === 'delivered' && !window.pillPerf.delivered.includes(session.id)) window.pillPerf.delivered.push(session.id)
+        if (session.state === 'failed' && !window.pillPerf.failures.includes(session.id)) window.pillPerf.failures.push(session.id)
         if (session.state === 'recording' && !window.pillPerf.recording.some(item => item.id === session.id)) {
           window.pillPerf.recording.push({ id: session.id, at: performance.now() })
         }
@@ -93,8 +102,10 @@ try {
   }
   await pill.waitForFunction(() => document.querySelectorAll('[data-session-id]').length === 0)
   const files = await readdir(join(userData, 'recordings'))
-  const sizes = await Promise.all(files.map(async file => (await stat(join(userData, 'recordings', file))).size))
-  if (files.length !== count || sizes.some(size => size <= 1024)) throw new Error(`Audio work missing: ${JSON.stringify(sizes)}`)
+  const transcriptions = server.requests.filter(request => request.path === '/audio/transcriptions')
+  const sizes = transcriptions.map(request => Buffer.byteLength(request.body))
+  const completed = await pill.evaluate(() => ({ delivered: window.pillPerf.delivered.length, failed: window.pillPerf.failures.length }))
+  if (files.length !== 0 || transcriptions.length !== count || completed.delivered !== count || completed.failed || sizes.some(size => size <= 1024) || transcriptions.some(request => !request.body.includes('audio.webm'))) throw new Error('Delivered recording work or audio deletion is missing')
   const tracksEnded = await pill.evaluate(() => window.pillPerf.streams.length === 11 && window.pillPerf.streams.every(stream => stream.getTracks().every(track => track.readyState === 'ended')))
   if (!tracksEnded) throw new Error('Microphone stream not released')
   for (const [label, runs] of [['all', times], ['warm', times.slice(1)]]) {
@@ -102,7 +113,7 @@ try {
     console.log(`${label} media start-event ms: ${JSON.stringify(summarize(runs.map(item => item.media)))}`)
     console.log(`${label} media start-call ms: ${JSON.stringify(summarize(runs.map(item => item.mediaCall)))}`)
   }
-  console.log(`Completed audio files: ${files.length}; size bytes min=${Math.min(...sizes)}, max=${Math.max(...sizes)}; all microphone tracks ended=${tracksEnded}`)
+  console.log(`Completed provider uploads: ${transcriptions.length}; retained audio files: ${files.length}; multipart bytes min=${Math.min(...sizes)}, max=${Math.max(...sizes)}; all microphone tracks ended=${tracksEnded}`)
   await pill.waitForTimeout(3000)
   const pid = await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find(window => window.getTitle() === 'OpenYap Pill')?.webContents.getOSProcessId())
   const mainPid = await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find(window => window.getTitle() === 'OpenYap')?.webContents.getOSProcessId())
@@ -125,7 +136,10 @@ try {
   failures++
   console.error(error)
 } finally {
-  if (app) await app.close()
+  if (app) {
+    try { if (savedClipboard) await restoreClipboard(app, savedClipboard) } finally { await app.close() }
+  }
+  await server.close()
   await rm(userData, { recursive: true, force: true })
 }
 if (failures) process.exitCode = 1

@@ -1,33 +1,41 @@
-import { readFile, mkdir, writeFile, rename } from 'node:fs/promises'
+import { readFile, rename } from 'node:fs/promises'
 import { join } from 'node:path'
-import { z } from 'zod'
+import { parseSettings, settingsSchema } from '../../shared/settings'
+import type { Settings } from '../../shared/settings'
+import { atomicWrite } from './atomic-write'
 
-export const settingsSchema = z.object({
-  pillPosition: z.object({ x: z.number().int(), y: z.number().int() }).strict().nullable(),
-}).strict()
-export type Settings = z.infer<typeof settingsSchema>
-export const defaultSettings: Settings = { pillPosition: null }
+export type SettingsStore = Awaited<ReturnType<typeof createSettingsStore>>
 
-export function parseSettings(contents: string): Settings {
+export async function createSettingsStore(directory: string) {
+  const contents = await readFile(join(directory, 'settings.json'), 'utf8').catch(() => null)
+  let current = parseSettings(contents ?? '')
+  let loadedFromFile = false
   try {
-    const parsed = settingsSchema.safeParse(JSON.parse(contents))
-    return parsed.success ? parsed.data : { ...defaultSettings }
+    loadedFromFile = contents !== null && settingsSchema.safeParse(JSON.parse(contents)).success
   } catch {
-    return { ...defaultSettings }
+    loadedFromFile = false
   }
-}
-
-export async function readSettings(directory: string): Promise<Settings> {
-  try {
-    return parseSettings(await readFile(join(directory, 'settings.json'), 'utf8'))
-  } catch {
-    return { ...defaultSettings }
+  if (contents !== null && !loadedFromFile) {
+    await rename(join(directory, 'settings.json'), join(directory, `settings.invalid-${Date.now()}-${crypto.randomUUID()}.json`))
   }
-}
-
-export async function writeSettings(directory: string, settings: Settings): Promise<void> {
-  await mkdir(directory, { recursive: true })
-  const temporary = join(directory, `settings.${crypto.randomUUID()}.tmp`)
-  await writeFile(temporary, JSON.stringify(settings), { mode: 0o600 })
-  await rename(temporary, join(directory, 'settings.json'))
+  let writes = Promise.resolve()
+  const listeners = new Set<(settings: Settings) => void>()
+  return {
+    get: (): Settings => structuredClone(current),
+    loadedFromFile: (): boolean => loadedFromFile,
+    update(patch: Partial<Settings>): Promise<void> {
+      current = settingsSchema.parse({ ...current, ...patch })
+      const contents = JSON.stringify(current)
+      writes = writes.catch(() => {}).then(() => atomicWrite(directory, 'settings.json', contents))
+      for (const listener of [...listeners]) {
+        try { listener(structuredClone(current)) } catch { continue }
+      }
+      return writes
+    },
+    subscribe(listener: (settings: Settings) => void): () => void {
+      listeners.add(listener)
+      return () => { listeners.delete(listener) }
+    },
+    flush: (): Promise<void> => writes,
+  }
 }

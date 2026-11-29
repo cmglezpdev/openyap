@@ -1,8 +1,13 @@
 import { join } from 'node:path'
 import { app, BrowserWindow, nativeTheme } from 'electron'
 import { APP_NAME } from '../shared/app'
+import { registerAppIpc } from './app-ipc'
+import { createAppHandlers, pruneUnusedKeys } from './app-handlers'
+import { providers } from './providers'
 import { connectCapture } from './capture'
-import { readSettings } from './storage/settings'
+import { createSecretStore } from './secrets/store'
+import { safeStorageCipher } from './secrets/safe-storage'
+import { createSettingsStore } from './storage/settings'
 import { createPill, loadPill } from './windows/pill'
 
 let mainWindow: BrowserWindow | null = null
@@ -15,12 +20,15 @@ function createWindow(): void {
     backgroundColor: '#0a0a0a',
     show: false,
     webPreferences: {
+      preload: join(__dirname, '../preload/app.js'),
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
     },
   })
 
+  window.webContents.on('will-navigate', event => { event.preventDefault() })
+  window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
   mainWindow = window
   window.once('closed', () => { mainWindow = null })
   window.once('ready-to-show', () => {
@@ -41,9 +49,17 @@ function createWindow(): void {
 void app.whenReady().then(async () => {
   nativeTheme.themeSource = 'dark'
   const userData = app.getPath('userData')
-  const pill = createPill(await readSettings(userData))
-  connectCapture(pill, userData)
+  const settings = await createSettingsStore(userData)
+  const pill = createPill(settings.get())
+  const secrets = createSecretStore({ directory: userData, cipher: safeStorageCipher })
+  await pruneUnusedKeys(settings, secrets).catch(error => { console.error('Pruning unused keys failed', error) })
+  connectCapture(pill, userData, settings, secrets, () => {
+    if (!mainWindow) createWindow()
+    mainWindow?.show()
+    mainWindow?.focus()
+  })
   loadPill(pill)
+  registerAppIpc(() => mainWindow, createAppHandlers({ settings, secrets, providers }))
   createWindow()
   app.on('activate', () => {
     if (!mainWindow) createWindow()

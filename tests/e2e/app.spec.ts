@@ -29,7 +29,29 @@ test('activating the app reopens a closed main window while the pill stays open'
     await expect.poll(titles).toEqual(['OpenYap Pill'])
     await app.evaluate(({ app }) => { app.emit('activate') })
     await expect.poll(titles).toEqual(['OpenYap', 'OpenYap Pill'])
+    const reopened = await windowByTitle(app, 'OpenYap')
+    expect(await reopened.evaluate(() => globalThis.window.openyapApp.getSettings())).toMatchObject({ ok: true, value: { models: { transcription: null, cleanup: null }, keys: [] } })
   } finally {
     await cleanup(app, userData)
   }
+})
+
+test('the packaged Settings CSP blocks inline scripts and renderer network access', async () => {
+  const userData = await temporaryUserData()
+  const app = await launch(userData)
+  try {
+    const page = await windowByTitle(app, 'OpenYap')
+    const policy = await page.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute('content')
+    expect(policy).toContain("script-src 'self'")
+    expect(policy).toContain("connect-src 'self';")
+    expect(policy).not.toContain('ws:')
+    const blocked = await page.evaluate(async () => {
+      const script = document.createElement('script')
+      script.textContent = 'window.inlineScriptRan = true'
+      document.body.append(script)
+      const networkBlocked = await fetch('http://127.0.0.1:1/private').then(() => false, () => true)
+      return { inlineBlocked: !Reflect.get(window, 'inlineScriptRan'), networkBlocked }
+    })
+    expect(blocked).toEqual({ inlineBlocked: true, networkBlocked: true })
+  } finally { await cleanup(app, userData) }
 })

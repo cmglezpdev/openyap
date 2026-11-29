@@ -17,11 +17,18 @@
     "test": "vitest run",
     "test:e2e": "playwright test",
     "perf:cold-start": "node scripts/measure-cold-start.mjs",
-    "perf:pill": "node scripts/measure-pill.mjs"
+    "perf:pill": "node scripts/measure-pill.mjs",
+    "perf:dictation": "node scripts/measure-dictation.mjs"
   },
   "dependencies": {
+    "@ai-sdk/gateway": "4.0.156",
+    "@ai-sdk/openai": "4.0.125",
+    "@ai-sdk/openai-compatible": "3.0.96",
+    "@base-ui/react": "1.9.0",
+    "ai": "7.0.183",
     "class-variance-authority": "0.7.1",
     "cn": "0.5.2",
+    "lucide-react": "1.82.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "shadcn": "4.23.1",

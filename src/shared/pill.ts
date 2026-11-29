@@ -1,4 +1,13 @@
+import { z } from 'zod'
 import type { Session, SessionId } from './session'
+
+export const pillNotice = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('error'), message: z.string() }).strict(),
+  z.object({ kind: z.literal('setup'), message: z.string() }).strict(),
+])
+export type PillNotice = z.infer<typeof pillNotice>
+export const noticeWidth = 320
+export const noticeHeight = (notice: PillNotice): number => notice.kind === 'error' ? 112 : 64
 
 type Indicator = {
   label: string
@@ -35,8 +44,11 @@ export const capsuleSizes: Record<Presentation['kind'], { width: number; height:
   recording: { width: 128, height: 32 },
   processing: { width: 156, height: 28 },
 }
-export function pillWindowSize(presentation: Presentation, error: string | null = null) {
-  const capsule = error ? capsuleSizes.processing : capsuleSizes[presentation.kind]
-  return { width: capsule.width + 8, height: capsule.height + (presentation.kind === 'idle' ? 8 : 18) }
+export function pillWindowSize(presentation: Presentation, notice: PillNotice | null = null) {
+  const capsule = capsuleSizes[presentation.kind]
+  return {
+    width: (notice ? Math.max(noticeWidth, capsule.width) : capsule.width) + 8,
+    height: capsule.height + (presentation.kind === 'idle' ? 8 : 18) + (notice ? noticeHeight(notice) + 4 : 0),
+  }
 }
 export const barCount = 10

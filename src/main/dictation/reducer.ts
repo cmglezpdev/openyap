@@ -12,7 +12,7 @@ export type SessionEvent =
   | { type: 'stopped'; audioPath: string }
   | { type: 'cancelled' }
   | { type: 'transcribed'; id: SessionId; rawText: string }
-  | { type: 'cleaned'; id: SessionId; finalText: string }
+  | { type: 'cleaned'; id: SessionId; finalText: string; cleanupError: string | null }
   | { type: 'deliveryStarted'; id: SessionId }
   | { type: 'delivered'; id: SessionId }
   | { type: 'failed'; id: SessionId; error: string }
@@ -64,20 +64,17 @@ function updateSession(session: Session, event: SessionEvent): Session | null {
       return null
     case 'cleaning':
       if (event.type === 'cleaned') {
-        return { ...session, state: 'ready', finalText: event.finalText }
-      }
-      if (event.type === 'failed') {
-        return { ...session, state: 'failed', step: 'cleaning', error: event.error }
+        return { ...session, state: 'ready', finalText: event.finalText, cleanupError: event.cleanupError }
       }
       return null
     case 'ready':
       return event.type === 'deliveryStarted' ? { ...session, state: 'delivering' } : null
     case 'delivering':
       if (event.type === 'delivered') {
-        return { id, seq, state: 'delivered', finalText: session.finalText }
+        return { id, seq, state: 'delivered', finalText: session.finalText, cleanupError: session.cleanupError }
       }
       if (event.type === 'failed') {
-        return { ...session, state: 'failed', step: 'delivering', error: event.error }
+        return { id, seq, state: 'failed', step: 'delivering', audioPath: session.audioPath, rawText: session.rawText, finalText: session.finalText, error: event.error }
       }
       return null
     case 'delivered':
