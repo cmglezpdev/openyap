@@ -181,6 +181,9 @@ let terminate = DispatchSource.makeSignalSource(signal: SIGTERM, queue: mediaQue
 terminate.setEventHandler { @Sendable in finish() }
 terminate.resume()
 
+// Media requests never wait for the others, which run one at a time on the main thread.
+// Its run loop also serves pasteboard reads, including reads after a reply.
+// Closing stdin means the parent is gone. Exiting drops the tap, so no key stays swallowed.
 Thread.detachNewThread {
     while let line = readLine() {
         guard let data = line.data(using: .utf8), let request = try? JSONDecoder().decode(Request.self, from: data) else {

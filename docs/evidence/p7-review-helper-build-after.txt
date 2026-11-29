@@ -1,5 +1,0 @@
-Building for production...
-[2 / 5] openyap-helper-product
-[3 / 6] openyap-helper-product
-[5 / 6] openyap-helper-product
-Build complete! (1.72 sec)
