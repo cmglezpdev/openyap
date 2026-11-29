@@ -8,6 +8,7 @@ import { createPipeline } from './pipeline'
 import { providers } from './providers'
 import type { SecretStore } from './secrets/store'
 import { createDictation } from './dictation/dictation'
+import { createMediaControl } from './media-control'
 import { createCaptureController } from './capture-controller'
 import { removeAudio } from './audio-files'
 import { registerPillIpc, sendPill } from './ipc'
@@ -28,6 +29,7 @@ export function connectCapture(pill: BrowserWindow, userData: string, settings: 
       },
     } }),
   })
+  const media = createMediaControl({ dictation, settings, platform })
   const controller = createCaptureController({
     dictation, settings, removeAudio,
     sendCommand: command => { sendPill(pill, 'captureCommand', command) },
@@ -81,13 +83,14 @@ export function connectCapture(pill: BrowserWindow, userData: string, settings: 
     event.preventDefault()
     const timeout = Promise.withResolvers<void>()
     const timer = setTimeout(timeout.resolve, 3_000)
-    void Promise.race([dictation.close(), timeout.promise])
+    void Promise.race([Promise.all([media.dispose(), dictation.close()]), timeout.promise])
       .finally(() => { clearTimeout(timer) })
       .then(() => settings.flush()).catch(() => {}).then(() => { app.quit() })
   })
   const offHotkey = platform.onHotkey(controller.hotkey)
   pill.once('closed', () => {
     offHotkey()
+    void media.dispose()
     controller.dispose()
   })
 }

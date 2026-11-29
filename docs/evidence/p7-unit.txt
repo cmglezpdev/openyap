@@ -1,0 +1,12 @@
+$ vitest run
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - ESM syntax in a file loaded as CommonJS (vitest.config.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+
+ RUN  v5.1.2 /Users/cmglezpdev/.t3/worktrees/openyap/t3-ca6bbff6-a816651509dc2a23
+
+
+ Test Files  24 passed (24)
+      Tests  210 passed (210)
+   Start at  14:50:20
+   Duration  448ms (import 44%, tests 40%, transform 13%, worker 2%)

@@ -22,7 +22,7 @@ export function SettingsPage() {
         setSettings(current => current && { ...current, keys: [...current.keys, key] })
       }} />)}
       <HotkeyCard hotkeys={settings.hotkeys} onSaved={setSettings} />
-      <SoundCard sound={settings.recordingSound} onSaved={setSettings} />
+      <SoundCard sound={settings.recordingSound} pauseMedia={settings.pauseMedia} onSaved={setSettings} />
     </div>}
     <p className="mt-5 text-xs text-muted-foreground">API keys are encrypted with macOS Keychain. Dictated text is pasted into the focused app. Your clipboard is restored afterward.</p>
   </main>

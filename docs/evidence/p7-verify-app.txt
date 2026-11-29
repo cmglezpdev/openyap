@@ -1,0 +1,478 @@
+
+$ node .claude/skills/verify-openyap/scripts/control-openyap.mjs launch --instance p7
+{
+  "ok": true,
+  "name": "p7",
+  "run": "p7-20261129-205223",
+  "appPid": 20470,
+  "daemonPid": 20469,
+  "userData": "/private/var/folders/k3/jr8v9npn2mz9q1bmg1fl345w0000gn/T/openyap-verify-N3gf5Y",
+  "providerUrl": "http://127.0.0.1:59632",
+  "artifacts": "/Users/cmglezpdev/.t3/worktrees/openyap/t3-ca6bbff6-a816651509dc2a23/verify-artifacts/p7-20261129-205223",
+  "head": "ff37562"
+}
+
+$ node .claude/skills/verify-openyap/scripts/control-openyap.mjs doctor --instance p7
+{
+  "ok": true,
+  "checks": {
+    "appProcessAlive": true,
+    "ownsUserData": true,
+    "runsThisCheckout": true,
+    "clipboardOnly": true,
+    "pillWindowOpen": true,
+    "buildMatchesLaunch": true,
+    "buildNotStale": true,
+    "providerUp": true
+  },
+  "name": "p7",
+  "run": "p7-20261129-205223",
+  "pid": 20470,
+  "daemonPid": 20469,
+  "windows": [
+    "OpenYap",
+    "OpenYap Pill"
+  ],
+  "userData": "/private/var/folders/k3/jr8v9npn2mz9q1bmg1fl345w0000gn/T/openyap-verify-N3gf5Y",
+  "appPath": "/Users/cmglezpdev/.t3/worktrees/openyap/t3-ca6bbff6-a816651509dc2a23",
+  "version": "45.5.0",
+  "platform": "clipboard-only",
+  "accessibility": "granted",
+  "background": true,
+  "configured": false,
+  "providerUrl": "http://127.0.0.1:59632",
+  "artifacts": "/Users/cmglezpdev/.t3/worktrees/openyap/t3-ca6bbff6-a816651509dc2a23/verify-artifacts/p7-20261129-205223",
+  "head": "ff37562"
+}
+
+$ node .claude/skills/verify-openyap/scripts/control-openyap.mjs screenshot --window settings --path media/default.png --full-page --instance p7
+{
+  "ok": true,
+  "path": "/Users/cmglezpdev/.t3/worktrees/openyap/t3-ca6bbff6-a816651509dc2a23/verify-artifacts/p7-20261129-205223/media/default.png"
+}
+
+$ node .claude/skills/verify-openyap/scripts/control-openyap.mjs snapshot --window settings --path media/default.aria.txt --instance p7
+{
+  "ok": true,
+  "path": "/Users/cmglezpdev/.t3/worktrees/openyap/t3-ca6bbff6-a816651509dc2a23/verify-artifacts/p7-20261129-205223/media/default.aria.txt",
+  "snapshot": "- main:\n  - heading \"Settings\" [level=1]\n  - paragraph: Choose a model for transcription and a model to clean up your words.\n  - text: Transcription\n  - group:\n    - text: Provider\n    - combobox \"Provider\":\n      - option \"Vercel AI Gateway\" [selected]\n      - option \"OpenAI-compatible\"\n    - text: Stored key\n    - combobox \"Stored key\":\n      - option \"Choose a key\" [selected]\n    - text: New API key\n    - textbox \"New API key\"\n    - button \"Add key\" [disabled]\n    - text: Model\n    - combobox \"Model\"\n    - button \"Load models\" [disabled]\n    - button \"Save\" [disabled]\n  - text: Cleanup\n  - group:\n    - text: Provider\n    - combobox \"Provider\":\n      - option \"Vercel AI Gateway\" [selected]\n      - option \"OpenAI-compatible\"\n    - text: Stored key\n    - combobox \"Stored key\":\n      - option \"Choose a key\" [selected]\n    - text: New API key\n    - textbox \"New API key\"\n    - button \"Add key\" [disabled]\n    - text: Model\n    - combobox \"Model\"\n    - button \"Load models\" [disabled]\n    - button \"Save\" [disabled]\n  - text: Hotkeys\n  - group \"Toggle\":\n    - paragraph: Toggle\n    - paragraph: Press once to start recording and again to stop.\n    - text: Option + D\n    - button \"Record\"\n    - button \"Clear\"\n  - group \"Hold\":\n    - paragraph: Hold\n    - paragraph: Record while you hold it. A tap shorter than 200 ms is ignored.\n    - text: Right Option\n    - button \"Record\"\n    - button \"Clear\"\n  - text: Recording sound\n  - paragraph: Play a sound when recording starts and stops.\n  - combobox \"Recording sound\":\n    - option \"Felt\" [selected]\n    - option \"Felt duo\"\n    - option \"Thock\"\n    - option \"Pop\"\n    - option \"Tick\"\n    - option \"Off\"\n  - button \"Play\"\n  - checkbox \"Pause media while recording\" [checked]\n  - text: Pause media while recording\n  - paragraph: API keys are encrypted with macOS Keychain. Dictated text is pasted into the focused app. Your clipboard is restored afterward."
+}
+
+$ node .claude/skills/verify-openyap/scripts/control-openyap.mjs click --label Pause media while recording --instance p7
+{
+  "ok": true
+}
+
+$ node .claude/skills/verify-openyap/scripts/control-openyap.mjs wait --label Pause media while recording --enabled --instance p7
+{
+  "ok": true,
+  "checked": [
+    "enabled"
+  ]
+}
+
+$ node .claude/skills/verify-openyap/scripts/control-openyap.mjs settings --instance p7
+{
+  "ok": true,
+  "path": "/private/var/folders/k3/jr8v9npn2mz9q1bmg1fl345w0000gn/T/openyap-verify-N3gf5Y/settings.json",
+  "settings": {
+    "pillPosition": null,
+    "models": {
+      "transcription": null,
+      "cleanup": null
+    },
+    "cleanupPrompt": "Clean up this dictated text. Fix punctuation, capitalization, and obvious transcription mistakes. Preserve the meaning and language. Return only the cleaned text.",
+    "dictionary": [],
+    "hotkeys": {
+      "toggle": {
+        "kind": "chord",
+        "keyCode": 2,
+        "modifiers": [
+          "option"
+        ]
+      },
+      "hold": {
+        "kind": "modifier",
+        "keyCode": 61
+      }
+    },
+    "recordingSound": "felt",
+    "pauseMedia": false
+  }
+}
+
+$ node .claude/skills/verify-openyap/scripts/control-openyap.mjs reload --instance p7
+{
+  "ok": true
+}
+
+$ node .claude/skills/verify-openyap/scripts/control-openyap.mjs wait --label Pause media while recording --enabled --instance p7
+{
+  "ok": true,
+  "checked": [
+    "enabled"
+  ]
+}
+
+$ node .claude/skills/verify-openyap/scripts/control-openyap.mjs snapshot --window settings --path media/off-reloaded.aria.txt --instance p7
+{
+  "ok": true,
+  "path": "/Users/cmglezpdev/.t3/worktrees/openyap/t3-ca6bbff6-a816651509dc2a23/verify-artifacts/p7-20261129-205223/media/off-reloaded.aria.txt",
+  "snapshot": "- main:\n  - heading \"Settings\" [level=1]\n  - paragraph: Choose a model for transcription and a model to clean up your words.\n  - text: Transcription\n  - group:\n    - text: Provider\n    - combobox \"Provider\":\n      - option \"Vercel AI Gateway\" [selected]\n      - option \"OpenAI-compatible\"\n    - text: Stored key\n    - combobox \"Stored key\":\n      - option \"Choose a key\" [selected]\n    - text: New API key\n    - textbox \"New API key\"\n    - button \"Add key\" [disabled]\n    - text: Model\n    - combobox \"Model\"\n    - button \"Load models\" [disabled]\n    - button \"Save\" [disabled]\n  - text: Cleanup\n  - group:\n    - text: Provider\n    - combobox \"Provider\":\n      - option \"Vercel AI Gateway\" [selected]\n      - option \"OpenAI-compatible\"\n    - text: Stored key\n    - combobox \"Stored key\":\n      - option \"Choose a key\" [selected]\n    - text: New API key\n    - textbox \"New API key\"\n    - button \"Add key\" [disabled]\n    - text: Model\n    - combobox \"Model\"\n    - button \"Load models\" [disabled]\n    - button \"Save\" [disabled]\n  - text: Hotkeys\n  - group \"Toggle\":\n    - paragraph: Toggle\n    - paragraph: Press once to start recording and again to stop.\n    - text: Option + D\n    - button \"Record\"\n    - button \"Clear\"\n  - group \"Hold\":\n    - paragraph: Hold\n    - paragraph: Record while you hold it. A tap shorter than 200 ms is ignored.\n    - text: Right Option\n    - button \"Record\"\n    - button \"Clear\"\n  - text: Recording sound\n  - paragraph: Play a sound when recording starts and stops.\n  - combobox \"Recording sound\":\n    - option \"Felt\" [selected]\n    - option \"Felt duo\"\n    - option \"Thock\"\n    - option \"Pop\"\n    - option \"Tick\"\n    - option \"Off\"\n  - button \"Play\"\n  - checkbox \"Pause media while recording\"\n  - text: Pause media while recording\n  - paragraph: API keys are encrypted with macOS Keychain. Dictated text is pasted into the focused app. Your clipboard is restored afterward."
+}
+
+$ node .claude/skills/verify-openyap/scripts/control-openyap.mjs screenshot --window settings --path media/off-reloaded.png --full-page --instance p7
+{
+  "ok": true,
+  "path": "/Users/cmglezpdev/.t3/worktrees/openyap/t3-ca6bbff6-a816651509dc2a23/verify-artifacts/p7-20261129-205223/media/off-reloaded.png"
+}
+
+$ node .claude/skills/verify-openyap/scripts/control-openyap.mjs click --label Pause media while recording --instance p7
+{
+  "ok": true
+}
+
+$ node .claude/skills/verify-openyap/scripts/control-openyap.mjs wait --label Pause media while recording --enabled --instance p7
+{
+  "ok": true,
+  "checked": [
+    "enabled"
+  ]
+}
+
+$ node .claude/skills/verify-openyap/scripts/control-openyap.mjs settings --instance p7
+{
+  "ok": true,
+  "path": "/private/var/folders/k3/jr8v9npn2mz9q1bmg1fl345w0000gn/T/openyap-verify-N3gf5Y/settings.json",
+  "settings": {
+    "pillPosition": null,
+    "models": {
+      "transcription": null,
+      "cleanup": null
+    },
+    "cleanupPrompt": "Clean up this dictated text. Fix punctuation, capitalization, and obvious transcription mistakes. Preserve the meaning and language. Return only the cleaned text.",
+    "dictionary": [],
+    "hotkeys": {
+      "toggle": {
+        "kind": "chord",
+        "keyCode": 2,
+        "modifiers": [
+          "option"
+        ]
+      },
+      "hold": {
+        "kind": "modifier",
+        "keyCode": 61
+      }
+    },
+    "recordingSound": "felt",
+    "pauseMedia": true
+  }
+}
+
+$ node .claude/skills/verify-openyap/scripts/control-openyap.mjs configure-models --roles Transcription --instance p7
+{
+  "ok": true,
+  "roles": [
+    "Transcription"
+  ],
+  "key": "verify-fixture-key-4321",
+  "providerUrl": "http://127.0.0.1:59632"
+}
+
+$ node .claude/skills/verify-openyap/scripts/control-openyap.mjs click --window pill --role button --name Start recording --instance p7
+{
+  "ok": true
+}
+
+$ node .claude/skills/verify-openyap/scripts/control-openyap.mjs wait --window pill --css [data-state="recording"] --count 1 --instance p7
+{
+  "ok": true,
+  "checked": [
+    "count=1"
+  ]
+}
+
+$ node .claude/skills/verify-openyap/scripts/control-openyap.mjs wait-audio --instance p7
+{
+  "ok": true,
+  "audible": true,
+  "id": "fd79a24b-6cff-4c8d-8764-3fcdb2807757"
+}
+
+$ node .claude/skills/verify-openyap/scripts/control-openyap.mjs screenshot --window pill --path media/recording.png --instance p7
+{
+  "ok": true,
+  "path": "/Users/cmglezpdev/.t3/worktrees/openyap/t3-ca6bbff6-a816651509dc2a23/verify-artifacts/p7-20261129-205223/media/recording.png"
+}
+
+$ node .claude/skills/verify-openyap/scripts/control-openyap.mjs snapshot --window pill --path media/recording.aria.txt --instance p7
+{
+  "ok": true,
+  "path": "/Users/cmglezpdev/.t3/worktrees/openyap/t3-ca6bbff6-a816651509dc2a23/verify-artifacts/p7-20261129-205223/media/recording.aria.txt",
+  "snapshot": "- 'img \"Session 1: Recording\"'\n- group \"Recording controls\":\n  - button \"Cancel recording\"\n  - img \"Live microphone audio levels\"\n  - button \"Confirm recording\""
+}
+
+$ node .claude/skills/verify-openyap/scripts/control-openyap.mjs click --window pill --role button --name Cancel recording --instance p7
+{
+  "ok": true
+}
+
+$ node .claude/skills/verify-openyap/scripts/control-openyap.mjs wait --window pill --css [data-presentation="idle"] --count 1 --instance p7
+{
+  "ok": true,
+  "checked": [
+    "count=1"
+  ]
+}
+
+$ node .claude/skills/verify-openyap/scripts/control-openyap.mjs sessions --instance p7
+{
+  "ok": true,
+  "sessions": [
+    {
+      "id": "fd79a24b-6cff-4c8d-8764-3fcdb2807757",
+      "seq": 1,
+      "state": "recording",
+      "startedAt": 1795985545523,
+      "at": 1325
+    },
+    {
+      "id": "fd79a24b-6cff-4c8d-8764-3fcdb2807757",
+      "seq": 1,
+      "state": "cancelled",
+      "at": 1848
+    }
+  ],
+  "notices": [
+    {
+      "notice": null,
+      "at": 582
+    },
+    {
+      "notice": null,
+      "at": 997
+    },
+    {
+      "notice": null,
+      "at": 1250
+    },
+    {
+      "notice": null,
+      "at": 1324
+    },
+    {
+      "notice": null,
+      "at": 1325
+    },
+    {
+      "notice": null,
+      "at": 1848
+    }
+  ],
+  "configured": [
+    {
+      "configured": false,
+      "at": 582
+    },
+    {
+      "configured": false,
+      "at": 998
+    },
+    {
+      "configured": true,
+      "at": 1250
+    },
+    {
+      "configured": true,
+      "at": 1324
+    },
+    {
+      "configured": true,
+      "at": 1325
+    },
+    {
+      "configured": true,
+      "at": 1848
+    }
+  ]
+}
+
+$ node .claude/skills/verify-openyap/scripts/control-openyap.mjs requests --instance p7
+{
+  "ok": true,
+  "providerUrl": "http://127.0.0.1:59632",
+  "requests": [
+    {
+      "method": "GET",
+      "path": "/models",
+      "bytes": 0,
+      "authorization": "…4321"
+    }
+  ]
+}
+
+$ node .claude/skills/verify-openyap/scripts/control-openyap.mjs files --instance p7
+{
+  "ok": true,
+  "userData": "/private/var/folders/k3/jr8v9npn2mz9q1bmg1fl345w0000gn/T/openyap-verify-N3gf5Y",
+  "files": [
+    {
+      "path": "secrets.json",
+      "bytes": 124
+    },
+    {
+      "path": "settings.json",
+      "bytes": 551
+    }
+  ],
+  "otherFiles": 50
+}
+
+$ node .claude/skills/verify-openyap/scripts/control-openyap.mjs screenshot --window pill --path media/idle.png --instance p7
+{
+  "ok": true,
+  "path": "/Users/cmglezpdev/.t3/worktrees/openyap/t3-ca6bbff6-a816651509dc2a23/verify-artifacts/p7-20261129-205223/media/idle.png"
+}
+
+$ node .claude/skills/verify-openyap/scripts/control-openyap.mjs snapshot --window pill --path media/idle.aria.txt --instance p7
+{
+  "ok": true,
+  "path": "/Users/cmglezpdev/.t3/worktrees/openyap/t3-ca6bbff6-a816651509dc2a23/verify-artifacts/p7-20261129-205223/media/idle.aria.txt",
+  "snapshot": "- button \"Start recording\""
+}
+
+$ node .claude/skills/verify-openyap/scripts/control-openyap.mjs doctor --instance p7
+{
+  "ok": true,
+  "checks": {
+    "appProcessAlive": true,
+    "ownsUserData": true,
+    "runsThisCheckout": true,
+    "clipboardOnly": true,
+    "pillWindowOpen": true,
+    "buildMatchesLaunch": true,
+    "buildNotStale": true,
+    "providerUp": true
+  },
+  "name": "p7",
+  "run": "p7-20261129-205223",
+  "pid": 20470,
+  "daemonPid": 20469,
+  "windows": [
+    "OpenYap",
+    "OpenYap Pill"
+  ],
+  "userData": "/private/var/folders/k3/jr8v9npn2mz9q1bmg1fl345w0000gn/T/openyap-verify-N3gf5Y",
+  "appPath": "/Users/cmglezpdev/.t3/worktrees/openyap/t3-ca6bbff6-a816651509dc2a23",
+  "version": "45.5.0",
+  "platform": "clipboard-only",
+  "accessibility": "granted",
+  "background": true,
+  "configured": true,
+  "providerUrl": "http://127.0.0.1:59632",
+  "artifacts": "/Users/cmglezpdev/.t3/worktrees/openyap/t3-ca6bbff6-a816651509dc2a23/verify-artifacts/p7-20261129-205223",
+  "head": "ff37562"
+}
+
+$ node .claude/skills/verify-openyap/scripts/control-openyap.mjs stop --instance p7
+{
+  "ok": true,
+  "reason": "stop command",
+  "final": {
+    "sessions": {
+      "sessions": [
+        {
+          "id": "fd79a24b-6cff-4c8d-8764-3fcdb2807757",
+          "seq": 1,
+          "state": "recording",
+          "startedAt": 1795985545523,
+          "at": 1325
+        },
+        {
+          "id": "fd79a24b-6cff-4c8d-8764-3fcdb2807757",
+          "seq": 1,
+          "state": "cancelled",
+          "at": 1848
+        }
+      ],
+      "notices": [
+        {
+          "notice": null,
+          "at": 582
+        },
+        {
+          "notice": null,
+          "at": 997
+        },
+        {
+          "notice": null,
+          "at": 1250
+        },
+        {
+          "notice": null,
+          "at": 1324
+        },
+        {
+          "notice": null,
+          "at": 1325
+        },
+        {
+          "notice": null,
+          "at": 1848
+        }
+      ],
+      "configured": [
+        {
+          "configured": false,
+          "at": 582
+        },
+        {
+          "configured": false,
+          "at": 998
+        },
+        {
+          "configured": true,
+          "at": 1250
+        },
+        {
+          "configured": true,
+          "at": 1324
+        },
+        {
+          "configured": true,
+          "at": 1325
+        },
+        {
+          "configured": true,
+          "at": 1848
+        }
+      ]
+    },
+    "requests": [
+      {
+        "method": "GET",
+        "path": "/models",
+        "bytes": 0,
+        "authorization": "…4321"
+      }
+    ],
+    "files": [
+      {
+        "path": "secrets.json",
+        "bytes": 124
+      },
+      {
+        "path": "settings.json",
+        "bytes": 551
+      }
+    ]
+  },
+  "artifacts": "/Users/cmglezpdev/.t3/worktrees/openyap/t3-ca6bbff6-a816651509dc2a23/verify-artifacts/p7-20261129-205223"
+}
+
+$ doctor after stop: expected No ready instance
+{
+  "ok": false,
+  "error": "No ready instance named \"p7\". Run launch first."
+}

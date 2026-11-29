@@ -7,7 +7,8 @@ import { Button } from '../components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card'
 import { NativeSelect, NativeSelectOption } from '../components/ui/native-select'
 
-export function SoundCard({ sound, onSaved }: { sound: RecordingSound; onSaved(settings: SettingsView): void }) {
+export function SoundCard({ sound, pauseMedia, onSaved }: { sound: RecordingSound; pauseMedia: boolean; onSaved(settings: SettingsView): void }) {
+  const [mediaEnabled, setMediaEnabled] = useState(pauseMedia)
   const [player] = useState(createSoundPlayer)
   const [saving, setSaving] = useState(false)
   const [playing, setPlaying] = useState(false)
@@ -21,6 +22,17 @@ export function SoundCard({ sound, onSaved }: { sound: RecordingSound; onSaved(s
       if (reply.ok) onSaved(reply.value)
       else setError(reply.error)
     } catch { setError('Could not save the recording sound') } finally { setSaving(false) }
+  }
+
+  async function savePauseMedia(value: boolean): Promise<void> {
+    setMediaEnabled(value)
+    setSaving(true)
+    setError('')
+    try {
+      const reply = await window.openyapApp.savePauseMedia({ pauseMedia: value })
+      if (reply.ok) onSaved(reply.value)
+      else { setMediaEnabled(pauseMedia); setError(reply.error) }
+    } catch { setMediaEnabled(pauseMedia); setError('Could not save the media setting') } finally { setSaving(false) }
   }
 
   async function preview(): Promise<void> {
@@ -42,6 +54,10 @@ export function SoundCard({ sound, onSaved }: { sound: RecordingSound; onSaved(s
         </NativeSelect>
         <Button type="button" variant="secondary" disabled={saving || playing || sound === 'off'} onClick={() => { void preview() }}>Play</Button>
       </div>
+      <label className="flex items-center gap-2 text-sm">
+        <input type="checkbox" checked={mediaEnabled} disabled={saving} onChange={event => { void savePauseMedia(event.target.checked) }} />
+        Pause media while recording
+      </label>
       {error && <p role="alert" className="text-xs text-destructive">{error}</p>}
     </CardContent>
   </Card>

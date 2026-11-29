@@ -1,0 +1,21 @@
+Coverage: changed since sync commit 9049e55: src/main/dictation/recorder.ts. Read "When the covered code changed" in SKILL.md.
+
+PASS: 9 of 9 properties hold in every order of steps for up to 3 dictations (5376 states, 11.0 s).
+CAUGHT  SpokenOrder: a dictation still being transcribed or cleaned no longer holds back later ones (src/main/dictation/reducer.ts)
+CAUGHT  OnePasteAtATime: a paste in flight no longer holds back the next dictation (src/main/dictation/reducer.ts)
+CAUGHT  PasteOnce: a dictation is not marked as delivering before its paste starts (src/main/dictation/dictation.ts)
+CAUGHT  OwnText: a successful cleanup is thrown away and the raw transcript is kept (src/main/dictation/dictation.ts)
+CAUGHT  OwnAudio: a late audio save is no longer checked against the current recording (src/main/dictation/recorder.ts)
+CAUGHT  OwnAudio: the recording is emptied before it is saved (src/main/dictation/recorder.ts)
+CAUGHT  NothingStuck: a failed transcription is not recorded (src/main/dictation/dictation.ts)
+STALE   PillStaysUsable: the line this mutant edits is gone from src/main/dictation/recorder.ts. Update the mutant in check.mjs.
+CAUGHT  NoPasteAfterClose: quitting no longer stops new pastes (src/main/dictation/dictation.ts)
+CAUGHT  NoInternalError: the reducer rejects a failure while transcribing (src/main/dictation/reducer.ts)
+
+FAIL: 1 of 10 broken variants were not caught.
+
+P7 classification: the main checker passed. The optional mutant failure is pre-existing.
+P7 changes none of reducer.ts, dictation.ts, recorder.ts, check.mjs or coverage.json.
+The base already differs from the checker's 9049e55 sync commit in recorder.ts.
+The stale PillStaysUsable mutation is therefore a P6 verification-maintenance gap, not a P7 failure.
+The invariant itself is included in the passing main checker run. The stale variant is not claimed caught.

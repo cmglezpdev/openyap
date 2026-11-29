@@ -2,6 +2,7 @@ import { spawn } from 'node:child_process'
 import { join } from 'node:path'
 import { app, systemPreferences } from 'electron'
 import { createHelperProcess } from './helper-process'
+import { mediaPlaying } from './media-playing'
 import { projectFor } from './project-rules'
 import type { Platform } from './platform'
 
@@ -17,6 +18,12 @@ export function createMacosPlatform(): Platform {
       return { read, target: { bundleId: result.bundleId, appName: result.appName, windowTitle: result.windowTitle, project: projectFor(result.bundleId, result) } }
     },
     settle: helper.settle,
+    mediaPlaying,
+    async media(action) {
+      performance.mark(`openyap:media-send:${action}`)
+      await helper.media(action)
+      performance.mark(`openyap:media-reply:${action}`)
+    },
     setHotkeys: helper.setHotkeys,
     onHotkey: listener => helper.onHotkey(event => {
       // `at` is the event time on the process.hrtime clock. The mark carries it on the performance clock.

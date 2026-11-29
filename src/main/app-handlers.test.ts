@@ -192,3 +192,16 @@ test('saving hotkeys stores them, rejects a conflict with its message, and suspe
     await rm(directory, { recursive: true, force: true })
   }
 })
+
+test('pause media defaults on and its IPC saves a boolean durably', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'openyap-media-'))
+  try {
+    const settings = await createSettingsStore(directory)
+    const handlers = createAppHandlers({ platform: { accessibility: () => 'granted', requestAccessibility() {} }, hotkeys: { suspend() {} }, settings, secrets: createSecretStore({ directory, cipher: testCipher() }), providers })
+    expect((await handlers.getSettings(undefined)).pauseMedia).toBe(true)
+    expect(await handleAppRequest(handlers, 'savePauseMedia', { pauseMedia: false })).toMatchObject({ ok: true, value: { pauseMedia: false } })
+    expect((await createSettingsStore(directory)).get().pauseMedia).toBe(false)
+    expect(await handleAppRequest(handlers, 'savePauseMedia', { pauseMedia: 'false' })).toMatchObject({ ok: false })
+    expect(settings.get().pauseMedia).toBe(false)
+  } finally { await rm(directory, { recursive: true, force: true }) }
+})

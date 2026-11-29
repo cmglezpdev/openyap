@@ -1,0 +1,61 @@
+- main:
+  - heading "Settings" [level=1]
+  - paragraph: Choose a model for transcription and a model to clean up your words.
+  - text: Transcription
+  - group:
+    - text: Provider
+    - combobox "Provider":
+      - option "Vercel AI Gateway" [selected]
+      - option "OpenAI-compatible"
+    - text: Stored key
+    - combobox "Stored key":
+      - option "Choose a key" [selected]
+    - text: New API key
+    - textbox "New API key"
+    - button "Add key" [disabled]
+    - text: Model
+    - combobox "Model"
+    - button "Load models" [disabled]
+    - button "Save" [disabled]
+  - text: Cleanup
+  - group:
+    - text: Provider
+    - combobox "Provider":
+      - option "Vercel AI Gateway" [selected]
+      - option "OpenAI-compatible"
+    - text: Stored key
+    - combobox "Stored key":
+      - option "Choose a key" [selected]
+    - text: New API key
+    - textbox "New API key"
+    - button "Add key" [disabled]
+    - text: Model
+    - combobox "Model"
+    - button "Load models" [disabled]
+    - button "Save" [disabled]
+  - text: Hotkeys
+  - group "Toggle":
+    - paragraph: Toggle
+    - paragraph: Press once to start recording and again to stop.
+    - text: Option + D
+    - button "Record"
+    - button "Clear"
+  - group "Hold":
+    - paragraph: Hold
+    - paragraph: Record while you hold it. A tap shorter than 200 ms is ignored.
+    - text: Right Option
+    - button "Record"
+    - button "Clear"
+  - text: Recording sound
+  - paragraph: Play a sound when recording starts and stops.
+  - combobox "Recording sound":
+    - option "Felt" [selected]
+    - option "Felt duo"
+    - option "Thock"
+    - option "Pop"
+    - option "Tick"
+    - option "Off"
+  - button "Play"
+  - checkbox "Pause media while recording"
+  - text: Pause media while recording
+  - paragraph: API keys are encrypted with macOS Keychain. Dictated text is pasted into the focused app. Your clipboard is restored afterward.

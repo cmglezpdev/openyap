@@ -11,7 +11,7 @@ const reply = z.union([
   z.object({ id: z.number().int(), ok: z.literal(true), read: z.boolean(), result: pasteResult }).strict(),
   z.object({ id: z.number().int(), ok: z.literal(true) }).strict(),
   z.object({ id: z.number().int().nullable(), ok: z.literal(false), error: z.object({
-    code: z.enum(['accessibility-denied', 'no-focused-app', 'unknown-command', 'bad-request']), message: z.string(),
+    code: z.enum(['accessibility-denied', 'no-focused-app', 'unknown-command', 'bad-request', 'media-unavailable', 'media-failed']), message: z.string(),
   }).strict() }).strict(),
 ])
 const hotkeyLine = hotkeyEventSchema.extend({ event: z.literal('hotkey') }).strict()
@@ -29,6 +29,7 @@ type Pasted = { result: z.infer<typeof pasteResult>; read: boolean }
 type Pending = { id: number; reject(error: Error): void } & (
   | { command: 'paste'; text: string; resolve(value: Pasted): void }
   | { command: 'settle'; resolve(): void }
+  | { command: 'media'; action: 'pause' | 'play'; resolve(): void }
 )
 type State =
   | { kind: 'stopped' }
@@ -70,7 +71,13 @@ export function createHelperProcess({ spawn, now = Date.now }: { spawn(): Helper
     child.stdin.write(`${JSON.stringify(request)}\n`)
   }
   function send(request: Pending): void {
-    if (state.kind === 'running') write(state.child, request.command === 'paste' ? { id: request.id, command: 'paste', text: request.text } : { id: request.id, command: 'settle' })
+    if (state.kind !== 'running') return
+    const { id, command } = request
+    switch (request.command) {
+      case 'paste': write(state.child, { id, command, text: request.text }); break
+      case 'media': write(state.child, { id, command, action: request.action }); break
+      case 'settle': write(state.child, { id, command }); break
+    }
   }
   function sendHotkeys(): void {
     if (state.kind !== 'running') return
@@ -106,7 +113,7 @@ export function createHelperProcess({ spawn, now = Date.now }: { spawn(): Helper
         if (!value.ok) request.reject(new Error(`${value.error.code}: ${value.error.message}`))
         else {
           restarts = 0
-          if (request.command === 'settle') request.resolve()
+          if (request.command !== 'paste') request.resolve()
           else if ('result' in value) request.resolve({ result: value.result, read: value.read })
         }
       } catch (error) { fail(new Error(`Malformed helper reply: ${error instanceof Error ? error.message : String(error)}`)) }
@@ -142,6 +149,7 @@ export function createHelperProcess({ spawn, now = Date.now }: { spawn(): Helper
     paste: (text: string) => request<Pasted>(handlers => ({ ...handlers, command: 'paste', text })),
     // Resolves once the target read the last paste, or the helper stopped waiting for it.
     settle: () => request<void>(handlers => ({ ...handlers, command: 'settle' })),
+    media: (action: 'pause' | 'play') => request<void>(handlers => ({ ...handlers, command: 'media', action })),
     setHotkeys(next: Hotkeys | null): void {
       hotkeys = next
       if (state.kind === 'running') sendHotkeys()

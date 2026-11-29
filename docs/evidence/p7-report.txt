@@ -1,0 +1,100 @@
+P7 implementation and verification, 2026-11-29
+
+Implementation
+- Async main-process osascript read of MRNowPlayingRequest.localIsPlaying, 1 s timeout.
+  Errors, timeouts and unexpected stdout read false. No read is queued in the helper.
+- Native helper media action uses discrete MediaRemote commands 1 pause and 0 play.
+  The framework and send symbol resolve once. Missing/rejected sends return typed errors.
+  EOF and SIGTERM wait out the remaining 150 ms after the latest send.
+- media-control owns idle, reading, untouched, paused, resuming and disposed states.
+  Token checks discard stale reads. The 750 ms grace bridges chained recordings.
+  Turning the setting off prevents new pauses, including a read still in flight.
+  A held pause still resumes. Failed sends log without interrupting dictation.
+  Disposal unsubscribes, cancels the timer, resumes held media and drains pending sends.
+  before-quit awaits disposal before will-quit kills the helper. Pill close also disposes.
+- The default-on checkbox saves through validated IPC and survives reload.
+  It updates immediately during save and reverts on failure.
+
+Unit evidence: p7-unit.txt
+- media-control.test.ts drives the real dictation state with fake media and fake timers.
+  Chained recordings send one pause and one play, with no play during the grace bridge.
+  False reads send nothing. Reads after recording ends or from older tokens send nothing.
+  Setting off skips detection and new pauses, but a held pause still resumes.
+  Dispose during recording or grace resumes once. Repeated disposal sends no duplicate.
+  Dispose ignores a pending read and waits for a play that was already sent.
+  Rejected media sends log while recording, cancellation and disposal continue.
+- media-playing.test.ts checks true/false/unexpected stdout and error/timeout fallback.
+  It checks the real executable, JXA argument and 1000 ms execFile option.
+- helper-process.test.ts checks pause/play serialization and matching replies by id.
+  media-unavailable and media-failed reject only their request; a later paste still works.
+  A paste-shaped reply cannot satisfy a media request.
+- app-handlers.test.ts proves default true, boolean validation and durable false storage.
+
+Live evidence: p7-design-gate.txt, p7-live-media.txt
+- Before implementation, the unchanged built Electron main process spawned osascript.
+  It returned true in 143.44 ms while independent Music AppleScript reported playing.
+- Real built app, real helper, real event tap and synthetic Option+D HID events.
+  The microphone is Chromium's fake tone and transcription uses the local fake provider.
+- Music playing pauses during recording with its position fixed, then resumes afterward.
+  Stopped Music stays stopped with no media request. Music paused manually before dictation
+  stays paused at the same position, with no media request.
+- Quit during a held pause resumes Music. Native EOF and SIGTERM immediately after play
+  keep the helper alive for 157.94 and 157.37 ms after acknowledgement. Music plays.
+- Temporary TextEdit documents close and the clipboard restores. Original Music was stopped.
+  The scripts accept OPENYAP_MEDIA_TRACK, default spike, for a playable existing library track.
+
+Performance evidence: p7-perf-media.txt; rerun pnpm perf:media
+- 20/20 successful pauses, zero failures, independent Music paused state after each reply.
+- Key-down timestamp to helper pause reply: median 48.22 ms, min 42.74, max 89.32.
+  All are below the 300 ms limit for the permitted proxy.
+- Event to recording: median 1.07 ms. Recording to send: median 47.02 ms.
+  Send to reply: median 0.26 ms. The detector interval dominates these measured segments.
+  These counters do not establish a causal profile or a speedup.
+- Includes HID delivery, event tap, pipes/parsing, state update, osascript launch and read,
+  helper request queue, native discrete send and reply. Excludes physical keyboard scan,
+  media delivery after send returns, output buffering and acoustic silence.
+  Music state is checked outside the timed interval. No silence measurement is claimed.
+- Release helper, built unpackaged Electron, warm helper, sounds off, fake microphone,
+  local provider. Load average 3.59/3.56/3.41 with 15 logical cores. Runs are serial.
+
+App evidence: p7-verify-app.txt, p7-verify-actions.jsonl, p7-settings*.png
+- The project verification driver toggles the checkbox, reads persisted settings and reloads.
+  Screenshots and an ARIA snapshot show the default checked state and reloaded unchecked state.
+  Recording and cancelled-idle screenshots accompany session, provider and file checks.
+  This instance replaces paste with clipboard-only delivery and uses fake audio/provider.
+  The real-helper live run above covers the actual global hotkey/media path.
+- A repeat live run hit a TextEdit focus-driver failure, preserved in p7-live-media-focus-retry.txt.
+  The final script waits for each dictation delivery before the next focused hotkey and passed.
+- The e2e media test uses native check/uncheck assertions and independently reads settings.json.
+  An initial e2e failure exposed the async controlled-checkbox reset. The final build fixes it.
+
+Checks
+- pnpm lint, pnpm typecheck, 210 unit tests, pnpm build and pnpm test:e2e pass.
+  The e2e result is 32 passed and one credential-gated test skipped.
+  Logs: p7-lint.txt, p7-typecheck.txt, p7-unit.txt, p7-build.txt, p7-e2e.txt.
+- Pipeline: all nine properties pass in every ordering up to three dictations, 5376 states.
+  The optional mutant run has one pre-existing stale PillStaysUsable variant from P6.
+  P7 changes no covered pipeline file or checker. See p7-pipeline.txt.
+- The real Gateway e2e requires OPENYAP_GATEWAY_KEY and is skipped without it.
+
+Open
+- Physical key press while speaking over a video. Exact step is left open in docs/plan.md.
+- Acoustic silence. The benchmark deliberately reports the permitted helper-reply proxy.
+  Loopback system audio with a timestamp marker would be needed for the true end point.
+- Lead review. No push or PR is part of this worker's task.
+
+Review fixes (PR #20)
+- The helper reads every line without waiting. Media requests run on their own serial queue.
+  Paste, settle and hotkeys keep their one-at-a-time order on main.
+  A pause sent behind a 1 s paste replied in 0.60 and 0.67 ms, down from 1075.40 ms.
+  A play sent behind a settle with about 4 s left replied in 1.45 and 1.48 ms, down from 4042.61 ms.
+  See p7-review-queue-before.txt, p7-review-queue-EOF-final.txt and p7-review-queue-SIGTERM-final.txt.
+- SIGTERM runs on the media queue. During a pending settle the helper exited in 152.59 ms,
+  which keeps the 150 ms delivery window. See p7-review-queue-SIGTERM-final.txt.
+- A play goes out only after OpenYap's own pause succeeded. A rejected pause leaves media alone.
+- A recording that starts while OpenYap's play is in flight, or within 163 ms after its reply,
+  pauses without a read. 163 ms is the max of 12 measured play-reply to true-read times (62.92 ms)
+  plus 100 ms. See p7-review-resume-window.txt.
+- Final checks, with logs in p7-review-*.txt: lint, typecheck, 220 unit tests, build, e2e 32 passed and 1 skipped,
+  live-media all scenarios, perf:media 20/20 with a median of 43.42 ms
+  from key down to the helper pause reply, range 41.98 to 46.80 ms.

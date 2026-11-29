@@ -1,0 +1,10 @@
+2026-11-29, built unchanged base on branch t3/p7-poteto-mode, macOS, Electron 45.5.0.
+Required gate before implementation: passed.
+Music AppleScript outside the app: player state = playing, track = spike, local library file.
+Inside the built Electron main process, process.getBuiltinModule('node:child_process').execFile:
+/usr/bin/osascript -l JavaScript -e "ObjC.import('Foundation'); $.NSBundle.bundleWithPath('/System/Library/PrivateFrameworks/MediaRemote.framework/').load; const R = $.NSClassFromString('MRNowPlayingRequest'); Boolean(R.localIsPlaying);"
+Result: stdout true, stderr empty, 143.442125 ms. Timeout 1000 ms.
+The main process ran the built out/main/index.js with isolated /tmp/openyap-p7-gate-* user data.
+The first attempt read false while Music also reported stopped, so it was not a detector failure.
+A verified playable track and a 1 s settle before the probe established playing ground truth.
+Gate app exited and the test track was stopped afterward.
