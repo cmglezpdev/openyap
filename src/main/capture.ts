@@ -1,7 +1,11 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { app, clipboard, ClipboardItem } from 'electron'
-import type { BrowserWindow } from 'electron'
+import { app, BrowserWindow, clipboard, ClipboardItem } from 'electron'
+import { createYieldFocus } from './yield-focus'
+import { background } from './windows/background'
+import { recordHistory } from './storage/history'
+import type { History } from './storage/history'
+import { createHistoryActions } from './history-actions'
 import type { Platform } from './platform/platform'
 import { createDeliverer } from './platform/deliverer'
 import { createPipeline } from './pipeline'
@@ -17,9 +21,21 @@ import type { SettingsStore } from './storage/settings'
 import { presentationOf, pillWindowSize } from '../shared/pill'
 import { movePill, resizePill, savedPillPosition } from './windows/pill'
 
-export function connectCapture(pill: BrowserWindow, userData: string, settings: SettingsStore, secrets: SecretStore, openSettings: () => void, platform: Platform): void {
+export function connectCapture(pill: BrowserWindow, userData: string, settings: SettingsStore, secrets: SecretStore, openSettings: () => void, platform: Platform, history: History, closeDatabase: () => void) {
+  const pipeline = createPipeline({ settings, secrets, readFile, providers })
   const dictation = createDictation({
-    ...createPipeline({ settings, secrets, readFile, providers }),
+    ...pipeline,
+    yieldFocus: createYieldFocus({
+      background,
+      hasFocusedWindow: () => BrowserWindow.getFocusedWindow() !== null,
+      hide: () => { app.hide() },
+      show: () => { app.show() },
+      onBlur(listener) {
+        const blur = (): void => { listener() }
+        app.on('browser-window-blur', blur)
+        return () => { app.off('browser-window-blur', blur) }
+      },
+    }),
     deliver: createDeliverer({ platform, clipboard: {
       ...clipboard,
       async read() {
@@ -29,6 +45,8 @@ export function connectCapture(pill: BrowserWindow, userData: string, settings: 
       },
     } }),
   })
+  const offHistory = recordHistory(dictation, history)
+  const actions = createHistoryActions({ history, dictation, pipeline, settings, removeAudio })
   const media = createMediaControl({ dictation, settings, platform })
   const controller = createCaptureController({
     dictation, settings, removeAudio,
@@ -83,8 +101,9 @@ export function connectCapture(pill: BrowserWindow, userData: string, settings: 
     event.preventDefault()
     const timeout = Promise.withResolvers<void>()
     const timer = setTimeout(timeout.resolve, 3_000)
-    void Promise.race([Promise.all([media.dispose(), dictation.close()]), timeout.promise])
+    void Promise.all([dictation.close(), Promise.race([media.dispose(), timeout.promise])])
       .finally(() => { clearTimeout(timer) })
+      .then(() => { offHistory(); closeDatabase() })
       .then(() => settings.flush()).catch(() => {}).then(() => { app.quit() })
   })
   const offHotkey = platform.onHotkey(controller.hotkey)
@@ -93,4 +112,5 @@ export function connectCapture(pill: BrowserWindow, userData: string, settings: 
     void media.dispose()
     controller.dispose()
   })
+  return { dictation, actions }
 }

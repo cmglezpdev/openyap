@@ -9,6 +9,8 @@ import { connectCapture } from './capture'
 import { createHotkeyConfig } from './hotkey-config'
 import { createSecretStore } from './secrets/store'
 import { safeStorageCipher } from './secrets/safe-storage'
+import { openDatabase } from './storage/database'
+import { createHistory } from './storage/history'
 import { createSettingsStore } from './storage/settings'
 import { background, showWindow, startInBackground } from './windows/background'
 import { createPill, loadPill } from './windows/pill'
@@ -60,10 +62,12 @@ startInBackground()
 void app.whenReady().then(async () => {
   if (!app.isPackaged) app.dock?.setIcon(join(app.getAppPath(), 'resources/icon.png'))
   nativeTheme.themeSource = 'dark'
-  const platform = createPlatform()
-  app.once('will-quit', platform.dispose)
   const userData = app.getPath('userData')
   const settings = await createSettingsStore(userData)
+  const platform = createPlatform()
+  app.once('will-quit', platform.dispose)
+  const database = openDatabase(userData)
+  const history = createHistory(database)
   const pill = createPill(settings.get())
   const secrets = createSecretStore({ directory: userData, cipher: safeStorageCipher })
   await secrets.migrateBindings(settings.get().models).catch(error => { console.error('Migrating key bindings failed', error) })
@@ -73,7 +77,7 @@ void app.whenReady().then(async () => {
   connectCapture(pill, userData, settings, secrets, () => {
     if (!mainWindow) createWindow(resumeHotkeys)
     if (mainWindow) showWindow(mainWindow)
-  }, platform)
+  }, platform, history, () => { database.close() })
   loadPill(pill)
   registerAppIpc(() => mainWindow, createAppHandlers({ settings, secrets, providers, platform, hotkeys }))
   createWindow(resumeHotkeys)
