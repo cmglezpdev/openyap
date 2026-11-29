@@ -19,6 +19,8 @@ Build the app into `out/`:
 pnpm build
 ```
 
+The app icon source lives in `resources/icon.svg`. After editing it, run `pnpm icons` on macOS to regenerate `resources/icon.png` and `resources/icon.icns`.
+
 Run the checks in order. The Electron test and startup measurement launch the built app, so build before running them:
 
 ```sh

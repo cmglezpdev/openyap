@@ -12,6 +12,7 @@
   "scripts": {
     "dev": "node scripts/build-helper.mjs && electron-vite dev",
     "build": "node scripts/build-helper.mjs && electron-vite build",
+    "icons": "env -u ELECTRON_RUN_AS_NODE electron scripts/build-icons.mjs",
     "lint": "oxlint .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",

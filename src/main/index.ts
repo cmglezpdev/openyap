@@ -58,6 +58,7 @@ function createWindow(resumeHotkeys: () => void): void {
 startInBackground()
 
 void app.whenReady().then(async () => {
+  if (!app.isPackaged) app.dock?.setIcon(join(app.getAppPath(), 'resources/icon.png'))
   nativeTheme.themeSource = 'dark'
   const platform = createPlatform()
   app.once('will-quit', platform.dispose)

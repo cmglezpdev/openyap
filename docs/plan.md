@@ -422,7 +422,7 @@ Added after the review before merge:
 ### P11. Packaging and release
 
 - [ ] Depends on: P1. Lands last.
-- [ ] Files: `electron-builder.yml`, `.github/workflows/release.yml`.
+- [ ] Files: `electron-builder.yml`, `.github/workflows/release.yml`, `resources/icon.icns` for the bundle icon in `electron-builder.yml`.
 - [ ] Change: a signed and notarized dmg for Apple Silicon and Intel, the bundled helper binary, auto-update from GitHub Releases, and release-please.
 - [ ] Result: a downloadable dmg.
 - [ ] Unit: not applicable.
