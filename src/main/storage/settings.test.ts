@@ -82,3 +82,8 @@ test('a failed settings write leaves memory and subscribers unchanged and later 
 test.each([{ bundleId: '', pattern: '{project}' }, { bundleId: 'app', pattern: '*' }, { bundleId: 'app', pattern: '{project} {project}' }])('invalid project rules reject the settings file and fall back to defaults: %j', rule => {
   expect(parseSettings(JSON.stringify({ projectRules: [rule] }))).toEqual(defaults)
 })
+
+test('a hand-edited prompt or dictionary beyond the editor limits keeps every other setting', () => {
+  const settings = { ...defaults, pauseMedia: false, cleanupPrompt: '', dictionary: ['x'.repeat(200), ''] }
+  expect(parseSettings(JSON.stringify(settings))).toEqual(settings)
+})

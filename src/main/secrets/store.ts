@@ -60,16 +60,19 @@ export function createSecretStore({ directory, cipher }: { directory: string; ci
     migrateBindings(models: Settings['models']): Promise<void> {
       return serialize(async current => {
         const next = structuredClone(current)
+        let migrated = false
         for (const config of [models.transcription, models.cleanup]) {
           if (!config) continue
           const entry = next[config.keyRef]
-          if (!entry) continue
+          if (!entry || (typeof entry !== 'string' && entry.binding)) continue
+          migrated = true
           if (typeof entry === 'string') {
             let lastFour: string | null = null
             try { lastFour = cipher.decrypt(Buffer.from(entry, 'base64')).slice(-4) } catch { /* Unreadable keys remain replaceable. */ }
             next[config.keyRef] = { ciphertext: entry, lastFour, binding: bindingFor(config) }
-          } else if (!entry.binding) entry.binding = bindingFor(config)
+          } else entry.binding = bindingFor(config)
         }
+        if (!migrated) return
         await atomicWrite(directory, 'secrets.json', JSON.stringify(next))
         Object.assign(current, next)
       })

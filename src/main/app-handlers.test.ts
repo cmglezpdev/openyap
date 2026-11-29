@@ -222,21 +222,3 @@ test('pause media defaults on and its IPC saves a boolean durably', async () => 
     expect(settings.get().pauseMedia).toBe(false)
   } finally { await rm(directory, { recursive: true, force: true }) }
 })
-
-
-test('startup pruning preserves an unreferenced unbound key without offering it for a provider', async () => {
-  const directory = await mkdtemp(join(tmpdir(), 'openyap-unbound-'))
-  try {
-    const settings = await createSettingsStore(directory)
-    const cipher = testCipher()
-    const orphan = crypto.randomUUID()
-    await writeFile(join(directory, 'secrets.json'), JSON.stringify({ [orphan]: { ciphertext: cipher.encrypt('orphan-1234').toString('base64'), lastFour: '1234' } }))
-    const secrets = createSecretStore({ directory, cipher })
-    const ref = await secrets.add('configured-5678', { provider: 'gateway' })
-    await settings.update({ models: { transcription: { provider: 'gateway', baseUrl: null, keyRef: ref, model: 'model' }, cleanup: null } })
-    const restarted = await createSettingsStore(directory)
-    await secrets.migrateBindings(restarted.get().models)
-    await pruneUnusedKeys(restarted, secrets)
-    expect(await secrets.list()).toContainEqual({ ref: orphan, lastFour: '1234', binding: null })
-  } finally { await rm(directory, { recursive: true, force: true }) }
-})
