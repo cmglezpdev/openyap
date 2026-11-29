@@ -21,10 +21,10 @@ function setup() {
 
 test('main starts capture and repeated stops wait for exactly one saved audio result', async () => {
   const h = setup()
-  expect(h.commands).toEqual([{ type: 'start', id: h.id }])
+  expect(h.commands).toEqual([{ type: 'start', id: h.id, cue: 'now' }])
   h.recorder.toggle()
   h.recorder.toggle()
-  expect(h.commands).toEqual([{ type: 'start', id: h.id }, { type: 'stop', id: h.id }])
+  expect(h.commands).toEqual([{ type: 'start', id: h.id, cue: 'now' }, { type: 'stop', id: h.id }])
   expect(h.dictation.getState().sessions[0]?.state).toBe('recording')
   const saving = Promise.withResolvers<string>()
   h.saveAudio.mockReturnValue(saving.promise)
@@ -90,7 +90,7 @@ test('cancel discards capture without saving or transcribing and allows a new re
   const h = setup()
   h.recorder.cancel()
   h.recorder.cancel()
-  expect(h.commands).toEqual([{ type: 'start', id: h.id }, { type: 'cancel', id: h.id }])
+  expect(h.commands).toEqual([{ type: 'start', id: h.id, cue: 'now' }, { type: 'cancel', id: h.id }])
   expect(h.dictation.getState().sessions[0]?.state).toBe('cancelled')
   await h.recorder.captureFinished(h.audio)
   expect(h.saveAudio).not.toHaveBeenCalled()

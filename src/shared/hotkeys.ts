@@ -7,6 +7,7 @@ export type Shortcut =
   | { kind: 'modifier'; keyCode: number }
 export type Hotkeys = { toggle: Shortcut | null; hold: Shortcut | null }
 export type HotkeyAction = keyof Hotkeys
+export const holdCancelMs = 200
 export type HotkeyEvent = { action: HotkeyAction; phase: 'down' | 'up' | 'cancel'; at: number }
 
 type Key = { code: string; keyCode: number; label: string; modifier?: Modifier }

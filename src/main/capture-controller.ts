@@ -71,7 +71,7 @@ export function createCaptureController(deps: {
     recording,
     start() {
       setNotice(null)
-      if (configured()) return recorder.start()
+      if (configured()) return recorder.start('after-hold')
       setNotice(setupNotice)
       return null
     },

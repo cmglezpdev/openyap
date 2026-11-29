@@ -1,7 +1,6 @@
+import { holdCancelMs } from '../shared/hotkeys'
 import type { HotkeyEvent } from '../shared/hotkeys'
 import type { SessionId } from '../shared/session'
-
-export const holdCancelMs = 200
 
 type Hold =
   | { kind: 'idle' }
