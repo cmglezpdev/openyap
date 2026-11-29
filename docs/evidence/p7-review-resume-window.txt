@@ -1,0 +1,23 @@
+(node:58363) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Users/cmglezpdev/.t3/worktrees/openyap/t3-ca6bbff6-a816651509dc2a23/src/main/platform/media-playing.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /Users/cmglezpdev/.t3/worktrees/openyap/t3-ca6bbff6-a816651509dc2a23/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+32:45: execution error: Music got an error: Can’t get persistent ID of current track. (-1728)
+Music has no current library track; preserving state and position only.
+15:43  up 4 days,  6:19, 2 users, load averages: 4.28 3.76 3.59
+Logical cores: 15
+Claim: the resume observation window covers the maximum of 12 release-helper play-reply to production osascript true-read completions, plus 100 ms margin. Includes detector process launch and read; excludes physical audio. Serial reads limit observation resolution. Independent Music state verifies real playback.
+Run 1: 44.48 ms, 1 detector reads; Music playing confirmed
+Run 2: 37.67 ms, 1 detector reads; Music playing confirmed
+Run 3: 39.10 ms, 1 detector reads; Music playing confirmed
+Run 4: 41.95 ms, 1 detector reads; Music playing confirmed
+Run 5: 42.78 ms, 1 detector reads; Music playing confirmed
+Run 6: 38.17 ms, 1 detector reads; Music playing confirmed
+Run 7: 39.01 ms, 1 detector reads; Music playing confirmed
+Run 8: 41.63 ms, 1 detector reads; Music playing confirmed
+Run 9: 45.04 ms, 1 detector reads; Music playing confirmed
+Run 10: 40.74 ms, 1 detector reads; Music playing confirmed
+Run 11: 43.56 ms, 1 detector reads; Music playing confirmed
+Run 12: 62.92 ms, 1 detector reads; Music playing confirmed
+12/12 successful resumes, 0 errors. Min 37.67 ms, median 41.79 ms, max 62.92 ms. Window 163 ms = ceil(max) + 100 ms margin.
+Restored Music paused at 0s.

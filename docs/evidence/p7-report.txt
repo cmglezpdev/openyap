@@ -82,3 +82,18 @@ Open
 - Acoustic silence. The benchmark deliberately reports the permitted helper-reply proxy.
   Loopback system audio with a timestamp marker would be needed for the true end point.
 - Lead review. No push or PR is part of this worker's task.
+
+Review fixes (PR #20)
+- The helper reads every line without waiting. Media requests run on their own serial queue.
+  Paste, settle and hotkeys keep their one-at-a-time order on main.
+  A pause sent behind a 1 s paste replied in 0.62 ms, and a play behind a 5 s settle in 1.48 ms.
+  Before the change both waited for the earlier reply. See p7-review-queue-before.txt and
+  p7-review-queue-EOF-final.txt.
+- SIGTERM runs on the media queue. During a pending settle the helper exited in 152.59 ms,
+  which keeps the 150 ms delivery window. See p7-review-queue-SIGTERM-final.txt.
+- A play goes out only after OpenYap's own pause succeeded. A rejected pause leaves media alone.
+- A recording that starts while OpenYap's play is in flight, or within 163 ms after its reply,
+  pauses without a read. 163 ms is the max of 12 measured play-reply to true-read times (62.92 ms)
+  plus 100 ms. See p7-review-resume-window.txt.
+- Final checks: lint, typecheck, 220 unit tests, build, e2e 32 passed and 1 skipped,
+  live-media all scenarios, perf:media 20/20 with a median of 42.31 ms from recording to send.

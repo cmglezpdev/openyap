@@ -1,0 +1,12 @@
+(node:66470) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Users/cmglezpdev/.t3/worktrees/openyap/t3-ca6bbff6-a816651509dc2a23/src/main/providers/test-server.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /Users/cmglezpdev/.t3/worktrees/openyap/t3-ca6bbff6-a816651509dc2a23/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+Native permissions: {"accessibility":true,"postEvents":true}
+Focused editor: {"control":"AXTextArea","focused":27370}
+Isolated target: {"bundleId":"com.apple.TextEdit","documentUrl":"file:///private/tmp/openyap-p5-dS9MGO/p5-paste-workspace/p5-openyap-p5-dS9MGO.txt","pid":27370,"title":"p5-openyap-p5-dS9MGO.txt"}
+paste: {"id":1,"result":{"documentUrl":null,"appName":"Finder","windowTitle":null,"bundleId":"com.apple.finder"},"read":false,"ok":true,"at":3294.716625}; pause: {"id":2,"ok":true,"at":2257.837209}; pause latency 0.67 ms
+play: {"id":4,"ok":true,"at":3396.263459}; play latency 0.70 ms; SIGTERM exit 154.67 ms during pending settle
+PASS: media replies bypass pending paste and settle; SIGTERM shutdown verified.
+Original clipboard restored; temporary target document closed.
+Restored Music playing at 14.574000358582s.

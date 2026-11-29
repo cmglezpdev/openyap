@@ -1,7 +1,7 @@
 import { afterEach, expect, test, vi } from 'vitest'
 import { createDictation } from './dictation/dictation'
 import { settingsSchema } from '../shared/settings'
-import { createMediaControl, resumeGraceMs } from './media-control'
+import { createMediaControl, resumeGraceMs, resumeObservationMs } from './media-control'
 
 function setup() {
   vi.useFakeTimers()
@@ -200,4 +200,34 @@ test('a recent resume still honors the disabled pause setting', async () => {
   expect(h.platform.mediaPlaying).toHaveBeenCalledTimes(1)
   expect(h.platform.media.mock.calls).toEqual([['pause'], ['play']])
   await h.control.dispose()
+})
+
+
+test('the resume observation window expires and detects manually paused media again', async () => {
+  const h = setup()
+  h.dictation.start()
+  await h.read(true)
+  h.dictation.cancel()
+  await vi.advanceTimersByTimeAsync(resumeGraceMs + resumeObservationMs)
+  h.dictation.start()
+  expect(h.platform.mediaPlaying).toHaveBeenCalledTimes(2)
+  await h.read(false)
+  await h.control.dispose()
+  expect(h.platform.media.mock.calls).toEqual([['pause'], ['play']])
+})
+
+test('a recording cancels a grace resume still waiting for its pause reply', async () => {
+  const h = setup()
+  const pause = Promise.withResolvers<void>()
+  h.platform.media.mockImplementation(action => action === 'pause' ? pause.promise : Promise.resolve())
+  h.dictation.start()
+  await h.read(true)
+  h.dictation.cancel()
+  await vi.advanceTimersByTimeAsync(resumeGraceMs)
+  h.dictation.start()
+  pause.resolve()
+  await vi.advanceTimersByTimeAsync(0)
+  expect(h.platform.media.mock.calls).toEqual([['pause']])
+  await h.control.dispose()
+  expect(h.platform.media.mock.calls).toEqual([['pause'], ['play']])
 })

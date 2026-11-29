@@ -1,0 +1,37 @@
+npm warn Unknown user config "always-auth" (//pkgs.dev.azure.com/aoshield/e6a4b023-1b0d-499d-b232-6f3661a3c5ce/_packaging/UICoreLibraries/npm/registry/:always-auth). This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+npm notice run openyap@0.0.0 build
+npm notice run node scripts/build-helper.mjs && electron-vite build
+Building for production...
+[2 / 5] openyap-helper-product
+[3 / 6] openyap-helper-product
+[5 / 6] openyap-helper-product
+Build complete! (1.49 sec)
+vite v8.4.0 building ssr environment for production...
+transforming...
+✓ 41 modules transformed.
+rendering chunks...
+out/main/index.js  63.89 kB
+
+✓ built in 33ms
+vite v8.4.0 building ssr environment for production...
+transforming...
+✓ 81 modules transformed.
+rendering chunks...
+out/preload/app.js      0.72 kB
+out/preload/index.js  122.79 kB
+
+✓ built in 13ms
+vite v8.4.0 building client environment for production...
+transforming...
+✓ 2369 modules transformed.
+rendering chunks...
+out/renderer/assets/peak-meter-cE4I79vk.js      0.60 kB
+out/renderer/pill/index.html                    0.71 kB
+out/renderer/app/index.html                     0.71 kB
+out/renderer/assets/pill-1f3UIjW2.css           4.69 kB
+out/renderer/assets/app-z1ZSR7_J.css           35.75 kB
+out/renderer/assets/pill-DI3k0wrz.js           17.45 kB
+out/renderer/assets/app-D1SLb7ZG.js           133.67 kB
+out/renderer/assets/player-b33CPBAx.js      1,279.50 kB
+
+✓ built in 115ms

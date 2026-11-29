@@ -74,29 +74,33 @@ let mediaFramework = dlopen("/System/Library/PrivateFrameworks/MediaRemote.frame
 let mediaSend: MediaSend? = mediaFramework.flatMap { handle in
     dlsym(handle, "MRMediaRemoteSendCommand").map { unsafeBitCast($0, to: MediaSend.self) }
 }
-var lastMediaCommand = Date.distantPast
+let mediaQueue = DispatchQueue(label: "openyap.media")
+let requestsQueue = DispatchQueue(label: "openyap.requests")
+nonisolated(unsafe) var lastMediaCommand = Date.distantPast
 
-@MainActor func finish() {
+func finish() {
     let remaining = max(0, lastMediaCommand.addingTimeInterval(0.150).timeIntervalSinceNow)
-    DispatchQueue.main.asyncAfter(deadline: .now() + remaining) {
-        output.flush()
-        exit(0)
+    Thread.sleep(forTimeInterval: remaining)
+    output.flush()
+    exit(0)
+}
+
+func dispatchMedia(_ request: Request) {
+    func reply(_ value: [String: Any]) { send(value) }
+    guard let action = request.action, action == "pause" || action == "play" else {
+        return reply(failure(request.id, "bad-request", "Media needs pause or play"))
     }
+    guard let send = mediaSend else {
+        return reply(failure(request.id, "media-unavailable", "MediaRemote is unavailable"))
+    }
+    let ok = send(action == "pause" ? 1 : 0, nil)
+    lastMediaCommand = Date()
+    guard ok else { return reply(failure(request.id, "media-failed", "MediaRemote rejected the command")) }
+    reply(["id": request.id, "ok": true])
 }
 
 @MainActor func dispatch(_ request: Request, reply: @escaping ([String: Any]) -> Void) {
     switch request.command {
-    case "media":
-        guard let action = request.action, action == "pause" || action == "play" else {
-            return reply(failure(request.id, "bad-request", "Media needs pause or play"))
-        }
-        guard let send = mediaSend else {
-            return reply(failure(request.id, "media-unavailable", "MediaRemote is unavailable"))
-        }
-        let ok = send(action == "pause" ? 1 : 0, nil)
-        lastMediaCommand = Date()
-        guard ok else { return reply(failure(request.id, "media-failed", "MediaRemote rejected the command")) }
-        reply(["id": request.id, "ok": true])
     case "settle":
         // A busy target may still hold the Command+V of an unread paste. A clipboard write now would make that keystroke paste the new text.
         let remaining = provider.map { $0.postedAt.addingTimeInterval(unreadHold).timeIntervalSinceNow } ?? 0
@@ -173,25 +177,28 @@ _ = pasteEvents()
 
 signal(SIGPIPE, SIG_IGN)
 signal(SIGTERM, SIG_IGN)
-let terminate = DispatchSource.makeSignalSource(signal: SIGTERM, queue: .main)
-terminate.setEventHandler { MainActor.assumeIsolated { finish() } }
+let terminate = DispatchSource.makeSignalSource(signal: SIGTERM, queue: mediaQueue)
+terminate.setEventHandler { @Sendable in finish() }
 terminate.resume()
 
-// Requests run one at a time on the main thread. Its run loop also serves pasteboard reads, including reads after a reply.
-// Closing stdin means the parent is gone. Exiting drops the tap, so no key stays swallowed.
 Thread.detachNewThread {
-    let done = DispatchSemaphore(value: 0)
     while let line = readLine() {
-        DispatchQueue.main.async { MainActor.assumeIsolated {
-            if let data = line.data(using: .utf8), let request = try? JSONDecoder().decode(Request.self, from: data) {
-                dispatch(request) { send($0); done.signal() }
-            } else {
-                send(failure(nil, "bad-request", "Expected an integer id and command string"))
-                done.signal()
+        guard let data = line.data(using: .utf8), let request = try? JSONDecoder().decode(Request.self, from: data) else {
+            requestsQueue.async { send(failure(nil, "bad-request", "Expected an integer id and command string")) }
+            continue
+        }
+        if request.command == "media" {
+            mediaQueue.async { dispatchMedia(request) }
+        } else {
+            requestsQueue.async {
+                let done = DispatchSemaphore(value: 0)
+                DispatchQueue.main.async { MainActor.assumeIsolated {
+                    dispatch(request) { send($0); done.signal() }
+                } }
+                done.wait()
             }
-        } }
-        done.wait()
+        }
     }
-    DispatchQueue.main.async { MainActor.assumeIsolated { finish() } }
+    requestsQueue.async { mediaQueue.async { finish() } }
 }
 RunLoop.main.run()

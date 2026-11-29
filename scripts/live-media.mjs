@@ -76,6 +76,7 @@ try {
     play()
     await expect.poll(state).toBe('playing')
     music('pause')
+    await expect.poll(state).toBe('paused')
     const child = spawn(resolve('native/macos-helper/.build/release/openyap-helper'), [], { stdio: 'pipe' })
     const exited = once(child, 'exit')
     const reply = new Promise((resolve, reject) => {
@@ -102,7 +103,9 @@ try {
   try { if (h) await h.close() } finally {
     if (/^[A-F0-9]{16}$/.test(original.track) && original.state !== 'stopped') {
       music(`play (first track of library playlist 1 whose persistent ID is ${JSON.stringify(original.track)})`)
-      if (Number.isFinite(original.position)) music(`set player position to ${original.position}`)
+      if (Number.isFinite(original.position)) await expect.poll(() => {
+        try { music(`set player position to ${original.position}`); return true } catch { return false }
+      }).toBe(true)
     }
     if (original.state !== 'playing') music(original.state === 'paused' ? 'pause' : 'stop')
   }

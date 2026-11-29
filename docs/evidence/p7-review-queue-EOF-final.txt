@@ -1,0 +1,10 @@
+32:45: execution error: Music got an error: Can’t get persistent ID of current track. (-1728)
+Music has no current library track; preserving state and position only.
+Native permissions: {"accessibility":true,"postEvents":true}
+Focused editor: {"control":"AXTextArea","focused":27370}
+Isolated target: {"bundleId":"com.apple.TextEdit","documentUrl":"file:///private/tmp/openyap-p5-PWBsZw/p5-paste-workspace/p5-openyap-p5-PWBsZw.txt","pid":27370,"title":"p5-openyap-p5-PWBsZw.txt"}
+paste: {"id":1,"ok":true,"read":false,"result":{"windowTitle":null,"documentUrl":null,"bundleId":"com.apple.finder","appName":"Finder"},"at":4030.073542}; pause: {"ok":true,"id":2,"at":2958.76425}; pause latency 0.67 ms
+settle: {"ok":true,"id":3,"at":8174.030333}; play: {"ok":true,"id":4,"at":4132.747208}; play latency 1.48 ms
+PASS: media replies bypass pending paste and settle; EOF shutdown verified.
+Original clipboard restored; temporary target document closed.
+Restored Music stopped at NaNs.

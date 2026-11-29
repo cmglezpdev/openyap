@@ -1,0 +1,38 @@
+15:52  up 4 days,  6:29, 2 users, load averages: 2.87 3.82 3.79
+Logical cores: 15
+Claim: key down to the helper pause reply stays below 300 ms across at least 20 real hotkey recordings. This is a proxy, not acoustic silence.
+Start: CGEvent timestamp set immediately before synthetic Option+D key down is posted, translated to the Electron main performance clock by macos.ts.
+End: openyap:media-reply:pause in Electron main after parsing the real helper acknowledgement of MRMediaRemoteSendCommand(1, nil).
+Included: HID delivery, event tap matching, helper stdout queue, pipe and parsing, recording state publication, osascript process launch, MediaRemote read, helper request queue, discrete pause send and reply.
+Excluded: physical keyboard scan, media command delivery after MRMediaRemoteSendCommand returns, output buffering and acoustic silence. Music player state is independently verified paused after each measured reply, outside the timed interval.
+Segments: event to recording; recording to pause request (includes osascript); pause request to helper reply. These counters identify which segment dominates; this is a threshold check, not a speedup or causal profile.
+Release Swift helper, built unpackaged Electron, warm helper, fake microphone, local provider. Recording sounds off. No parallel keyboard or media test.
+Native permissions: {"accessibility":true,"postEvents":true}
+Focused editor: {"control":"AXTextArea","focused":27370}
+Isolated target: {"bundleId":"com.apple.TextEdit","documentUrl":"file:///private/tmp/openyap-p5-tTsqpI/p5-paste-workspace/p5-openyap-p5-tTsqpI.txt","pid":27370,"title":"p5-openyap-p5-tTsqpI.txt"}
+Run 1/20: {"total":45.41045900143058,"eventToRecording":1.944875001430546,"recordingToSend":42.75420900000017,"sendToReply":0.7113749999998618} ms; Music paused confirmed outside timed region.
+Run 2/20: {"total":44.30020796757526,"eventToRecording":1.1614579675751884,"recordingToSend":42.92270800000006,"sendToReply":0.21604200000001583} ms; Music paused confirmed outside timed region.
+Run 3/20: {"total":43.10400099391154,"eventToRecording":1.1228339939116267,"recordingToSend":41.732750000000124,"sendToReply":0.24841699999979028} ms; Music paused confirmed outside timed region.
+Run 4/20: {"total":42.948540964604035,"eventToRecording":1.038373964604034,"recordingToSend":41.68683299999975,"sendToReply":0.22333400000024994} ms; Music paused confirmed outside timed region.
+Run 5/20: {"total":45.56700002479556,"eventToRecording":1.0615830247970734,"recordingToSend":44.28824999999961,"sendToReply":0.21716699999888078} ms; Music paused confirmed outside timed region.
+Run 6/20: {"total":44.30204100161427,"eventToRecording":1.0113330016138207,"recordingToSend":43.109707999999955,"sendToReply":0.18100000000049477} ms; Music paused confirmed outside timed region.
+Run 7/20: {"total":42.13820797920198,"eventToRecording":0.9527079792023869,"recordingToSend":40.99012500000026,"sendToReply":0.1953749999993306} ms; Music paused confirmed outside timed region.
+Run 8/20: {"total":46.16262499570803,"eventToRecording":0.9523339957086137,"recordingToSend":44.97629099999904,"sendToReply":0.23400000000037835} ms; Music paused confirmed outside timed region.
+Run 9/20: {"total":43.472750982469734,"eventToRecording":0.9542509824677836,"recordingToSend":42.3080829999999,"sendToReply":0.2104170000020531} ms; Music paused confirmed outside timed region.
+Run 10/20: {"total":43.52658300828625,"eventToRecording":0.9133330082877364,"recordingToSend":42.39545799999905,"sendToReply":0.21779199999946286} ms; Music paused confirmed outside timed region.
+Run 11/20: {"total":44.78641603290089,"eventToRecording":0.830250032900949,"recordingToSend":43.796166000000085,"sendToReply":0.15999999999985448} ms; Music paused confirmed outside timed region.
+Run 12/20: {"total":43.09120904397787,"eventToRecording":0.9156260439813195,"recordingToSend":41.96887499999866,"sendToReply":0.2067079999978887} ms; Music paused confirmed outside timed region.
+Run 13/20: {"total":43.56070797711436,"eventToRecording":0.9202919771123561,"recordingToSend":42.35683300000164,"sendToReply":0.2835830000003625} ms; Music paused confirmed outside timed region.
+Run 14/20: {"total":43.36991600084366,"eventToRecording":0.8807080008446064,"recordingToSend":42.3104170000006,"sendToReply":0.17879099999845494} ms; Music paused confirmed outside timed region.
+Run 15/20: {"total":46.79570800495276,"eventToRecording":1.52337400495162,"recordingToSend":45.08679200000188,"sendToReply":0.18554199999925913} ms; Music paused confirmed outside timed region.
+Run 16/20: {"total":42.82970796775771,"eventToRecording":0.9158749677517335,"recordingToSend":41.70112500000687,"sendToReply":0.21270799999911105} ms; Music paused confirmed outside timed region.
+Run 17/20: {"total":43.17941700696974,"eventToRecording":0.8569170069677057,"recordingToSend":42.1528330000001,"sendToReply":0.16966700000193669} ms; Music paused confirmed outside timed region.
+Run 18/20: {"total":41.975666016216564,"eventToRecording":0.9626250162182259,"recordingToSend":40.76670799999556,"sendToReply":0.24633300000277814} ms; Music paused confirmed outside timed region.
+Run 19/20: {"total":42.26970798319962,"eventToRecording":1.003873983201629,"recordingToSend":41.04470899999433,"sendToReply":0.22112500000366708} ms; Music paused confirmed outside timed region.
+Run 20/20: {"total":43.24733302783716,"eventToRecording":0.8888750278420048,"recordingToSend":42.08991699999751,"sendToReply":0.26854099999764003} ms; Music paused confirmed outside timed region.
+total ms: {"median":43.421333491656696,"min":41.975666016216564,"max":46.79570800495276}
+eventToRecording ms: {"median":0.9534794808350853,"min":0.830250032900949,"max":1.944875001430546}
+recordingToSend ms: {"median":42.30925000000025,"min":40.76670799999556,"max":45.08679200000188}
+sendToReply ms: {"median":0.2166044999994483,"min":0.15999999999985448,"max":0.7113749999998618}
+Verified pause replies and paused Music states: 20/20; failures: 0
+Original clipboard restored; temporary target document closed.

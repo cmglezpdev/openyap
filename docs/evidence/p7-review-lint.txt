@@ -1,0 +1,3 @@
+npm warn Unknown user config "always-auth" (//pkgs.dev.azure.com/aoshield/e6a4b023-1b0d-499d-b232-6f3661a3c5ce/_packaging/UICoreLibraries/npm/registry/:always-auth). This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+npm notice run openyap@0.0.0 lint
+npm notice run oxlint .
