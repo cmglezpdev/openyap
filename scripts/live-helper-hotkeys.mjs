@@ -98,6 +98,19 @@ try {
   assert.ok(typed.startsWith('≈d') && typed.length > 2, `Plain D and Option+Shift+D must pass through, got ${JSON.stringify(typed)}`)
   console.log(`Plain D and Option+Shift+D: no events, TextEdit text ${JSON.stringify(typed)}`)
 
+  const clipboard = (await exec('pbpaste')).stdout
+  await post(d(61, 'o'), 'w:100')
+  const pasteId = ++nextId
+  helper.stdin.write(JSON.stringify({ id: pasteId, command: 'paste', text: 'P' }) + '\n')
+  assert.equal((await new Promise(resolve => acks.set(pasteId, resolve))).ok, true)
+  await wait(200)
+  await post(u(61))
+  await wait(200)
+  await new Promise((resolve, reject) => { const copy = spawn('pbcopy'); copy.once('exit', resolve).once('error', reject); copy.stdin.end(clipboard) })
+  assert.deepEqual(phases(), ['hold:down', 'hold:up'], 'The helper paste must not cancel a held Right Option')
+  await eventually(`${typed}P`, 'The paste during the hold must land in TextEdit')
+  console.log('Paste while Right Option is held: hold down, hold up, no cancel, the paste lands')
+
   assert.deepEqual(await configure(null), { id: nextId, ok: true })
   await post(d(58, 'o'), d(2, 'o'), 'w:50', u(2, 'o'), u(58), d(61, 'o'), 'w:50', u(61))
   await wait(200)

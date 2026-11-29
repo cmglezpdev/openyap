@@ -6,8 +6,9 @@ Right Option alone: hold down, hold up, TextEdit text ""
 Right Option plus X: hold down, hold cancel, no hold up, TextEdit text "≈"
 Right Option, then Option+D: hold down, hold cancel, toggle down, toggle up, nothing typed
 Plain D and Option+Shift+D: no events, TextEdit text "≈dÎ"
+Paste while Right Option is held: hold down, hold up, no cancel, the paste lands
 Config null: no events and Option+D reaches TextEdit as ∂
 An invalid config is refused with bad-request
-Parent killed with SIGKILL: the helper exited after 12 ms and Option+D types ∂ again
+Parent killed with SIGKILL: the helper exited after 11 ms and Option+D types ∂ again
 SIGTERM: the helper exits with code 0
 PASS: real helper, synthetic HID events, real TextEdit
