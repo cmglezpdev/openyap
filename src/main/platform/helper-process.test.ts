@@ -209,3 +209,22 @@ test('a rejected hotkeys config fails the helper', async () => {
   await paste
   helper.dispose()
 })
+
+test('a helper that dies during a hold cancels the hold before it restarts', () => {
+  const children = [fake(), fake()]
+  let index = 0
+  const helper = createHelperProcess({ spawn: () => children[index++]?.child as never })
+  helper.setHotkeys(defaultHotkeys)
+  const heard = vi.fn()
+  helper.onHotkey(heard)
+  children[0]?.child.stdout.write(hotkeyLine('hold', 'down', 10))
+  children[0]?.child.stdout.write(hotkeyLine('toggle', 'down', 20))
+  children[0]?.child.stdout.write(hotkeyLine('toggle', 'up', 30))
+  return vi.waitFor(() => { expect(heard).toHaveBeenCalledTimes(3) }).then(() => {
+    children[0]?.exit(1)
+    expect(heard.mock.calls.slice(3).map(([event]) => `${event.action}:${event.phase}`)).toEqual(['hold:cancel'])
+    expect(index).toBe(2)
+    helper.dispose()
+    expect(heard).toHaveBeenCalledTimes(4)
+  })
+})

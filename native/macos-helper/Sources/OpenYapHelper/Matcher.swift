@@ -67,7 +67,7 @@ struct Matcher {
     }
 
     // Returns true when the event must be swallowed.
-    mutating func handle(_ type: CGEventType, keyCode: Int64, flags: CGEventFlags, emit: (String, String) -> Void) -> Bool {
+    mutating func handle(_ type: CGEventType, keyCode: Int64, flags: CGEventFlags, isRepeat: Bool = false, emit: (String, String) -> Void) -> Bool {
         let held = flags.intersection(modifierMask)
         var swallow = false
         switch type {
@@ -81,7 +81,7 @@ struct Matcher {
                 guard case .chord(let key, let required) = bindings[index].shortcut, key == keyCode else { continue }
                 if bindings[index].swallowing {
                     swallow = true
-                } else if held == required {
+                } else if held == required && !isRepeat {
                     bindings[index].swallowing = true
                     bindings[index].active = true
                     swallow = true
@@ -114,10 +114,12 @@ struct Matcher {
                         }
                     } else if bindings[index].active {
                         bindings[index].active = false
+                        // A lone modifier toggles only on a clean release, so Command+C never toggles a Command binding.
+                        if bindings[index].action == "toggle" { emit("toggle", "down") }
                         emit(bindings[index].action, "up")
                     } else if held == modifierFlag[key], flags.rawValue & (siblingBit[key] ?? 0) == 0 {
                         bindings[index].active = true
-                        emit(bindings[index].action, "down")
+                        if bindings[index].action != "toggle" { emit(bindings[index].action, "down") }
                     }
                 }
             }

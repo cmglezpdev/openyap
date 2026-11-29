@@ -111,6 +111,23 @@ try {
   await eventually(`${typed}P`, 'The paste during the hold must land in TextEdit')
   console.log('Paste while Right Option is held: hold down, hold up, no cancel, the paste lands')
 
+  assert.equal((await configure({ toggle: { kind: 'modifier', keyCode: 55 }, hold: null })).ok, true)
+  await post(d(55, 'm'), 'w:50', d(8, 'm'), 'w:30', u(8, 'm'), u(55))
+  await wait(200)
+  assert.deepEqual(phases(), ['toggle:cancel'], 'Command+C must not toggle a Left Command binding')
+  await post(d(55, 'm'), 'w:50', u(55))
+  await wait(200)
+  assert.deepEqual(phases(), ['toggle:down', 'toggle:up'], 'A clean Left Command tap must toggle on release')
+  console.log('Toggle on Left Command alone: Command+C gives only a cancel, a clean tap gives toggle down and up on release')
+
+  const beforeRepeat = await text()
+  assert.equal((await configure({ hold: { kind: 'chord', keyCode: 2, modifiers: ['option'] }, toggle: { kind: 'chord', keyCode: 2, modifiers: ['option', 'shift'] } })).ok, true)
+  await post(d(2, 'o'), 'w:50', r(2, 'os'), 'w:30', r(2, 'os'), u(2, 'os'))
+  await wait(200)
+  assert.deepEqual(phases(), ['hold:down', 'hold:up'], 'A repeat of a held key must not start the other binding')
+  assert.equal(await text(), beforeRepeat)
+  console.log('Hold on Option+D, toggle on Option+Shift+D, Shift added mid-hold: repeats stay with the hold, nothing typed')
+
   assert.deepEqual(await configure(null), { id: nextId, ok: true })
   await post(d(58, 'o'), d(2, 'o'), 'w:50', u(2, 'o'), u(58), d(61, 'o'), 'w:50', u(61))
   await wait(200)

@@ -76,7 +76,10 @@ final class HotkeyTap: @unchecked Sendable {
         // The helper's own Command+V must not cancel a hold that is recording the next dictation.
         if event.getIntegerValueField(.eventSourceUnixProcessID) == Int64(getpid()) { return false }
         let at: UInt64? = event.timestamp == 0 ? nil : event.timestamp
-        return matcher.handle(type, keyCode: event.getIntegerValueField(.keyboardEventKeycode), flags: event.flags) { action, phase in
+        return matcher.handle(
+            type, keyCode: event.getIntegerValueField(.keyboardEventKeycode), flags: event.flags,
+            isRepeat: event.getIntegerValueField(.keyboardEventAutorepeat) != 0
+        ) { action, phase in
             emit(action, phase, at: at)
         }
     }

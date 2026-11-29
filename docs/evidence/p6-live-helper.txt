@@ -7,8 +7,10 @@ Right Option plus X: hold down, hold cancel, no hold up, TextEdit text "≈"
 Right Option, then Option+D: hold down, hold cancel, toggle down, toggle up, nothing typed
 Plain D and Option+Shift+D: no events, TextEdit text "≈dÎ"
 Paste while Right Option is held: hold down, hold up, no cancel, the paste lands
+Toggle on Left Command alone: Command+C gives only a cancel, a clean tap gives toggle down and up on release
+Hold on Option+D, toggle on Option+Shift+D, Shift added mid-hold: repeats stay with the hold, nothing typed
 Config null: no events and Option+D reaches TextEdit as ∂
 An invalid config is refused with bad-request
-Parent killed with SIGKILL: the helper exited after 11 ms and Option+D types ∂ again
+Parent killed with SIGKILL: the helper exited after 12 ms and Option+D types ∂ again
 SIGTERM: the helper exits with code 0
 PASS: real helper, synthetic HID events, real TextEdit

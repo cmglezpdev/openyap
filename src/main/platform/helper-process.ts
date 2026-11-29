@@ -2,7 +2,7 @@ import { createInterface } from 'node:readline'
 import type { Readable, Writable } from 'node:stream'
 import { z } from 'zod'
 import { hotkeyEventSchema } from '../../shared/hotkeys'
-import type { HotkeyEvent, Hotkeys } from '../../shared/hotkeys'
+import type { HotkeyAction, HotkeyEvent, Hotkeys } from '../../shared/hotkeys'
 
 export const pasteResult = z.object({
   bundleId: z.string(), appName: z.string(), windowTitle: z.string().nullable(), documentUrl: z.string().nullable(),
@@ -44,10 +44,23 @@ export function createHelperProcess({ spawn, now = Date.now }: { spawn(): Helper
   const pending = new Map<number, Pending>()
   const acks = new Set<number>()
   const listeners = new Set<(event: HotkeyEvent) => void>()
+  const down = new Set<HotkeyAction>()
+  function notify(event: HotkeyEvent): void {
+    if (event.phase === 'down') down.add(event.action)
+    else down.delete(event.action)
+    for (const listener of [...listeners]) {
+      try { listener(event) } catch { continue }
+    }
+  }
+  // A new helper starts with no key held, so a shortcut held when the old one died would never see its up.
+  function releaseHeld(): void {
+    for (const action of [...down]) notify({ action, phase: 'cancel', at: Number(process.hrtime.bigint()) / 1e6 })
+  }
   function fail(error: Error): void {
     const before = state
     state = { kind: 'failed', error }
     restarts = 0
+    releaseHeld()
     for (const request of pending.values()) request.reject(error)
     pending.clear()
     acks.clear()
@@ -79,9 +92,7 @@ export function createHelperProcess({ spawn, now = Date.now }: { spawn(): Helper
       try {
         const value = message.parse(JSON.parse(line))
         if ('event' in value) {
-          for (const listener of [...listeners]) {
-            try { listener({ action: value.action, phase: value.phase, at: value.at }) } catch { continue }
-          }
+          notify({ action: value.action, phase: value.phase, at: value.at })
           return
         }
         if (value.id !== null && acks.delete(value.id)) {
@@ -105,6 +116,7 @@ export function createHelperProcess({ spawn, now = Date.now }: { spawn(): Helper
       lines.close()
       if (state.kind !== 'running' || state.child !== child) return
       const error = new Error(`Helper exited with ${signal ? `signal ${signal}` : `code ${code}`}`)
+      releaseHeld()
       if (now() - state.startedAt >= crashBudgetResetMs) restarts = 0
       if (restarts >= 1) { fail(error); return }
       state = { kind: 'stopped' }
