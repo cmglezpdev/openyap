@@ -1,7 +1,8 @@
 import { EventEmitter } from 'node:events'
 import { PassThrough } from 'node:stream'
 import { expect, test, vi } from 'vitest'
-import { createHelperProcess } from './helper-process'
+import { defaultHotkeys } from '../../shared/hotkeys'
+import { crashBudgetResetMs, createHelperProcess } from './helper-process'
 
 const target = { bundleId: 'com.apple.TextEdit', appName: 'TextEdit', windowTitle: 'Untitled', documentUrl: null }
 function fake() {
@@ -99,4 +100,131 @@ test('a denied paste rejects without restarting the helper', async () => {
   await expect(result).rejects.toThrow('accessibility-denied: Denied')
   expect(spawn).toHaveBeenCalledTimes(1)
   helper.dispose()
+})
+
+const hotkeyLine = (action: string, phase: string, at: number) => JSON.stringify({ event: 'hotkey', action, phase, at }) + '\n'
+const sent = (process: ReturnType<typeof fake>) => process.writes.map(line => JSON.parse(line))
+
+test('hotkey events reach every listener, and an unsubscribed listener hears nothing', () => {
+  const process = fake()
+  const helper = createHelperProcess({ spawn: () => process.child })
+  const first = vi.fn()
+  const second = vi.fn()
+  const off = helper.onHotkey(first)
+  helper.onHotkey(second)
+  process.child.stdout.write(hotkeyLine('toggle', 'down', 1234.5))
+  off()
+  process.child.stdout.write(hotkeyLine('hold', 'cancel', 1300))
+  return vi.waitFor(() => { expect(second).toHaveBeenCalledTimes(2) }).then(() => {
+    expect(first.mock.calls).toEqual([[{ action: 'toggle', phase: 'down', at: 1234.5 }]])
+    expect(second.mock.calls[1]).toEqual([{ action: 'hold', phase: 'cancel', at: 1300 }])
+    helper.dispose()
+  })
+})
+
+test('a hotkey event is not a reply and does not disturb a pending paste', async () => {
+  const process = fake()
+  const helper = createHelperProcess({ spawn: () => process.child })
+  const paste = helper.paste('One')
+  process.child.stdout.write(hotkeyLine('toggle', 'up', 5))
+  process.reply(1)
+  expect(await paste).toEqual({ result: target, read: true })
+  helper.dispose()
+})
+
+test('a malformed hotkey event fails the helper like a malformed reply', async () => {
+  const process = fake()
+  const helper = createHelperProcess({ spawn: () => process.child })
+  const paste = expect(helper.paste('One')).rejects.toThrow('Malformed helper reply')
+  process.child.stdout.write(JSON.stringify({ event: 'hotkey', action: 'toggle', phase: 'sideways', at: 1 }) + '\n')
+  await paste
+  helper.dispose()
+})
+
+test('the desired hotkeys are sent to a running helper, replaced, and turned off with null', () => {
+  const process = fake()
+  const helper = createHelperProcess({ spawn: () => process.child })
+  expect(sent(process)).toEqual([])
+  helper.setHotkeys(defaultHotkeys)
+  helper.setHotkeys(null)
+  expect(sent(process)).toEqual([{ id: 1, command: 'hotkeys', hotkeys: defaultHotkeys }, { id: 2, command: 'hotkeys', hotkeys: null }])
+  helper.dispose()
+})
+
+test('a crash with nothing pending restarts the helper and restores the hotkeys', () => {
+  const children = [fake(), fake(), fake()]
+  let index = 0
+  const helper = createHelperProcess({ spawn: () => { const child = children[index++]; if (!child) throw new Error('Too many spawns'); return child.child } })
+  helper.setHotkeys(defaultHotkeys)
+  children[0]?.exit(1)
+  expect(index).toBe(2)
+  expect(sent(children[1] as ReturnType<typeof fake>)).toEqual([{ id: 2, command: 'hotkeys', hotkeys: defaultHotkeys }])
+  helper.dispose()
+})
+
+test('without hotkeys an idle crash does not restart the helper', () => {
+  const children = [fake(), fake()]
+  let index = 0
+  const helper = createHelperProcess({ spawn: () => children[index++]?.child as never })
+  children[0]?.exit(1)
+  expect(index).toBe(1)
+  helper.dispose()
+})
+
+test('a helper that dies right after acknowledging the hotkeys is not restarted in a loop', () => {
+  const children = [fake(), fake(), fake()]
+  let index = 0
+  const spawn = vi.fn(() => { const child = children[index++]; if (!child) throw new Error('Too many spawns'); return child.child })
+  const helper = createHelperProcess({ spawn })
+  helper.setHotkeys(defaultHotkeys)
+  children[0]?.exit(1)
+  children[1]?.child.stdout.write(JSON.stringify({ id: 2, ok: true }) + '\n')
+  children[1]?.exit(1)
+  expect(spawn).toHaveBeenCalledTimes(2)
+  helper.dispose()
+})
+
+test('a helper that ran for ten seconds before it died earns another restart', () => {
+  let clock = 0
+  const children = [fake(), fake(), fake()]
+  let index = 0
+  const spawn = vi.fn(() => { const child = children[index++]; if (!child) throw new Error('Too many spawns'); return child.child })
+  const helper = createHelperProcess({ spawn, now: () => clock })
+  helper.setHotkeys(defaultHotkeys)
+  children[0]?.exit(1)
+  clock = crashBudgetResetMs
+  children[1]?.exit(1)
+  expect(spawn).toHaveBeenCalledTimes(3)
+  children[2]?.exit(1)
+  expect(spawn).toHaveBeenCalledTimes(3)
+  helper.dispose()
+})
+
+test('a rejected hotkeys config fails the helper', async () => {
+  const process = fake()
+  const helper = createHelperProcess({ spawn: () => process.child })
+  const paste = expect(helper.paste('One')).rejects.toThrow('Hotkeys rejected: bad-request: Invalid hotkeys')
+  helper.setHotkeys(defaultHotkeys)
+  process.child.stdout.write(JSON.stringify({ id: 2, ok: false, error: { code: 'bad-request', message: 'Invalid hotkeys' } }) + '\n')
+  await paste
+  helper.dispose()
+})
+
+test('a helper that dies during a hold cancels the hold before it restarts', () => {
+  const children = [fake(), fake()]
+  let index = 0
+  const helper = createHelperProcess({ spawn: () => children[index++]?.child as never })
+  helper.setHotkeys(defaultHotkeys)
+  const heard = vi.fn()
+  helper.onHotkey(heard)
+  children[0]?.child.stdout.write(hotkeyLine('hold', 'down', 10))
+  children[0]?.child.stdout.write(hotkeyLine('toggle', 'down', 20))
+  children[0]?.child.stdout.write(hotkeyLine('toggle', 'up', 30))
+  return vi.waitFor(() => { expect(heard).toHaveBeenCalledTimes(3) }).then(() => {
+    children[0]?.exit(1)
+    expect(heard.mock.calls.slice(3).map(([event]) => `${event.action}:${event.phase}`)).toEqual(['hold:cancel'])
+    expect(index).toBe(2)
+    helper.dispose()
+    expect(heard).toHaveBeenCalledTimes(4)
+  })
 })

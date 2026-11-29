@@ -117,3 +117,83 @@ test('capture errors use the error popup and dismiss on timeout or the next togg
   h.controller.toggle()
   expect(h.snapshots.at(-1)?.notice).toBeNull()
 })
+
+const key = (action: 'toggle' | 'hold', phase: 'down' | 'up' | 'cancel', at: number) => ({ action, phase, at })
+const states = (h: Awaited<ReturnType<typeof harness>>) => h.dictation.getState().sessions.map(session => session.state)
+
+test('Option+D down toggles a recording on and off, and never opens settings', async () => {
+  const h = await harness()
+  h.controller.hotkey(key('toggle', 'down', 0))
+  expect(states(h)).toEqual(['recording'])
+  expect(h.sendCommand).toHaveBeenCalledWith({ type: 'start', id: h.dictation.getState().sessions[0]?.id })
+  h.controller.hotkey(key('toggle', 'up', 300))
+  expect(states(h)).toEqual(['recording'])
+  h.controller.hotkey(key('toggle', 'down', 900))
+  expect(h.sendCommand).toHaveBeenLastCalledWith({ type: 'stop', id: h.dictation.getState().sessions[0]?.id })
+})
+
+test('with no transcription model either shortcut records nothing and shows the setup notice', async () => {
+  const h = await harness({ configured: false })
+  for (const event of [key('toggle', 'down', 0), key('hold', 'down', 10)]) {
+    h.controller.hotkey(event)
+    expect(h.dictation.getState().sessions).toEqual([])
+    expect(h.sendCommand).not.toHaveBeenCalled()
+    expect(h.snapshots.at(-1)?.notice).toEqual({ kind: 'setup', message: 'Set up a transcription API key in Settings first.' })
+  }
+  h.controller.hotkey(key('hold', 'up', 2000))
+  expect(h.dictation.getState().sessions).toEqual([])
+})
+
+test('the hold shortcut records while it is held and delivers on release', async () => {
+  const h = await harness()
+  h.controller.hotkey(key('hold', 'down', 1000))
+  const session = h.dictation.getState().sessions[0]
+  if (!session) throw new Error('Missing recording')
+  expect(session.state).toBe('recording')
+  h.controller.hotkey(key('hold', 'up', 1500))
+  expect(h.sendCommand).toHaveBeenLastCalledWith({ type: 'stop', id: session.id })
+  await h.controller.captureFinished({ id: session.id, audio: new Uint8Array([1]), mimeType: 'audio/webm;codecs=opus' })
+  await vi.waitFor(() => { expect(states(h)).toEqual(['delivered']) })
+})
+
+test('a hold shorter than 200 ms cancels the session', async () => {
+  const h = await harness()
+  h.controller.hotkey(key('hold', 'down', 1000))
+  const id = h.dictation.getState().sessions[0]?.id
+  h.controller.hotkey(key('hold', 'up', 1199))
+  expect(h.sendCommand).toHaveBeenLastCalledWith({ type: 'cancel', id })
+  expect(states(h)).toEqual(['cancelled'])
+  expect(h.saveAudio).not.toHaveBeenCalled()
+  h.controller.hotkey(key('hold', 'down', 3000))
+  h.controller.hotkey(key('hold', 'up', 3200))
+  expect(states(h)).toEqual(['cancelled', 'recording'])
+})
+
+test('a hold cancel event cancels the session and its release changes nothing', async () => {
+  const h = await harness()
+  h.controller.hotkey(key('hold', 'down', 1000))
+  h.controller.hotkey(key('hold', 'cancel', 1900))
+  expect(states(h)).toEqual(['cancelled'])
+  h.controller.hotkey(key('hold', 'up', 2500))
+  expect(states(h)).toEqual(['cancelled'])
+})
+
+test('a hold pressed during a toggle recording is ignored, and so is its release', async () => {
+  const h = await harness()
+  h.controller.hotkey(key('toggle', 'down', 0))
+  const id = h.dictation.getState().sessions[0]?.id
+  h.controller.hotkey(key('hold', 'down', 500))
+  h.controller.hotkey(key('hold', 'up', 1500))
+  expect(states(h)).toEqual(['recording'])
+  expect(h.sendCommand.mock.calls).toEqual([[{ type: 'start', id }]])
+})
+
+test('a toggle that ends a hold recording leaves the release with nothing to stop', async () => {
+  const h = await harness()
+  h.controller.hotkey(key('hold', 'down', 0))
+  const id = h.dictation.getState().sessions[0]?.id
+  h.controller.hotkey(key('toggle', 'down', 500))
+  h.controller.hotkey(key('hold', 'up', 1500))
+  expect(h.sendCommand.mock.calls).toEqual([[{ type: 'start', id }], [{ type: 'stop', id }]])
+  expect(states(h)).toEqual(['recording'])
+})

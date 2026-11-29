@@ -3,6 +3,8 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { expect, test, vi } from 'vitest'
 import { requests, requestNames } from '../shared/app-ipc'
+import { defaultHotkeys } from '../shared/hotkeys'
+import type { Shortcut } from '../shared/hotkeys'
 import type { Request, RequestInput } from '../shared/app-ipc'
 import { createAppHandlers, handleAppRequest, pruneUnusedKeys } from './app-handlers'
 import { createCaptureController } from './capture-controller'
@@ -23,10 +25,10 @@ test('no IPC channel returns a stored key', async () => {
     const settings = await createSettingsStore(directory)
     const secrets = createSecretStore({ directory, cipher: testCipher() })
     const ref = await secrets.add(key)
-    const handlers = createAppHandlers({ platform: { accessibility: () => 'granted', requestAccessibility() {} }, settings, secrets, providers })
+    const handlers = createAppHandlers({ platform: { accessibility: () => 'granted', requestAccessibility() {} }, hotkeys: { suspend() {} }, settings, secrets, providers })
     const config = { provider: 'openai-compatible', baseUrl: server.url, keyRef: ref, model: 'whisper-1' } as const
     await settings.update({ models: { transcription: config, cleanup: config } })
-    const values = { key, role: 'transcription', config, provider: 'openai-compatible', baseUrl: server.url, keyRef: ref }
+    const values = { key, role: 'transcription', config, hotkeys: defaultHotkeys, provider: 'openai-compatible', baseUrl: server.url, keyRef: ref }
     const replies: unknown[] = []
     async function checkRequest<K extends Request>(name: K): Promise<void> {
       const input = requests[name].input.parse(requestFixture(requests[name].input, values)) as RequestInput<K>
@@ -60,7 +62,7 @@ test('a key added for one role survives saving the other role, and unused keys a
   try {
     const settings = await createSettingsStore(directory)
     const secrets = createSecretStore({ directory, cipher: testCipher() })
-    const handlers = createAppHandlers({ platform: { accessibility: () => 'granted', requestAccessibility() {} }, settings, secrets, providers })
+    const handlers = createAppHandlers({ platform: { accessibility: () => 'granted', requestAccessibility() {} }, hotkeys: { suspend() {} }, settings, secrets, providers })
     const first = await handlers.addKey({ key: 'first-key-1111' })
     const second = await handlers.addKey({ key: 'second-key-2222' })
     await handlers.saveModelConfig({ role: 'transcription', config: { provider: 'gateway', baseUrl: null, keyRef: first.ref, model: 'model' } })
@@ -99,7 +101,7 @@ test('app requests validate inputs and outputs before replying', async () => {
   try {
     const settings = await createSettingsStore(directory)
     const secrets = createSecretStore({ directory, cipher: testCipher() })
-    const handlers = createAppHandlers({ platform: { accessibility: () => 'granted', requestAccessibility() {} }, settings, secrets, providers })
+    const handlers = createAppHandlers({ platform: { accessibility: () => 'granted', requestAccessibility() {} }, hotkeys: { suspend() {} }, settings, secrets, providers })
     expect(await handleAppRequest(handlers, 'addKey', { key: 'test-key', extra: true })).toMatchObject({ ok: false })
     expect(await secrets.list()).toEqual([])
     expect(await handleAppRequest({ ...handlers, getSettings: async () => ({ ...await handlers.getSettings(undefined), extra: true }) }, 'getSettings', undefined)).toMatchObject({ ok: false })
@@ -139,7 +141,7 @@ test('an unreadable legacy key stays visible while Add, Save, and Clear reply ok
     await writeFile(join(directory, 'secrets.json'), JSON.stringify({ [broken]: Buffer.from('unreadable').toString('base64') }))
     const settings = await createSettingsStore(directory)
     const secrets = createSecretStore({ directory, cipher: testCipher() })
-    const handlers = createAppHandlers({ platform: { accessibility: () => 'granted', requestAccessibility() {} }, settings, secrets, providers })
+    const handlers = createAppHandlers({ platform: { accessibility: () => 'granted', requestAccessibility() {} }, hotkeys: { suspend() {} }, settings, secrets, providers })
     expect(await handleAppRequest(handlers, 'getSettings', undefined)).toMatchObject({ ok: true, value: { keys: [{ ref: broken, lastFour: null }] } })
     const added = await handleAppRequest(handlers, 'addKey', { key: 'replacement-5678' })
     expect(added.ok).toBe(true)
@@ -160,7 +162,7 @@ test('Gateway IPC rejects a custom base URL for listing and saving before provid
     const secrets = createSecretStore({ directory, cipher: testCipher() })
     const added = await secrets.add('fixture-1234')
     const gateway = vi.fn(providers.gateway)
-    const handlers = createAppHandlers({ platform: { accessibility: () => 'granted', requestAccessibility() {} }, settings, secrets, providers: { ...providers, gateway } })
+    const handlers = createAppHandlers({ platform: { accessibility: () => 'granted', requestAccessibility() {} }, hotkeys: { suspend() {} }, settings, secrets, providers: { ...providers, gateway } })
     const source = { provider: 'gateway', baseUrl: 'https://other.example/v1', keyRef: added }
     expect(await handleAppRequest(handlers, 'listModels', source)).toMatchObject({ ok: false })
     expect(await handleAppRequest(handlers, 'saveModelConfig', { role: 'transcription', config: { ...source, model: 'model' } })).toMatchObject({ ok: false })
@@ -168,4 +170,25 @@ test('Gateway IPC rejects a custom base URL for listing and saving before provid
     expect(gateway).not.toHaveBeenCalled()
     expect(settings.get().models.transcription).toBeNull()
   } finally { await rm(directory, { recursive: true, force: true }) }
+})
+
+test('saving hotkeys stores them, rejects a conflict with its message, and suspending reaches the platform', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'openyap-ipc-'))
+  try {
+    const settings = await createSettingsStore(directory)
+    const suspend = vi.fn()
+    const handlers = createAppHandlers({ platform: { accessibility: () => 'granted', requestAccessibility() {} }, hotkeys: { suspend }, settings, secrets: createSecretStore({ directory, cipher: testCipher() }), providers })
+    expect((await handlers.getSettings(undefined)).hotkeys).toEqual(defaultHotkeys)
+    const option: Shortcut = { kind: 'chord', keyCode: 40, modifiers: ['option'] }
+    const saved = await handlers.saveHotkeys({ hotkeys: { toggle: option, hold: null } })
+    expect(saved.hotkeys).toEqual({ toggle: option, hold: null })
+    expect(settings.get().hotkeys).toEqual(saved.hotkeys)
+    expect(await handleAppRequest(handlers, 'saveHotkeys', { hotkeys: { toggle: option, hold: option } })).toEqual({ ok: false, error: 'Toggle and Hold cannot use the same shortcut.' })
+    expect(await handleAppRequest(handlers, 'saveHotkeys', { hotkeys: { toggle: { kind: 'chord', keyCode: 40, modifiers: [] }, hold: null } })).toMatchObject({ ok: false })
+    expect(settings.get().hotkeys).toEqual(saved.hotkeys)
+    await handleAppRequest(handlers, 'suspendHotkeys', { suspended: true })
+    expect(suspend).toHaveBeenCalledWith(true)
+  } finally {
+    await rm(directory, { recursive: true, force: true })
+  }
 })

@@ -6,6 +6,7 @@ import { registerAppIpc } from './app-ipc'
 import { createAppHandlers, pruneUnusedKeys } from './app-handlers'
 import { providers } from './providers'
 import { connectCapture } from './capture'
+import { createHotkeyConfig } from './hotkey-config'
 import { createSecretStore } from './secrets/store'
 import { safeStorageCipher } from './secrets/safe-storage'
 import { createSettingsStore } from './storage/settings'
@@ -14,7 +15,7 @@ import { createPill, loadPill } from './windows/pill'
 
 let mainWindow: BrowserWindow | null = null
 
-function createWindow(): void {
+function createWindow(resumeHotkeys: () => void): void {
   const window = new BrowserWindow({
     width: 1000,
     height: 700,
@@ -33,7 +34,12 @@ function createWindow(): void {
   window.webContents.on('will-navigate', event => { event.preventDefault() })
   window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
   mainWindow = window
-  window.once('closed', () => { mainWindow = null })
+  window.once('closed', () => {
+    mainWindow = null
+    resumeHotkeys()
+  })
+  window.on('blur', resumeHotkeys)
+  window.webContents.on('did-start-loading', resumeHotkeys)
   window.once('ready-to-show', () => {
     if (process.env.OPENYAP_PERF === '1') {
       process.stdout.write(`OPENYAP_READY_TO_SHOW ${Date.now()}\n`, () => app.quit())
@@ -60,15 +66,17 @@ void app.whenReady().then(async () => {
   const pill = createPill(settings.get())
   const secrets = createSecretStore({ directory: userData, cipher: safeStorageCipher })
   await pruneUnusedKeys(settings, secrets).catch(error => { console.error('Pruning unused keys failed', error) })
+  const hotkeys = createHotkeyConfig({ settings, platform })
+  const resumeHotkeys = (): void => { hotkeys.suspend(false) }
   connectCapture(pill, userData, settings, secrets, () => {
-    if (!mainWindow) createWindow()
+    if (!mainWindow) createWindow(resumeHotkeys)
     if (mainWindow) showWindow(mainWindow)
   }, platform)
   loadPill(pill)
-  registerAppIpc(() => mainWindow, createAppHandlers({ settings, secrets, providers, platform }))
-  createWindow()
+  registerAppIpc(() => mainWindow, createAppHandlers({ settings, secrets, providers, platform, hotkeys }))
+  createWindow(resumeHotkeys)
   app.on('activate', () => {
-    if (!mainWindow) createWindow()
+    if (!mainWindow) createWindow(resumeHotkeys)
   })
 })
 

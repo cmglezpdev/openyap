@@ -35,6 +35,8 @@ export function connectCapture(pill: BrowserWindow, userData: string, settings: 
       for (const session of sessions) {
         const name = `openyap:ready:${session.id}`
         if (session.state === 'ready' && performance.getEntriesByName(name).length === 0) performance.mark(name)
+        const recording = `openyap:recording:${session.id}`
+        if (session.state === 'recording' && performance.getEntriesByName(recording).length === 0) performance.mark(recording)
       }
       resizePill(pill, pillWindowSize(presentationOf(sessions), notice))
       sendPill(pill, 'sessions', sessions)
@@ -82,5 +84,9 @@ export function connectCapture(pill: BrowserWindow, userData: string, settings: 
       .finally(() => { clearTimeout(timer) })
       .then(() => settings.flush()).catch(() => {}).then(() => { app.quit() })
   })
-  pill.once('closed', controller.dispose)
+  const offHotkey = platform.onHotkey(controller.hotkey)
+  pill.once('closed', () => {
+    offHotkey()
+    controller.dispose()
+  })
 }

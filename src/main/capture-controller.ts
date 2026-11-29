@@ -1,7 +1,9 @@
+import type { HotkeyEvent } from '../shared/hotkeys'
 import type { CaptureCommand, PillEvents } from '../shared/ipc'
 import type { PillNotice } from '../shared/pill'
 import type { Dictation } from './dictation/dictation'
 import { createRecorder } from './dictation/recorder'
+import { createHotkeySession } from './hotkey-session'
 import type { SettingsStore } from './storage/settings'
 
 export const noticeLifetimeMs = 6000
@@ -54,16 +56,31 @@ export function createCaptureController(deps: {
     if (configured() && notice?.kind === 'setup') setNotice(null)
     else publish()
   })
-  return {
-    toggle(): boolean {
+  const recording = (): boolean => deps.dictation.getState().sessions.some(session => session.state === 'recording')
+  function toggle(): boolean {
+    setNotice(null)
+    if (!configured() && !recording()) {
+      setNotice(setupNotice)
+      return false
+    }
+    recorder.toggle()
+    return true
+  }
+  const hotkeys = createHotkeySession({
+    toggle() { toggle() },
+    recording,
+    start() {
       setNotice(null)
-      if (!configured() && !deps.dictation.getState().sessions.some(session => session.state === 'recording')) {
-        setNotice(setupNotice)
-        return false
-      }
-      recorder.toggle()
-      return true
+      if (configured()) return recorder.start()
+      setNotice(setupNotice)
+      return null
     },
+    stop: recorder.stop,
+    cancel: recorder.cancel,
+  })
+  return {
+    toggle,
+    hotkey(event: HotkeyEvent): void { hotkeys.handle(event) },
     hover(hovered: boolean): void {
       if (hovered && !configured() && !notice) setNotice(setupNotice, false)
       else if (!hovered && notice?.kind === 'setup' && !timer) setNotice(null)
