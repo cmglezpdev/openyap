@@ -1,6 +1,7 @@
 import { join } from 'node:path'
 import { BrowserWindow, screen } from 'electron'
 import type { Settings } from '../../shared/settings'
+import { background, showOverlay } from './background'
 import { pillBoundsFromAnchor, pillPosition, pillSize } from './position'
 
 const anchors = new WeakMap<BrowserWindow, { x: number; y: number }>()
@@ -23,12 +24,13 @@ export function createPill(settings: Settings): BrowserWindow {
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
+      backgroundThrottling: !background,
     },
   })
   anchors.set(pill, position)
   pill.setAlwaysOnTop(true, 'screen-saver')
   pill.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true, skipTransformProcessType: true })
-  pill.once('ready-to-show', () => { pill.showInactive() })
+  pill.once('ready-to-show', () => { showOverlay(pill) })
   pill.webContents.on('will-navigate', event => { event.preventDefault() })
   pill.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
   return pill
