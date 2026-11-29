@@ -362,14 +362,15 @@ Added after the review before merge:
 
 ### P7. Media pause and resume
 
-- [ ] Depends on: P6 and S3.
-- [ ] Files: `native/macos-helper/`, `src/main/platform/`.
-- [ ] Change: pause media on the first `recording` state and resume when no session records. A setting turns it off.
-- [ ] Design: follow [the S3 decision record](decisions/s3-media-pause-resume.md). Read the playing state through `osascript`, then send the discrete MediaRemote pause and play commands. Do not use the play key.
-- [ ] Result: your video stops while you speak.
-- [ ] Unit: two chained recordings produce one pause and one resume. Nothing resumes if OpenYap paused nothing.
-- [ ] Live: the three S3 scenarios, driven through the hotkey.
-- [ ] Perf: time from key down to silence. Fail above 300 ms.
+- [x] Depends on: P6 and S3. The implementation follows the S3 decision. The Electron main-process detector gate passed before implementation: `docs/evidence/p7-design-gate.txt`.
+- [x] Files: `native/macos-helper/`, `src/main/platform/`, `src/main/media-control.ts`, capture lifecycle wiring, Settings IPC/preload/UI, tests, scripts and evidence.
+- [x] Change: pause media on the first `recording` state and resume when no session records, after a 750 ms grace period. The default-on setting "Pause media while recording" stops new pauses when off; an existing pause still resumes. Evidence: `docs/evidence/p7-unit.txt`, `docs/evidence/p7-verify-app.txt`, `docs/evidence/p7-settings.png`.
+- [x] Design: follow [the S3 decision record](decisions/s3-media-pause-resume.md). Main reads the playing state through async `osascript` with a 1 s timeout; the helper sends discrete MediaRemote pause/play commands. EOF and SIGTERM preserve the last command's 150 ms delivery window. Evidence: `docs/evidence/p7-design-gate.txt`, `docs/evidence/p7-live-media.txt`.
+- [ ] Result: your video stops while you speak. Music playback is proven through the real helper and synthetic HID hotkeys in `docs/evidence/p7-live-media.txt`. Open: a physical key press while speaking over a video. To confirm, build and launch OpenYap, play a video, press Option+D, speak, press Option+D again, and confirm the video pauses during recording and resumes after about 750 ms.
+- [x] Unit: two chained recordings produce one pause and one resume; nothing resumes if OpenYap paused nothing; late and older reads pause nothing; setting off prevents new pauses but held pauses resume; dispose resumes held pauses and drains pending sends. `src/main/media-control.test.ts` uses fake timers/platform with the real dictation state. Helper media requests, replies and errors are covered in `src/main/platform/helper-process.test.ts`; detector parse/error/timeout behavior is covered in `src/main/platform/media-playing.test.ts`. Evidence: `docs/evidence/p7-unit.txt`.
+- [x] Live: the three S3 scenarios, driven through Option+D synthetic HID events and the real helper. Music playing pauses and resumes; nothing playing receives no media command; Music paused by the user stays paused and receives no command. Quit during a held pause resumes. Immediate EOF and SIGTERM after a play reply preserve delivery. Evidence: `docs/evidence/p7-live-media.txt`. Rerun: `node scripts/live-media.mjs`, with an existing Music track named `spike`, or `OPENYAP_MEDIA_TRACK=<track name>`.
+- [x] Perf: the permitted proxy, key down to the helper pause reply, stays below 300 ms in 20/20 runs. Median 48.22 ms, range 42.74–89.32 ms, zero failures. Music independently reports paused after every reply. This does not measure acoustic silence, physical keyboard scan, or media delivery after the reply. Evidence and full interval definition: `docs/evidence/p7-perf-media.txt`. Rerun: `pnpm perf:media`, with the Music track precondition above. To measure true silence, record system output through loopback with a marker synchronized to the HID timestamp and measure that marker to the last audible output sample for at least 20 presses.
+- [x] Checks: lint, typecheck, 210 unit tests, build and full e2e pass. The real Gateway test is skipped without a key. Evidence: `docs/evidence/p7-lint.txt`, `docs/evidence/p7-typecheck.txt`, `docs/evidence/p7-unit.txt`, `docs/evidence/p7-build.txt`, `docs/evidence/p7-e2e.txt`. The pipeline checker passes all nine properties across 5376 states. Its optional mutant run has the pre-existing stale `PillStaysUsable` variant from P6: `docs/evidence/p7-pipeline.txt`.
 - [ ] Waits for your review.
 
 ### P8. Main window, tray, dictionary, prompt, and history
