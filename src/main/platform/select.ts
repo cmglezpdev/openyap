@@ -9,7 +9,7 @@ export function createPlatform(): Platform {
     const forced = z.enum(['granted', 'denied']).optional().parse(process.env.OPENYAP_ACCESSIBILITY)
     if (mode) return {
       async paste(text) {
-        clipboard.writeText(text)
+        await clipboard.writeText(text)
         return { read: true, target: { bundleId: 'test.clipboard', appName: 'Clipboard test', windowTitle: null, project: null } }
       },
       accessibility: () => z.enum(['granted', 'denied']).parse(process.env.OPENYAP_ACCESSIBILITY ?? forced ?? 'granted'),
