@@ -1,3 +1,4 @@
+import type { DeliveryTarget } from '../../shared/delivery'
 import type { Session, SessionId } from '../../shared/session'
 
 export type DictationState = {
@@ -14,7 +15,7 @@ export type SessionEvent =
   | { type: 'transcribed'; id: SessionId; rawText: string }
   | { type: 'cleaned'; id: SessionId; finalText: string; cleanupError: string | null }
   | { type: 'deliveryStarted'; id: SessionId }
-  | { type: 'delivered'; id: SessionId }
+  | { type: 'delivered'; id: SessionId; target: DeliveryTarget }
   | { type: 'failed'; id: SessionId; error: string }
 
 export type Rejection = 'already-recording' | 'not-recording' | 'invalid-transition'
@@ -71,7 +72,7 @@ function updateSession(session: Session, event: SessionEvent): Session | null {
       return event.type === 'deliveryStarted' ? { ...session, state: 'delivering' } : null
     case 'delivering':
       if (event.type === 'delivered') {
-        return { id, seq, state: 'delivered', finalText: session.finalText, cleanupError: session.cleanupError }
+        return { id, seq, state: 'delivered', target: event.target, finalText: session.finalText, cleanupError: session.cleanupError }
       }
       if (event.type === 'failed') {
         return { id, seq, state: 'failed', step: 'delivering', audioPath: session.audioPath, rawText: session.rawText, finalText: session.finalText, error: event.error }

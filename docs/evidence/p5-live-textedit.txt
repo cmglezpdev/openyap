@@ -1,0 +1,10 @@
+$ node scripts/live-paste.mjs textedit
+Native permissions: {"accessibility":true,"postEvents":true}
+Focused editor: {"control":"AXTextArea","focused":27370}
+Isolated target: {"bundleId":"com.apple.TextEdit","documentUrl":"file:///private/tmp/openyap-p5-5RzTni/p5-paste-workspace/p5-openyap-p5-5RzTni.txt","pid":27370,"title":"p5-openyap-p5-5RzTni.txt"}
+Provider completion order: 2, 1
+Document read through Accessibility: {"text":"First spoken sentence.\nSecond spoken sentence.\n","title":"p5-openyap-p5-5RzTni.txt"}
+Delivered sessions: [{"id":"55ffbf84-b13c-47fc-b1e4-2f1d8f9ee439","seq":1,"state":"delivered","target":{"bundleId":"com.apple.TextEdit","appName":"TextEdit","windowTitle":"p5-openyap-p5-5RzTni.txt","project":null},"finalText":"First spoken sentence.\n","cleanupError":null},{"id":"3fa3fbbc-b495-4773-91a6-f6b8cb5366df","seq":2,"state":"delivered","target":{"bundleId":"com.apple.TextEdit","appName":"TextEdit","windowTitle":"p5-openyap-p5-5RzTni.txt","project":null},"finalText":"Second spoken sentence.\n","cleanupError":null}]
+Clipboard restored: true
+PASS: two MediaRecorder captures using the Chromium fake microphone, local fake transcription provider, real helper, spoken-order paste
+Original clipboard restored; temporary target document closed.

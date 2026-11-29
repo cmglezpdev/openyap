@@ -1,0 +1,6 @@
+$ OPENYAP_BUSY_ROUNDS=3 node scripts/measure-busy-paste.mjs   # helper from ea7b588, before settle. Chained rounds only.
+# Round 3 stopped on an unrelated focus loss: another project's Electron tests were taking focus on this machine.
+chained busy=1500 ms round=1: FAIL; textarea="Second 1.Second 1."; helperRead=[false,true]
+chained busy=1500 ms round=2: FAIL; textarea="Second 2.Second 2."; helperRead=[false,true]
+Error: Paste reached a different window
+Setup/run errors: 1

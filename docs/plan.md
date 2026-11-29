@@ -89,7 +89,7 @@ export type Session = Base & (
   | { state: 'cleaning'; audioPath: string; rawText: string }
   | { state: 'ready'; audioPath: string; rawText: string; finalText: string; cleanupError: string | null }
   | { state: 'delivering'; audioPath: string; rawText: string; finalText: string; cleanupError: string | null }
-  | { state: 'delivered'; finalText: string; cleanupError: string | null }
+  | { state: 'delivered'; finalText: string; cleanupError: string | null; target: DeliveryTarget }
   | { state: 'cancelled' }
   | { state: 'failed'; audioPath: string; error: string; step: 'transcribing' }
   | {
@@ -154,7 +154,7 @@ type ModelSettings = { transcription: ModelConfig; cleanup: ModelConfig };
 
 ### Delivery target
 
-When the deliverer pastes a session, the helper reports where the text went. The history row of the session stores the target.
+When the deliverer pastes a session, the helper reports where the text went. The delivered session stores the target. P8 adds it to the history row.
 
 ```ts
 type DeliveryTarget = {
@@ -302,7 +302,7 @@ Result: yes, without the fallback, but not with the candidate. The CoreAudio fla
 - [x] Unit: no IPC channel returns a stored key. The renderer receives only the last four characters. Evidence: `no IPC channel returns a stored key` in `src/main/app-handlers.test.ts`, passed. It iterates the `requests` table, so a new channel is covered without a test change. It also covers a provider error that echoes the key and the session broadcasts of a failed dictation. The test fails when `addKey` is changed to return the key. See [the mutation run](evidence/p4-security-mutation.txt).
 - [x] Live: with a real Gateway key, record a sentence that contains a dictionary word and assert that the clipboard holds that word with the correct spelling. Evidence: the test with that name in `tests/e2e/providers.spec.ts`, passed with `OPENYAP_GATEWAY_KEY` set. `openai/whisper-1` wrote "OpenYAP" and `openai/gpt-4o-mini` returned "OpenYap". See [live output](evidence/p4-live.txt). The first dictionary wording failed 1 of 3 runs, because the model kept "OpenYAP". With the current wording the test passed 6 of 6 runs. The speech is a macOS `say` recording fed through the fake microphone, not a human voice. The test passes `--no-sandbox`, because the sandboxed audio service cannot read the capture file. CI skips this test.
 - [x] Live: `grep` the app data directory for the key. Pass on zero matches. Evidence: both tests in `tests/e2e/providers.spec.ts` search every file under the user data directory for the key bytes, while the app runs and after it quits, and assert zero matches. The live run did this with the real key and the real macOS Keychain. No Keychain prompt appeared.
-- [x] Perf: time from stop to clipboard for a 10 s recording, split into transcription and cleanup. Record the baseline. No fail number, because the network dominates. Baseline: stop to clipboard median 3,146 ms, range 2,455 ms to 8,146 ms. Transcription median 2,330 ms, range 1,427 ms to 7,115 ms. Cleanup median 1,008 ms, range 796 ms to 1,121 ms. One run had a 7,115 ms transcription call. Measured again after the silence check and the final cleanup prompt; the first baseline had a 3,468 ms median. Five runs, zero failures, from `pnpm perf:dictation` on an Apple M5 Pro, with `openai/whisper-1` and `openai/gpt-4o-mini` on the Gateway and a 10 s `say` recording. Each run checks that the clipboard equals the delivered text. The two provider calls add up to about 99 percent of the total. That is from the stage times, not from a profile. See [the runs](evidence/p4-perf-dictation.txt).
+- [x] Perf: time from stop to clipboard for a 10 s recording, split into transcription and cleanup. Record the baseline. No fail number, because the network dominates. Baseline: stop to clipboard median 3,146 ms, range 2,455 ms to 8,146 ms. Transcription median 2,330 ms, range 1,427 ms to 7,115 ms. Cleanup median 1,008 ms, range 796 ms to 1,121 ms. One run had a 7,115 ms transcription call. Measured again after the silence check and the final cleanup prompt; the first baseline had a 3,468 ms median. Five runs, zero failures, from `pnpm perf:dictation` on an Apple M5 Pro, with `openai/whisper-1` and `openai/gpt-4o-mini` on the Gateway and a 10 s `say` recording. Each run checks that the clipboard equals the delivered text. The two provider calls add up to about 99 percent of the total. That is from the stage times, not from a profile. See [the runs](evidence/p4-perf-dictation.txt). This P4 evidence predates the P5 deliverer and is waiting for a real-provider rerun with the corrected benchmark.
 
 Added after a manual test of the first version:
 
@@ -326,16 +326,19 @@ Added after the review before merge:
 
 ### P5. Native helper and paste at the cursor
 
-- [ ] Depends on: P4 and S1.
-- [ ] Files: `native/macos-helper/`, `src/main/platform/`, the build scripts.
-- [ ] Change: the Swift helper with a JSON lines protocol and one command, `paste`. The deliverer writes the text to the clipboard, calls `paste`, then restores the previous clipboard. The `paste` reply carries the `DeliveryTarget`, and the deliverer stores it on the history row. An onboarding screen requests the Accessibility permission.
-- [ ] Result: dictated text lands in the focused app.
-- [ ] Unit: the platform interface with a fake helper process. A helper crash restarts the helper once and then reports the error.
-- [ ] Live: focus TextEdit, dictate two chained sentences, and assert that the document holds both in spoken order.
-- [ ] Live: the clipboard content from before the dictation is back after the paste.
-- [ ] Unit: the project rules extract the folder name from sample titles of VS Code, Cursor, and a terminal. An unknown app gives a null project.
-- [ ] Live: after a dictation into a Cursor window, the history row holds the Cursor bundle id and the workspace folder name.
-- [ ] Perf: time from `ready` to the paste event. Fail above 100 ms.
+- [x] Depends on: P4 and S1. P4 merged as #4. The S1 decision record selects the synthetic Command+V.
+- [x] Files: `native/macos-helper/`, `src/main/platform/`, the build scripts. Also `src/shared/session.ts` and `src/main/dictation/`, because the delivered session carries the target, and `src/renderer/app/App.tsx` for onboarding.
+- [x] Change: the Swift helper with a JSON lines protocol and two commands, `paste` and `settle`. The deliverer calls `settle`, saves the clipboard and calls `paste` with the text. The helper puts the text on the pasteboard through a lazy data provider and replies when the target first reads it, or with `read: false` after 1000 ms. The deliverer restores the previous clipboard 80 ms after a read. When the target never read the text, the dictation stays on the clipboard, and `settle` holds the next delivery until the target reads it or 5 s pass since its Command+V. The `paste` reply carries the `DeliveryTarget`, and the deliverer stores it on the delivered session. An onboarding screen requests the Accessibility permission. Evidence: `docs/evidence/p5-unit.txt`, `docs/evidence/p5-e2e.txt`, `docs/evidence/p5-onboarding.png`. Not done here: the history row. History storage arrives in P8, which must persist `target` from the delivered session.
+- [x] Result: dictated text lands in the focused app. Evidence: `docs/evidence/p5-live-textedit.txt`.
+- [x] Unit: the platform interface with a fake helper process. A helper crash restarts the helper once and then reports the error. Evidence: `src/main/platform/helper-process.test.ts`, tests `one crash restarts and resends the request and a successful reply resets the budget` and `a second crash rejects with the exit and the next paste starts a fresh helper`.
+- [x] Live: focus TextEdit, dictate two chained sentences, and assert that the document holds both in spoken order. Evidence: `docs/evidence/p5-live-textedit.txt`. The provider answered the second recording first. The audio comes from the Chromium fake microphone and the transcripts from the local test provider. The paste and the document read are real.
+- [x] Live: the clipboard content from before the dictation is back after the paste. Evidence: `Clipboard restored: true` in `docs/evidence/p5-live-textedit.txt`, and 20 of 20 runs in `docs/evidence/p5-perf-paste.txt`.
+- [x] Live, added: a Chromium textarea whose main thread is busy for 0, 150, 300 or 600 ms when Command+V arrives receives the dictation, and the old clipboard comes back afterwards. Before the fix, the fixed 80 ms restore pasted the old clipboard in 15 of 20 runs, every busy run: `docs/evidence/p5-busy-paste-before.txt`. After it, 20 of 20 delivered the dictation: `docs/evidence/p5-busy-paste-after.txt`. `docs/evidence/p5-restore-delay.txt` does not cover busy targets, because idle TextEdit reads on key down.
+- [x] Live, added: two dictations delivered back to back into a Chromium textarea that stays busy for 1500 ms, past the helper's 1000 ms read cap, both land in spoken order. Before `settle`, the second delivery replaced the first on the clipboard and the textarea held the second one twice, in 2 of 2 completed rounds: `docs/evidence/p5-chained-busy-paste-before.txt`. After it, 5 of 5 rounds held both in order: `docs/evidence/p5-chained-busy-paste-after.txt`. A target busy for more than 5 s is not covered.
+- [x] Unit: the project rules extract the folder name from sample titles of VS Code, Cursor, and a terminal. An unknown app gives a null project. Evidence: `src/main/platform/project-rules.test.ts`. The sample titles come from the installed apps, in `docs/evidence/p5-project-titles.txt`.
+- [ ] Live: after a dictation into a Cursor window, the history row holds the Cursor bundle id and the workspace folder name. Proven for the delivered session: its target holds `com.todesktop.230313mzl4w4u92` and the folder name, in `docs/evidence/p5-live-cursor.txt`. Open: the history row does not exist until P8.
+- [x] Perf: time from `ready` to the paste event. Fail above 100 ms. Evidence: 20 of 20 pastes, median 26.5 ms, slowest 46.9 ms, in `docs/evidence/p5-perf-paste.txt`. The slowest run is the first paste after launch. The helper's reply now waits for the target to read the text, so this interval ends at TextEdit's first read of the pasteboard, not at Command+V key up. Before that change the median was 25.4 ms and the slowest run 51.3 ms. A busy target extends the interval by its busy time, up to the 1000 ms cap.
+- [x] Live, added: one helper process reports the app that is focused at each paste, after the focus moves between apps. Evidence: `docs/evidence/p5-live-target-switch.txt`.
 - [ ] Waits for your review.
 
 ### P6. Hotkeys
@@ -371,6 +374,7 @@ Added after the review before merge:
 - [ ] Result: every setting in this plan has a control.
 - [ ] Unit: the settings schema rejects an invalid file and falls back to defaults.
 - [ ] Unit: the history repository returns sessions in reverse time order.
+- [ ] The history row stores the `DeliveryTarget` of the delivered session. Live: after a dictation into a Cursor window, the history row holds the Cursor bundle id and the workspace folder name. Moved from P5.
 - [ ] Live: change the cleanup prompt, dictate, and assert that the new prompt reached the provider.
 - [ ] Live: force a transcription failure, then retry from history. The text is delivered.
 - [ ] History shows two retry cases. A session whose transcription failed can be transcribed and cleaned again from its audio. A session that was delivered with a `cleanupError` can be cleaned again from its raw transcript, or transcribed and cleaned from zero. The `delivered` state keeps only `finalText` today, so this needs the raw transcript and the audio path on the history row.

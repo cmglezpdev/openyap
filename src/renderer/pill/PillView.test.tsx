@@ -13,7 +13,7 @@ const cases: Record<Session['state'], { session: Session; label: string | null }
   cleaning: { session: { ...base, state: 'cleaning' }, label: 'Cleaning' },
   ready: { session: { ...base, state: 'ready' }, label: 'Ready' },
   delivering: { session: { ...base, state: 'delivering' }, label: 'Delivering' },
-  delivered: { session: { ...base, state: 'delivered' }, label: null },
+  delivered: { session: { ...base, state: 'delivered', target: { bundleId: 'test.app', appName: 'Test', windowTitle: null, project: null } }, label: null },
   cancelled: { session: { ...base, state: 'cancelled' }, label: null },
   failed: { session: { ...base, state: 'failed', error: 'offline', step: 'transcribing' }, label: null },
 }

@@ -1,0 +1,48 @@
+(node:80223) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file://~/.t3/worktrees/openyap/t3-ba66c439-d21cff8cdc5a601b/src/main/providers/test-server.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to ~/.t3/worktrees/openyap/t3-ba66c439-d21cff8cdc5a601b/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+Native permissions: {"accessibility":true,"postEvents":true}
+Focused editor: {"control":"AXTextArea","focused":22381}
+Isolated target: {"bundleId":"com.apple.TextEdit","documentUrl":"file:///private/tmp/openyap-p5-Z1CGIp/p5-paste-workspace/p5-openyap-p5-Z1CGIp.txt","pid":22381,"title":"p5-openyap-p5-Z1CGIp.txt"}
+Six candidate waits after helper reply, five interleaved rounds each. Every attempt writes a unique token, posts real Command+V, restores the marker, and reads TextEdit through AX.
+effectiveMs uses process.hrtime.bigint in the runner at stdout reply and in Electron just before the restore write. It includes timer and Playwright IPC overhead.
+wait=0 ms round=1, effective=1.988 ms: PASS
+wait=10 ms round=1, effective=12.180 ms: PASS
+wait=20 ms round=1, effective=22.257 ms: PASS
+wait=40 ms round=1, effective=42.650 ms: PASS
+wait=60 ms round=1, effective=62.851 ms: PASS
+wait=80 ms round=1, effective=82.821 ms: PASS
+wait=0 ms round=2, effective=2.060 ms: PASS
+wait=10 ms round=2, effective=12.490 ms: PASS
+wait=20 ms round=2, effective=22.633 ms: PASS
+wait=40 ms round=2, effective=42.745 ms: PASS
+wait=60 ms round=2, effective=62.636 ms: PASS
+wait=80 ms round=2, effective=82.534 ms: PASS
+wait=0 ms round=3, effective=2.327 ms: PASS
+wait=10 ms round=3, effective=12.372 ms: PASS
+wait=20 ms round=3, effective=21.639 ms: PASS
+wait=40 ms round=3, effective=42.615 ms: PASS
+wait=60 ms round=3, effective=61.852 ms: PASS
+wait=80 ms round=3, effective=82.677 ms: PASS
+wait=0 ms round=4, effective=1.886 ms: PASS
+wait=10 ms round=4, effective=11.753 ms: PASS
+wait=20 ms round=4, effective=22.063 ms: PASS
+wait=40 ms round=4, effective=42.712 ms: PASS
+wait=60 ms round=4, effective=62.627 ms: PASS
+wait=80 ms round=4, effective=81.595 ms: PASS
+wait=0 ms round=5, effective=2.155 ms: PASS
+wait=10 ms round=5, effective=12.279 ms: PASS
+wait=20 ms round=5, effective=21.743 ms: PASS
+wait=40 ms round=5, effective=41.737 ms: PASS
+wait=60 ms round=5, effective=61.654 ms: PASS
+wait=80 ms round=5, effective=82.853 ms: PASS
+{"delayMs":0,"passed":5,"failed":0,"effectiveMs":[1.988167,2.060167,2.327,1.885542,2.154583]}
+{"delayMs":10,"passed":5,"failed":0,"effectiveMs":[12.179791,12.490042,12.371958,11.75275,12.278708]}
+{"delayMs":20,"passed":5,"failed":0,"effectiveMs":[22.257333,22.632959,21.63875,22.063083,21.742667]}
+{"delayMs":40,"passed":5,"failed":0,"effectiveMs":[42.64975,42.74525,42.615041,42.711875,41.736875]}
+{"delayMs":60,"passed":5,"failed":0,"effectiveMs":[62.851375,62.635667,61.851625,62.62675,61.654292]}
+{"delayMs":80,"passed":5,"failed":0,"effectiveMs":[82.821166,82.5335,82.676583,81.595292,82.853333]}
+Clipboard marker preserved: true
+Setup/run errors: 0
+Original clipboard restored; temporary target document closed.

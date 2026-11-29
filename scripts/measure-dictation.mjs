@@ -2,7 +2,7 @@ import { execFile } from 'node:child_process'
 import { mkdtemp, realpath, readdir, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { promisify } from 'node:util'
+import { isDeepStrictEqual, promisify } from 'node:util'
 import { _electron, expect } from '@playwright/test'
 
 const key = process.env.OPENYAP_GATEWAY_KEY
@@ -10,10 +10,16 @@ if (!key) throw new Error('Set OPENYAP_GATEWAY_KEY to measure real provider dict
 const count = Number(process.env.OPENYAP_PERF_RUNS ?? 5)
 if (!Number.isInteger(count) || count < 2) throw new Error('OPENYAP_PERF_RUNS must be an integer of at least 2')
 const userData = await realpath(await mkdtemp(join(tmpdir(), 'openyap-perf-dictation-')))
-const env = { ...process.env }
+const env = { ...process.env, OPENYAP_PLATFORM: 'clipboard-only' }
 for (const name of ['ELECTRON_RUN_AS_NODE', 'ELECTRON_RENDERER_URL', 'OPENYAP_PERF', 'OPENYAP_GATEWAY_KEY']) delete env[name]
 let app
 let savedClipboard
+async function readClipboard() {
+  return app.evaluate(async ({ clipboard }) => Promise.all((await clipboard.read()).map(item => Promise.all(item.types.map(async type => {
+    const value = await item.getType(type)
+    return value instanceof Blob ? { type, kind: 'blob', data: Buffer.from(await value.arrayBuffer()).toString('base64') } : { type, kind: 'bookmark', data: value }
+  })))))
+}
 const timings = []
 let failures = 0
 const summarize = values => {
@@ -27,10 +33,7 @@ try {
   await writeFile(join(userData, 'settings.json'), JSON.stringify({ dictionary: ['OpenYap'] }))
   app = await _electron.launch({ args: ['.', `--user-data-dir=${userData}`, '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', '--no-sandbox', `--use-file-for-fake-audio-capture=${wav}`], env })
   if (await app.evaluate(({ app }) => app.getPath('userData')) !== userData) throw new Error('userData isolation failed')
-  savedClipboard = await app.evaluate(async ({ clipboard }) => Promise.all((await clipboard.read()).map(item => Promise.all(item.types.map(async type => {
-    const value = await item.getType(type)
-    return value instanceof Blob ? { type, kind: 'blob', data: Buffer.from(await value.arrayBuffer()).toString('base64') } : { type, kind: 'bookmark', data: value }
-  })))))
+  savedClipboard = await readClipboard()
   async function windowByTitle(title) {
     let found
     await expect.poll(async () => {
@@ -73,7 +76,7 @@ try {
     })
   })
   console.log(`${count} runs; real Gateway providers; 10 s macOS speech capture per run; no latency fail limit`)
-  console.log('Stage times use sessions IPC received by the pill. Stop-to-clipboard includes audio saving, provider calls, delivery, IPC, and clipboard read observation. The network is expected to dominate; no limiter has been profiled.')
+  console.log('Stage times use sessions IPC received by the pill. Stop-to-delivered includes audio saving, provider calls, delivery with clipboard restoration, IPC, and clipboard restore verification. The network is expected to dominate; no limiter has been profiled.')
   for (let run = 0; run < count; run++) {
     await pill.getByRole('button', { name: 'Start recording', exact: true }).click()
     await pill.waitForFunction(expected => performance.getEntriesByType('mark').filter(entry => entry.name.startsWith('openyap:media-start:')).length === expected, run + 1)
@@ -93,9 +96,11 @@ try {
       if (!delivered) throw new Error('Delivery was not observed')
       return { stop: window.dictationPerf.stops[index], transcription: at('cleaning') - at('transcribing'), cleanup: at('ready') - at('cleaning'), finalText: delivered.finalText }
     }, run)
-    if (await app.evaluate(({ clipboard }) => clipboard.readText()) !== stages.finalText) throw new Error('Clipboard differs from delivered text')
+    if (typeof stages.finalText !== 'string' || !stages.finalText.trim()) throw new Error('Delivered text is empty')
+    if (!stages.finalText.includes('OpenYap')) throw new Error('Delivered text is missing the dictionary word OpenYap')
+    if (!isDeepStrictEqual(await readClipboard(), savedClipboard)) throw new Error('Original clipboard was not restored')
     const observed = await pill.evaluate(() => performance.now())
-    const timing = { stopToClipboard: observed - stages.stop, transcription: stages.transcription, cleanup: stages.cleanup }
+    const timing = { stopToDelivered: observed - stages.stop, transcription: stages.transcription, cleanup: stages.cleanup }
     if (Object.values(timing).some(value => !Number.isFinite(value) || value < 0)) throw new Error('Missing timing observation')
     timings.push(timing)
     console.log(`Run ${run + 1}/${count}, ms: ${JSON.stringify(timing)}`)
@@ -109,7 +114,7 @@ try {
   }))
   if (work.transcribed !== count || work.delivered !== count || work.audible !== count) throw new Error('Audible recording or provider work is missing')
   console.log(`Transcribed: ${work.transcribed}; delivered: ${work.delivered}; audible: ${work.audible}; retained audio files: ${files.length}`)
-  for (const metric of ['stopToClipboard', 'transcription', 'cleanup']) console.log(`${metric}, ms, ${count} completed recordings: ${JSON.stringify(summarize(timings.map(timing => timing[metric])))}`)
+  for (const metric of ['stopToDelivered', 'transcription', 'cleanup']) console.log(`${metric}, ms, ${count} completed recordings: ${JSON.stringify(summarize(timings.map(timing => timing[metric])))}`)
 } catch (error) {
   failures++
   process.exitCode = 1

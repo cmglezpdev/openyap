@@ -23,7 +23,7 @@ test('no IPC channel returns a stored key', async () => {
     const settings = await createSettingsStore(directory)
     const secrets = createSecretStore({ directory, cipher: testCipher() })
     const ref = await secrets.add(key)
-    const handlers = createAppHandlers({ settings, secrets, providers })
+    const handlers = createAppHandlers({ platform: { accessibility: () => 'granted', requestAccessibility() {} }, settings, secrets, providers })
     const config = { provider: 'openai-compatible', baseUrl: server.url, keyRef: ref, model: 'whisper-1' } as const
     await settings.update({ models: { transcription: config, cleanup: config } })
     const values = { key, role: 'transcription', config, provider: 'openai-compatible', baseUrl: server.url, keyRef: ref }
@@ -39,7 +39,7 @@ test('no IPC channel returns a stored key', async () => {
     expect(serialized).toContain('9876')
     expect(serialized).toContain('HTTP 400')
     expect(replies.at(-1)).toMatchObject({ ok: false })
-    const dictation = createDictation({ ...createPipeline({ settings, secrets, readFile: async () => new Uint8Array([0x1a, 0x45, 0xdf, 0xa3]), providers }), deliver: async () => {} })
+    const dictation = createDictation({ ...createPipeline({ settings, secrets, readFile: async () => new Uint8Array([0x1a, 0x45, 0xdf, 0xa3]), providers }), deliver: async () => ({ bundleId: 'test.app', appName: 'Test', windowTitle: null, project: null }) })
     const broadcasts: unknown[] = []
     const controller = createCaptureController({ dictation, settings, saveAudio: async () => 'failed.webm', removeAudio: async () => {}, sendCommand: () => {}, publish: snapshot => { broadcasts.push(structuredClone(snapshot)) } })
     dictation.start()
@@ -60,7 +60,7 @@ test('a key added for one role survives saving the other role, and unused keys a
   try {
     const settings = await createSettingsStore(directory)
     const secrets = createSecretStore({ directory, cipher: testCipher() })
-    const handlers = createAppHandlers({ settings, secrets, providers })
+    const handlers = createAppHandlers({ platform: { accessibility: () => 'granted', requestAccessibility() {} }, settings, secrets, providers })
     const first = await handlers.addKey({ key: 'first-key-1111' })
     const second = await handlers.addKey({ key: 'second-key-2222' })
     await handlers.saveModelConfig({ role: 'transcription', config: { provider: 'gateway', baseUrl: null, keyRef: first.ref, model: 'model' } })
@@ -99,7 +99,7 @@ test('app requests validate inputs and outputs before replying', async () => {
   try {
     const settings = await createSettingsStore(directory)
     const secrets = createSecretStore({ directory, cipher: testCipher() })
-    const handlers = createAppHandlers({ settings, secrets, providers })
+    const handlers = createAppHandlers({ platform: { accessibility: () => 'granted', requestAccessibility() {} }, settings, secrets, providers })
     expect(await handleAppRequest(handlers, 'addKey', { key: 'test-key', extra: true })).toMatchObject({ ok: false })
     expect(await secrets.list()).toEqual([])
     expect(await handleAppRequest({ ...handlers, getSettings: async () => ({ ...await handlers.getSettings(undefined), extra: true }) }, 'getSettings', undefined)).toMatchObject({ ok: false })
@@ -139,7 +139,7 @@ test('an unreadable legacy key stays visible while Add, Save, and Clear reply ok
     await writeFile(join(directory, 'secrets.json'), JSON.stringify({ [broken]: Buffer.from('unreadable').toString('base64') }))
     const settings = await createSettingsStore(directory)
     const secrets = createSecretStore({ directory, cipher: testCipher() })
-    const handlers = createAppHandlers({ settings, secrets, providers })
+    const handlers = createAppHandlers({ platform: { accessibility: () => 'granted', requestAccessibility() {} }, settings, secrets, providers })
     expect(await handleAppRequest(handlers, 'getSettings', undefined)).toMatchObject({ ok: true, value: { keys: [{ ref: broken, lastFour: null }] } })
     const added = await handleAppRequest(handlers, 'addKey', { key: 'replacement-5678' })
     expect(added.ok).toBe(true)
@@ -160,7 +160,7 @@ test('Gateway IPC rejects a custom base URL for listing and saving before provid
     const secrets = createSecretStore({ directory, cipher: testCipher() })
     const added = await secrets.add('fixture-1234')
     const gateway = vi.fn(providers.gateway)
-    const handlers = createAppHandlers({ settings, secrets, providers: { ...providers, gateway } })
+    const handlers = createAppHandlers({ platform: { accessibility: () => 'granted', requestAccessibility() {} }, settings, secrets, providers: { ...providers, gateway } })
     const source = { provider: 'gateway', baseUrl: 'https://other.example/v1', keyRef: added }
     expect(await handleAppRequest(handlers, 'listModels', source)).toMatchObject({ ok: false })
     expect(await handleAppRequest(handlers, 'saveModelConfig', { role: 'transcription', config: { ...source, model: 'model' } })).toMatchObject({ ok: false })

@@ -31,7 +31,7 @@ test('transcription on Gateway and cleanup on a custom base URL work in the same
       ...providers, gateway: options => providers.gateway({ ...options, baseUrl: transcription.url }),
     } })
     const delivered: string[] = []
-    const dictation = createDictation({ ...pipeline, deliver: async ({ finalText }) => { delivered.push(finalText) } })
+    const dictation = createDictation({ ...pipeline, deliver: async ({ finalText }) => { delivered.push(finalText); return { bundleId: 'test.app', appName: 'Test', windowTitle: null, project: null } } })
     dictation.start()
     dictation.stop('recording.webm')
     await vi.waitFor(() => expect(delivered).toEqual(['Hello OpenYap.']))
@@ -58,7 +58,7 @@ test('an unconfigured cleanup delivers the raw transcript with no error', async 
     const secrets = createSecretStore({ directory, cipher: testCipher() })
     const ref = await secrets.add('test-key-1234')
     await settings.update({ models: { transcription: { provider: 'openai-compatible', baseUrl: server.url, keyRef: ref, model: 'whisper-1' }, cleanup: null } })
-    const dictation = createDictation({ ...createPipeline({ settings, secrets, readFile: async () => audio, providers }), deliver: async () => {} })
+    const dictation = createDictation({ ...createPipeline({ settings, secrets, readFile: async () => audio, providers }), deliver: async () => ({ bundleId: 'test.app', appName: 'Test', windowTitle: null, project: null }) })
     dictation.start()
     dictation.stop('kept.webm')
     await vi.waitFor(() => expect(dictation.getState().sessions[0]).toMatchObject({ state: 'delivered', finalText: 'hello open yap', cleanupError: null }))

@@ -5,6 +5,8 @@ import { modelInfo } from './providers'
 export const keyView = z.object({ ref: keyRef, lastFour: z.string().length(4).nullable() }).strict()
 export const settingsView = z.object({ models: settingsSchema.shape.models, keys: z.array(keyView) }).strict()
 export const requests = {
+  getAccessibility: { input: z.undefined(), output: z.enum(['granted', 'denied']) },
+  requestAccessibility: { input: z.undefined(), output: z.undefined() },
   getSettings: { input: z.undefined(), output: settingsView },
   addKey: { input: z.object({ key: z.string().trim().min(5).max(8192) }).strict(), output: keyView },
   saveModelConfig: { input: z.object({ role: modelRole, config: modelConfig.nullable() }).strict(), output: settingsView },

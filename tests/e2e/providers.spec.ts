@@ -10,7 +10,7 @@ import { configureCompatible, keyMatches, restoreClipboard, saveClipboard } from
 
 const exec = promisify(execFile)
 
-test('a recording produces cleaned text on the clipboard and no key bytes in app data', async () => {
+test('a recording delivers cleaned text and restores the clipboard and no key bytes in app data', async () => {
   const userData = await temporaryUserData()
   const key = 'ci-only-openyap-key-9876'
   const server = await providerServer('openai-compatible', { finalText: 'OpenYap cleaned this dictation.' })
@@ -23,17 +23,30 @@ test('a recording produces cleaned text on the clipboard and no key bytes in app
     const pill = await windowByTitle(app, 'OpenYap Pill')
     expect(await page.evaluate(() => typeof window.openyap)).toBe('undefined')
     expect(await pill.evaluate(() => typeof window.openyapApp)).toBe('undefined')
+    await observe(pill)
     await configureCompatible(page, server.url, key)
     await captureEvidence(page, 'p4-settings.png', { fullPage: true })
+    const image = await app.evaluate(async ({ clipboard, ClipboardItem, nativeImage }) => {
+      const png = nativeImage.createFromBitmap(Buffer.from([20, 40, 60, 255]), { width: 1, height: 1 }).toPNG()
+      await clipboard.write([new ClipboardItem({ 'image/png': new Blob([Uint8Array.from(png)]), 'text/plain': 'OpenYap E2E clipboard sentinel' })])
+      const item = (await clipboard.read()).find(item => item.types.includes('image/png'))
+      if (!item) throw new Error('Image missing before delivery')
+      return Buffer.from(await (await item.getType('image/png')).arrayBuffer()).toString('base64')
+    })
     await pill.getByRole('button', { name: 'Start recording', exact: true }).click()
     await audioStarted(pill)
     await audioAudible(pill)
     await pill.getByRole('button', { name: 'Confirm recording' }).click()
-    await expect.poll(() => app.evaluate(async ({ clipboard }) => await clipboard.readText() === 'OpenYap cleaned this dictation.')).toBe(true)
+    await expect.poll(() => pill.evaluate(() => Reflect.get(window, 'observations').some((item: { state: string }) => item.state === 'delivered'))).toBe(true)
+    expect(await app.evaluate(({ clipboard }) => clipboard.readText())).toBe('OpenYap E2E clipboard sentinel')
+    expect(await app.evaluate(async ({ clipboard }) => {
+      const item = (await clipboard.read()).find(item => item.types.includes('image/png'))
+      return item ? Buffer.from(await (await item.getType('image/png')).arrayBuffer()).toString('base64') : null
+    })).toBe(image)
     expect(server.requests.some(request => request.path === '/audio/transcriptions')).toBe(true)
     expect(server.requests.some(request => request.path === '/chat/completions')).toBe(true)
     await expect.poll(() => keyMatches(userData, key)).toEqual([])
-    console.log('Clipboard has provider cleanup text; recursive key-byte scan: zero matches; real macOS Keychain run completed unattended')
+    console.log('Delivered provider cleanup text and restored clipboard; recursive key-byte scan: zero matches; real macOS Keychain run completed unattended')
     await restoreClipboard(app, clipboard)
     await app.close()
     closed = true
@@ -103,7 +116,7 @@ test('with a real Gateway key, record a sentence that contains a dictionary word
     const [text] = await pill.evaluate(() => (window as unknown as { texts: { raw: string; final: string }[] }).texts)
     console.log(`Transcript: ${JSON.stringify(text?.raw)}; cleaned: ${JSON.stringify(text?.final)}`)
     expect(text?.final).toContain('OpenYap')
-    expect(await app.evaluate(async ({ clipboard }, final) => await clipboard.readText() === final, text?.final)).toBe(true)
+    expect(await app.evaluate(async ({ clipboard }) => await clipboard.readText() === 'OpenYap E2E clipboard sentinel')).toBe(true)
     await expect.poll(() => keyMatches(userData, key)).toEqual([])
     await restoreClipboard(app, clipboard)
     await app.close()

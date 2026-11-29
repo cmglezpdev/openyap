@@ -1,3 +1,4 @@
+import type { DeliveryTarget } from '../../shared/delivery'
 import { expect, test, vi } from 'vitest'
 import type { Session, SessionId } from '../../shared/session'
 import { createDictation } from './dictation'
@@ -46,7 +47,7 @@ function pending<T>(map: Map<SessionId, T>, id: SessionId): T {
 function setup() {
   const transcriptions = new Map<SessionId, PromiseWithResolvers<string>>()
   const cleanups = new Map<SessionId, PromiseWithResolvers<string>>()
-  const deliveries = new Map<SessionId, PromiseWithResolvers<void>>()
+  const deliveries = new Map<SessionId, PromiseWithResolvers<DeliveryTarget>>()
   const transcribe = vi.fn(({ sessionId }: { sessionId: SessionId; audioPath: string }) => {
     const operation = Promise.withResolvers<string>()
     transcriptions.set(sessionId, operation)
@@ -58,7 +59,7 @@ function setup() {
     return operation.promise
   })
   const deliver = vi.fn(({ sessionId }: { sessionId: SessionId; finalText: string }) => {
-    const operation = Promise.withResolvers<void>()
+    const operation = Promise.withResolvers<DeliveryTarget>()
     deliveries.set(sessionId, operation)
     return operation.promise
   })
@@ -74,7 +75,7 @@ function setup() {
       ))
     },
     async delivered(id: SessionId) {
-      pending(deliveries, id).resolve()
+      pending(deliveries, id).resolve({ bundleId: 'test.app', appName: 'Test', windowTitle: null, project: null })
       await reaches(dictation, id, 'delivered')
     },
   }
@@ -162,7 +163,7 @@ test('a failed cleanup delivers the raw transcript and records the cleanup error
   expect(session(h.dictation, id)).toMatchObject({ state: 'delivering', audioPath: 'one.wav', finalText: 'paid raw text', cleanupError: 'cleanup offline' })
   expect(h.deliver.mock.calls).toEqual([[{ sessionId: id, finalText: 'paid raw text' }]])
   await h.delivered(id)
-  expect(session(h.dictation, id)).toMatchObject({ state: 'delivered', finalText: 'paid raw text', cleanupError: 'cleanup offline' })
+  expect(session(h.dictation, id)).toMatchObject({ state: 'delivered', target: { bundleId: 'test.app', appName: 'Test', windowTitle: null, project: null }, finalText: 'paid raw text', cleanupError: 'cleanup offline' })
 })
 
 test('a deliverer rejection keeps both texts and releases the next session', async () => {
@@ -200,6 +201,41 @@ test('a delivery in flight holds back a ready later session until it settles', a
     [{ sessionId: second, finalText: 'Two.' }],
   ])
   await h.delivered(second)
+})
+
+test.each(['delivered', 'failed'] as const)('close waits for an in-flight delivery to become %s and prevents later deliveries', async outcome => {
+  const h = setup()
+  const first = record(h.dictation, 'one.wav')
+  const second = record(h.dictation, 'two.wav')
+  const third = record(h.dictation, 'three.wav')
+  await h.finish(first, 'One.')
+  await h.finish(second, 'Two.')
+  const closed = vi.fn()
+  const closing = h.dictation.close().then(closed)
+  await h.finish(third, 'Three.')
+  expect(closed).not.toHaveBeenCalled()
+  expect(session(h.dictation, first).state).toBe('delivering')
+  if (outcome === 'delivered') await h.delivered(first)
+  else {
+    pending(h.deliveries, first).reject(new Error('paste unavailable'))
+    await reaches(h.dictation, first, 'failed')
+  }
+  await closing
+  expect(closed).toHaveBeenCalledTimes(1)
+  expect(h.deliver.mock.calls).toEqual([[{ sessionId: first, finalText: 'One.' }]])
+  expect(session(h.dictation, second)).toMatchObject({ state: 'ready', audioPath: 'two.wav' })
+  expect(session(h.dictation, third)).toMatchObject({ state: 'ready', audioPath: 'three.wav' })
+  await h.dictation.close()
+})
+
+test('close resolves without waiting for transcription and still prevents its later delivery', async () => {
+  const h = setup()
+  const id = record(h.dictation, 'one.wav')
+  await h.dictation.close()
+  expect(session(h.dictation, id).state).toBe('transcribing')
+  await h.finish(id, 'One.')
+  expect(session(h.dictation, id)).toMatchObject({ state: 'ready', audioPath: 'one.wav' })
+  expect(h.deliver).not.toHaveBeenCalled()
 })
 
 test('a cancelled session 1 does not block session 2', async () => {
@@ -290,7 +326,7 @@ test('a rejection without an Error still records a message', async () => {
 
 test('an empty transcript fails the session with No speech detected and calls no cleanup', async () => {
   const clean = vi.fn(async () => 'unused')
-  const deliver = vi.fn(async () => {})
+  const deliver = vi.fn(async () => ({ bundleId: 'test.app', appName: 'Test', windowTitle: null, project: null }))
   const dictation = createDictation({ transcribe: async () => ' \n\t ', clean, deliver })
   const id = record(dictation, 'silent.webm')
   await reaches(dictation, id, 'failed')
@@ -301,7 +337,7 @@ test('an empty transcript fails the session with No speech detected and calls no
 
 test('an empty cleanup result delivers the raw transcript and reports a cleanup error', async () => {
   const delivered: string[] = []
-  const dictation = createDictation({ transcribe: async () => 'raw words', clean: async () => '  \n', deliver: async ({ finalText }) => { delivered.push(finalText) } })
+  const dictation = createDictation({ transcribe: async () => 'raw words', clean: async () => '  \n', deliver: async ({ finalText }) => { delivered.push(finalText); return { bundleId: 'test.app', appName: 'Test', windowTitle: null, project: null } } })
   const id = record(dictation, 'kept.webm')
   await reaches(dictation, id, 'delivered')
   expect(session(dictation, id)).toMatchObject({ state: 'delivered', finalText: 'raw words', cleanupError: 'Cleanup returned no text' })

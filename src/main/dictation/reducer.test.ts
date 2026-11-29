@@ -19,7 +19,7 @@ const variants: Session[] = [
   { id: firstId, seq: 1, state: 'cleaning', audioPath: 'one.wav', rawText: 'raw' },
   { id: firstId, seq: 1, state: 'ready', audioPath: 'one.wav', rawText: 'raw', finalText: 'final', cleanupError: null },
   { id: firstId, seq: 1, state: 'delivering', audioPath: 'one.wav', rawText: 'raw', finalText: 'final', cleanupError: null },
-  { id: firstId, seq: 1, state: 'delivered', finalText: 'final', cleanupError: null },
+  { id: firstId, seq: 1, state: 'delivered', target: { bundleId: 'test.app', appName: 'Test', windowTitle: null, project: null }, finalText: 'final', cleanupError: null },
   { id: firstId, seq: 1, state: 'cancelled' },
   { id: firstId, seq: 1, state: 'failed', audioPath: 'one.wav', error: 'offline', step: 'transcribing' },
   { id: firstId, seq: 1, state: 'failed', audioPath: 'one.wav', error: 'offline', step: 'delivering', rawText: 'raw', finalText: 'final' },
@@ -31,7 +31,7 @@ const events: SessionEvent[] = [
   { type: 'transcribed', id: firstId, rawText: 'raw' },
   { type: 'cleaned', id: firstId, finalText: 'final', cleanupError: null },
   { type: 'deliveryStarted', id: firstId },
-  { type: 'delivered', id: firstId },
+  { type: 'delivered', id: firstId, target: { bundleId: 'test.app', appName: 'Test', windowTitle: null, project: null } },
   { type: 'failed', id: firstId, error: 'offline' },
 ]
 
@@ -106,8 +106,8 @@ test('the full lifecycle preserves paid text until delivery and drops the audio 
   })
   state = apply(state, { type: 'deliveryStarted', id: firstId })
   expect(nextDeliverable(state)).toBeNull()
-  state = apply(state, { type: 'delivered', id: firstId })
-  expect(state.sessions).toEqual([{ id: firstId, seq: 1, state: 'delivered', finalText: 'final', cleanupError: null }])
+  state = apply(state, { type: 'delivered', id: firstId, target: { bundleId: 'test.app', appName: 'Test', windowTitle: null, project: null } })
+  expect(state.sessions).toEqual([{ id: firstId, seq: 1, state: 'delivered', target: { bundleId: 'test.app', appName: 'Test', windowTitle: null, project: null }, finalText: 'final', cleanupError: null }])
 })
 
 test('only the earliest unfinished session can start delivery', () => {

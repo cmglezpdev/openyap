@@ -10,15 +10,16 @@
     "node": "24.x"
   },
   "scripts": {
-    "dev": "electron-vite dev",
-    "build": "electron-vite build",
+    "dev": "node scripts/build-helper.mjs && electron-vite dev",
+    "build": "node scripts/build-helper.mjs && electron-vite build",
     "lint": "oxlint .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:e2e": "playwright test",
     "perf:cold-start": "node scripts/measure-cold-start.mjs",
     "perf:pill": "node scripts/measure-pill.mjs",
-    "perf:dictation": "node scripts/measure-dictation.mjs"
+    "perf:dictation": "node scripts/measure-dictation.mjs",
+    "perf:paste": "node scripts/measure-paste.mjs"
   },
   "dependencies": {
     "@ai-sdk/gateway": "4.0.156",

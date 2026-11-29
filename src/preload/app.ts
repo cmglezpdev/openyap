@@ -8,6 +8,8 @@ function request<K extends Request>(name: K) {
 
 contextBridge.exposeInMainWorld('openyapApp', {
   getSettings: request('getSettings'),
+  getAccessibility: request('getAccessibility'),
+  requestAccessibility: request('requestAccessibility'),
   addKey: request('addKey'),
   saveModelConfig: request('saveModelConfig'),
   listModels: request('listModels'),

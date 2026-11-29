@@ -1,10 +1,11 @@
+import type { DeliveryTarget } from '../../shared/delivery'
 import type { SessionId } from '../../shared/session'
 import { initialState, nextDeliverable, transition } from './reducer'
 import type { DictationState, SessionEvent } from './reducer'
 
 export type Transcriber = (input: { sessionId: SessionId; audioPath: string }) => Promise<string>
 export type Cleaner = (input: { sessionId: SessionId; rawText: string }) => Promise<string>
-export type Deliverer = (input: { sessionId: SessionId; finalText: string }) => Promise<void>
+export type Deliverer = (input: { sessionId: SessionId; finalText: string }) => Promise<DeliveryTarget>
 
 export type CommandResult =
   | { ok: true; id: SessionId }
@@ -14,6 +15,7 @@ export type Dictation = {
   start(): CommandResult
   stop(audioPath: string): CommandResult
   cancel(): CommandResult
+  close(): Promise<void>
   getState(): DictationState
   subscribe(listener: (state: DictationState) => void): () => void
 }
@@ -28,6 +30,7 @@ export function createDictation(deps: {
   deliver: Deliverer
 }): Dictation {
   let state = initialState
+  let closed = false
   const listeners = new Set<(state: DictationState) => void>()
 
   function dispatch(event: SessionEvent): void {
@@ -41,7 +44,7 @@ export function createDictation(deps: {
         continue
       }
     }
-    const next = nextDeliverable(state)
+    const next = closed ? null : nextDeliverable(state)
     if (next) {
       dispatch({ type: 'deliveryStarted', id: next.id })
       void deliver(next.id, next.finalText)
@@ -49,13 +52,14 @@ export function createDictation(deps: {
   }
 
   async function deliver(id: SessionId, finalText: string): Promise<void> {
+    let target: DeliveryTarget
     try {
-      await deps.deliver({ sessionId: id, finalText })
+      target = await deps.deliver({ sessionId: id, finalText })
     } catch (error) {
       dispatch({ type: 'failed', id, error: errorMessage(error) })
       return
     }
-    dispatch({ type: 'delivered', id })
+    dispatch({ type: 'delivered', id, target })
   }
 
   async function process(id: SessionId, audioPath: string): Promise<void> {
@@ -100,6 +104,18 @@ export function createDictation(deps: {
       if (!recording) return { ok: false, reason: 'not-recording' }
       dispatch({ type: 'cancelled' })
       return { ok: true, id: recording.id }
+    },
+    close() {
+      closed = true
+      if (!state.sessions.some(session => session.state === 'delivering')) return Promise.resolve()
+      return new Promise(resolve => {
+        const listener = (snapshot: DictationState): void => {
+          if (snapshot.sessions.some(session => session.state === 'delivering')) return
+          listeners.delete(listener)
+          resolve()
+        }
+        listeners.add(listener)
+      })
     },
     getState: () => state,
     subscribe(listener) {

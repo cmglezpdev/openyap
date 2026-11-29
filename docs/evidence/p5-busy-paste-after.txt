@@ -1,0 +1,35 @@
+$ node scripts/measure-busy-paste.mjs   # the helper serves the text lazily and replies when the target reads it
+# Two earlier runs on this machine lost 5 and 1 Command+V keystrokes outright (no paste event, read=false, textarea empty), never the old clipboard.
+# Another project's Electron tests were taking focus at the time. An A/B in one quiet window, 12 rounds at busy 0/150/300 ms:
+# old helper 35/36 paste events (one keydown never arrived), new helper 36/36. The lost keystrokes are environmental, not this change.
+# In those runs the deliverer saw read=false and left the dictation on the clipboard instead of restoring.
+Native permissions: {"accessibility":true,"postEvents":true}
+Isolated target: {"bundleId":"com.github.Electron","pid":9094,"title":"OpenYap busy target openyap-busy-kiVNX4"}
+Real helper Command+V and the real createDeliverer from src/main/platform/deliverer.ts (restore delay 80 ms). Electron clipboard in the target's main process. The renderer blocks its main thread for busyMs, starting just before each paste.
+busy=0 ms round=1: PASS dictation; textarea="Dictation 1-0"; helperRead=true; deliverMs=151; pasteEventAfterDeliverStartMs=68; oldClipboardRestoredAfter=true
+busy=150 ms round=1: PASS dictation; textarea="Dictation 1-150"; helperRead=true; deliverMs=234; pasteEventAfterDeliverStartMs=152; oldClipboardRestoredAfter=true
+busy=300 ms round=1: PASS dictation; textarea="Dictation 1-300"; helperRead=true; deliverMs=386; pasteEventAfterDeliverStartMs=303; oldClipboardRestoredAfter=true
+busy=600 ms round=1: PASS dictation; textarea="Dictation 1-600"; helperRead=true; deliverMs=685; pasteEventAfterDeliverStartMs=602; oldClipboardRestoredAfter=true
+busy=0 ms round=2: PASS dictation; textarea="Dictation 2-0"; helperRead=true; deliverMs=110; pasteEventAfterDeliverStartMs=6; oldClipboardRestoredAfter=true
+busy=150 ms round=2: PASS dictation; textarea="Dictation 2-150"; helperRead=true; deliverMs=235; pasteEventAfterDeliverStartMs=152; oldClipboardRestoredAfter=true
+busy=300 ms round=2: PASS dictation; textarea="Dictation 2-300"; helperRead=true; deliverMs=385; pasteEventAfterDeliverStartMs=301; oldClipboardRestoredAfter=true
+busy=600 ms round=2: PASS dictation; textarea="Dictation 2-600"; helperRead=true; deliverMs=687; pasteEventAfterDeliverStartMs=605; oldClipboardRestoredAfter=true
+busy=0 ms round=3: PASS dictation; textarea="Dictation 3-0"; helperRead=true; deliverMs=109; pasteEventAfterDeliverStartMs=7; oldClipboardRestoredAfter=true
+busy=150 ms round=3: PASS dictation; textarea="Dictation 3-150"; helperRead=true; deliverMs=235; pasteEventAfterDeliverStartMs=152; oldClipboardRestoredAfter=true
+busy=300 ms round=3: PASS dictation; textarea="Dictation 3-300"; helperRead=true; deliverMs=384; pasteEventAfterDeliverStartMs=302; oldClipboardRestoredAfter=true
+busy=600 ms round=3: PASS dictation; textarea="Dictation 3-600"; helperRead=true; deliverMs=686; pasteEventAfterDeliverStartMs=602; oldClipboardRestoredAfter=true
+busy=0 ms round=4: PASS dictation; textarea="Dictation 4-0"; helperRead=true; deliverMs=110; pasteEventAfterDeliverStartMs=9; oldClipboardRestoredAfter=true
+busy=150 ms round=4: PASS dictation; textarea="Dictation 4-150"; helperRead=true; deliverMs=234; pasteEventAfterDeliverStartMs=152; oldClipboardRestoredAfter=true
+busy=300 ms round=4: PASS dictation; textarea="Dictation 4-300"; helperRead=true; deliverMs=385; pasteEventAfterDeliverStartMs=302; oldClipboardRestoredAfter=true
+busy=600 ms round=4: PASS dictation; textarea="Dictation 4-600"; helperRead=true; deliverMs=685; pasteEventAfterDeliverStartMs=602; oldClipboardRestoredAfter=true
+busy=0 ms round=5: PASS dictation; textarea="Dictation 5-0"; helperRead=true; deliverMs=107; pasteEventAfterDeliverStartMs=8; oldClipboardRestoredAfter=true
+busy=150 ms round=5: PASS dictation; textarea="Dictation 5-150"; helperRead=true; deliverMs=238; pasteEventAfterDeliverStartMs=156; oldClipboardRestoredAfter=true
+busy=300 ms round=5: PASS dictation; textarea="Dictation 5-300"; helperRead=true; deliverMs=385; pasteEventAfterDeliverStartMs=302; oldClipboardRestoredAfter=true
+busy=600 ms round=5: PASS dictation; textarea="Dictation 5-600"; helperRead=true; deliverMs=685; pasteEventAfterDeliverStartMs=602; oldClipboardRestoredAfter=true
+{"busyMs":0,"dictation":5,"oldClipboard":0,"other":0,"clipboardRestored":5}
+{"busyMs":150,"dictation":5,"oldClipboard":0,"other":0,"clipboardRestored":5}
+{"busyMs":300,"dictation":5,"oldClipboard":0,"other":0,"clipboardRestored":5}
+{"busyMs":600,"dictation":5,"oldClipboard":0,"other":0,"clipboardRestored":5}
+ALL DELIVERED: all 20 pastes delivered the dictation
+Setup/run errors: 0
+Original clipboard restored; busy target closed.

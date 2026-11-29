@@ -8,13 +8,16 @@ export async function temporaryUserData(): Promise<string> {
   return realpath(await mkdtemp(join(tmpdir(), 'openyap-e2e-')))
 }
 
-export async function launch(userData: string, fakeMicrophone = true, fakeUi = true, extraArgs: string[] = []): Promise<ElectronApplication> {
+export async function launch(userData: string, fakeMicrophone = true, fakeUi = true, extraArgs: string[] = [], platformEnv: Record<string, string> = {}): Promise<ElectronApplication> {
   const env: Record<string, string> = {}
   for (const [key, value] of Object.entries(process.env)) if (value !== undefined) env[key] = value
   delete env.ELECTRON_RUN_AS_NODE
   delete env.ELECTRON_RENDERER_URL
   delete env.OPENYAP_PERF
   delete env.OPENYAP_GATEWAY_KEY
+  env.OPENYAP_PLATFORM = 'clipboard-only'
+  env.OPENYAP_ACCESSIBILITY = 'granted'
+  Object.assign(env, platformEnv)
   if (process.env.OPENYAP_E2E_VISIBLE === '1') delete env.OPENYAP_BACKGROUND
   else env.OPENYAP_BACKGROUND = '1'
   const app = await _electron.launch({
