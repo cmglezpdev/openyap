@@ -15,6 +15,8 @@ export async function launch(userData: string, fakeMicrophone = true, fakeUi = t
   delete env.ELECTRON_RENDERER_URL
   delete env.OPENYAP_PERF
   delete env.OPENYAP_GATEWAY_KEY
+  if (process.env.OPENYAP_E2E_VISIBLE === '1') delete env.OPENYAP_BACKGROUND
+  else env.OPENYAP_BACKGROUND = '1'
   const app = await _electron.launch({
     args: ['.', `--user-data-dir=${userData}`, ...(fakeMicrophone ? ['--use-fake-device-for-media-stream'] : []), ...(fakeUi ? ['--use-fake-ui-for-media-stream'] : []), ...extraArgs], env,
   })

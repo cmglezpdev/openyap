@@ -30,6 +30,8 @@ pnpm test:e2e
 pnpm perf:cold-start
 ```
 
+`pnpm test:e2e` runs the app in the background: no Dock icon, no focus change, and both windows invisible and click-through. Set `OPENYAP_E2E_VISIBLE=1` to watch the windows. CI sets it, so the focus check runs there.
+
 The Electron test saves a screenshot under `test-results/`. It uses the installed Electron binary and needs no separate Playwright browser download.
 
 The startup script measures wall time from process spawn to the first window's `ready-to-show` event. It runs 10 times by default. Use `pnpm perf:cold-start 20` for 20 runs. Any failed run or a median above 1500 ms fails the command. Each run starts a new process with normal OS caches.
