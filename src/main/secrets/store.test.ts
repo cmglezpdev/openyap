@@ -11,17 +11,17 @@ test('secret storage encrypts keys atomically with mode 0600, derives lastFour, 
   const cipher = testCipher()
   try {
     const store = createSecretStore({ directory, cipher })
-    const [first, second] = await Promise.all([store.add('secret-first-1234'), store.add('secret-second-5678')])
-    expect(await store.list()).toEqual([{ ref: first, lastFour: '1234' }, { ref: second, lastFour: '5678' }])
+    const [first, second] = await Promise.all([store.add('secret-first-1234', { provider: 'gateway' }), store.add('secret-second-5678', { provider: 'gateway' })])
+    expect(await store.list()).toEqual([{ ref: first, lastFour: '1234', binding: { provider: 'gateway' } }, { ref: second, lastFour: '5678', binding: { provider: 'gateway' } }])
     const file = join(directory, 'secrets.json')
     expect((await stat(file)).mode & 0o777).toBe(0o600)
     const contents = await readFile(file, 'utf8')
     expect(contents).not.toContain('secret-first-1234')
     expect(contents).toContain('lastFour')
-    expect(await createSecretStore({ directory, cipher }).read(first)).toBe('secret-first-1234')
+    expect(await createSecretStore({ directory, cipher }).read(first, { provider: 'gateway', baseUrl: null })).toBe('secret-first-1234')
     await store.retain([second])
-    await expect(store.read(first)).rejects.toThrow('Stored key is missing')
-    expect(await store.read(second)).toBe('secret-second-5678')
+    await expect(store.read(first, { provider: 'gateway', baseUrl: null })).rejects.toThrow('Stored key is missing')
+    expect(await store.read(second, { provider: 'gateway', baseUrl: null })).toBe('secret-second-5678')
     expect(Object.keys(JSON.parse(await readFile(file, 'utf8')))).toEqual([second])
   } finally {
     await rm(directory, { recursive: true, force: true })
@@ -32,9 +32,9 @@ test('unavailable encryption refuses to add a key with no plaintext fallback', a
   const directory = await mkdtemp(join(tmpdir(), 'openyap-secrets-'))
   try {
     const store = createSecretStore({ directory, cipher: { ...testCipher(), isAvailable: () => false } })
-    await expect(store.add('do-not-store-me')).rejects.toThrow('Secure key storage is unavailable')
+    await expect(store.add('do-not-store-me', { provider: 'gateway' })).rejects.toThrow('Secure key storage is unavailable')
     await expect(readFile(join(directory, 'secrets.json'))).rejects.toThrow()
-    await expect(store.read(keyRef.parse(crypto.randomUUID()))).rejects.toThrow('Stored key is missing')
+    await expect(store.read(keyRef.parse(crypto.randomUUID()), { provider: 'gateway', baseUrl: null })).rejects.toThrow('Stored key is missing')
   } finally {
     await rm(directory, { recursive: true, force: true })
   }
@@ -54,12 +54,42 @@ test('listing new keys never decrypts and legacy unreadable keys do not hide hea
     let decryptions = 0
     const checkingCipher = { ...cipher, decrypt(data: Buffer) { decryptions++; return cipher.decrypt(data) } }
     const store = createSecretStore({ directory, cipher: checkingCipher })
-    expect(await store.list()).toEqual([{ ref: first, lastFour: '1234' }, { ref: broken, lastFour: null }])
+    expect(await store.list()).toEqual([{ ref: first, lastFour: '1234', binding: null }, { ref: broken, lastFour: null, binding: null }])
     expect(await store.list()).toHaveLength(2)
     expect(decryptions).toBe(2)
-    await expect(store.read(broken)).rejects.toThrow('Stored key cannot be read. Add it again.')
-    const added = await store.add('new-key-5678')
+    await expect(store.read(broken, { provider: 'gateway', baseUrl: null })).rejects.toThrow('This key was added for an unknown provider')
+    const added = await store.add('new-key-5678', { provider: 'gateway' })
     const restarted = createSecretStore({ directory, cipher: { ...cipher, decrypt() { throw new Error('Unavailable') } } })
-    expect(await restarted.list()).toEqual([{ ref: first, lastFour: '1234' }, { ref: broken, lastFour: null }, { ref: added, lastFour: '5678' }])
+    expect(await restarted.list()).toEqual([{ ref: first, lastFour: '1234', binding: null }, { ref: broken, lastFour: null, binding: null }, { ref: added, lastFour: '5678', binding: { provider: 'gateway' } }])
+  } finally { await rm(directory, { recursive: true, force: true }) }
+})
+
+
+test('a stored key refuses another provider or origin before decrypting', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'openyap-binding-'))
+  const cipher = testCipher()
+  let decryptions = 0
+  try {
+    const store = createSecretStore({ directory, cipher: { ...cipher, decrypt(data) { decryptions++; return cipher.decrypt(data) } } })
+    const ref = await store.add('bound-secret-1234', { provider: 'openai-compatible', origin: 'https://api.example.com' })
+    await expect(store.read(ref, { provider: 'gateway', baseUrl: null })).rejects.toThrow('This key was added for https://api.example.com. Add it again for this provider.')
+    await expect(store.read(ref, { provider: 'openai-compatible', baseUrl: 'https://other.example.com/v1' })).rejects.toThrow('This key was added for')
+    expect(decryptions).toBe(0)
+    expect(await store.read(ref, { provider: 'openai-compatible', baseUrl: 'https://api.example.com/v2' })).toBe('bound-secret-1234')
+  } finally { await rm(directory, { recursive: true, force: true }) }
+})
+
+test('startup binds legacy keys to transcription first and leaves unused keys unbound', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'openyap-binding-'))
+  const cipher = testCipher()
+  const ref = keyRef.parse(crypto.randomUUID())
+  const unused = keyRef.parse(crypto.randomUUID())
+  try {
+    await writeFile(join(directory, 'secrets.json'), JSON.stringify({ [ref]: cipher.encrypt('used-1234').toString('base64'), [unused]: { ciphertext: cipher.encrypt('unused-5678').toString('base64'), lastFour: '5678' } }))
+    const store = createSecretStore({ directory, cipher })
+    await store.migrateBindings({ transcription: { provider: 'gateway', baseUrl: null, keyRef: ref, model: 'model' }, cleanup: { provider: 'openai-compatible', baseUrl: null, keyRef: ref, model: 'other' } })
+    expect(await store.read(ref, { provider: 'gateway', baseUrl: null })).toBe('used-1234')
+    await expect(store.read(ref, { provider: 'openai-compatible', baseUrl: null })).rejects.toThrow('This key was added for gateway')
+    expect(await store.list()).toEqual([{ ref, lastFour: '1234', binding: { provider: 'gateway' } }, { ref: unused, lastFour: '5678', binding: null }])
   } finally { await rm(directory, { recursive: true, force: true }) }
 })

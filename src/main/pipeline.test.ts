@@ -21,8 +21,8 @@ test('transcription on Gateway and cleanup on a custom base URL work in the same
     const secrets = createSecretStore({ directory, cipher: testCipher() })
     const transcriptionKey = 'gateway-secret-1234'
     const cleanupKey = 'custom-secret-5678'
-    const firstRef = await secrets.add(transcriptionKey)
-    const secondRef = await secrets.add(cleanupKey)
+    const firstRef = await secrets.add(transcriptionKey, { provider: 'gateway' })
+    const secondRef = await secrets.add(cleanupKey, { provider: 'openai-compatible', origin: new URL(cleanup.url).origin })
     await settings.update({ models: {
       transcription: { provider: 'gateway', baseUrl: null, keyRef: firstRef, model: 'openai/whisper-1' },
       cleanup: { provider: 'openai-compatible', baseUrl: cleanup.url, keyRef: secondRef, model: 'cleanup-model' },
@@ -56,7 +56,7 @@ test('an unconfigured cleanup delivers the raw transcript with no error', async 
   try {
     const settings = await createSettingsStore(directory)
     const secrets = createSecretStore({ directory, cipher: testCipher() })
-    const ref = await secrets.add('test-key-1234')
+    const ref = await secrets.add('test-key-1234', { provider: 'openai-compatible', origin: new URL(server.url).origin })
     await settings.update({ models: { transcription: { provider: 'openai-compatible', baseUrl: server.url, keyRef: ref, model: 'whisper-1' }, cleanup: null } })
     const dictation = createDictation({ ...createPipeline({ settings, secrets, readFile: async () => audio, providers }), deliver: async () => ({ bundleId: 'test.app', appName: 'Test', windowTitle: null, project: null }) })
     dictation.start()

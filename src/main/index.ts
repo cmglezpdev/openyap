@@ -66,6 +66,7 @@ void app.whenReady().then(async () => {
   const settings = await createSettingsStore(userData)
   const pill = createPill(settings.get())
   const secrets = createSecretStore({ directory: userData, cipher: safeStorageCipher })
+  await secrets.migrateBindings(settings.get().models).catch(error => { console.error('Migrating key bindings failed', error) })
   await pruneUnusedKeys(settings, secrets).catch(error => { console.error('Pruning unused keys failed', error) })
   const hotkeys = createHotkeyConfig({ settings, platform })
   const resumeHotkeys = (): void => { hotkeys.suspend(false) }

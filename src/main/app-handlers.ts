@@ -1,3 +1,4 @@
+import { bindingFor } from '../shared/key-binding'
 import type { Platform } from './platform/platform'
 import { hotkeyConflict } from '../shared/hotkeys'
 import { requests } from '../shared/app-ipc'
@@ -22,14 +23,14 @@ export function createAppHandlers({ settings, secrets, providers, platform, hotk
     getSettings,
     async getAccessibility() { return platform.accessibility() },
     async requestAccessibility() { platform.requestAccessibility() },
-    async addKey({ key }) {
-      const ref = await secrets.add(key)
-      return { ref, lastFour: key.slice(-4) }
+    async addKey({ key, provider, baseUrl }) {
+      const ref = await secrets.add(key, bindingFor({ provider, baseUrl }))
+      return { ref, lastFour: key.slice(-4), binding: bindingFor({ provider, baseUrl }) }
     },
     async saveModelConfig({ role, config }) {
       if (config) {
         if (config.provider === 'gateway' && config.baseUrl !== null) throw new Error('Gateway does not accept a base URL')
-        await secrets.read(config.keyRef)
+        await secrets.read(config.keyRef, config)
       }
       await settings.update({ models: { ...settings.get().models, [role]: config } })
       return getSettings()
@@ -51,7 +52,7 @@ export function createAppHandlers({ settings, secrets, providers, platform, hotk
     async suspendHotkeys({ suspended }) { hotkeys.suspend(suspended) },
     async listModels({ provider, baseUrl, keyRef }) {
       if (provider === 'gateway' && baseUrl !== null) throw new Error('Gateway does not accept a base URL')
-      const apiKey = await secrets.read(keyRef)
+      const apiKey = await secrets.read(keyRef, { provider, baseUrl })
       return withProviderKey(apiKey, () => providers[provider]({ apiKey, baseUrl }).listModels())
     },
   }

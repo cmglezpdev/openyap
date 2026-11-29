@@ -15,7 +15,7 @@ export function createPipeline({ settings, secrets, readFile, providers }: {
   async function run<T>(role: ModelRole, operation: (client: ProviderClient, model: string) => Promise<T>): Promise<T> {
     const config = settings.get().models[role]
     if (!config) throw new Error(role === 'transcription' ? 'Transcription model is not configured' : 'Cleanup model is not configured')
-    const apiKey = await secrets.read(config.keyRef)
+    const apiKey = await secrets.read(config.keyRef, config)
     return withProviderKey(apiKey, () => operation(providers[config.provider]({ apiKey, baseUrl: config.baseUrl }), config.model))
   }
   return {
