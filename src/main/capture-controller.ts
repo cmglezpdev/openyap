@@ -8,7 +8,7 @@ import type { SettingsStore } from './storage/settings'
 
 export const noticeLifetimeMs = 6000
 const setupNotice: PillNotice = { kind: 'setup', message: 'Set up a transcription API key in Settings first.' }
-export type PillSnapshot = Pick<PillEvents, 'sessions' | 'notice' | 'configured'>
+export type PillSnapshot = Pick<PillEvents, 'sessions' | 'notice' | 'configured' | 'recordingSound'>
 
 export function createCaptureController(deps: {
   dictation: Dictation
@@ -22,7 +22,7 @@ export function createCaptureController(deps: {
   let timer: ReturnType<typeof setTimeout> | null = null
   let previous = deps.dictation.getState().sessions
   const configured = (): boolean => deps.settings.get().models.transcription !== null
-  const publish = (): void => { deps.publish({ sessions: deps.dictation.getState().sessions, notice, configured: configured() }) }
+  const publish = (): void => { deps.publish({ sessions: deps.dictation.getState().sessions, notice, configured: configured(), recordingSound: deps.settings.get().recordingSound }) }
   function setNotice(value: PillNotice | null, expire = true): void {
     if (timer) clearTimeout(timer)
     timer = null
@@ -71,7 +71,7 @@ export function createCaptureController(deps: {
     recording,
     start() {
       setNotice(null)
-      if (configured()) return recorder.start()
+      if (configured()) return recorder.start('after-hold')
       setNotice(setupNotice)
       return null
     },

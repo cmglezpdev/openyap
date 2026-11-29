@@ -17,7 +17,7 @@ export function createAppHandlers({ settings, secrets, providers, platform, hotk
   secrets: SecretStore
   providers: Providers
 }): AppHandlers {
-  const getSettings = async (): Promise<SettingsView> => ({ models: settings.get().models, hotkeys: settings.get().hotkeys, keys: await secrets.list() })
+  const getSettings = async (): Promise<SettingsView> => ({ models: settings.get().models, hotkeys: settings.get().hotkeys, recordingSound: settings.get().recordingSound, keys: await secrets.list() })
   return {
     getSettings,
     async getAccessibility() { return platform.accessibility() },
@@ -38,6 +38,10 @@ export function createAppHandlers({ settings, secrets, providers, platform, hotk
       const conflict = hotkeyConflict(next)
       if (conflict) throw new Error(conflict)
       await settings.update({ hotkeys: next })
+      return getSettings()
+    },
+    async saveRecordingSound({ recordingSound }) {
+      await settings.update({ recordingSound })
       return getSettings()
     },
     async suspendHotkeys({ suspended }) { hotkeys.suspend(suspended) },

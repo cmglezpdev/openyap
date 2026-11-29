@@ -125,7 +125,7 @@ test('Option+D down toggles a recording on and off, and never opens settings', a
   const h = await harness()
   h.controller.hotkey(key('toggle', 'down', 0))
   expect(states(h)).toEqual(['recording'])
-  expect(h.sendCommand).toHaveBeenCalledWith({ type: 'start', id: h.dictation.getState().sessions[0]?.id })
+  expect(h.sendCommand).toHaveBeenCalledWith({ type: 'start', id: h.dictation.getState().sessions[0]?.id, cue: 'now' })
   h.controller.hotkey(key('toggle', 'up', 300))
   expect(states(h)).toEqual(['recording'])
   h.controller.hotkey(key('toggle', 'down', 900))
@@ -185,7 +185,7 @@ test('a hold pressed during a toggle recording is ignored, and so is its release
   h.controller.hotkey(key('hold', 'down', 500))
   h.controller.hotkey(key('hold', 'up', 1500))
   expect(states(h)).toEqual(['recording'])
-  expect(h.sendCommand.mock.calls).toEqual([[{ type: 'start', id }]])
+  expect(h.sendCommand.mock.calls).toEqual([[{ type: 'start', id, cue: 'now' }]])
 })
 
 test('a toggle that ends a hold recording leaves the release with nothing to stop', async () => {
@@ -194,6 +194,6 @@ test('a toggle that ends a hold recording leaves the release with nothing to sto
   const id = h.dictation.getState().sessions[0]?.id
   h.controller.hotkey(key('toggle', 'down', 500))
   h.controller.hotkey(key('hold', 'up', 1500))
-  expect(h.sendCommand.mock.calls).toEqual([[{ type: 'start', id }], [{ type: 'stop', id }]])
+  expect(h.sendCommand.mock.calls).toEqual([[{ type: 'start', id, cue: 'after-hold' }], [{ type: 'stop', id }]])
   expect(states(h)).toEqual(['recording'])
 })

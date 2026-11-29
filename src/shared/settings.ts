@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { defaultHotkeys, hotkeysSchema } from './hotkeys'
+import { defaultRecordingSound, recordingSound } from './sounds'
 
 export type KeyRef = string & { readonly __brand: 'KeyRef' }
 export const keyRef = z.custom<KeyRef>((value): value is KeyRef =>
@@ -24,6 +25,7 @@ export const settingsSchema = z.object({
   cleanupPrompt: z.string().default(defaultCleanupPrompt),
   dictionary: z.array(z.string()).default([]),
   hotkeys: hotkeysSchema.default(defaultHotkeys),
+  recordingSound: recordingSound.default(defaultRecordingSound),
 }).strict()
 export type ProviderKind = z.infer<typeof providerKind>
 export type ModelRole = z.infer<typeof modelRole>

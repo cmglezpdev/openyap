@@ -31,7 +31,7 @@ export function connectCapture(pill: BrowserWindow, userData: string, settings: 
   const controller = createCaptureController({
     dictation, settings, removeAudio,
     sendCommand: command => { sendPill(pill, 'captureCommand', command) },
-    publish({ sessions, notice, configured }) {
+    publish({ sessions, notice, configured, recordingSound }) {
       for (const session of sessions) {
         const name = `openyap:ready:${session.id}`
         if (session.state === 'ready' && performance.getEntriesByName(name).length === 0) performance.mark(name)
@@ -42,6 +42,7 @@ export function connectCapture(pill: BrowserWindow, userData: string, settings: 
       sendPill(pill, 'sessions', sessions)
       sendPill(pill, 'notice', notice)
       sendPill(pill, 'configured', configured)
+      sendPill(pill, 'recordingSound', recordingSound)
     },
     saveAudio: async ({ id, audio }) => {
       const directory = join(userData, 'recordings')

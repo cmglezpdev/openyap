@@ -13,6 +13,7 @@ contextBridge.exposeInMainWorld('openyapApp', {
   addKey: request('addKey'),
   saveModelConfig: request('saveModelConfig'),
   saveHotkeys: request('saveHotkeys'),
+  saveRecordingSound: request('saveRecordingSound'),
   suspendHotkeys: request('suspendHotkeys'),
   listModels: request('listModels'),
 } satisfies OpenYapApp)

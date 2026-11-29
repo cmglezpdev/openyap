@@ -1,4 +1,4 @@
-import type { CaptureCommand, CaptureFailed, CaptureFinished } from '../../shared/ipc'
+import type { CaptureCommand, CaptureFailed, CaptureFinished, StartCue } from '../../shared/ipc'
 import type { SessionId } from '../../shared/session'
 import type { Dictation } from './dictation'
 
@@ -23,12 +23,12 @@ export function createRecorder(deps: {
     phase = { type: 'idle' }
   }
 
-  function start(): SessionId | null {
+  function start(cue: StartCue = 'now'): SessionId | null {
     if (phase.type !== 'idle') return null
     const started = deps.dictation.start()
     if (!started.ok) return null
     phase = { type: 'capturing', id: started.id }
-    deps.sendCommand({ type: 'start', id: started.id })
+    deps.sendCommand({ type: 'start', id: started.id, cue })
     return started.id
   }
 
@@ -50,7 +50,7 @@ export function createRecorder(deps: {
     stop,
     cancel,
     toggle(): void {
-      if (phase.type === 'idle') start()
+      if (phase.type === 'idle') start('now')
       else if (phase.type === 'capturing') stop(phase.id)
     },
     async captureFinished(input: CaptureFinished): Promise<void> {

@@ -3,7 +3,9 @@ import type { CaptureCommand, OpenYap } from '../../shared/ipc'
 import type { SessionId } from '../../shared/session'
 import { hasAudibleSignal } from './audio-level'
 import peakMeterUrl from './peak-meter.ts?worker&url'
+import type { RecordingSound, SoundCue } from '../../shared/sounds'
 import { barCount } from '../../shared/pill'
+import { holdCancelMs } from '../../shared/hotkeys'
 
 type Recording = {
   type: 'recording'
@@ -19,8 +21,14 @@ type Phase =
   | { type: 'acquiring'; id: SessionId; command: 'start' | 'stop' }
   | Recording
 
-export function createCapture(api: Pick<OpenYap, 'captureFinished' | 'captureFailed'>, onLevels: (levels: readonly number[]) => void) {
+export function createCapture(api: Pick<OpenYap, 'captureFinished' | 'captureFailed'>, onLevels: (levels: readonly number[]) => void, sounds: { selected(): RecordingSound; play(sound: RecordingSound, cue: SoundCue): Promise<void> }) {
   let phase: Phase = { type: 'idle' }
+  let heldCue: ReturnType<typeof setTimeout> | undefined
+
+  function play(cue: SoundCue): void {
+    const sound = sounds.selected()
+    if (sound !== 'off') void sounds.play(sound, cue).catch(error => { console.error('Recording sound failed', error) })
+  }
 
   function release(recording: Recording): void {
     cancelAnimationFrame(recording.frame)
@@ -138,11 +146,20 @@ export function createCapture(api: Pick<OpenYap, 'captureFinished' | 'captureFai
   return {
     command(command: CaptureCommand): void {
       if (command.type === 'start') {
-        void start(command.id)
+        clearTimeout(heldCue)
+        const { id } = command
+        if (command.cue === 'now') play('start')
+        else heldCue = setTimeout(() => { if (phase.type !== 'idle' && phase.id === id) play('start') }, holdCancelMs)
+        void start(id)
       } else if (phase.type !== 'idle' && phase.id === command.id) {
+        clearTimeout(heldCue)
+        if (command.type === 'stop' && !(phase.type === 'acquiring' && phase.command === 'stop')) play('stop')
         stop(command.type === 'cancel')
       }
     },
-    dispose(): void { stop(true) },
+    dispose(): void {
+      clearTimeout(heldCue)
+      stop(true)
+    },
   }
 }
