@@ -32,3 +32,21 @@ test('a directory in the Terminal title can identify its project', () => {
 test('an invalid AX document URL does not turn a paste into a failure', () => {
   expect(projectFor('com.apple.Terminal', { windowTitle: 'Terminal', documentUrl: 'file:///tmp/bad%' })).toBeNull()
 })
+
+test('user project rules match the whole title, escape literals, trim captures, and run in order before built-ins', () => {
+  const custom = [
+    { bundleId: 'other.app', pattern: '{project}' },
+    { bundleId: 'com.microsoft.VSCode', pattern: 'literal.[(] {project} — *' },
+    { bundleId: 'com.microsoft.VSCode', pattern: '{project}' },
+  ]
+  expect(projectFor('com.microsoft.VSCode', { windowTitle: 'literal.[(]   chosen   — trailing', documentUrl: null }, custom)).toBe('chosen')
+  expect(projectFor('com.microsoft.VSCode', { windowTitle: 'prefix literal.[(] chosen trailing', documentUrl: null }, custom)).toBe('prefix literal.[(] chosen trailing')
+  expect(projectFor('com.microsoft.VSCode', { windowTitle: 'literalX[(] chosen trailing', documentUrl: null }, custom.slice(0, 2))).toBeNull()
+})
+
+test('a user rule with no match or an empty capture falls back to the built-in rule', () => {
+  const window = { windowTitle: 'README.md — builtin — Visual Studio Code', documentUrl: null }
+  expect(projectFor('com.microsoft.VSCode', window, [{ bundleId: 'com.microsoft.VSCode', pattern: 'missing {project}' }])).toBe('builtin')
+  expect(projectFor('com.apple.Terminal', { windowTitle: '   — zsh', documentUrl: 'file:///tmp/fallback' }, [{ bundleId: 'com.apple.Terminal', pattern: '{project} — zsh' }])).toBe('fallback')
+  expect(projectFor('custom.app', { windowTitle: 'file — custom — Editor', documentUrl: null }, [{ bundleId: 'custom.app', pattern: '* — {project} — Editor' }])).toBe('custom')
+})

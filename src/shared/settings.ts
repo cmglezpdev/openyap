@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { projectRule } from './project-rules'
 import { defaultHotkeys, hotkeysSchema } from './hotkeys'
 import { defaultRecordingSound, recordingSound } from './sounds'
 
@@ -22,8 +23,9 @@ export const defaultCleanupPrompt = 'Clean up this dictated text. Fix punctuatio
 export const settingsSchema = z.object({
   pillPosition: z.object({ x: z.number().int(), y: z.number().int() }).strict().nullable().default(null),
   models: z.object({ transcription: modelConfig.nullable().default(null), cleanup: modelConfig.nullable().default(null) }).strict().default({ transcription: null, cleanup: null }),
-  cleanupPrompt: z.string().default(defaultCleanupPrompt),
-  dictionary: z.array(z.string()).default([]),
+  cleanupPrompt: z.string().trim().min(1).max(20000).default(defaultCleanupPrompt),
+  dictionary: z.array(z.string().trim().min(1).max(100)).max(1000).transform(words => [...new Set(words)]).default([]),
+  projectRules: z.array(projectRule).default([]),
   hotkeys: hotkeysSchema.default(defaultHotkeys),
   recordingSound: recordingSound.default(defaultRecordingSound),
   pauseMedia: z.boolean().default(true),

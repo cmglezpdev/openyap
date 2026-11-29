@@ -78,3 +78,7 @@ test('a failed settings write leaves memory and subscribers unchanged and later 
     expect(seen).toEqual([['saved', 'first'], ['saved', 'first', 'second']])
   } finally { await rm(directory, { recursive: true, force: true }) }
 })
+
+test.each([{ bundleId: '', pattern: '{project}' }, { bundleId: 'app', pattern: '*' }, { bundleId: 'app', pattern: '{project} {project}' }])('invalid project rules reject the settings file and fall back to defaults: %j', rule => {
+  expect(parseSettings(JSON.stringify({ projectRules: [rule] }))).toEqual(defaults)
+})

@@ -64,7 +64,7 @@ void app.whenReady().then(async () => {
   nativeTheme.themeSource = 'dark'
   const userData = app.getPath('userData')
   const settings = await createSettingsStore(userData)
-  const platform = createPlatform()
+  const platform = createPlatform(() => settings.get().projectRules)
   app.once('will-quit', platform.dispose)
   const database = openDatabase(userData)
   const history = createHistory(database)
