@@ -154,7 +154,7 @@ type ModelSettings = { transcription: ModelConfig; cleanup: ModelConfig };
 
 ### Delivery target
 
-When the deliverer pastes a session, the helper reports where the text went. The history row of the session stores the target.
+When the deliverer pastes a session, the helper reports where the text went. The delivered session stores the target. P8 adds it to the history row.
 
 ```ts
 type DeliveryTarget = {

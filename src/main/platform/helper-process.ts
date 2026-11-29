@@ -1,5 +1,5 @@
 import { createInterface } from 'node:readline'
-import type { ChildProcessWithoutNullStreams } from 'node:child_process'
+import type { Readable, Writable } from 'node:stream'
 import { z } from 'zod'
 
 export const pasteResult = z.object({
@@ -11,13 +11,21 @@ const reply = z.discriminatedUnion('ok', [
     code: z.enum(['accessibility-denied', 'no-focused-app', 'unknown-command', 'bad-request']), message: z.string(),
   }).strict() }).strict(),
 ])
+type HelperChild = {
+  stdin: Writable
+  stdout: Readable
+  stderr: Readable
+  kill(): unknown
+  once(event: 'error', listener: (error: Error) => void): unknown
+  once(event: 'exit', listener: (code: number | null, signal: NodeJS.Signals | null) => void): unknown
+}
 type Pending = { id: number; retries: number; resolve(value: z.infer<typeof pasteResult>): void; reject(error: Error): void }
 type State =
   | { kind: 'stopped' }
-  | { kind: 'running'; child: ChildProcessWithoutNullStreams }
+  | { kind: 'running'; child: HelperChild }
   | { kind: 'failed'; error: Error }
 
-export function createHelperProcess({ spawn }: { spawn(): ChildProcessWithoutNullStreams }) {
+export function createHelperProcess({ spawn }: { spawn(): HelperChild }) {
   let state: State = { kind: 'stopped' }
   const currentState = (): State => state
   let nextId = 1
@@ -31,15 +39,15 @@ export function createHelperProcess({ spawn }: { spawn(): ChildProcessWithoutNul
   }
   function send(request: Pending): void {
     if (state.kind !== 'running') return
-    state.child.stdin.write(`${JSON.stringify({ id: request.id, command: 'paste' })}\n`, error => {
-      if (error && state.kind === 'running') fail(error)
-    })
+    state.child.stdin.write(`${JSON.stringify({ id: request.id, command: 'paste' })}\n`)
   }
   function start(): void {
-    let child: ChildProcessWithoutNullStreams
+    let child: HelperChild
     try { child = spawn() } catch (error) { fail(error instanceof Error ? error : new Error(String(error))); return }
     state = { kind: 'running', child }
     child.stderr.resume()
+    // A broken stdin is followed by exit, which owns restart and exit reporting.
+    child.stdin.on('error', () => {})
     const lines = createInterface({ input: child.stdout })
     lines.on('line', line => {
       if (state.kind !== 'running' || state.child !== child) return

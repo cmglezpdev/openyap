@@ -18,7 +18,8 @@
     "test:e2e": "playwright test",
     "perf:cold-start": "node scripts/measure-cold-start.mjs",
     "perf:pill": "node scripts/measure-pill.mjs",
-    "perf:dictation": "node scripts/measure-dictation.mjs"
+    "perf:dictation": "node scripts/measure-dictation.mjs",
+    "perf:paste": "node scripts/measure-paste.mjs"
   },
   "dependencies": {
     "@ai-sdk/gateway": "4.0.156",

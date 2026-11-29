@@ -32,6 +32,10 @@ export function connectCapture(pill: BrowserWindow, userData: string, settings: 
     dictation, settings, removeAudio,
     sendCommand: command => { sendPill(pill, 'captureCommand', command) },
     publish({ sessions, notice, configured }) {
+      for (const session of sessions) {
+        const name = `openyap:ready:${session.id}`
+        if (session.state === 'ready' && performance.getEntriesByName(name).length === 0) performance.mark(name)
+      }
       resizePill(pill, pillWindowSize(presentationOf(sessions), notice))
       sendPill(pill, 'sessions', sessions)
       sendPill(pill, 'notice', notice)

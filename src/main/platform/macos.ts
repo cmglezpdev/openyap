@@ -13,6 +13,7 @@ export function createMacosPlatform(): Platform {
   return {
     async paste() {
       const result = await helper.paste()
+      performance.mark('openyap:paste-reply')
       return { bundleId: result.bundleId, appName: result.appName, windowTitle: result.windowTitle, project: projectFor(result.bundleId, result) }
     },
     accessibility: () => systemPreferences.isTrustedAccessibilityClient(false) ? 'granted' : 'denied',

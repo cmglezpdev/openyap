@@ -1,6 +1,5 @@
 import { EventEmitter } from 'node:events'
 import { PassThrough } from 'node:stream'
-import type { ChildProcessWithoutNullStreams } from 'node:child_process'
 import { expect, test, vi } from 'vitest'
 import { createHelperProcess } from './helper-process'
 
@@ -11,7 +10,7 @@ function fake() {
   const writes: string[] = []
   child.stdin.on('data', chunk => { writes.push(String(chunk)) })
   return {
-    child: child as unknown as ChildProcessWithoutNullStreams, writes,
+    child, writes,
     reply(id: number, result = target) { child.stdout.write(JSON.stringify({ id, ok: true, result }) + '\n') },
     exit(code: number) { events.emit('exit', code, null) },
   }
@@ -39,6 +38,7 @@ test('one crash restarts and resends the request and a successful reply resets t
   })
   const helper = createHelperProcess({ spawn })
   const first = helper.paste()
+  children[0]?.child.stdin.emit('error', new Error('write EPIPE'))
   children[0]?.exit(1)
   expect(children[1]?.writes.map(line => JSON.parse(line))).toEqual([{ id: 1, command: 'paste' }])
   children[1]?.reply(1)
