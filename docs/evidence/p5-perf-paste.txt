@@ -1,36 +1,35 @@
 $ pnpm perf:paste
-20:31  up 3 days, 11:07, 2 users, load averages: 2.78 3.30 3.41
+23:34  up 3 days, 14:10, 2 users, load averages: 4.54 4.36 4.25
 Logical cores: 15
 Claim: ready-to-helper-reply remains below 100 ms across at least 20 real TextEdit pastes.
 Start timestamp: performance.mark(openyap:ready:<session id>) in src/main/capture.ts, on the first synchronous publication of ready, before delivery starts.
-End timestamp: performance.mark(openyap:paste-reply) in src/main/platform/macos.ts, immediately after the validated helper paste reply resolves, following Command+V key up.
+End timestamp: performance.mark(openyap:paste-reply) in src/main/platform/macos.ts, immediately after the validated helper paste reply resolves. The helper replies when the target first reads the dictation from the pasteboard (or at its 1000 ms cap), after Command+V key up, so the interval now includes the target's read.
 Both timestamps use the Electron main process performance clock. Provider latency, audio capture, clipboard restoration and AX verification are outside this interval.
 Release Swift helper, built unpackaged Electron app, warm helper, sequential sessions, real TextEdit and fake audio device/local provider. The helper deliberately waits 20 ms between key down/up. This is a threshold check, no speedup claim or profiled limiter.
 Native permissions: {"accessibility":true,"postEvents":true}
-Focused editor: {"control":"AXTextArea","focused":22381}
-Isolated target: {"bundleId":"com.apple.TextEdit","documentUrl":"file:///private/tmp/openyap-p5-o95wiz/p5-paste-workspace/p5-openyap-p5-o95wiz.txt","pid":22381,"title":"p5-openyap-p5-o95wiz.txt"}
-Run 1/20: 51.344 ms; TextEdit content and clipboard verified
-Run 2/20: 23.566 ms; TextEdit content and clipboard verified
-Run 3/20: 25.201 ms; TextEdit content and clipboard verified
-Run 4/20: 24.603 ms; TextEdit content and clipboard verified
-Run 5/20: 26.724 ms; TextEdit content and clipboard verified
-Run 6/20: 27.431 ms; TextEdit content and clipboard verified
-Run 7/20: 24.417 ms; TextEdit content and clipboard verified
-Run 8/20: 26.171 ms; TextEdit content and clipboard verified
-Run 9/20: 25.740 ms; TextEdit content and clipboard verified
-Run 10/20: 26.426 ms; TextEdit content and clipboard verified
-Run 11/20: 25.617 ms; TextEdit content and clipboard verified
-Run 12/20: 24.230 ms; TextEdit content and clipboard verified
-Run 13/20: 24.201 ms; TextEdit content and clipboard verified
-Run 14/20: 26.371 ms; TextEdit content and clipboard verified
-Run 15/20: 22.037 ms; TextEdit content and clipboard verified
-Run 16/20: 25.795 ms; TextEdit content and clipboard verified
-Run 17/20: 24.816 ms; TextEdit content and clipboard verified
-Run 18/20: 22.559 ms; TextEdit content and clipboard verified
-Run 19/20: 25.544 ms; TextEdit content and clipboard verified
-Run 20/20: 22.907 ms; TextEdit content and clipboard verified
-ready-to-helper-reply ms: {"median":25.372353999999632,"min":22.037374999999884,"max":51.34420799999998}
-stop-intent-to-delivered-observation ms, includes runner IPC/polling and local fake provider: {"median":212.27379150000024,"min":208.91141699999935,"max":215.95387500000288}
+Focused editor: {"control":"AXTextArea","focused":27370}
+Isolated target: {"bundleId":"com.apple.TextEdit","documentUrl":"file:///private/tmp/openyap-p5-zOCRqe/p5-paste-workspace/p5-openyap-p5-zOCRqe.txt","pid":27370,"title":"p5-openyap-p5-zOCRqe.txt"}
+Run 1/20: 46.877 ms; TextEdit content and clipboard verified
+Run 2/20: 26.832 ms; TextEdit content and clipboard verified
+Run 3/20: 23.510 ms; TextEdit content and clipboard verified
+Run 4/20: 26.422 ms; TextEdit content and clipboard verified
+Run 5/20: 22.824 ms; TextEdit content and clipboard verified
+Run 6/20: 22.034 ms; TextEdit content and clipboard verified
+Run 7/20: 26.211 ms; TextEdit content and clipboard verified
+Run 8/20: 26.635 ms; TextEdit content and clipboard verified
+Run 9/20: 26.813 ms; TextEdit content and clipboard verified
+Run 10/20: 25.234 ms; TextEdit content and clipboard verified
+Run 11/20: 26.674 ms; TextEdit content and clipboard verified
+Run 12/20: 22.994 ms; TextEdit content and clipboard verified
+Run 13/20: 27.034 ms; TextEdit content and clipboard verified
+Run 14/20: 23.433 ms; TextEdit content and clipboard verified
+Run 15/20: 27.251 ms; TextEdit content and clipboard verified
+Run 16/20: 26.725 ms; TextEdit content and clipboard verified
+Run 17/20: 27.756 ms; TextEdit content and clipboard verified
+Run 18/20: 27.085 ms; TextEdit content and clipboard verified
+Run 19/20: 21.948 ms; TextEdit content and clipboard verified
+Run 20/20: 23.866 ms; TextEdit content and clipboard verified
+ready-to-helper-reply ms: {"median":26.528145499999482,"min":21.948166999998648,"max":46.87699999999995}
+stop-intent-to-delivered-observation ms, includes runner IPC/polling and local fake provider: {"median":211.8294584999985,"min":116.34450000000106,"max":220.45045799999934}
 Verified pastes: 20/20; failures: 0
 Original clipboard restored; temporary target document closed.
-exit=0
