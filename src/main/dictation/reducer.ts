@@ -1,5 +1,5 @@
 import type { DeliveryTarget } from '../../shared/delivery'
-import type { Session, SessionId } from '../../shared/session'
+import type { RetrySource, Session, SessionId } from '../../shared/session'
 
 export type DictationState = {
   readonly sessions: readonly Session[]
@@ -9,6 +9,7 @@ export type DictationState = {
 export const initialState: DictationState = { sessions: [], nextSeq: 1 }
 
 export type SessionEvent =
+  | { type: 'retried'; session: RetrySource }
   | { type: 'started'; id: SessionId; startedAt: number }
   | { type: 'stopped'; audioPath: string }
   | { type: 'cancelled' }
@@ -47,13 +48,13 @@ export function nextDeliverable(state: DictationState): (Session & { state: 'rea
 }
 
 function updateSession(session: Session, event: SessionEvent): Session | null {
-  const { id, seq } = session
+  const { id, seq, startedAt } = session
   switch (session.state) {
     case 'recording':
       if (event.type === 'stopped') {
-        return { id, seq, state: 'transcribing', audioPath: event.audioPath }
+        return { id, seq, startedAt, state: 'transcribing', audioPath: event.audioPath }
       }
-      if (event.type === 'cancelled') return { id, seq, state: 'cancelled' }
+      if (event.type === 'cancelled') return { id, seq, startedAt, state: 'cancelled' }
       return null
     case 'transcribing':
       if (event.type === 'transcribed') {
@@ -72,10 +73,10 @@ function updateSession(session: Session, event: SessionEvent): Session | null {
       return event.type === 'deliveryStarted' ? { ...session, state: 'delivering' } : null
     case 'delivering':
       if (event.type === 'delivered') {
-        return { id, seq, state: 'delivered', target: event.target, finalText: session.finalText, cleanupError: session.cleanupError }
+        return { ...session, state: 'delivered', target: event.target }
       }
       if (event.type === 'failed') {
-        return { id, seq, state: 'failed', step: 'delivering', audioPath: session.audioPath, rawText: session.rawText, finalText: session.finalText, error: event.error }
+        return { ...session, state: 'failed', step: 'delivering', error: event.error }
       }
       return null
     case 'delivered':
@@ -92,6 +93,16 @@ function updateSession(session: Session, event: SessionEvent): Session | null {
 export function transition(state: DictationState, event: SessionEvent): Transition {
   let target: Session | undefined
   switch (event.type) {
+    case 'retried': {
+      const source = event.session
+      const previous = state.sessions.find(session => session.id === source.id)
+      if (previous && previous.state !== 'failed') return { ok: false, reason: 'invalid-transition' }
+      const base = { id: source.id, startedAt: source.startedAt, audioPath: source.audioPath, seq: state.nextSeq }
+      const retried: Session = source.from === 'audio'
+        ? { ...base, state: 'transcribing' }
+        : { ...base, state: 'ready', rawText: source.rawText, finalText: source.finalText, cleanupError: source.cleanupError }
+      return { ok: true, state: { sessions: [...state.sessions.filter(session => session.id !== source.id), retried], nextSeq: state.nextSeq + 1 } }
+    }
     case 'started':
       if (state.sessions.some(session => session.state === 'recording')) {
         return { ok: false, reason: 'already-recording' }

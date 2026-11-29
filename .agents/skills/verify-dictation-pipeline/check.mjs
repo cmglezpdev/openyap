@@ -26,11 +26,14 @@ registerHooks({
 })
 
 export const properties = {
+  RetryAtEnd: 'A retried dictation takes a new sequence at the end without moving an in-flight paste.',
+  RetryRefused: 'Retries of non-failed sessions and retries after close are refused without changing state.',
+  RetrySource: 'Retry retains the original spoken time and audio, and text retries keep their paid text.',
   SpokenOrder: 'A dictation is pasted only after every earlier dictation has been pasted, cancelled or failed.',
   OnePasteAtATime: 'A paste starts only after the previous paste has finished.',
-  PasteOnce: 'A dictation is pasted at most once.',
+  PasteOnce: 'A dictation has at most one successful paste, with no overlapping paste of the same dictation.',
   OwnText: 'A dictation is pasted with its own cleaned text, or its own raw transcript when cleanup failed.',
-  OwnAudio: 'A dictation is transcribed once, from its own recording, and never after it was cancelled.',
+  OwnAudio: 'A dictation is transcribed from its own recording once per audio attempt, and never after cancellation.',
   NothingStuck: 'When every provider, paste and save has answered, no dictation is left half way and quitting does not hang.',
   PillStaysUsable: 'Clicking the pill always starts a recording when none is running, or stops the one that is.',
   NoPasteAfterClose: 'No new paste starts after the app begins to quit.',
@@ -48,10 +51,14 @@ function createWorld(modules) {
   const world = {
     violations: [],
     pending: [],
-    calls: { save: {}, transcribe: {}, clean: {}, deliver: {} },
+    calls: { focus: {}, save: {}, transcribe: {}, clean: {}, deliver: {} },
     commands: {},
     ids: [],
     cleanup: {},
+    successes: {},
+    retries: {},
+    audioRetries: {},
+    sources: {},
     closed: false,
     closeSettled: false,
     violate(property, detail) {
@@ -60,7 +67,7 @@ function createWorld(modules) {
   }
   const sessions = () => dictation.getState().sessions
   const seqOf = id => world.ids.indexOf(id) + 1
-  const bySeq = seq => sessions().find(session => session.seq === seq)
+  const bySeq = seq => sessions().find(session => session.id === world.ids[seq - 1])
   function defer(kind, seq) {
     world.calls[kind][seq] = (world.calls[kind][seq] ?? 0) + 1
     const op = { kind, seq }
@@ -69,27 +76,31 @@ function createWorld(modules) {
     return promise
   }
   const dictation = modules.dictation.createDictation({
+    yieldFocus() {
+      const session = sessions().find(session => session.state === 'delivering')
+      return defer('focus', seqOf(session.id))
+    },
     transcribe({ sessionId, audioPath }) {
       const seq = seqOf(sessionId)
       const state = bySeq(seq)?.state
       if (state !== 'transcribing') world.violate('OwnAudio', `dictation ${seq} was sent to the transcriber while ${state}`)
       if (audioPath !== `audio-${seq}`) world.violate('OwnAudio', `dictation ${seq} was transcribed from ${audioPath}`)
-      if (world.calls.transcribe[seq]) world.violate('OwnAudio', `dictation ${seq} was transcribed twice`)
+      if ((world.calls.transcribe[seq] ?? 0) >= 1 + (world.audioRetries[seq] ?? 0)) world.violate('OwnAudio', `dictation ${seq} was transcribed more than once per audio attempt`)
       return defer('transcribe', seq)
     },
     clean({ sessionId, rawText }) {
       const seq = seqOf(sessionId)
       if (rawText !== `raw-${seq}`) world.violate('OwnText', `dictation ${seq} was cleaned from the text "${rawText}"`)
-      if (world.calls.clean[seq]) world.violate('OwnText', `dictation ${seq} was cleaned twice`)
+      if ((world.calls.clean[seq] ?? 0) >= 1 + (world.audioRetries[seq] ?? 0)) world.violate('OwnText', `dictation ${seq} was cleaned twice`)
       return defer('clean', seq)
     },
     deliver({ sessionId, finalText }) {
       const seq = seqOf(sessionId)
-      const blocking = sessions().filter(session => session.seq < seq && !terminal.has(session.state))
+      const blocking = sessions().filter(session => session.seq < bySeq(seq)?.seq && !terminal.has(session.state))
       if (blocking.length) world.violate('SpokenOrder', `dictation ${seq} was pasted while dictation ${blocking[0].seq} was still ${blocking[0].state}`)
       const inFlight = world.pending.find(op => op.kind === 'deliver')
       if (inFlight) world.violate('OnePasteAtATime', `the paste of dictation ${seq} started while the paste of dictation ${inFlight.seq} was running`)
-      if (world.calls.deliver[seq]) world.violate('PasteOnce', `dictation ${seq} was pasted twice`)
+      if (world.successes[seq] || world.pending.some(op => op.kind === 'deliver' && op.seq === seq)) world.violate('PasteOnce', `dictation ${seq} was pasted again after success or while its paste was in flight`)
       const expected = world.cleanup[seq] === 'ok' ? `clean-${seq}` : `raw-${seq}`
       if (finalText !== expected) world.violate('OwnText', `dictation ${seq} was pasted as "${finalText}", expected "${expected}"`)
       if (world.closed) world.violate('NoPasteAfterClose', `the paste of dictation ${seq} started after the app began to quit`)
@@ -97,7 +108,7 @@ function createWorld(modules) {
     },
   })
   dictation.subscribe(state => {
-    for (const session of state.sessions) if (!world.ids.includes(session.id)) world.ids[session.seq - 1] = session.id
+    for (const session of state.sessions) if (!world.ids.includes(session.id)) world.ids.push(session.id)
   })
   const recorder = modules.recorder.createRecorder({
     dictation,
@@ -112,7 +123,7 @@ function createWorld(modules) {
   const lastCommand = seq => world.commands[seq]?.at(-1)
   const recording = () => sessions().find(session => session.state === 'recording')
   // The recorder waits for the pill renderer after it sends a stop command and before the audio save starts.
-  const awaitingRenderer = () => { const now = recording(); return Boolean(now && lastCommand(now.seq) === 'stop' && !world.calls.save[now.seq]) }
+  const awaitingRenderer = () => { const now = recording(); return Boolean(now && lastCommand(seqOf(now.id)) === 'stop' && !world.calls.save[seqOf(now.id)]) }
 
   world.sessions = sessions
   world.enabled = limit => {
@@ -120,7 +131,15 @@ function createWorld(modules) {
     const now = recording()
     if (now || sessions().length < limit) actions.push({ type: 'toggle' })
     if (now) actions.push({ type: 'cancel' })
-    for (let seq = 1; seq <= sessions().length; seq++) actions.push({ type: 'captureFinished', seq }, { type: 'captureFailed', seq })
+    for (let seq = 1; seq <= world.ids.length; seq++) {
+      actions.push({ type: 'captureFinished', seq }, { type: 'captureFailed', seq })
+      const session = bySeq(seq)
+      if (session?.state === 'failed' && !world.retries[seq]) {
+        actions.push({ type: 'retry', seq, from: 'audio' })
+        if (session.step === 'delivering') actions.push({ type: 'retry', seq, from: 'text' })
+      }
+      if (world.sources[seq]) actions.push({ type: 'retry', seq, from: world.sources[seq].from })
+    }
     for (const op of world.pending) {
       actions.push({ type: 'resolve', kind: op.kind, seq: op.seq })
       if (op.kind === 'transcribe' || op.kind === 'clean') actions.push({ type: 'empty', kind: op.kind, seq: op.seq })
@@ -133,45 +152,69 @@ function createWorld(modules) {
     current = world
     const before = recording()
     const waiting = awaitingRenderer() || world.pending.some(op => op.kind === 'save')
-    const stopsBefore = before ? (world.commands[before.seq] ?? []).filter(type => type === 'stop').length : 0
+    const stopsBefore = before ? (world.commands[seqOf(before.id)] ?? []).filter(type => type === 'stop').length : 0
     try {
       if (action.type === 'toggle') recorder.toggle()
       else if (action.type === 'cancel') recorder.cancel()
       else if (action.type === 'captureFinished') void recorder.captureFinished({ id: world.ids[action.seq - 1], audio: Uint8Array.of(action.seq) })
       else if (action.type === 'captureFailed') recorder.captureFailed({ id: world.ids[action.seq - 1], error: 'capture failed' })
+      else if (action.type === 'retry') {
+        const previous = bySeq(action.seq)
+        const source = world.sources[action.seq] ?? (action.from === 'text'
+          ? { id: previous.id, startedAt: previous.startedAt, audioPath: previous.audioPath, from: 'text', rawText: previous.rawText, finalText: previous.finalText, cleanupError: previous.cleanupError }
+          : { id: previous.id, startedAt: previous.startedAt, audioPath: previous.audioPath, from: 'audio' })
+        const beforeState = dictation.getState()
+        const inFlight = sessions().find(session => session.state === 'delivering')
+        const expected = !world.closed && previous.state === 'failed' && !world.retries[action.seq]
+        if (expected) {
+          world.retries[action.seq] = 1
+          world.sources[action.seq] = source
+          if (source.from === 'audio') world.audioRetries[action.seq] = 1
+        }
+        // Once the one allowed retry fails, do not offer another successful retry.
+        if (!world.closed && previous.state === 'failed' && !expected) return
+        const result = dictation.retry(source)
+        if (result.ok !== expected || (!expected && dictation.getState() !== beforeState)) world.violate('RetryRefused', `dictation ${action.seq} retry was incorrectly accepted or changed state`)
+        if (expected) {
+          const after = bySeq(action.seq)
+          if (after?.seq !== beforeState.nextSeq || dictation.getState().nextSeq !== beforeState.nextSeq + 1 || (inFlight && sessions().find(session => session.id === inFlight.id) !== inFlight)) world.violate('RetryAtEnd', `dictation ${action.seq} retry did not join the end or moved the in-flight paste`)
+          if (after?.startedAt !== source.startedAt || after?.audioPath !== source.audioPath || (source.from === 'text' && (after.rawText !== source.rawText || after.finalText !== source.finalText || after.cleanupError !== source.cleanupError))) world.violate('RetrySource', `dictation ${action.seq} retry lost its source`)
+        }
+      }
       else if (action.type === 'close') { world.closed = true; void dictation.close().then(() => { world.closeSettled = true }) }
       else {
         const op = world.pending.find(item => item.kind === action.kind && item.seq === action.seq)
         world.pending.splice(world.pending.indexOf(op), 1)
+        if (action.kind === 'deliver' && action.type === 'resolve') world.successes[action.seq] = (world.successes[action.seq] ?? 0) + 1
         if (action.kind === 'clean') world.cleanup[action.seq] = action.type === 'resolve' ? 'ok' : 'failed'
         if (action.type === 'reject') op.reject(new Error(`${action.kind} failed`))
         else if (action.type === 'empty') op.resolve('  ')
-        else op.resolve({ save: `audio-${action.seq}`, transcribe: `raw-${action.seq}`, clean: `clean-${action.seq}`, deliver: { bundleId: 'check', appName: 'Check', windowTitle: null, project: null } }[action.kind])
+        else op.resolve({ focus: undefined, save: `audio-${action.seq}`, transcribe: `raw-${action.seq}`, clean: `clean-${action.seq}`, deliver: { bundleId: 'check', appName: 'Check', windowTitle: null, project: null } }[action.kind])
       }
     } catch (error) { world.violate('NoInternalError', `${action.type} threw: ${error instanceof Error ? error.message : String(error)}`) }
     await drain()
     if (action.type === 'toggle') {
       const after = recording()
       if (!before && !after) world.violate('PillStaysUsable', 'a click on the pill with no recording running did not start one')
-      if (before && !waiting && lastCommand(before.seq) === 'start' && after) world.violate('PillStaysUsable', `a click on the pill did not stop the recording of dictation ${before.seq}`)
-      if (before && stopsBefore === 0 && !after && lastCommand(before.seq) !== 'stop') world.violate('PillStaysUsable', `a click on the pill dropped the recording of dictation ${before.seq}`)
+      if (before && !waiting && lastCommand(seqOf(before.id)) === 'start' && after) world.violate('PillStaysUsable', `a click on the pill did not stop the recording of dictation ${before.seq}`)
+      if (before && stopsBefore === 0 && !after && lastCommand(seqOf(before.id)) !== 'stop') world.violate('PillStaysUsable', `a click on the pill dropped the recording of dictation ${before.seq}`)
     }
     for (const session of sessions()) {
-      if (session.state === 'recording' && lastCommand(session.seq) === 'cancel') world.violate('PillStaysUsable', `dictation ${session.seq} is still recording after its capture was cancelled, so the pill cannot start another`)
+      if (session.state === 'recording' && lastCommand(seqOf(session.id)) === 'cancel') world.violate('PillStaysUsable', `dictation ${session.seq} is still recording after its capture was cancelled, so the pill cannot start another`)
     }
     if (world.closed && !world.closeSettled && !sessions().some(session => session.state === 'delivering')) world.violate('NothingStuck', 'the app began to quit, no paste is running, and quitting still waits')
     if (world.pending.length === 0 && !awaitingRenderer()) {
       for (const session of sessions()) {
-        if (terminal.has(session.state) || (session.state === 'recording' && lastCommand(session.seq) === 'start')) continue
-        if (world.closed && session.state === 'ready') continue
+        if (terminal.has(session.state) || (session.state === 'recording' && lastCommand(seqOf(session.id)) === 'start')) continue
+        if (session.state === 'ready' && (world.closed || sessions().some(earlier => earlier.seq < session.seq && earlier.state === 'recording' && lastCommand(seqOf(earlier.id)) === 'start'))) continue
         world.violate('NothingStuck', `dictation ${session.seq} is left in ${session.state} with nothing more to wait for`)
       }
     }
     current = null
   }
   world.key = () => JSON.stringify([
-    sessions().map(session => [session.state, session.rawText, session.finalText, session.audioPath, Boolean(session.cleanupError)]),
-    world.commands, world.calls, world.cleanup, world.closed, world.closeSettled,
+    sessions().map(session => [seqOf(session.id), session.seq, session.state, session.rawText, session.finalText, session.audioPath, Boolean(session.cleanupError)]),
+    world.commands, world.calls, world.cleanup, world.successes, world.retries, world.audioRetries, Object.entries(world.sources).map(([seq, source]) => [seq, source.from, source.rawText, source.finalText, source.cleanupError]), world.closed, world.closeSettled,
     world.pending.map(op => `${op.kind}${op.seq}`).sort(),
   ])
   world.summary = () => sessions().map(session => `${session.seq}:${session.state}`).join(' ') || 'no dictations'
@@ -179,14 +222,15 @@ function createWorld(modules) {
 }
 
 const words = {
+  retry: a => `The user retries dictation ${a.seq} from ${a.from}.`,
   toggle: () => 'The user clicks the pill.',
   cancel: () => 'The user cancels the recording.',
   captureFinished: a => `The pill window sends the finished audio of dictation ${a.seq}.`,
   captureFailed: a => `The pill window reports that the capture of dictation ${a.seq} failed.`,
   close: () => 'The app begins to quit.',
-  resolve: a => ({ save: `The audio of dictation ${a.seq} is saved.`, transcribe: `The provider returns the transcript of dictation ${a.seq}.`, clean: `The provider returns the cleaned text of dictation ${a.seq}.`, deliver: `The paste of dictation ${a.seq} finishes.` })[a.kind],
+  resolve: a => ({ focus: `OpenYap hands back focus for dictation ${a.seq}.`, save: `The audio of dictation ${a.seq} is saved.`, transcribe: `The provider returns the transcript of dictation ${a.seq}.`, clean: `The provider returns the cleaned text of dictation ${a.seq}.`, deliver: `The paste of dictation ${a.seq} finishes.` })[a.kind],
   empty: a => a.kind === 'transcribe' ? `The provider returns an empty transcript for dictation ${a.seq}.` : `The provider returns an empty cleanup for dictation ${a.seq}.`,
-  reject: a => ({ save: `Saving the audio of dictation ${a.seq} fails.`, transcribe: `Transcribing dictation ${a.seq} fails.`, clean: `Cleaning up dictation ${a.seq} fails.`, deliver: `The paste of dictation ${a.seq} fails.` })[a.kind],
+  reject: a => ({ focus: `Handing back focus for dictation ${a.seq} fails.`, save: `Saving the audio of dictation ${a.seq} fails.`, transcribe: `Transcribing dictation ${a.seq} fails.`, clean: `Cleaning up dictation ${a.seq} fails.`, deliver: `The paste of dictation ${a.seq} fails.` })[a.kind],
 }
 
 async function replay(modules, path) {
@@ -202,7 +246,7 @@ async function replay(modules, path) {
 // Breadth first, so the first path that breaks a property is a shortest one.
 // A correct pipeline needs at most 8 steps per dictation. The depth bound only stops broken variants that never settle.
 export async function explore(modules, limit, until = null) {
-  const maxDepth = 12 * limit + 2
+  const maxDepth = 24 * limit + 2
   let truncated = false
   const seen = new Set()
   const found = new Map()
@@ -238,6 +282,15 @@ async function load(root) {
 
 // Each mutant breaks one line of the real code. The check must report the named property for it.
 export const mutants = [
+  { property: 'NoPasteAfterClose', file: 'dictation', what: 'a retried paste starts after quitting during the focus wait',
+    from: "        if (closed) throw new Error('OpenYap is closing')\n", to: '' },
+  { property: 'RetryAtEnd', file: 'reducer', what: 'retry reuses the failed sequence instead of joining the end',
+    from: 'audioPath: source.audioPath, seq: state.nextSeq', to: 'audioPath: source.audioPath, seq: previous?.seq ?? state.nextSeq' },
+  { property: 'RetryRefused', file: 'dictation', what: 'retry accepts requests after close',
+    from: "      if (closed) return { ok: false, reason: 'not-retryable' }\n", to: '' },
+  { property: 'RetrySource', file: 'reducer', what: 'retry loses the original spoken time',
+    from: 'startedAt: source.startedAt, audioPath:', to: 'startedAt: -1, audioPath:' },
+
   { property: 'SpokenOrder', file: 'reducer', what: 'a dictation still being transcribed or cleaned no longer holds back later ones',
     from: "      case 'recording':\n      case 'transcribing':\n      case 'cleaning':\n      case 'delivering':\n        return null",
     to: "      case 'transcribing':\n      case 'cleaning':\n        continue\n      case 'recording':\n      case 'delivering':\n        return null" },
@@ -256,7 +309,7 @@ export const mutants = [
     from: "      if (!rawText.trim()) throw new Error('No speech detected')\n    } catch (error) {\n      dispatch({ type: 'failed', id, error: errorMessage(error) })\n      return",
     to: "      if (!rawText.trim()) throw new Error('No speech detected')\n    } catch (error) {\n      return" },
   { property: 'PillStaysUsable', file: 'recorder', what: 'the recorder does not return to idle after a failed capture',
-    from: "    deps.dictation.cancel()\n    phase = { type: 'idle' }\n  }\n\n  function start()", to: "    deps.dictation.cancel()\n  }\n\n  function start()" },
+    from: "    deps.dictation.cancel()\n    phase = { type: 'idle' }\n  }\n\n  function start(cue: StartCue = 'now')", to: "    deps.dictation.cancel()\n  }\n\n  function start(cue: StartCue = 'now')" },
   { property: 'NoPasteAfterClose', file: 'dictation', what: 'quitting no longer stops new pastes',
     from: 'const next = closed ? null : nextDeliverable(state)', to: 'const next = nextDeliverable(state)' },
   { property: 'NoInternalError', file: 'reducer', what: 'the reducer rejects a failure while transcribing',

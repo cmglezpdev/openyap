@@ -1,10 +1,8 @@
 import { z } from 'zod'
 import type { RecordingSound } from './sounds'
 import type { PillNotice } from './pill'
+import { sessionId } from './session'
 import type { Session, SessionId } from './session'
-
-const sessionId = z.custom<SessionId>((value): value is SessionId =>
-  typeof value === 'string' && /^[a-f0-9-]{36}$/.test(value))
 
 export type StartCue = 'now' | 'after-hold'
 export type CaptureCommand =

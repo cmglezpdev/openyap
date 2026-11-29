@@ -15,14 +15,14 @@ function apply(state: DictationState, event: SessionEvent): DictationState {
 
 const variants: Session[] = [
   { id: firstId, seq: 1, state: 'recording', startedAt: 10 },
-  { id: firstId, seq: 1, state: 'transcribing', audioPath: 'one.wav' },
-  { id: firstId, seq: 1, state: 'cleaning', audioPath: 'one.wav', rawText: 'raw' },
-  { id: firstId, seq: 1, state: 'ready', audioPath: 'one.wav', rawText: 'raw', finalText: 'final', cleanupError: null },
-  { id: firstId, seq: 1, state: 'delivering', audioPath: 'one.wav', rawText: 'raw', finalText: 'final', cleanupError: null },
-  { id: firstId, seq: 1, state: 'delivered', target: { bundleId: 'test.app', appName: 'Test', windowTitle: null, project: null }, finalText: 'final', cleanupError: null },
-  { id: firstId, seq: 1, state: 'cancelled' },
-  { id: firstId, seq: 1, state: 'failed', audioPath: 'one.wav', error: 'offline', step: 'transcribing' },
-  { id: firstId, seq: 1, state: 'failed', audioPath: 'one.wav', error: 'offline', step: 'delivering', rawText: 'raw', finalText: 'final' },
+  { id: firstId, seq: 1, startedAt: 10, state: 'transcribing', audioPath: 'one.wav' },
+  { id: firstId, seq: 1, startedAt: 10, state: 'cleaning', audioPath: 'one.wav', rawText: 'raw' },
+  { id: firstId, seq: 1, startedAt: 10, state: 'ready', audioPath: 'one.wav', rawText: 'raw', finalText: 'final', cleanupError: null },
+  { id: firstId, seq: 1, startedAt: 10, state: 'delivering', audioPath: 'one.wav', rawText: 'raw', finalText: 'final', cleanupError: null },
+  { id: firstId, seq: 1, startedAt: 10, state: 'delivered', audioPath: 'one.wav', rawText: 'raw', target: { bundleId: 'test.app', appName: 'Test', windowTitle: null, project: null }, finalText: 'final', cleanupError: null },
+  { id: firstId, seq: 1, startedAt: 10, state: 'cancelled' },
+  { id: firstId, seq: 1, startedAt: 10, state: 'failed', audioPath: 'one.wav', error: 'offline', step: 'transcribing' },
+  { id: firstId, seq: 1, startedAt: 10, state: 'failed', audioPath: 'one.wav', error: 'offline', step: 'delivering', rawText: 'raw', finalText: 'final', cleanupError: null },
 ]
 
 const events: SessionEvent[] = [
@@ -85,14 +85,14 @@ test('recordings receive increasing sequence numbers and cannot overlap or reuse
   state = apply(state, { type: 'started', id: secondId, startedAt: 20 })
   expect(state).toEqual({
     sessions: [
-      { id: firstId, seq: 1, state: 'cancelled' },
+      { id: firstId, seq: 1, startedAt: 10, state: 'cancelled' },
       { id: secondId, seq: 2, state: 'recording', startedAt: 20 },
     ],
     nextSeq: 3,
   })
 })
 
-test('the full lifecycle preserves paid text until delivery and drops the audio reference after delivery', () => {
+test('the full lifecycle preserves paid text until delivery and retains audio and both texts for history', () => {
   let state = initialState
   const lifecycle: SessionEvent[] = [
     { type: 'started', id: firstId, startedAt: 10 },
@@ -102,17 +102,17 @@ test('the full lifecycle preserves paid text until delivery and drops the audio 
   ]
   for (const event of lifecycle) state = apply(state, event)
   expect(nextDeliverable(state)).toEqual({
-    id: firstId, seq: 1, state: 'ready', audioPath: 'one.wav', rawText: 'raw', finalText: 'final', cleanupError: null,
+    id: firstId, seq: 1, startedAt: 10, state: 'ready', audioPath: 'one.wav', rawText: 'raw', finalText: 'final', cleanupError: null,
   })
   state = apply(state, { type: 'deliveryStarted', id: firstId })
   expect(nextDeliverable(state)).toBeNull()
   state = apply(state, { type: 'delivered', id: firstId, target: { bundleId: 'test.app', appName: 'Test', windowTitle: null, project: null } })
-  expect(state.sessions).toEqual([{ id: firstId, seq: 1, state: 'delivered', target: { bundleId: 'test.app', appName: 'Test', windowTitle: null, project: null }, finalText: 'final', cleanupError: null }])
+  expect(state.sessions).toEqual([{ id: firstId, seq: 1, startedAt: 10, state: 'delivered', audioPath: 'one.wav', rawText: 'raw', target: { bundleId: 'test.app', appName: 'Test', windowTitle: null, project: null }, finalText: 'final', cleanupError: null }])
 })
 
 test('only the earliest unfinished session can start delivery', () => {
   const later: Session = {
-    id: secondId, seq: 2, state: 'ready', audioPath: 'two.wav', rawText: 'two', finalText: 'Two.', cleanupError: null,
+    id: secondId, seq: 2, startedAt: 10, state: 'ready', audioPath: 'two.wav', rawText: 'two', finalText: 'Two.', cleanupError: null,
   }
   for (const earlier of variants) {
     const state = { sessions: [earlier, later], nextSeq: 3 }

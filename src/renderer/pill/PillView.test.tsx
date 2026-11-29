@@ -6,7 +6,7 @@ import { PillView } from './PillView'
 import { presentationOf } from '../../shared/pill'
 
 const id = intents.captureFailed.parse({ id: '00000000-0000-4000-8000-000000000001', error: 'test' }).id
-const base = { id, seq: 1, audioPath: 'one.webm', rawText: 'raw', finalText: 'final', cleanupError: null }
+const base = { id, seq: 1, startedAt: 10, audioPath: 'one.webm', rawText: 'raw', finalText: 'final', cleanupError: null }
 const cases: Record<Session['state'], { session: Session; label: string | null }> = {
   recording: { session: { ...base, state: 'recording', startedAt: 0 }, label: 'Recording' },
   transcribing: { session: { ...base, state: 'transcribing' }, label: 'Transcribing' },

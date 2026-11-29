@@ -120,7 +120,7 @@ test('a failed session 1 does not block the delivery of session 2', async () => 
   pending(h.transcriptions, first).reject(new Error('transcription offline'))
   await reaches(h.dictation, first, 'failed')
   expect(session(h.dictation, first)).toEqual({
-    id: first, seq: 1, state: 'failed', step: 'transcribing',
+    id: first, seq: 1, startedAt: expect.any(Number), state: 'failed', step: 'transcribing',
     audioPath: 'one.wav', error: 'transcription offline',
   })
   expect(h.clean.mock.calls).toEqual([[{ sessionId: second, rawText: 'raw Two.' }]])
@@ -133,7 +133,7 @@ test('a cancelled recording never reaches the transcriber', async () => {
   const cancelled = started(h.dictation.start())
   expect(h.dictation.cancel()).toEqual({ ok: true, id: cancelled })
   expect(h.transcribe).not.toHaveBeenCalled()
-  expect(session(h.dictation, cancelled)).toEqual({ id: cancelled, seq: 1, state: 'cancelled' })
+  expect(session(h.dictation, cancelled)).toEqual({ id: cancelled, seq: 1, startedAt: expect.any(Number), state: 'cancelled' })
   const stopped = record(h.dictation, 'stopped.wav')
   expect(h.transcribe.mock.calls).toEqual([[{ sessionId: stopped, audioPath: 'stopped.wav' }]])
   await h.finish(stopped, 'Stopped.')
@@ -176,8 +176,8 @@ test('a deliverer rejection keeps both texts and releases the next session', asy
   pending(h.deliveries, first).reject(new Error('paste unavailable'))
   await reaches(h.dictation, first, 'failed')
   expect(session(h.dictation, first)).toEqual({
-    id: first, seq: 1, state: 'failed', step: 'delivering', audioPath: 'one.wav',
-    rawText: 'raw One.', finalText: 'One.', error: 'paste unavailable',
+    id: first, seq: 1, startedAt: expect.any(Number), state: 'failed', step: 'delivering', audioPath: 'one.wav',
+    rawText: 'raw One.', finalText: 'One.', cleanupError: null, error: 'paste unavailable',
   })
   expect(h.deliver.mock.calls).toEqual([
     [{ sessionId: first, finalText: 'One.' }],
@@ -309,9 +309,9 @@ test.each(['transcribing', 'delivering'] satisfies Session['state'][])(
     }
     await reaches(h.dictation, id, 'failed')
     const texts = step === 'transcribing' ? {}
-      : { rawText: 'raw', finalText: 'Final.' }
+      : { rawText: 'raw', finalText: 'Final.', cleanupError: null }
     expect(session(h.dictation, id)).toEqual({
-      id, seq: 1, state: 'failed', step, audioPath: 'one.wav', error: error.message, ...texts,
+      id, seq: 1, startedAt: expect.any(Number), state: 'failed', step, audioPath: 'one.wav', error: error.message, ...texts,
     })
   },
 )
@@ -342,4 +342,55 @@ test('an empty cleanup result delivers the raw transcript and reports a cleanup 
   await reaches(dictation, id, 'delivered')
   expect(session(dictation, id)).toMatchObject({ state: 'delivered', finalText: 'raw words', cleanupError: 'Cleanup returned no text' })
   expect(delivered).toEqual(['raw words'])
+})
+
+test('retry joins the end of the queue while another paste is in flight and refuses duplicate clicks', async () => {
+  const h = setup()
+  const first = record(h.dictation, 'one.wav')
+  const second = record(h.dictation, 'two.wav')
+  pending(h.transcriptions, first).reject(new Error('offline'))
+  await reaches(h.dictation, first, 'failed')
+  const failed = session(h.dictation, first)
+  await h.finish(second, 'Two.')
+  const retry = { id: first, startedAt: failed.startedAt, audioPath: 'one.wav', from: 'audio' } as const
+  expect(h.dictation.retry(retry)).toEqual({ ok: true, id: first })
+  expect(h.dictation.retry(retry)).toEqual({ ok: false, reason: 'not-retryable' })
+  await h.finish(first, 'One retried.')
+  expect(h.deliver.mock.calls).toEqual([[{ sessionId: second, finalText: 'Two.' }]])
+  await h.delivered(second)
+  expect(h.deliver.mock.calls.at(-1)).toEqual([{ sessionId: first, finalText: 'One retried.' }])
+  await h.delivered(first)
+  expect(session(h.dictation, first)).toMatchObject({ seq: 3, startedAt: failed.startedAt, audioPath: 'one.wav', rawText: 'raw One retried.' })
+})
+
+test('retry after restart delivers saved text without another provider call, yields focus first, and refuses after close', async () => {
+  const effects: string[] = []
+  const transcribe = vi.fn(async () => 'raw')
+  const clean = vi.fn(async () => 'final')
+  const dictation = createDictation({ transcribe, clean, yieldFocus: async () => { effects.push('focus') }, deliver: async ({ finalText }) => { effects.push(finalText); return { bundleId: 'test.app', appName: 'Test', windowTitle: null, project: null } } })
+  const source = { id: crypto.randomUUID() as SessionId, startedAt: 123, audioPath: 'kept.wav', from: 'text', rawText: 'raw paid', finalText: 'Paid.', cleanupError: 'cleanup offline' } as const
+  expect(dictation.retry(source)).toEqual({ ok: true, id: source.id })
+  await reaches(dictation, source.id, 'delivered')
+  expect(effects).toEqual(['focus', 'Paid.'])
+  expect(transcribe).not.toHaveBeenCalled()
+  expect(clean).not.toHaveBeenCalled()
+  expect(session(dictation, source.id)).toMatchObject({ startedAt: 123, rawText: 'raw paid', cleanupError: 'cleanup offline' })
+  record(dictation, 'ordinary.wav')
+  await vi.waitFor(() => expect(effects).toEqual(['focus', 'Paid.', 'final']))
+  await dictation.close()
+  expect(dictation.retry({ ...source, id: crypto.randomUUID() as SessionId })).toEqual({ ok: false, reason: 'not-retryable' })
+  expect(dictation.retry(source)).toEqual({ ok: false, reason: 'not-retryable' })
+})
+
+test('quitting during retry focus hand-back prevents its paste and settles close', async () => {
+  const focus = Promise.withResolvers<void>()
+  const deliver = vi.fn(async () => ({ bundleId: 'test.app', appName: 'Test', windowTitle: null, project: null }))
+  const dictation = createDictation({ transcribe: async () => 'raw', clean: async () => 'final', deliver, yieldFocus: () => focus.promise })
+  const id = crypto.randomUUID() as SessionId
+  dictation.retry({ id, startedAt: 1, audioPath: 'kept.wav', from: 'text', rawText: 'raw', finalText: 'Final.', cleanupError: null })
+  const closing = dictation.close()
+  focus.resolve()
+  await closing
+  expect(deliver).not.toHaveBeenCalled()
+  expect(session(dictation, id)).toMatchObject({ state: 'failed', step: 'delivering', error: 'OpenYap is closing' })
 })
