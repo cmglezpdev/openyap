@@ -29,6 +29,18 @@ test('a warm helper pastes the text and matches replies by id in either order', 
   expect(await second).toEqual({ result: { ...target, windowTitle: 'Second' }, read: false })
   helper.dispose()
 })
+test('settle resolves on its own reply and a mismatched reply fails the helper', async () => {
+  const process = fake()
+  const helper = createHelperProcess({ spawn: () => process.child })
+  const settled = helper.settle()
+  expect(process.writes.map(line => JSON.parse(line))).toEqual([{ id: 1, command: 'settle' }])
+  process.child.stdout.write(JSON.stringify({ id: 1, ok: true }) + '\n')
+  await expect(settled).resolves.toBeUndefined()
+  const pasted = helper.paste('One')
+  process.child.stdout.write(JSON.stringify({ id: 2, ok: true }) + '\n')
+  await expect(pasted).rejects.toThrow('Malformed helper reply: Reply 2 does not match its paste request')
+  helper.dispose()
+})
 test('one crash restarts and resends the request and a successful reply resets the budget', async () => {
   const children = [fake(), fake(), fake()]
   const spawn = vi.fn(() => {

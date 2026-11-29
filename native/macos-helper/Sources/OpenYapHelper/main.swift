@@ -47,19 +47,42 @@ func pasteEvents() -> (down: CGEvent, up: CGEvent) {
 final class LazyText: NSObject, NSPasteboardItemDataProvider {
     let text: String
     nonisolated(unsafe) var onRead: (() -> Void)?
+    nonisolated(unsafe) var read = false
+    nonisolated(unsafe) var changeCount = 0
+    nonisolated(unsafe) var postedAt = Date()
     init(_ text: String) { self.text = text }
-    // AppKit calls this on the main thread, the only thread that touches onRead.
+    // AppKit calls this on the main thread, the only thread that touches these fields.
     func pasteboard(_ pasteboard: NSPasteboard?, item: NSPasteboardItem, provideDataForType type: NSPasteboard.PasteboardType) {
         item.setString(text, forType: type)
+        read = true
         onRead?()
         onRead = nil
     }
 }
 // The pasteboard item holds its provider weakly.
 nonisolated(unsafe) var provider: LazyText?
+let readCap: TimeInterval = 1.0
+// How long after its keystroke an unread paste holds the next clipboard write back.
+let unreadHold: TimeInterval = 5.0
+// The target is still inside its read when the provider is called. Same margin as the deliverer's restore.
+let readMargin: TimeInterval = 0.080
 
 @MainActor func dispatch(_ request: Request, reply: @escaping ([String: Any]) -> Void) {
     switch request.command {
+    case "settle":
+        // A busy target may still hold the Command+V of an unread paste. A clipboard write now would make that keystroke paste the new text.
+        let remaining = provider.map { $0.postedAt.addingTimeInterval(unreadHold).timeIntervalSinceNow } ?? 0
+        guard let previous = provider, !previous.read, NSPasteboard.general.changeCount == previous.changeCount, remaining > 0 else {
+            return reply(["id": request.id, "ok": true])
+        }
+        var replied = false
+        func finish(after delay: TimeInterval) {
+            if replied { return }
+            replied = true
+            DispatchQueue.main.asyncAfter(deadline: .now() + delay) { reply(["id": request.id, "ok": true]) }
+        }
+        previous.onRead = { finish(after: readMargin) }
+        DispatchQueue.main.asyncAfter(deadline: .now() + remaining) { finish(after: 0) }
     case "paste":
         guard let text = request.text else {
             return reply(failure(request.id, "bad-request", "Paste needs text"))
@@ -78,12 +101,14 @@ nonisolated(unsafe) var provider: LazyText?
         item.setData(Data(), forType: NSPasteboard.PasteboardType("org.nspasteboard.TransientType"))
         NSPasteboard.general.clearContents()
         NSPasteboard.general.writeObjects([item])
+        lazy.changeCount = NSPasteboard.general.changeCount
         let (down, up) = pasteEvents()
         down.flags = .maskCommand
         up.flags = .maskCommand
         down.post(tap: .cghidEventTap)
         Thread.sleep(forTimeInterval: 0.020)
         up.post(tap: .cghidEventTap)
+        lazy.postedAt = Date()
         var replied = false
         func finish(read: Bool) {
             if replied { return }
@@ -95,7 +120,7 @@ nonisolated(unsafe) var provider: LazyText?
             ]])
         }
         lazy.onRead = { finish(read: true) }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { finish(read: false) }
+        DispatchQueue.main.asyncAfter(deadline: .now() + readCap) { finish(read: false) }
     default:
         reply(failure(request.id, "unknown-command", "Unknown command: \(request.command)"))
     }

@@ -9,6 +9,7 @@ import { rawHelper, restoreClipboard, wait } from './paste-harness.mjs'
 
 // A Chromium target whose renderer main thread is busy when Command+V arrives, as Slack, VS Code, Cursor and browsers are under load.
 const busyMs = [0, 150, 300, 600]
+const chainedBusyMs = 1500
 const rounds = Number(process.env.OPENYAP_BUSY_ROUNDS ?? 5)
 const exec = promisify(execFile)
 const directory = await realpath(await mkdtemp('/tmp/openyap-busy-'))
@@ -56,7 +57,7 @@ app.whenReady().then(() => {
     clear: () => app.evaluate(({ clipboard }) => { clipboard.clear() }),
   }
   let reply
-  const deliver = createDeliverer({ clipboard, platform: { async paste(text) {
+  const deliver = createDeliverer({ clipboard, platform: { settle: async () => { await helper.settle() }, async paste(text) {
     reply = await helper.paste(text)
     assert.equal(reply.result.bundleId, bundleId, 'Paste reached a different app')
     assert.equal(reply.result.windowTitle, title, 'Paste reached a different window')
@@ -98,6 +99,34 @@ app.whenReady().then(() => {
   const lost = [...results.values()].reduce((sum, result) => sum + result.oldClipboard + result.other, 0)
   console.log(lost ? `REPRODUCED: ${lost} of ${rounds * busyMs.length} pastes did not deliver the dictation` : `ALL DELIVERED: all ${rounds * busyMs.length} pastes delivered the dictation`)
   if (lost) process.exitCode = 1
+  // Two dictations ready together while the target stays busy past the helper's read cap. The second must not replace the first on the clipboard before the target reads it.
+  let chainedLost = 0
+  for (let round = 1; round <= rounds; round++) {
+    const tokens = [`First ${round}. `, `Second ${round}.`]
+    const focus = await ax('focus', bundleId, pid, title)
+    assert.equal(focus.focused, pid, 'Busy target is not frontmost')
+    await page.focus('#t')
+    await page.evaluate(() => { document.getElementById('t').value = ''; window.pastes = [] })
+    await clipboard.writeText(`Old clipboard chained ${round}`)
+    await page.evaluate(ms => {
+      setTimeout(() => {
+        const start = performance.now()
+        while (performance.now() - start < ms) { /* block the renderer main thread */ }
+      }, 0)
+    }, chainedBusyMs)
+    const reads = []
+    for (const token of tokens) {
+      await deliver({ sessionId: 'busy', finalText: token })
+      reads.push(reply.read)
+    }
+    await wait(chainedBusyMs + 400)
+    const text = await page.evaluate(() => document.getElementById('t').value)
+    const passed = text === tokens.join('')
+    if (!passed) chainedLost++
+    console.log(`chained busy=${chainedBusyMs} ms round=${round}: ${passed ? 'PASS both in order' : 'FAIL'}; textarea=${JSON.stringify(text)}; helperRead=${JSON.stringify(reads)}`)
+  }
+  console.log(chainedLost ? `REPRODUCED: ${chainedLost} of ${rounds} chained rounds lost or repeated a dictation` : `ALL DELIVERED: all ${rounds} chained rounds hold both dictations in order`)
+  if (chainedLost) process.exitCode = 1
 } catch (error) {
   failures++
   process.exitCode = 1

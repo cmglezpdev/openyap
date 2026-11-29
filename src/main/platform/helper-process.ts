@@ -5,8 +5,9 @@ import { z } from 'zod'
 export const pasteResult = z.object({
   bundleId: z.string(), appName: z.string(), windowTitle: z.string().nullable(), documentUrl: z.string().nullable(),
 }).strict()
-const reply = z.discriminatedUnion('ok', [
+const reply = z.union([
   z.object({ id: z.number().int(), ok: z.literal(true), read: z.boolean(), result: pasteResult }).strict(),
+  z.object({ id: z.number().int(), ok: z.literal(true) }).strict(),
   z.object({ id: z.number().int().nullable(), ok: z.literal(false), error: z.object({
     code: z.enum(['accessibility-denied', 'no-focused-app', 'unknown-command', 'bad-request']), message: z.string(),
   }).strict() }).strict(),
@@ -20,7 +21,10 @@ type HelperChild = {
   once(event: 'exit', listener: (code: number | null, signal: NodeJS.Signals | null) => void): unknown
 }
 type Pasted = { result: z.infer<typeof pasteResult>; read: boolean }
-type Pending = { id: number; text: string; retries: number; resolve(value: Pasted): void; reject(error: Error): void }
+type Pending = { id: number; retries: number; reject(error: Error): void } & (
+  | { command: 'paste'; text: string; resolve(value: Pasted): void }
+  | { command: 'settle'; resolve(): void }
+)
 type State =
   | { kind: 'stopped' }
   | { kind: 'running'; child: HelperChild }
@@ -40,7 +44,7 @@ export function createHelperProcess({ spawn }: { spawn(): HelperChild }) {
   }
   function send(request: Pending): void {
     if (state.kind !== 'running') return
-    state.child.stdin.write(`${JSON.stringify({ id: request.id, command: 'paste', text: request.text })}\n`)
+    state.child.stdin.write(`${JSON.stringify(request.command === 'paste' ? { id: request.id, command: 'paste', text: request.text } : { id: request.id, command: 'settle' })}\n`)
   }
   function start(): void {
     let child: HelperChild
@@ -56,11 +60,14 @@ export function createHelperProcess({ spawn }: { spawn(): HelperChild }) {
         const value = reply.parse(JSON.parse(line))
         const request = value.id === null ? undefined : pending.get(value.id)
         if (!request) throw new Error(`Unexpected helper reply id ${value.id}`)
+        if (value.ok && 'result' in value !== (request.command === 'paste')) throw new Error(`Reply ${value.id} does not match its ${request.command} request`)
         pending.delete(request.id)
-        if (value.ok) {
+        if (!value.ok) request.reject(new Error(`${value.error.code}: ${value.error.message}`))
+        else {
           for (const remaining of pending.values()) remaining.retries = 0
-          request.resolve({ result: value.result, read: value.read })
-        } else request.reject(new Error(`${value.error.code}: ${value.error.message}`))
+          if (request.command === 'settle') request.resolve()
+          else if ('result' in value) request.resolve({ result: value.result, read: value.read })
+        }
       } catch (error) { fail(new Error(`Malformed helper reply: ${error instanceof Error ? error.message : String(error)}`)) }
     })
     child.once('error', error => { if (state.kind === 'running' && state.child === child) fail(error) })
@@ -77,17 +84,20 @@ export function createHelperProcess({ spawn }: { spawn(): HelperChild }) {
     })
   }
   start()
+  function request<Value>(build: (handlers: { id: number; retries: number; resolve(value: Value): void; reject(error: Error): void }) => Pending): Promise<Value> {
+    if (state.kind !== 'running') start()
+    const current = currentState()
+    if (current.kind === 'failed') return Promise.reject(current.error)
+    return new Promise((resolve, reject) => {
+      const created = build({ id: nextId++, retries: 0, resolve, reject })
+      pending.set(created.id, created)
+      send(created)
+    })
+  }
   return {
-    paste(text: string): Promise<Pasted> {
-      if (state.kind !== 'running') start()
-      const current = currentState()
-      if (current.kind === 'failed') return Promise.reject(current.error)
-      return new Promise((resolve, reject) => {
-        const request = { id: nextId++, text, retries: 0, resolve, reject }
-        pending.set(request.id, request)
-        send(request)
-      })
-    },
+    paste: (text: string) => request<Pasted>(handlers => ({ ...handlers, command: 'paste', text })),
+    // Resolves once the target read the last paste, or the helper stopped waiting for it.
+    settle: () => request<void>(handlers => ({ ...handlers, command: 'settle' })),
     dispose(): void { fail(new Error('Helper disposed')) },
   }
 }

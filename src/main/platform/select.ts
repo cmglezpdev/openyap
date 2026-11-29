@@ -12,6 +12,7 @@ export function createPlatform(): Platform {
         await clipboard.writeText(text)
         return { read: true, target: { bundleId: 'test.clipboard', appName: 'Clipboard test', windowTitle: null, project: null } }
       },
+      async settle() {},
       accessibility: () => z.enum(['granted', 'denied']).parse(process.env.OPENYAP_ACCESSIBILITY ?? forced ?? 'granted'),
       requestAccessibility() {},
       dispose() {},

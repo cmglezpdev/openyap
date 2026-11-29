@@ -163,14 +163,16 @@ export function rawHelper() {
   })
   child.on('error', error => { pending?.reject(error) })
   child.on('exit', code => { pending?.reject(new Error(`Helper exited ${code}`)) })
+  function request(message) {
+    if (pending) throw new Error('Only one live helper request at a time')
+    return new Promise((resolve, reject) => {
+      pending = { resolve, reject }
+      child.stdin.write(JSON.stringify({ id: ++id, ...message }) + '\n')
+    })
+  }
   return {
-    paste(text) {
-      if (pending) throw new Error('Only one live paste at a time')
-      return new Promise((resolve, reject) => {
-        pending = { resolve, reject }
-        child.stdin.write(JSON.stringify({ id: ++id, command: 'paste', text }) + '\n')
-      })
-    },
+    paste: text => request({ command: 'paste', text }),
+    settle: () => request({ command: 'settle' }),
     close() { child.stdin.end() },
   }
 }

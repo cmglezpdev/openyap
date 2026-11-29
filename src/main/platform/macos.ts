@@ -16,6 +16,7 @@ export function createMacosPlatform(): Platform {
       performance.mark('openyap:paste-reply')
       return { read, target: { bundleId: result.bundleId, appName: result.appName, windowTitle: result.windowTitle, project: projectFor(result.bundleId, result) } }
     },
+    settle: helper.settle,
     accessibility: () => systemPreferences.isTrustedAccessibilityClient(false) ? 'granted' : 'denied',
     requestAccessibility() { systemPreferences.isTrustedAccessibilityClient(true) },
     dispose: helper.dispose,

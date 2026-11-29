@@ -23,7 +23,8 @@ function setup(initial: { type: string; data: string }[]) {
     items = [{ type: 'text/plain', data: text }]
     return { target, read: true }
   })
-  return { clipboard, calls, paste, items: () => items, deliver: createDeliverer({ platform: { paste }, clipboard }) }
+  const settle = vi.fn(async () => { calls.push('settle') })
+  return { clipboard, calls, paste, settle, items: () => items, deliver: createDeliverer({ platform: { paste, settle }, clipboard }) }
 }
 test.each([
   { initial: [{ type: 'text/plain', data: 'Marker' }] },
@@ -32,10 +33,10 @@ test.each([
   const h = setup(initial)
   const result = h.deliver({ sessionId, finalText: 'Dictation' })
   await vi.advanceTimersByTimeAsync(clipboardRestoreDelayMs - 1)
-  expect(h.calls).toEqual(['read', 'paste Dictation'])
+  expect(h.calls).toEqual(['settle', 'read', 'paste Dictation'])
   await vi.advanceTimersByTimeAsync(1)
   expect(await result).toEqual(target)
-  expect(h.calls).toEqual(['read', 'paste Dictation', 'restore'])
+  expect(h.calls).toEqual(['settle', 'read', 'paste Dictation', 'restore'])
   expect(h.items()).toEqual(initial)
 })
 test('restore waits for the paste reply, however late the target reads', async () => {
@@ -66,6 +67,25 @@ test('a target that never read the dictation keeps it on the clipboard', async (
   expect(await h.clipboard.readText()).toBe('Dictation')
   expect(h.calls).not.toContain('restore')
 })
+test('an unread dictation holds the next delivery off the clipboard until the platform settles', async () => {
+  const h = setup([{ type: 'text/plain', data: 'Marker' }])
+  h.paste.mockImplementationOnce(async text => {
+    await h.clipboard.writeText(text)
+    return { target, read: false }
+  })
+  await h.deliver({ sessionId, finalText: 'First' })
+  let settled = (): void => {}
+  h.settle.mockImplementationOnce(() => new Promise<void>(resolve => { settled = resolve }))
+  h.calls.length = 0
+  const second = h.deliver({ sessionId, finalText: 'Second' })
+  await vi.advanceTimersByTimeAsync(5000)
+  expect(h.calls).toEqual([])
+  expect(await h.clipboard.readText()).toBe('First')
+  settled()
+  await vi.advanceTimersByTimeAsync(clipboardRestoreDelayMs)
+  await second
+  expect(h.calls).toEqual(['read', 'paste Second', 'restore'])
+})
 test('a clipboard changed after paste is left alone', async () => {
   const h = setup([{ type: 'text/plain', data: 'Marker' }])
   const result = h.deliver({ sessionId, finalText: 'Dictation' })
@@ -81,7 +101,7 @@ test('a paste that fails before the helper writes leaves the text for manual pas
   h.paste.mockRejectedValueOnce(new Error('Accessibility denied'))
   await expect(h.deliver({ sessionId, finalText: 'Dictation' })).rejects.toThrow('Accessibility denied. Text is on the clipboard. Paste it by hand.')
   expect(await h.clipboard.readText()).toBe('Dictation')
-  expect(h.calls).toEqual(['read', 'writeText'])
+  expect(h.calls).toEqual(['settle', 'read', 'writeText'])
 })
 test('an initially empty clipboard is cleared after successful paste', async () => {
   const h = setup([])
