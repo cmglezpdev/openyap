@@ -78,8 +78,7 @@ export function createHelperProcess({ spawn }: { spawn(): HelperChild }) {
   start()
   return {
     paste(): Promise<z.infer<typeof pasteResult>> {
-      if (state.kind === 'failed') return Promise.reject(state.error)
-      if (state.kind === 'stopped') start()
+      if (state.kind !== 'running') start()
       const current = currentState()
       if (current.kind === 'failed') return Promise.reject(current.error)
       return new Promise((resolve, reject) => {

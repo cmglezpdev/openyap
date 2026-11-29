@@ -49,8 +49,8 @@ test('one crash restarts and resends the request and a successful reply resets t
   expect(await second).toEqual(target)
   helper.dispose()
 })
-test('a second crash rejects with the exit and does not restart again', async () => {
-  const children = [fake(), fake()]
+test('a second crash rejects with the exit and the next paste starts a fresh helper', async () => {
+  const children = [fake(), fake(), fake()]
   let index = 0
   const spawn = vi.fn(() => {
     const child = children[index++]
@@ -64,6 +64,9 @@ test('a second crash rejects with the exit and does not restart again', async ()
   children[1]?.exit(23)
   await rejected
   expect(spawn).toHaveBeenCalledTimes(2)
+  const next = helper.paste()
+  children[2]?.reply(2)
+  expect(await next).toEqual(target)
   helper.dispose()
 })
 test.each(['not-json', '{"id":1,"ok":true,"result":{}}'])('a malformed reply rejects pending requests: %s', async line => {
