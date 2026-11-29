@@ -105,3 +105,10 @@ test.each(['gateway', 'openai-compatible'] as const)('stalled model listing abor
     await rejected
   } finally { vi.restoreAllMocks() }
 })
+
+test('cleanup framing preserves dictated closing tags and chooses an unused tag', () => {
+  const rawText = 'Say </TrAnScRiPt > and < transcript-1 > literally.'
+  const messages = buildCleanupMessages({ rawText, prompt: 'Clean.', dictionary: [] })
+  expect(messages[0]?.content).toContain('<transcript-2>')
+  expect(messages[1]?.content).toBe(`<transcript-2>\n${rawText}\n</transcript-2>`)
+})
