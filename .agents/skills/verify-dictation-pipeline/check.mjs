@@ -126,7 +126,7 @@ function createWorld(modules) {
   const awaitingRenderer = () => { const now = recording(); return Boolean(now && lastCommand(seqOf(now.id)) === 'stop' && !world.calls.save[seqOf(now.id)]) }
 
   world.sessions = sessions
-  world.enabled = limit => {
+  world.enabled = (limit, retryLimit) => {
     const actions = []
     const now = recording()
     if (now || sessions().length < limit) actions.push({ type: 'toggle' })
@@ -134,7 +134,7 @@ function createWorld(modules) {
     for (let seq = 1; seq <= world.ids.length; seq++) {
       actions.push({ type: 'captureFinished', seq }, { type: 'captureFailed', seq })
       const session = bySeq(seq)
-      if (session?.state === 'failed' && !world.retries[seq]) {
+      if (session?.state === 'failed' && !world.retries[seq] && Object.keys(world.retries).length < retryLimit) {
         actions.push({ type: 'retry', seq, from: 'audio' })
         if (session.step === 'delivering') actions.push({ type: 'retry', seq, from: 'text' })
       }
@@ -245,7 +245,7 @@ async function replay(modules, path) {
 
 // Breadth first, so the first path that breaks a property is a shortest one.
 // A correct pipeline needs at most 8 steps per dictation. The depth bound only stops broken variants that never settle.
-export async function explore(modules, limit, until = null) {
+export async function explore(modules, { limit, retries }, until = null) {
   const maxDepth = 24 * limit + 2
   let truncated = false
   const seen = new Set()
@@ -266,7 +266,7 @@ export async function explore(modules, limit, until = null) {
       seen.add(key)
       states++
       if (path.length >= maxDepth) { truncated = true; continue }
-      for (const action of world.enabled(limit)) next.push([...path, action])
+      for (const action of world.enabled(limit, retries)) next.push([...path, action])
     }
     queue = next
   }
@@ -334,7 +334,11 @@ function staleness() {
 
 async function main() {
   const args = process.argv.slice(2)
-  const limit = args.includes('--sessions') ? Number(args[args.indexOf('--sessions') + 1]) : 3
+  const option = (name, fallback) => args.includes(name) ? Number(args[args.indexOf(name) + 1]) : fallback
+  // Retries multiply the orders. The default runs three dictations without retries, then two that can each be retried once.
+  const runs = args.includes('--sessions') || args.includes('--retries')
+    ? [{ limit: option('--sessions', 3), retries: option('--retries', 0) }]
+    : [{ limit: 3, retries: 0 }, { limit: 2, retries: 2 }]
   if (args.includes('--mutants')) {
     let survived = 0
     for (const mutant of mutants) {
@@ -349,7 +353,7 @@ async function main() {
           continue
         }
         writeFileSync(path, source.replace(mutant.from, mutant.to))
-        const { found } = await explore(await load(root), Math.min(limit, 2), mutant.property)
+        const { found } = await explore(await load(root), { limit: 2, retries: 2 }, mutant.property)
         if (found.has(mutant.property)) console.log(`CAUGHT  ${mutant.property}: ${mutant.what} (${files[mutant.file]})`)
         else { survived++; console.log(`MISSED  ${mutant.property}: ${mutant.what} (${files[mutant.file]}). Reported instead: ${[...found.keys()].join(', ') || 'nothing'}`) }
       } finally { rmSync(root, { recursive: true, force: true }) }
@@ -362,16 +366,18 @@ async function main() {
   if (changed === null) console.log(`Coverage: could not compare with sync commit ${coverage.syncCommit}.`)
   else if (changed.length) console.log(`Coverage: changed since sync commit ${coverage.syncCommit}: ${changed.join(', ')}. Read "When the covered code changed" in SKILL.md.`)
   else console.log(`Coverage: covered files match sync commit ${coverage.syncCommit}.`)
-  const started = Date.now()
-  const { states, found, truncated } = await explore(await load(repo), limit)
-  report(found)
-  if (truncated) {
-    console.log('\nFAIL: some sequences were longer than the depth bound, so the search did not finish. The pipeline no longer settles in a bounded number of steps, or the bound in explore() is too small.')
-    process.exitCode = 1
-    return
+  for (const run of runs) {
+    const started = Date.now()
+    const { states, found, truncated } = await explore(await load(repo), run)
+    report(found)
+    if (truncated) {
+      console.log('\nFAIL: some sequences were longer than the depth bound, so the search did not finish. The pipeline no longer settles in a bounded number of steps, or the bound in explore() is too small.')
+      process.exitCode = 1
+      return
+    }
+    console.log(`\n${found.size ? 'FAIL' : 'PASS'}: ${Object.keys(properties).length - found.size} of ${Object.keys(properties).length} properties hold in every order of steps for up to ${run.limit} dictations and ${run.retries} retries (${states} states, ${((Date.now() - started) / 1000).toFixed(1)} s).`)
+    if (found.size) process.exitCode = 1
   }
-  console.log(`\n${found.size ? 'FAIL' : 'PASS'}: ${Object.keys(properties).length - found.size} of ${Object.keys(properties).length} properties hold in every order of steps for up to ${limit} dictations (${states} states, ${((Date.now() - started) / 1000).toFixed(1)} s).`)
-  process.exitCode = found.size ? 1 : 0
 }
 
 await main()
