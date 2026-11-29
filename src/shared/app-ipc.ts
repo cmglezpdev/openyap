@@ -5,7 +5,7 @@ import { baseUrl, keyRef, modelConfig, modelRole, providerKind, settingsSchema }
 import { modelInfo } from './providers'
 
 export const keyView = z.object({ ref: keyRef, lastFour: z.string().length(4).nullable() }).strict()
-export const settingsView = z.object({ models: settingsSchema.shape.models, hotkeys: hotkeysSchema, recordingSound, keys: z.array(keyView) }).strict()
+export const settingsView = z.object({ models: settingsSchema.shape.models, hotkeys: hotkeysSchema, recordingSound, pauseMedia: z.boolean(), keys: z.array(keyView) }).strict()
 export const requests = {
   getAccessibility: { input: z.undefined(), output: z.enum(['granted', 'denied']) },
   requestAccessibility: { input: z.undefined(), output: z.undefined() },
@@ -14,6 +14,7 @@ export const requests = {
   saveModelConfig: { input: z.object({ role: modelRole, config: modelConfig.nullable() }).strict(), output: settingsView },
   saveHotkeys: { input: z.object({ hotkeys: hotkeysSchema }).strict(), output: settingsView },
   saveRecordingSound: { input: z.object({ recordingSound }).strict(), output: settingsView },
+  savePauseMedia: { input: z.object({ pauseMedia: z.boolean() }).strict(), output: settingsView },
   suspendHotkeys: { input: z.object({ suspended: z.boolean() }).strict(), output: z.undefined() },
   listModels: { input: z.object({ provider: providerKind, baseUrl, keyRef }).strict().refine(value => value.provider !== 'gateway' || value.baseUrl === null, 'Gateway does not accept a base URL'), output: z.array(modelInfo) },
 }

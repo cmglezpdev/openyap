@@ -17,7 +17,7 @@ export function createAppHandlers({ settings, secrets, providers, platform, hotk
   secrets: SecretStore
   providers: Providers
 }): AppHandlers {
-  const getSettings = async (): Promise<SettingsView> => ({ models: settings.get().models, hotkeys: settings.get().hotkeys, recordingSound: settings.get().recordingSound, keys: await secrets.list() })
+  const getSettings = async (): Promise<SettingsView> => ({ models: settings.get().models, hotkeys: settings.get().hotkeys, recordingSound: settings.get().recordingSound, pauseMedia: settings.get().pauseMedia, keys: await secrets.list() })
   return {
     getSettings,
     async getAccessibility() { return platform.accessibility() },
@@ -42,6 +42,10 @@ export function createAppHandlers({ settings, secrets, providers, platform, hotk
     },
     async saveRecordingSound({ recordingSound }) {
       await settings.update({ recordingSound })
+      return getSettings()
+    },
+    async savePauseMedia({ pauseMedia }) {
+      await settings.update({ pauseMedia })
       return getSettings()
     },
     async suspendHotkeys({ suspended }) { hotkeys.suspend(suspended) },
