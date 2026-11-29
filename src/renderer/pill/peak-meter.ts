@@ -6,7 +6,7 @@ declare class AudioWorkletProcessor {
 declare function registerProcessor(name: string, processor: typeof AudioWorkletProcessor): void
 
 class PeakMeter extends AudioWorkletProcessor {
-  private peak = 0
+  private peak = -1
 
   process(inputs: Float32Array[][]): boolean {
     const previous = this.peak
