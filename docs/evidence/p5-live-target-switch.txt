@@ -11,3 +11,10 @@ focused Dictionary: {"id":2,"ok":true,"result":{"bundleId":"com.apple.Dictionary
 focused Calculator: {"id":3,"ok":true,"result":{"bundleId":"com.apple.calculator","windowTitle":"Calculator","appName":"Calculator","documentUrl":null}}
 PASS: one helper process reports the app that is focused at each paste
 exit=0
+
+$ node scripts/live-helper-target.mjs   # after the helper started to require text; the script now sends it
+focused Calculator: {"ok":true,"id":1,"read":true,"result":{"documentUrl":null,"bundleId":"com.apple.calculator","windowTitle":"Calculator","appName":"Calculator"}}
+focused Dictionary: {"ok":true,"read":true,"result":{"documentUrl":null,"bundleId":"com.apple.Dictionary","windowTitle":"Dictionary","appName":"Dictionary"},"id":2}
+focused Calculator: {"result":{"bundleId":"com.apple.calculator","appName":"Calculator","windowTitle":"Calculator","documentUrl":null},"ok":true,"read":true,"id":3}
+PASS: one helper process reports the app that is focused at each paste
+exit=0
