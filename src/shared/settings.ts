@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { defaultHotkeys, hotkeysSchema } from './hotkeys'
 
 export type KeyRef = string & { readonly __brand: 'KeyRef' }
 export const keyRef = z.custom<KeyRef>((value): value is KeyRef =>
@@ -22,6 +23,7 @@ export const settingsSchema = z.object({
   models: z.object({ transcription: modelConfig.nullable().default(null), cleanup: modelConfig.nullable().default(null) }).strict().default({ transcription: null, cleanup: null }),
   cleanupPrompt: z.string().default(defaultCleanupPrompt),
   dictionary: z.array(z.string()).default([]),
+  hotkeys: hotkeysSchema.default(defaultHotkeys),
 }).strict()
 export type ProviderKind = z.infer<typeof providerKind>
 export type ModelRole = z.infer<typeof modelRole>

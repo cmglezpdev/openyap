@@ -31,7 +31,7 @@ test('serialized position and model updates preserve every settings field and su
     ])
     await store.flush()
     expect(JSON.parse(await readFile(join(directory, 'settings.json'), 'utf8'))).toEqual(store.get())
-    expect((await createSettingsStore(directory)).get()).toEqual({ pillPosition: { x: -50, y: 30 }, models: { transcription: config, cleanup: null }, dictionary: ['OpenYap'], cleanupPrompt: 'Fix punctuation.' })
+    expect((await createSettingsStore(directory)).get()).toEqual({ pillPosition: { x: -50, y: 30 }, models: { transcription: config, cleanup: null }, dictionary: ['OpenYap'], cleanupPrompt: 'Fix punctuation.', hotkeys: defaults.hotkeys })
     store.get().dictionary.push('mutation')
     expect(store.get().dictionary).toEqual(['OpenYap'])
   } finally {
