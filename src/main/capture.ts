@@ -83,7 +83,7 @@ export function connectCapture(pill: BrowserWindow, userData: string, settings: 
     event.preventDefault()
     const timeout = Promise.withResolvers<void>()
     const timer = setTimeout(timeout.resolve, 3_000)
-    void Promise.all([media.dispose(), Promise.race([dictation.close(), timeout.promise])])
+    void Promise.race([Promise.all([media.dispose(), dictation.close()]), timeout.promise])
       .finally(() => { clearTimeout(timer) })
       .then(() => settings.flush()).catch(() => {}).then(() => { app.quit() })
   })
