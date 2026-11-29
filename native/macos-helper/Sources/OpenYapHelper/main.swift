@@ -4,6 +4,7 @@ import ApplicationServices
 struct Request: Decodable {
     let id: Int
     let command: String
+    let action: String?
     let text: String?
     let hotkeys: HotkeyConfig?
 }
@@ -68,8 +69,34 @@ let unreadHold: TimeInterval = 5.0
 // The target is still inside its read when the provider is called. Same margin as the deliverer's restore.
 let readMargin: TimeInterval = 0.080
 
+typealias MediaSend = @convention(c) (UInt32, CFDictionary?) -> Bool
+let mediaFramework = dlopen("/System/Library/PrivateFrameworks/MediaRemote.framework/MediaRemote", RTLD_NOW)
+let mediaSend: MediaSend? = mediaFramework.flatMap { handle in
+    dlsym(handle, "MRMediaRemoteSendCommand").map { unsafeBitCast($0, to: MediaSend.self) }
+}
+var lastMediaCommand = Date.distantPast
+
+@MainActor func finish() {
+    let remaining = max(0, lastMediaCommand.addingTimeInterval(0.150).timeIntervalSinceNow)
+    DispatchQueue.main.asyncAfter(deadline: .now() + remaining) {
+        output.flush()
+        exit(0)
+    }
+}
+
 @MainActor func dispatch(_ request: Request, reply: @escaping ([String: Any]) -> Void) {
     switch request.command {
+    case "media":
+        guard let action = request.action, action == "pause" || action == "play" else {
+            return reply(failure(request.id, "bad-request", "Media needs pause or play"))
+        }
+        guard let send = mediaSend else {
+            return reply(failure(request.id, "media-unavailable", "MediaRemote is unavailable"))
+        }
+        let ok = send(action == "pause" ? 1 : 0, nil)
+        lastMediaCommand = Date()
+        guard ok else { return reply(failure(request.id, "media-failed", "MediaRemote rejected the command")) }
+        reply(["id": request.id, "ok": true])
     case "settle":
         // A busy target may still hold the Command+V of an unread paste. A clipboard write now would make that keystroke paste the new text.
         let remaining = provider.map { $0.postedAt.addingTimeInterval(unreadHold).timeIntervalSinceNow } ?? 0
@@ -146,8 +173,8 @@ _ = pasteEvents()
 
 signal(SIGPIPE, SIG_IGN)
 signal(SIGTERM, SIG_IGN)
-let terminate = DispatchSource.makeSignalSource(signal: SIGTERM, queue: .global())
-terminate.setEventHandler { @Sendable in exit(0) }
+let terminate = DispatchSource.makeSignalSource(signal: SIGTERM, queue: .main)
+terminate.setEventHandler { MainActor.assumeIsolated { finish() } }
 terminate.resume()
 
 // Requests run one at a time on the main thread. Its run loop also serves pasteboard reads, including reads after a reply.
@@ -165,7 +192,6 @@ Thread.detachNewThread {
         } }
         done.wait()
     }
-    output.flush()
-    exit(0)
+    DispatchQueue.main.async { MainActor.assumeIsolated { finish() } }
 }
 RunLoop.main.run()

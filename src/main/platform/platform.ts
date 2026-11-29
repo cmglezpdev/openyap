@@ -6,6 +6,8 @@ export type Platform = {
   paste(text: string): Promise<{ target: DeliveryTarget; read: boolean }>
   // Resolves when a new clipboard write can no longer reach the previous paste's keystroke: the target read it, or the wait ran out.
   settle(): Promise<void>
+  mediaPlaying(): Promise<boolean>
+  media(action: 'pause' | 'play'): Promise<void>
   setHotkeys(hotkeys: Hotkeys | null): void
   onHotkey(listener: (event: HotkeyEvent) => void): () => void
   accessibility(): 'granted' | 'denied'

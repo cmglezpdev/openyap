@@ -26,6 +26,7 @@ export const settingsSchema = z.object({
   dictionary: z.array(z.string()).default([]),
   hotkeys: hotkeysSchema.default(defaultHotkeys),
   recordingSound: recordingSound.default(defaultRecordingSound),
+  pauseMedia: z.boolean().default(true),
 }).strict()
 export type ProviderKind = z.infer<typeof providerKind>
 export type ModelRole = z.infer<typeof modelRole>
