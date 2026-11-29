@@ -1,9 +1,17 @@
 import { contextBridge, ipcRenderer } from 'electron'
 import { appChannel } from '../shared/app-channel'
-import type { OpenYapApp, Reply, Request, RequestInput, RequestOutput } from '../shared/app-ipc'
+import type { AppEvent, AppEventPayload, OpenYapApp, Reply, Request, RequestInput, RequestOutput } from '../shared/app-ipc'
 
 function request<K extends Request>(name: K) {
   return (input?: RequestInput<K>): Promise<Reply<RequestOutput<K>>> => ipcRenderer.invoke(appChannel(name), input)
+}
+
+function subscribe<K extends AppEvent>(name: K) {
+  return (listener: (payload: AppEventPayload<K>) => void): (() => void) => {
+    const handler = (_event: Electron.IpcRendererEvent, payload: AppEventPayload<K>): void => { listener(payload) }
+    ipcRenderer.on(appChannel(name), handler)
+    return () => { ipcRenderer.removeListener(appChannel(name), handler) }
+  }
 }
 
 contextBridge.exposeInMainWorld('openyapApp', {
@@ -17,4 +25,12 @@ contextBridge.exposeInMainWorld('openyapApp', {
   savePauseMedia: request('savePauseMedia'),
   suspendHotkeys: request('suspendHotkeys'),
   listModels: request('listModels'),
+  saveCleanupPrompt: request('saveCleanupPrompt'),
+  saveDictionary: request('saveDictionary'),
+  saveProjectRules: request('saveProjectRules'),
+  listHistory: request('listHistory'),
+  runHistoryAction: request('runHistoryAction'),
+  copyHistoryText: request('copyHistoryText'),
+  onHistoryChanged: subscribe('historyChanged'),
+  onNavigate: subscribe('navigate'),
 } satisfies OpenYapApp)

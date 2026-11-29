@@ -146,3 +146,12 @@ test('focus hand-back waits at most one second when no blur event arrives', asyn
   await pending
   expect(show).toHaveBeenCalledOnce()
 })
+
+
+test('an empty cleanup failure message still keeps audio and offers redo', async () => {
+  const h = await harness({ clean: async () => { throw new Error('') } })
+  await h.actions.run(h.id, 'clean')
+  expect(h.history.get(h.id)).toMatchObject({ cleanupError: '', audioPath: 'kept.wav' })
+  expect(historyActions(row(h))).toEqual(['clean', 'transcribe'])
+  expect(h.removeAudio).not.toHaveBeenCalled()
+})

@@ -1,3 +1,6 @@
+import { historyActions } from './history-actions'
+import type { HistoryActions } from './history-actions'
+import type { History } from './storage/history'
 import { bindingFor } from '../shared/key-binding'
 import type { Platform } from './platform/platform'
 import { hotkeyConflict } from '../shared/hotkeys'
@@ -11,14 +14,20 @@ import type { SettingsStore } from './storage/settings'
 
 export type AppHandlers = { [K in Request]: (input: RequestInput<K>) => Promise<RequestOutput<K>> }
 
-export function createAppHandlers({ settings, secrets, providers, platform, hotkeys }: {
+export function createAppHandlers({ settings, secrets, providers, platform, hotkeys, history, actions, copyText }: {
   platform: Pick<Platform, 'accessibility' | 'requestAccessibility'>
   hotkeys: { suspend(suspended: boolean): void }
   settings: SettingsStore
   secrets: SecretStore
   providers: Providers
+  history: History
+  actions: HistoryActions
+  copyText(text: string): Promise<void>
 }): AppHandlers {
-  const getSettings = async (): Promise<SettingsView> => ({ models: settings.get().models, hotkeys: settings.get().hotkeys, recordingSound: settings.get().recordingSound, pauseMedia: settings.get().pauseMedia, keys: await secrets.list() })
+  const getSettings = async (): Promise<SettingsView> => {
+    const { models, hotkeys, recordingSound, pauseMedia, cleanupPrompt, dictionary, projectRules } = settings.get()
+    return { models, hotkeys, recordingSound, pauseMedia, cleanupPrompt, dictionary, projectRules, keys: await secrets.list() }
+  }
   return {
     getSettings,
     async getAccessibility() { return platform.accessibility() },
@@ -50,6 +59,23 @@ export function createAppHandlers({ settings, secrets, providers, platform, hotk
       return getSettings()
     },
     async suspendHotkeys({ suspended }) { hotkeys.suspend(suspended) },
+    async saveCleanupPrompt({ cleanupPrompt }) { await settings.update({ cleanupPrompt }); return getSettings() },
+    async saveDictionary({ dictionary }) { await settings.update({ dictionary }); return getSettings() },
+    async saveProjectRules({ projectRules }) { await settings.update({ projectRules }); return getSettings() },
+    async listHistory({ limit }) {
+      return history.list(limit).map(row => ({
+        id: row.id, startedAt: row.startedAt, state: row.state, text: row.finalText ?? row.rawText,
+        rawText: row.rawText, error: row.error, cleanupError: row.cleanupError, target: row.target,
+        actions: historyActions(row), busy: actions.isBusy(row.id),
+      }))
+    },
+    async runHistoryAction({ id, action }) { await actions.run(id, action) },
+    async copyHistoryText({ id }) {
+      const row = history.get(id)
+      const text = row?.finalText ?? row?.rawText
+      if (!text) throw new Error('This dictation has no text to copy')
+      await copyText(text)
+    },
     async listModels({ provider, baseUrl, keyRef }) {
       if (provider === 'gateway' && baseUrl !== null) throw new Error('Gateway does not accept a base URL')
       const apiKey = await secrets.read(keyRef, { provider, baseUrl })
@@ -61,7 +87,7 @@ export function createAppHandlers({ settings, secrets, providers, platform, hotk
 export async function pruneUnusedKeys(settings: SettingsStore, secrets: SecretStore): Promise<void> {
   if (!settings.loadedFromFile()) return
   const refs = Object.values(settings.get().models).flatMap(model => model ? [model.keyRef] : []) satisfies KeyRef[]
-  if (refs.length > 0) await secrets.retain(refs)
+  if (refs.length > 0) await secrets.retain([...refs, ...(await secrets.list()).filter(key => key.binding === null).map(key => key.ref)])
 }
 
 export async function handleAppRequest<K extends Request>(handlers: AppHandlers, name: K, input: unknown): Promise<Reply<RequestOutput<K>>> {

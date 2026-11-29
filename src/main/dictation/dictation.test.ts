@@ -1,5 +1,6 @@
 import type { DeliveryTarget } from '../../shared/delivery'
 import { expect, test, vi } from 'vitest'
+import { sessionId } from '../../shared/session'
 import type { Session, SessionId } from '../../shared/session'
 import { createDictation } from './dictation'
 import type { CommandResult, Dictation } from './dictation'
@@ -368,7 +369,7 @@ test('retry after restart delivers saved text without another provider call, yie
   const transcribe = vi.fn(async () => 'raw')
   const clean = vi.fn(async () => 'final')
   const dictation = createDictation({ transcribe, clean, yieldFocus: async () => { effects.push('focus') }, deliver: async ({ finalText }) => { effects.push(finalText); return { bundleId: 'test.app', appName: 'Test', windowTitle: null, project: null } } })
-  const source = { id: crypto.randomUUID() as SessionId, startedAt: 123, audioPath: 'kept.wav', from: 'text', rawText: 'raw paid', finalText: 'Paid.', cleanupError: 'cleanup offline' } as const
+  const source = { id: sessionId.parse(crypto.randomUUID()), startedAt: 123, audioPath: 'kept.wav', from: 'text', rawText: 'raw paid', finalText: 'Paid.', cleanupError: 'cleanup offline' } as const
   expect(dictation.retry(source)).toEqual({ ok: true, id: source.id })
   await reaches(dictation, source.id, 'delivered')
   expect(effects).toEqual(['focus', 'Paid.'])
@@ -378,7 +379,7 @@ test('retry after restart delivers saved text without another provider call, yie
   record(dictation, 'ordinary.wav')
   await vi.waitFor(() => expect(effects).toEqual(['focus', 'Paid.', 'final']))
   await dictation.close()
-  expect(dictation.retry({ ...source, id: crypto.randomUUID() as SessionId })).toEqual({ ok: false, reason: 'not-retryable' })
+  expect(dictation.retry({ ...source, id: sessionId.parse(crypto.randomUUID()) })).toEqual({ ok: false, reason: 'not-retryable' })
   expect(dictation.retry(source)).toEqual({ ok: false, reason: 'not-retryable' })
 })
 
@@ -386,7 +387,7 @@ test('quitting during retry focus hand-back prevents its paste and settles close
   const focus = Promise.withResolvers<void>()
   const deliver = vi.fn(async () => ({ bundleId: 'test.app', appName: 'Test', windowTitle: null, project: null }))
   const dictation = createDictation({ transcribe: async () => 'raw', clean: async () => 'final', deliver, yieldFocus: () => focus.promise })
-  const id = crypto.randomUUID() as SessionId
+  const id = sessionId.parse(crypto.randomUUID())
   dictation.retry({ id, startedAt: 1, audioPath: 'kept.wav', from: 'text', rawText: 'raw', finalText: 'Final.', cleanupError: null })
   const closing = dictation.close()
   focus.resolve()

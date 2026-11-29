@@ -1,3 +1,3 @@
-import type { Request } from './app-ipc'
+import type { AppEvent, Request } from './app-ipc'
 
-export const appChannel = (name: Request): string => `openyap:app:${name}`
+export const appChannel = (name: Request | AppEvent): string => `openyap:app:${name}`

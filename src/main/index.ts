@@ -1,8 +1,8 @@
 import { createPlatform } from './platform/select'
 import { join } from 'node:path'
-import { app, BrowserWindow, nativeTheme } from 'electron'
+import { app, BrowserWindow, clipboard, nativeTheme } from 'electron'
 import { APP_NAME } from '../shared/app'
-import { registerAppIpc } from './app-ipc'
+import { registerAppIpc, sendApp } from './app-ipc'
 import { createAppHandlers, pruneUnusedKeys } from './app-handlers'
 import { providers } from './providers'
 import { connectCapture } from './capture'
@@ -74,12 +74,15 @@ void app.whenReady().then(async () => {
   await pruneUnusedKeys(settings, secrets).catch(error => { console.error('Pruning unused keys failed', error) })
   const hotkeys = createHotkeyConfig({ settings, platform })
   const resumeHotkeys = (): void => { hotkeys.suspend(false) }
-  connectCapture(pill, userData, settings, secrets, () => {
+  const { actions } = connectCapture(pill, userData, settings, secrets, () => {
     if (!mainWindow) createWindow(resumeHotkeys)
     if (mainWindow) showWindow(mainWindow)
   }, platform, history, () => { database.close() })
   loadPill(pill)
-  registerAppIpc(() => mainWindow, createAppHandlers({ settings, secrets, providers, platform, hotkeys }))
+  registerAppIpc(() => mainWindow, createAppHandlers({ settings, secrets, providers, platform, hotkeys, history, actions, copyText: text => clipboard.writeText(text) }))
+  const historyChanged = (): void => { sendApp(mainWindow, 'historyChanged', undefined) }
+  history.subscribe(historyChanged)
+  actions.subscribe(historyChanged)
   createWindow(resumeHotkeys)
   app.on('activate', () => {
     if (!mainWindow) createWindow(resumeHotkeys)

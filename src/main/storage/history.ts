@@ -58,7 +58,7 @@ export function createHistory(db: DatabaseSync) {
       const target = session.state === 'delivered' ? session.target : null
       upsert.run(session.id, session.startedAt, session.state, session.state === 'failed' ? session.step : null,
         session.state === 'failed' ? session.error : null,
-        session.state === 'delivered' && !session.cleanupError ? null : session.audioPath,
+        session.state === 'delivered' && session.cleanupError === null ? null : session.audioPath,
         'rawText' in session ? session.rawText : null, 'finalText' in session ? session.finalText : null,
         'cleanupError' in session ? session.cleanupError : null,
         target?.bundleId ?? null, target?.appName ?? null, target?.windowTitle ?? null, target?.project ?? null)

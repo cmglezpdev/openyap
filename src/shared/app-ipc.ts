@@ -1,4 +1,7 @@
 import { z } from 'zod'
+import { deliveryTarget } from './delivery'
+import { historyAction } from './history'
+import { sessionId } from './session'
 import { keyBinding } from './key-binding'
 import { hotkeysSchema } from './hotkeys'
 import { recordingSound } from './sounds'
@@ -6,17 +9,33 @@ import { baseUrl, keyRef, modelConfig, modelRole, providerKind, settingsSchema }
 import { modelInfo } from './providers'
 
 export const keyView = z.object({ ref: keyRef, lastFour: z.string().length(4).nullable(), binding: keyBinding.nullable() }).strict()
-export const settingsView = z.object({ models: settingsSchema.shape.models, hotkeys: hotkeysSchema, recordingSound, pauseMedia: z.boolean(), keys: z.array(keyView) }).strict()
+export const settingsView = z.object({ models: settingsSchema.shape.models, hotkeys: hotkeysSchema, recordingSound, pauseMedia: z.boolean(), cleanupPrompt: settingsSchema.shape.cleanupPrompt, dictionary: settingsSchema.shape.dictionary, projectRules: settingsSchema.shape.projectRules, keys: z.array(keyView) }).strict()
+export const historyEntry = z.object({
+  id: sessionId, startedAt: z.number(), state: z.enum(['transcribing', 'cleaning', 'ready', 'delivering', 'delivered', 'failed']),
+  text: z.string().nullable(), rawText: z.string().nullable(), error: z.string().nullable(), cleanupError: z.string().nullable(),
+  target: deliveryTarget.nullable(), actions: z.array(historyAction), busy: z.boolean(),
+}).strict()
+export type HistoryEntry = z.infer<typeof historyEntry>
+export const appPage = z.enum(['settings', 'dictionary', 'prompt', 'history'])
+export const appEvents = { historyChanged: z.undefined(), navigate: appPage }
+export type AppEvent = keyof typeof appEvents
+export type AppEventPayload<K extends AppEvent> = z.infer<(typeof appEvents)[K]>
 export const requests = {
   getAccessibility: { input: z.undefined(), output: z.enum(['granted', 'denied']) },
   requestAccessibility: { input: z.undefined(), output: z.undefined() },
   getSettings: { input: z.undefined(), output: settingsView },
-  addKey: { input: z.object({ key: z.string().trim().min(5).max(8192), provider: providerKind, baseUrl }).strict(), output: keyView },
+  addKey: { input: z.object({ key: z.string().trim().min(5).max(8192), provider: providerKind, baseUrl }).strict().refine(value => value.provider !== 'gateway' || value.baseUrl === null, 'Gateway does not accept a base URL'), output: keyView },
   saveModelConfig: { input: z.object({ role: modelRole, config: modelConfig.nullable() }).strict(), output: settingsView },
   saveHotkeys: { input: z.object({ hotkeys: hotkeysSchema }).strict(), output: settingsView },
   saveRecordingSound: { input: z.object({ recordingSound }).strict(), output: settingsView },
   savePauseMedia: { input: z.object({ pauseMedia: z.boolean() }).strict(), output: settingsView },
   suspendHotkeys: { input: z.object({ suspended: z.boolean() }).strict(), output: z.undefined() },
+  saveCleanupPrompt: { input: z.object({ cleanupPrompt: settingsSchema.shape.cleanupPrompt.removeDefault() }).strict(), output: settingsView },
+  saveDictionary: { input: z.object({ dictionary: settingsSchema.shape.dictionary.removeDefault() }).strict(), output: settingsView },
+  saveProjectRules: { input: z.object({ projectRules: settingsSchema.shape.projectRules.removeDefault() }).strict(), output: settingsView },
+  listHistory: { input: z.object({ limit: z.number().int().positive() }).strict(), output: z.array(historyEntry) },
+  runHistoryAction: { input: z.object({ id: sessionId, action: historyAction }).strict(), output: z.undefined() },
+  copyHistoryText: { input: z.object({ id: sessionId }).strict(), output: z.undefined() },
   listModels: { input: z.object({ provider: providerKind, baseUrl, keyRef }).strict().refine(value => value.provider !== 'gateway' || value.baseUrl === null, 'Gateway does not accept a base URL'), output: z.array(modelInfo) },
 }
 export type Request = keyof typeof requests
@@ -30,5 +49,7 @@ export function replySchema<T extends z.ZodType>(value: T) {
   ])
 }
 export type Reply<T> = z.infer<ReturnType<typeof replySchema<z.ZodType<T>>>>
-export type OpenYapApp = { [K in Request]: (...args: RequestInput<K> extends undefined ? [] : [input: RequestInput<K>]) => Promise<Reply<RequestOutput<K>>> }
+export type OpenYapApp = { [K in Request]: (...args: RequestInput<K> extends undefined ? [] : [input: RequestInput<K>]) => Promise<Reply<RequestOutput<K>>> } & {
+  [K in AppEvent as `on${Capitalize<K>}`]: (listener: (payload: AppEventPayload<K>) => void) => () => void
+}
 export const requestNames = Object.keys(requests).filter((name): name is Request => Object.hasOwn(requests, name))

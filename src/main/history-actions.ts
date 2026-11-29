@@ -7,7 +7,7 @@ import type { SettingsStore } from './storage/settings'
 
 export function historyActions(row: HistoryRow): HistoryAction[] {
   if (row.state === 'failed') return row.step === 'transcribing' ? ['retry'] : ['paste']
-  if (row.state !== 'delivered' || !row.cleanupError) return []
+  if (row.state !== 'delivered' || row.cleanupError === null) return []
   return [...(row.rawText ? ['clean' as const] : []), ...(row.audioPath ? ['transcribe' as const] : [])]
 }
 
@@ -57,8 +57,8 @@ export function createHistoryActions(deps: {
           if (!cleaned.trim()) throw new Error('Cleanup returned no text')
           finalText = cleaned
         } catch (error) { cleanupError = error instanceof Error ? error.message : String(error) }
-        deps.history.saveRedo(id, { rawText, finalText, cleanupError, audioPath: cleanupError ? row.audioPath : null })
-        if (!cleanupError && row.audioPath) await deps.removeAudio(row.audioPath).catch(error => { console.error('Deleting history audio failed', error) })
+        deps.history.saveRedo(id, { rawText, finalText, cleanupError, audioPath: cleanupError !== null ? row.audioPath : null })
+        if (cleanupError === null && row.audioPath) await deps.removeAudio(row.audioPath).catch(error => { console.error('Deleting history audio failed', error) })
       } finally { busy.delete(id); changed() }
     },
   }

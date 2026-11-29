@@ -1,12 +1,17 @@
+import type { DatabaseSync } from 'node:sqlite'
+import { mkdtempSync, rmSync } from 'node:fs'
+import { openDatabase } from './storage/database'
+import { createHistory } from './storage/history'
+import { createHistoryActions } from './history-actions'
 import { mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { expect, test, vi } from 'vitest'
+import { afterEach, expect, test, vi } from 'vitest'
 import { requests, requestNames } from '../shared/app-ipc'
 import { defaultHotkeys } from '../shared/hotkeys'
 import type { Shortcut } from '../shared/hotkeys'
 import type { Request, RequestInput } from '../shared/app-ipc'
-import { createAppHandlers, handleAppRequest, pruneUnusedKeys } from './app-handlers'
+import { createAppHandlers as buildAppHandlers, handleAppRequest, pruneUnusedKeys } from './app-handlers'
 import { createCaptureController } from './capture-controller'
 import { createDictation } from './dictation/dictation'
 import { createPipeline } from './pipeline'
@@ -16,6 +21,18 @@ import { createSecretStore } from './secrets/store'
 import { testCipher } from './secrets/test-cipher'
 import { requestFixture } from './request-fixture'
 import { createSettingsStore } from './storage/settings'
+
+const databases: { database: DatabaseSync; directory: string }[] = []
+afterEach(() => { for (const { database, directory } of databases.splice(0)) { database.close(); rmSync(directory, { recursive: true, force: true }) } })
+function createAppHandlers(deps: Omit<Parameters<typeof buildAppHandlers>[0], 'history' | 'actions' | 'copyText'>) {
+  const directory = mkdtempSync(join(tmpdir(), 'openyap-handler-'))
+  const database = openDatabase(directory)
+  databases.push({ database, directory })
+  const history = createHistory(database)
+  const pipeline = createPipeline({ ...deps, readFile: async () => new Uint8Array([1]) })
+  const dictation = createDictation({ ...pipeline, deliver: async () => ({ bundleId: 'test', appName: 'Test', windowTitle: null, project: null }) })
+  return buildAppHandlers({ ...deps, history, actions: createHistoryActions({ ...deps, history, dictation, pipeline, removeAudio: async () => {} }), copyText: async () => {} })
+}
 
 test('no IPC channel returns a stored key', async () => {
   const key = 'private-ipc-key-9876'
@@ -203,5 +220,23 @@ test('pause media defaults on and its IPC saves a boolean durably', async () => 
     expect((await createSettingsStore(directory)).get().pauseMedia).toBe(false)
     expect(await handleAppRequest(handlers, 'savePauseMedia', { pauseMedia: 'false' })).toMatchObject({ ok: false })
     expect(settings.get().pauseMedia).toBe(false)
+  } finally { await rm(directory, { recursive: true, force: true }) }
+})
+
+
+test('startup pruning preserves an unreferenced unbound key without offering it for a provider', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'openyap-unbound-'))
+  try {
+    const settings = await createSettingsStore(directory)
+    const cipher = testCipher()
+    const orphan = crypto.randomUUID()
+    await writeFile(join(directory, 'secrets.json'), JSON.stringify({ [orphan]: { ciphertext: cipher.encrypt('orphan-1234').toString('base64'), lastFour: '1234' } }))
+    const secrets = createSecretStore({ directory, cipher })
+    const ref = await secrets.add('configured-5678', { provider: 'gateway' })
+    await settings.update({ models: { transcription: { provider: 'gateway', baseUrl: null, keyRef: ref, model: 'model' }, cleanup: null } })
+    const restarted = await createSettingsStore(directory)
+    await secrets.migrateBindings(restarted.get().models)
+    await pruneUnusedKeys(restarted, secrets)
+    expect(await secrets.list()).toContainEqual({ ref: orphan, lastFour: '1234', binding: null })
   } finally { await rm(directory, { recursive: true, force: true }) }
 })
