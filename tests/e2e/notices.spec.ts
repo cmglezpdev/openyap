@@ -113,7 +113,7 @@ test('a transcription provider error shows the Error popup with its reason and k
   try {
     await h.record()
     await expect(h.pill.getByRole('alert')).toContainText('Transcription service rejected the request')
-    await expect(h.pill.getByText('Error', { exact: true })).toBeVisible()
+    await expect(h.pill.getByRole('img', { name: 'Error', exact: true })).toBeVisible()
     const files = await h.files()
     expect(files).toHaveLength(1)
     expect((await stat(join(h.userData, 'recordings', files[0] ?? ''))).size).toBeGreaterThan(1024)

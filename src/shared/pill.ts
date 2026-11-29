@@ -7,7 +7,10 @@ export const pillNotice = z.discriminatedUnion('kind', [
 ])
 export type PillNotice = z.infer<typeof pillNotice>
 export const noticeWidth = 320
-export const noticeHeight = (notice: PillNotice): number => notice.kind === 'error' ? 112 : 64
+const noticeCharsPerLine = 36
+const noticeMaxLines = 4
+export const noticeMaxHeight = (notice: PillNotice): number =>
+  Math.min(noticeMaxLines, Math.max(1, Math.ceil(notice.message.length / noticeCharsPerLine))) * 16 + 18
 
 type Indicator = {
   label: string
@@ -48,7 +51,7 @@ export function pillWindowSize(presentation: Presentation, notice: PillNotice | 
   const capsule = capsuleSizes[presentation.kind]
   return {
     width: (notice ? Math.max(noticeWidth, capsule.width) : capsule.width) + 8,
-    height: capsule.height + (presentation.kind === 'idle' ? 8 : 18) + (notice ? noticeHeight(notice) + 4 : 0),
+    height: capsule.height + (presentation.kind === 'idle' ? 8 : 18) + (notice ? noticeMaxHeight(notice) + 4 : 0),
   }
 }
 export const barCount = 10
