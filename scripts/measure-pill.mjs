@@ -7,7 +7,7 @@ import { configureCompatible, restoreClipboard, saveClipboard } from '../tests/e
 import { windowByTitle } from '../tests/e2e/helpers.ts'
 
 const userData = await realpath(await mkdtemp(join(tmpdir(), 'openyap-perf-pill-')))
-const env = { ...process.env }
+const env = { ...process.env, OPENYAP_PLATFORM: 'clipboard-only' }
 for (const name of ['ELECTRON_RUN_AS_NODE', 'ELECTRON_RENDERER_URL', 'OPENYAP_PERF']) delete env[name]
 const count = 11
 let app
