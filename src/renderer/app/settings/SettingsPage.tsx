@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { SettingsView } from '../../../shared/app-ipc'
+import { HotkeyCard } from './HotkeyCard'
 import { ModelCard } from './ModelCard'
 
 export function SettingsPage() {
@@ -19,6 +20,7 @@ export function SettingsPage() {
       {(['transcription', 'cleanup'] as const).map(role => <ModelCard key={role} role={role} config={settings.models[role]} keys={settings.keys} onSaved={setSettings} onKeyAdded={key => {
         setSettings(current => current && { ...current, keys: [...current.keys, key] })
       }} />)}
+      <HotkeyCard hotkeys={settings.hotkeys} onSaved={setSettings} />
     </div>}
     <p className="mt-5 text-xs text-muted-foreground">API keys are encrypted with macOS Keychain. Dictated text is pasted into the focused app. Your clipboard is restored afterward.</p>
   </main>
