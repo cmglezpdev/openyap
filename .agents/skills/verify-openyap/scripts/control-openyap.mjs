@@ -197,12 +197,18 @@ async function daemon(name, options) {
       return { checked }
     },
     async 'wait-audio'(a) {
-      const pill = await page('pill')
-      await expect.poll(() => pill.evaluate(() => {
-        const recording = performance.getEntriesByType('mark').filter(entry => entry.name.startsWith('openyap:media-start:')).at(-1)
-        return Boolean(recording && performance.getEntriesByName(recording.name.replace('media-start:', 'audio-signal:')).length)
-      }), { timeout: timeout(a) }).toBe(true)
-      return { audible: true }
+      const pill = await observe()
+      // Marks from earlier recordings stay in the page, so both marks must belong to the dictation that is recording now.
+      let id = null
+      await expect.poll(async () => (id = await pill.evaluate(() => {
+        const states = new Map()
+        for (const session of Reflect.get(window, 'verifyLog').sessions) states.set(session.id, session.state)
+        const recording = [...states].find(([, state]) => state === 'recording')?.[0]
+        if (!recording) return null
+        const marked = kind => performance.getEntriesByName(`openyap:${kind}:${recording}`).length > 0
+        return marked('media-start') && marked('audio-signal') ? recording : null
+      })), { timeout: timeout(a) }).not.toBeNull()
+      return { audible: true, id }
     },
     async drag(a) {
       const pill = await page('pill')
@@ -402,11 +408,11 @@ const usage = `control-openyap <command> [--instance default] [flags]
   reload | close-window | activate | set-accessibility --value granted|denied
 `
 
-async function send(name, command, args) {
+async function send(name, command, args, limit) {
   const state = await readState(name)
   if (!state?.ready) throw new Error(`No ready instance named "${name}". Run launch first.`)
   if (!alive(state.daemonPid)) throw new Error(`Instance "${name}" is dead (daemon pid ${state.daemonPid} is gone). Run stop to clear it, then launch.`)
-  const response = await fetch(`http://127.0.0.1:${state.port}/`, { method: 'POST', body: JSON.stringify({ command, args, token: state.token }) })
+  const response = await fetch(`http://127.0.0.1:${state.port}/`, { method: 'POST', body: JSON.stringify({ command, args, token: state.token }), signal: limit ? AbortSignal.timeout(limit) : undefined })
   return response.json()
 }
 
@@ -445,7 +451,8 @@ async function stop(name) {
   const state = await readState(name)
   if (!state) return { ok: true, note: `No instance named "${name}".` }
   if (alive(state.daemonPid) && state.ready) {
-    const reply = await send(name, 'stop', {}).catch(error => ({ ok: false, error: String(error) }))
+    // A daemon that accepts the request and never answers must not block the forced cleanup below.
+    const reply = await send(name, 'stop', {}, 15_000).catch(error => ({ ok: false, error: String(error) }))
     for (let tries = 0; tries < 50 && alive(state.daemonPid); tries++) await wait(100)
     if (reply.ok && !alive(state.daemonPid)) return reply
   }

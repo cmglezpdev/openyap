@@ -102,7 +102,11 @@ function createWorld(modules) {
   const recorder = modules.recorder.createRecorder({
     dictation,
     sendCommand(command) { (world.commands[seqOf(command.id)] ??= []).push(command.type) },
-    saveAudio: input => defer('save', seqOf(input.id)),
+    saveAudio(input) {
+      const seq = seqOf(input.id)
+      if (input.audio.length !== 1 || input.audio[0] !== seq) world.violate('OwnAudio', `the recording saved for dictation ${seq} was not its own audio`)
+      return defer('save', seq)
+    },
     reportError() {},
   })
   const lastCommand = seq => world.commands[seq]?.at(-1)
@@ -133,7 +137,7 @@ function createWorld(modules) {
     try {
       if (action.type === 'toggle') recorder.toggle()
       else if (action.type === 'cancel') recorder.cancel()
-      else if (action.type === 'captureFinished') void recorder.captureFinished({ id: world.ids[action.seq - 1], audio: new Uint8Array(1) })
+      else if (action.type === 'captureFinished') void recorder.captureFinished({ id: world.ids[action.seq - 1], audio: Uint8Array.of(action.seq) })
       else if (action.type === 'captureFailed') recorder.captureFailed({ id: world.ids[action.seq - 1], error: 'capture failed' })
       else if (action.type === 'close') { world.closed = true; void dictation.close().then(() => { world.closeSettled = true }) }
       else {
@@ -246,6 +250,8 @@ export const mutants = [
     from: "dispatch({ type: 'cleaned', id, finalText, cleanupError: null })", to: "dispatch({ type: 'cleaned', id, finalText: rawText, cleanupError: null })" },
   { property: 'OwnAudio', file: 'recorder', what: 'a late audio save is no longer checked against the current recording',
     from: "        if (phase.type !== 'stopping' || phase.id !== input.id) return\n", to: '' },
+  { property: 'OwnAudio', file: 'recorder', what: 'the recording is emptied before it is saved',
+    from: 'await deps.saveAudio(input)', to: 'await deps.saveAudio({ ...input, audio: new Uint8Array(0) })' },
   { property: 'NothingStuck', file: 'dictation', what: 'a failed transcription is not recorded',
     from: "      if (!rawText.trim()) throw new Error('No speech detected')\n    } catch (error) {\n      dispatch({ type: 'failed', id, error: errorMessage(error) })\n      return",
     to: "      if (!rawText.trim()) throw new Error('No speech detected')\n    } catch (error) {\n      return" },

@@ -97,7 +97,7 @@ A failure on unchanged code is a finding. Report it with the step list. Do not w
 node .claude/skills/verify-dictation-pipeline/check.mjs --mutants
 ```
 
-This copies the three files to a temporary folder nine times, breaks one thing in each copy, and requires the check to report the matching property. It takes under a second and changes nothing in the repo.
+This copies the three files to a temporary folder ten times, breaks one thing in each copy, and requires the check to report the matching property. It takes under a second and changes nothing in the repo.
 
 - `CAUGHT` means the property still detects its break.
 - `MISSED` means the check ran and did not report the property. The check has lost its teeth. Fix `check.mjs` before you trust a `PASS`.
