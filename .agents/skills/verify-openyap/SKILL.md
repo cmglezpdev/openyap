@@ -1,0 +1,145 @@
+---
+name: verify-openyap
+description: Launch and drive the real OpenYap macOS dictation app (Electron Settings window and floating pill) in an isolated background instance, and capture proof. Use when a change to OpenYap must be shown working in the built app, when asked to verify, run, or screenshot OpenYap, or before claiming a dictation, Settings, hotkey, onboarding, or pill change works.
+---
+
+# Verify OpenYap
+
+OpenYap is an Electron app for macOS with two windows: `OpenYap` (Settings, or Accessibility onboarding) and `OpenYap Pill` (the floating capsule that records). This skill drives the built app with `scripts/control-openyap.mjs`, a Playwright Electron driver. Read [features/README.md](features/README.md) and the matching feature file before you drive a feature.
+
+All commands run from the repo root. In this file `C` means:
+
+```sh
+C=.claude/skills/verify-openyap/scripts/control-openyap.mjs
+```
+
+Every command prints JSON with `ok` and exits 1 when `ok` is false. `$C help` lists all commands.
+
+## What the instance is
+
+- It runs the build in `out/` with a new, empty user-data directory under `$TMPDIR/openyap-verify-*`. It never reads `~/Library/Application Support/openyap`.
+- It runs in the background, as `pnpm test:e2e` does: no Dock icon, no focus change, both windows invisible and click-through. Screenshots still work.
+- `OPENYAP_PLATFORM=clipboard-only` replaces the paste keystroke. A delivery writes the text to the system clipboard and the app restores the old clipboard about 80 ms later. Nothing is pasted into the user's focused app.
+- The microphone is Chromium's fake device, which plays a steady tone. No macOS microphone prompt appears.
+- Transcription and cleanup requests go to a local fake provider (`src/main/providers/test-server.ts`) that the driver starts on a random port. This is the only mock, and it sits at the app's real network boundary.
+- API keys are encrypted with the real macOS Keychain through `safeStorage`.
+
+## Launch
+
+Build first. The driver refuses to launch when `out/` is missing or older than `src/` or `native/macos-helper/`.
+
+```sh
+pnpm install --frozen-lockfile   # only when node_modules is missing
+pnpm build                       # also builds the Swift helper, about 1 minute cold
+$C launch
+```
+
+`launch` returns when the app is usable: the user-data path is confirmed, both windows exist, and the Settings renderer has drawn `main`. It prints `run`, `appPid`, `userData`, `providerUrl`, and the `artifacts` folder. A first launch has no models, so the pill is disabled until you configure Transcription.
+
+Launch flags:
+
+- `--accessibility denied` starts on the onboarding screen.
+- `--raw-text <t>` and `--final-text <t>` set what the fake provider returns for transcription and cleanup. Defaults are `hello open yap` and `Hello OpenYap.`.
+- `--transcription-error <msg>` and `--cleanup-error <msg>` make that provider call fail with HTTP 400.
+- `--provider-delay <ms>` delays every provider POST, which keeps the pill in `Transcribing…` long enough to act.
+- `--visible` shows the windows and lets them take focus. Use it only when the user asks to watch.
+- `--instance <name>` names the instance (default `default`). Pass the same flag to every later command.
+
+Provider flags are fixed at launch. To change them, `stop` and `launch` again.
+
+## Doctor
+
+Run this first, and again whenever a command fails in a way you did not expect:
+
+```sh
+$C doctor
+```
+
+It is read-only. `ok` is true only when all checks pass: the app process is alive, it uses the run's user-data directory, it runs this checkout, it is in clipboard-only mode, the pill window is open, `out/` has not been rebuilt since launch, `out/` is not older than the source, and the fake provider answers. It also reports `configured` (whether the pill can record), `windows`, `head` (commit, with `+dirty` when `src/` or `native/` has changes), and `artifacts`. When `buildMatchesLaunch` or `buildNotStale` is false, `stop`, `pnpm build`, and `launch` again.
+
+## Drive
+
+Pick a window with `--window settings` (default) or `--window pill`. Narrow with `--card <aria-label>` (`Transcription`, `Cleanup`, `Hotkeys`) or `--group <name>` (`Toggle`, `Hold`). Then name the element with one of `--role <role> --name <name>`, `--label <label>`, `--testid <id>`, `--text <text>`, or `--css <selector>`. Names and labels match exactly unless you add `--loose`.
+
+```sh
+$C click --card Transcription --role button --name "Load models"
+$C fill --card Transcription --label "Base URL" --value "http://127.0.0.1:1234"
+$C select --card Transcription --label Provider --value openai-compatible
+$C select --card Cleanup --label "Stored key" --option-label "••••4321"
+$C press --key "Alt+Shift+KeyL"            # keydown / keyup for a lone modifier
+$C wait --card Transcription --role status --text-is Saved
+$C wait --window pill --css '[data-state="recording"]' --count 1
+$C text --group Toggle --testid toggle-shortcut
+$C click --window pill --role button --name "Start recording"
+```
+
+`wait` accepts `--state visible|hidden`, `--count`, `--has-text`, `--text-is`, `--value-is`, `--attr-is name=value`, `--enabled`, `--disabled`, and `--timeout <ms>` (default 10000). Use it instead of sleeping.
+
+Stable handles in this app:
+
+| Handle | Where |
+| --- | --- |
+| Cards `[data-slot="card"]` with `aria-label` `Transcription`, `Cleanup`, `Hotkeys` | Settings |
+| Labels `Provider`, `Base URL`, `Stored key`, `New API key`, `Model` | model cards |
+| Buttons `Add key`, `Load models`, `Save`, `Clear`, and a `status` line (`Saved`, `Cleared`) | model cards |
+| Groups `Toggle`, `Hold`; test ids `toggle-shortcut`, `hold-shortcut`; buttons `Record`, `Cancel`, `Clear` | Hotkeys card |
+| Heading `Settings`; text `Let OpenYap paste where you type`; button `Allow Accessibility` | Settings or onboarding |
+| `.capsule` with `data-presentation` (`idle`, `recording`, `processing`), `data-configured`, `aria-disabled` | pill |
+| Buttons `Start recording`, `Cancel recording`, `Confirm recording` | pill |
+| `[data-session-id]` dots with `data-state`; notice `role=status` (setup) or `role=alert` (error) | pill |
+
+Commands that set up or read state:
+
+- `$C configure-models [--roles Transcription,Cleanup] [--key <key>]` fills and saves the model cards through the Settings UI, pointed at the fake provider. Use it as a precondition for pill work. When Settings itself is under test, follow [features/model-settings.md](features/model-settings.md) step by step.
+- `$C wait-audio` waits until the current recording has an audible signal. Confirming earlier gives `No audio detected`.
+- `$C sessions [--wait-state delivered] [--count n]` returns every session state the pill received (`recording`, `transcribing`, `cleaning`, `ready`, `delivering`, `delivered`, `cancelled`, `failed`) with `rawText`, `finalText`, `target`, plus notices.
+- `$C requests` lists the requests the fake provider received.
+- `$C files` lists `settings.json`, `secrets.json`, and `recordings/` in the user-data directory. `$C settings` prints `settings.json`.
+- `$C grep-data --text <t>` scans every file in the user-data directory for a byte string, such as an API key that must not be stored in clear text.
+- `$C clipboard [--equals <t>]` reports the length and SHA-256 of the system clipboard text. It never prints or changes the clipboard.
+- `$C windows` reports each window's title, visibility, focus, and bounds.
+- `$C drag --dx <px> --dy <px>` drags the pill capsule.
+- `$C reload`, `$C close-window`, `$C activate` (the Dock-icon click), and `$C set-accessibility --value granted|denied` (the System Settings grant) stand in for user actions outside the app's own windows.
+
+## Evidence
+
+Each launch gets a folder `verify-artifacts/<instance>-<UTC timestamp>/`, which is gitignored. `launch`, `doctor`, and `stop` print its path.
+
+- `actions.jsonl` is written for you: every command, its arguments, and its result, with timestamps.
+- `final-state.json` is written at `stop`: all session states, provider requests, and app files at that moment.
+- Add your own with `$C screenshot --window pill --path <feature>/<step>.png` (`--full-page` for Settings) and `$C snapshot --window pill --path <feature>/<step>.aria.txt`. Paths are relative to the run folder.
+
+Proof standards:
+
+- Drive the path a user takes: clicks, typed text, and key presses on the handles above. Do not call `window.openyap` or `window.openyapApp` from the page, and do not edit `settings.json` to reach a state.
+- Capture the action and the state it produced. A screenshot of the final screen alone is not proof. Take one during the state under test (for example while recording) and one after.
+- Check side effects next to what is visible: `sessions` for the delivered text and target, `requests` for what reached the provider, `files` for recordings kept or deleted, `settings` for what was saved, `clipboard` before and after a delivery for the same SHA-256.
+- Say in the report what the instance replaces: the paste keystroke (clipboard-only), the microphone (fake tone), and the provider (local fake). A proof here does not cover real paste into another app, global hotkeys firing, or a real provider.
+- When the plan needs committed evidence, copy the files into `docs/evidence/` under the phase prefix that directory uses. `verify-artifacts/` is never committed.
+
+## Cleanup
+
+```sh
+$C stop
+```
+
+`stop` writes `final-state.json`, closes the app, stops the fake provider, deletes the run's user-data directory, and removes the instance state. It keeps the artifact folder. When the daemon no longer answers, `stop` signals only the two pids this run recorded, and only when their command line still names this run. Never use `pkill` or `killall` on Electron: the user may have their own OpenYap or other Electron apps open.
+
+Run `stop` after a failed drive too. Afterwards `$C doctor` must report `No ready instance` and the artifact folder must still be there.
+
+## Isolation
+
+- Two instances can run together with different `--instance` names. Each has its own user-data directory and provider port.
+- The system clipboard is shared. Do not run two dictation deliveries at once, and do not drive a delivery while `pnpm test:e2e` runs: the e2e suite writes a sentinel to the clipboard.
+- A delivery replaces the user's clipboard for about 80 ms. If the user copies something in that window, the app leaves their new content alone.
+- Never attach to or drive an OpenYap the user started (`pnpm dev` or a packaged app). This driver only talks to instances it launched.
+
+## Not covered by this instance
+
+These need the real platform, take over keyboard focus, and need Accessibility permission for the terminal. Run them only when the user asks:
+
+- Real paste into TextEdit or Cursor: `node scripts/live-paste.mjs textedit`.
+- Global hotkeys through the Swift helper's event tap: `node scripts/live-hotkey.mjs` and `node scripts/live-helper-hotkeys.mjs`.
+- A real provider: `OPENYAP_GATEWAY_KEY=<key> pnpm test:e2e` runs the Gateway test in `tests/e2e/providers.spec.ts`.
+
+The scripted suite is `pnpm test:e2e` (build first). It proves regressions. This skill proves a specific behavior with captured evidence.
