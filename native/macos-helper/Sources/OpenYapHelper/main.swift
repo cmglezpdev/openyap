@@ -5,6 +5,7 @@ struct Request: Decodable {
     let id: Int
     let command: String
     let text: String?
+    let hotkeys: HotkeyConfig?
 }
 
 func attribute(_ element: AXUIElement, _ name: String) -> CFTypeRef? {
@@ -121,23 +122,36 @@ let readMargin: TimeInterval = 0.080
         }
         lazy.onRead = { finish(read: true) }
         DispatchQueue.main.asyncAfter(deadline: .now() + readCap) { finish(read: false) }
+    case "hotkeys":
+        var bindings: [Binding]?
+        if let config = request.hotkeys {
+            guard let parsed = config.bindings() else { return reply(failure(request.id, "bad-request", "Invalid hotkeys")) }
+            bindings = parsed
+        }
+        tap.configure(bindings)
+        reply(["id": request.id, "ok": true])
     default:
         reply(failure(request.id, "unknown-command", "Unknown command: \(request.command)"))
     }
 }
 
-func send(_ reply: [String: Any]) {
-    if let data = try? JSONSerialization.data(withJSONObject: reply) {
-        FileHandle.standardOutput.write(data)
-        FileHandle.standardOutput.write(Data([10]))
-    }
-}
+let output = Output()
+let tap = HotkeyTap(output: output)
+
+func send(_ reply: [String: Any]) { output.json(reply) }
 
 // The first use of each of these costs about 20 ms. Paying it at launch keeps the first paste as fast as the rest.
 if AXIsProcessTrusted() { _ = focusedTarget() }
 _ = pasteEvents()
 
+signal(SIGPIPE, SIG_IGN)
+signal(SIGTERM, SIG_IGN)
+let terminate = DispatchSource.makeSignalSource(signal: SIGTERM, queue: .global())
+terminate.setEventHandler { @Sendable in exit(0) }
+terminate.resume()
+
 // Requests run one at a time on the main thread. Its run loop also serves pasteboard reads, including reads after a reply.
+// Closing stdin means the parent is gone. Exiting drops the tap, so no key stays swallowed.
 Thread.detachNewThread {
     let done = DispatchSemaphore(value: 0)
     while let line = readLine() {
@@ -151,6 +165,7 @@ Thread.detachNewThread {
         } }
         done.wait()
     }
+    output.flush()
     exit(0)
 }
 RunLoop.main.run()

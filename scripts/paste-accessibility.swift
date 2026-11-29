@@ -38,7 +38,7 @@ func emit(_ object: Any) {
     print(String(data: data, encoding: .utf8)!)
 }
 let args = CommandLine.arguments
-if args.count < 2 { fatalError("Expected trust, windows, focus, read, or key") }
+if args.count < 2 { fatalError("Expected trust, windows, focus, read, key, or post") }
 if args[1] == "trust" {
     emit(["accessibility": AXIsProcessTrusted(), "postEvents": CGPreflightPostEventAccess()])
     exit(AXIsProcessTrusted() ? 0 : 1)
@@ -52,6 +52,23 @@ if args[1] == "key" {
     down.post(tap: .cghidEventTap)
     Thread.sleep(forTimeInterval: 0.020)
     up.post(tap: .cghidEventTap)
+    Thread.sleep(forTimeInterval: 0.100)
+    exit(0)
+}
+if args[1] == "post" {
+    // Steps: d, u or r (down, up, auto-repeat) as kind:keyCode:flags, flags from c o s m or - for none, and w:milliseconds.
+    let source = CGEventSource(stateID: .hidSystemState)
+    let masks: [Character: CGEventFlags] = ["c": .maskControl, "o": .maskAlternate, "s": .maskShift, "m": .maskCommand]
+    for step in args.dropFirst(2) {
+        let parts = step.split(separator: ":").map(String.init)
+        if parts[0] == "w" { Thread.sleep(forTimeInterval: Double(parts[1])! / 1000); continue }
+        guard parts.count == 3, let key = UInt16(parts[1]) else { fatalError("Bad step \(step)") }
+        let event = CGEvent(keyboardEventSource: source, virtualKey: key, keyDown: parts[0] != "u")!
+        event.flags = parts[2].reduce(into: CGEventFlags()) { flags, letter in if let mask = masks[letter] { flags.insert(mask) } }
+        if parts[0] == "r" { event.setIntegerValueField(.keyboardEventAutorepeat, value: 1) }
+        event.timestamp = clock_gettime_nsec_np(CLOCK_UPTIME_RAW)
+        event.post(tap: .cghidEventTap)
+    }
     Thread.sleep(forTimeInterval: 0.100)
     exit(0)
 }

@@ -1,6 +1,8 @@
 import { createInterface } from 'node:readline'
 import type { Readable, Writable } from 'node:stream'
 import { z } from 'zod'
+import { hotkeyEventSchema } from '../../shared/hotkeys'
+import type { HotkeyEvent, Hotkeys } from '../../shared/hotkeys'
 
 export const pasteResult = z.object({
   bundleId: z.string(), appName: z.string(), windowTitle: z.string().nullable(), documentUrl: z.string().nullable(),
@@ -12,6 +14,9 @@ const reply = z.union([
     code: z.enum(['accessibility-denied', 'no-focused-app', 'unknown-command', 'bad-request']), message: z.string(),
   }).strict() }).strict(),
 ])
+const hotkeyLine = hotkeyEventSchema.extend({ event: z.literal('hotkey') }).strict()
+const message = z.union([reply, hotkeyLine])
+export const crashBudgetResetMs = 10_000
 type HelperChild = {
   stdin: Writable
   stdout: Readable
@@ -21,50 +26,75 @@ type HelperChild = {
   once(event: 'exit', listener: (code: number | null, signal: NodeJS.Signals | null) => void): unknown
 }
 type Pasted = { result: z.infer<typeof pasteResult>; read: boolean }
-type Pending = { id: number; retries: number; reject(error: Error): void } & (
+type Pending = { id: number; reject(error: Error): void } & (
   | { command: 'paste'; text: string; resolve(value: Pasted): void }
   | { command: 'settle'; resolve(): void }
 )
 type State =
   | { kind: 'stopped' }
-  | { kind: 'running'; child: HelperChild }
+  | { kind: 'running'; child: HelperChild; startedAt: number }
   | { kind: 'failed'; error: Error }
 
-export function createHelperProcess({ spawn }: { spawn(): HelperChild }) {
+export function createHelperProcess({ spawn, now = Date.now }: { spawn(): HelperChild; now?(): number }) {
   let state: State = { kind: 'stopped' }
   const currentState = (): State => state
   let nextId = 1
+  let hotkeys: Hotkeys | null = null
+  let restarts = 0
   const pending = new Map<number, Pending>()
+  const acks = new Set<number>()
+  const listeners = new Set<(event: HotkeyEvent) => void>()
   function fail(error: Error): void {
     const before = state
     state = { kind: 'failed', error }
+    restarts = 0
     for (const request of pending.values()) request.reject(error)
     pending.clear()
+    acks.clear()
     if (before.kind === 'running') before.child.kill()
   }
+  function write(child: HelperChild, request: object): void {
+    child.stdin.write(`${JSON.stringify(request)}\n`)
+  }
   function send(request: Pending): void {
+    if (state.kind === 'running') write(state.child, request.command === 'paste' ? { id: request.id, command: 'paste', text: request.text } : { id: request.id, command: 'settle' })
+  }
+  function sendHotkeys(): void {
     if (state.kind !== 'running') return
-    state.child.stdin.write(`${JSON.stringify(request.command === 'paste' ? { id: request.id, command: 'paste', text: request.text } : { id: request.id, command: 'settle' })}\n`)
+    const id = nextId++
+    acks.add(id)
+    write(state.child, { id, command: 'hotkeys', hotkeys })
   }
   function start(): void {
     let child: HelperChild
     try { child = spawn() } catch (error) { fail(error instanceof Error ? error : new Error(String(error))); return }
-    state = { kind: 'running', child }
+    state = { kind: 'running', child, startedAt: now() }
     child.stderr.resume()
     // A broken stdin is followed by exit, which owns restart and exit reporting.
     child.stdin.on('error', () => {})
+    if (hotkeys) sendHotkeys()
     const lines = createInterface({ input: child.stdout })
     lines.on('line', line => {
       if (state.kind !== 'running' || state.child !== child) return
       try {
-        const value = reply.parse(JSON.parse(line))
+        const value = message.parse(JSON.parse(line))
+        if ('event' in value) {
+          for (const listener of [...listeners]) {
+            try { listener({ action: value.action, phase: value.phase, at: value.at }) } catch { continue }
+          }
+          return
+        }
+        if (value.id !== null && acks.delete(value.id)) {
+          if (!value.ok) throw new Error(`Hotkeys rejected: ${value.error.code}: ${value.error.message}`)
+          return
+        }
         const request = value.id === null ? undefined : pending.get(value.id)
         if (!request) throw new Error(`Unexpected helper reply id ${value.id}`)
         if (value.ok && 'result' in value !== (request.command === 'paste')) throw new Error(`Reply ${value.id} does not match its ${request.command} request`)
         pending.delete(request.id)
         if (!value.ok) request.reject(new Error(`${value.error.code}: ${value.error.message}`))
         else {
-          for (const remaining of pending.values()) remaining.retries = 0
+          restarts = 0
           if (request.command === 'settle') request.resolve()
           else if ('result' in value) request.resolve({ result: value.result, read: value.read })
         }
@@ -75,21 +105,23 @@ export function createHelperProcess({ spawn }: { spawn(): HelperChild }) {
       lines.close()
       if (state.kind !== 'running' || state.child !== child) return
       const error = new Error(`Helper exited with ${signal ? `signal ${signal}` : `code ${code}`}`)
-      if ([...pending.values()].some(request => request.retries >= 1)) { fail(error); return }
+      if (now() - state.startedAt >= crashBudgetResetMs) restarts = 0
+      if (restarts >= 1) { fail(error); return }
       state = { kind: 'stopped' }
-      if (pending.size === 0) return
-      for (const request of pending.values()) request.retries++
+      acks.clear()
+      if (pending.size === 0 && !hotkeys) return
+      restarts++
       start()
       for (const request of pending.values()) send(request)
     })
   }
   start()
-  function request<Value>(build: (handlers: { id: number; retries: number; resolve(value: Value): void; reject(error: Error): void }) => Pending): Promise<Value> {
+  function request<Value>(build: (handlers: { id: number; resolve(value: Value): void; reject(error: Error): void }) => Pending): Promise<Value> {
     if (state.kind !== 'running') start()
     const current = currentState()
     if (current.kind === 'failed') return Promise.reject(current.error)
     return new Promise((resolve, reject) => {
-      const created = build({ id: nextId++, retries: 0, resolve, reject })
+      const created = build({ id: nextId++, resolve, reject })
       pending.set(created.id, created)
       send(created)
     })
@@ -98,6 +130,15 @@ export function createHelperProcess({ spawn }: { spawn(): HelperChild }) {
     paste: (text: string) => request<Pasted>(handlers => ({ ...handlers, command: 'paste', text })),
     // Resolves once the target read the last paste, or the helper stopped waiting for it.
     settle: () => request<void>(handlers => ({ ...handlers, command: 'settle' })),
+    setHotkeys(next: Hotkeys | null): void {
+      hotkeys = next
+      if (state.kind === 'running') sendHotkeys()
+      else if (hotkeys) start()
+    },
+    onHotkey(listener: (event: HotkeyEvent) => void): () => void {
+      listeners.add(listener)
+      return () => { listeners.delete(listener) }
+    },
     dispose(): void { fail(new Error('Helper disposed')) },
   }
 }
