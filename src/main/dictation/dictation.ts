@@ -1,10 +1,11 @@
+import type { DeliveryTarget } from '../../shared/delivery'
 import type { SessionId } from '../../shared/session'
 import { initialState, nextDeliverable, transition } from './reducer'
 import type { DictationState, SessionEvent } from './reducer'
 
 export type Transcriber = (input: { sessionId: SessionId; audioPath: string }) => Promise<string>
 export type Cleaner = (input: { sessionId: SessionId; rawText: string }) => Promise<string>
-export type Deliverer = (input: { sessionId: SessionId; finalText: string }) => Promise<void>
+export type Deliverer = (input: { sessionId: SessionId; finalText: string }) => Promise<DeliveryTarget>
 
 export type CommandResult =
   | { ok: true; id: SessionId }
@@ -49,13 +50,14 @@ export function createDictation(deps: {
   }
 
   async function deliver(id: SessionId, finalText: string): Promise<void> {
+    let target: DeliveryTarget
     try {
-      await deps.deliver({ sessionId: id, finalText })
+      target = await deps.deliver({ sessionId: id, finalText })
     } catch (error) {
       dispatch({ type: 'failed', id, error: errorMessage(error) })
       return
     }
-    dispatch({ type: 'delivered', id })
+    dispatch({ type: 'delivered', id, target })
   }
 
   async function process(id: SessionId, audioPath: string): Promise<void> {

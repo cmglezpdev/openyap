@@ -23,7 +23,7 @@ async function harness(options: { configured?: boolean; transcriptionError?: str
   const dictation = createDictation({
     transcribe: async () => { if (options.transcriptionError) throw new Error(options.transcriptionError); return 'Raw transcript.' },
     clean: async () => { if (options.cleanupError) throw new Error(options.cleanupError); return 'Cleaned transcript.' },
-    deliver: async () => { if (options.deliveryError) throw new Error(options.deliveryError) },
+    deliver: async () => { if (options.deliveryError) throw new Error(options.deliveryError); return { bundleId: 'test.app', appName: 'Test', windowTitle: null, project: null } },
   })
   const snapshots: PillSnapshot[] = []
   const sendCommand = vi.fn()
@@ -68,7 +68,7 @@ test('a failed cleanup delivers the raw transcript, reports the cleanup error, a
   const h = await harness({ cleanupError: 'Provider offline' })
   await h.record()
   expect(h.dictation.getState().sessions[0]).toMatchObject({ state: 'delivered', finalText: 'Raw transcript.', cleanupError: 'Provider offline' })
-  expect(h.snapshots.at(-1)?.notice).toEqual({ kind: 'error', message: 'Cleanup failed: Provider offline. The raw transcript was copied.' })
+  expect(h.snapshots.at(-1)?.notice).toEqual({ kind: 'error', message: 'Cleanup failed: Provider offline. The raw transcript was pasted.' })
   expect(h.deleteAudio).not.toHaveBeenCalled()
   expect(await readFile(h.path, 'utf8')).toBe('audio')
 })

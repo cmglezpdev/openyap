@@ -1,3 +1,4 @@
+import type { Platform } from './platform/platform'
 import { requests } from '../shared/app-ipc'
 import type { Reply, Request, RequestInput, RequestOutput, SettingsView } from '../shared/app-ipc'
 import type { KeyRef } from '../shared/settings'
@@ -8,10 +9,12 @@ import type { SettingsStore } from './storage/settings'
 
 export type AppHandlers = { [K in Request]: (input: RequestInput<K>) => Promise<RequestOutput<K>> }
 
-export function createAppHandlers({ settings, secrets, providers }: { settings: SettingsStore; secrets: SecretStore; providers: Providers }): AppHandlers {
+export function createAppHandlers({ settings, secrets, providers, platform }: { platform: Pick<Platform, 'accessibility' | 'requestAccessibility'>; settings: SettingsStore; secrets: SecretStore; providers: Providers }): AppHandlers {
   const getSettings = async (): Promise<SettingsView> => ({ models: settings.get().models, keys: await secrets.list() })
   return {
     getSettings,
+    async getAccessibility() { return platform.accessibility() },
+    async requestAccessibility() { platform.requestAccessibility() },
     async addKey({ key }) {
       const ref = await secrets.add(key)
       return { ref, lastFour: key.slice(-4) }

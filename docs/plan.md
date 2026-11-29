@@ -89,7 +89,7 @@ export type Session = Base & (
   | { state: 'cleaning'; audioPath: string; rawText: string }
   | { state: 'ready'; audioPath: string; rawText: string; finalText: string; cleanupError: string | null }
   | { state: 'delivering'; audioPath: string; rawText: string; finalText: string; cleanupError: string | null }
-  | { state: 'delivered'; finalText: string; cleanupError: string | null }
+  | { state: 'delivered'; finalText: string; cleanupError: string | null; target: DeliveryTarget }
   | { state: 'cancelled' }
   | { state: 'failed'; audioPath: string; error: string; step: 'transcribing' }
   | {

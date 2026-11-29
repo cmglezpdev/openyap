@@ -6,7 +6,7 @@ import { createRecorder } from './recorder'
 
 function setup() {
   const dictation = createDictation({
-    transcribe: () => new Promise(() => {}), clean: async ({ rawText }) => rawText, deliver: async () => {},
+    transcribe: () => new Promise(() => {}), clean: async ({ rawText }) => rawText, deliver: async () => ({ bundleId: 'test.app', appName: 'Test', windowTitle: null, project: null }),
   })
   const commands: CaptureCommand[] = []
   const saveAudio = vi.fn(async () => '/recordings/one.webm')

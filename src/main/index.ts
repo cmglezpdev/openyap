@@ -1,3 +1,4 @@
+import { createPlatform } from './platform/select'
 import { join } from 'node:path'
 import { app, BrowserWindow, nativeTheme } from 'electron'
 import { APP_NAME } from '../shared/app'
@@ -48,6 +49,8 @@ function createWindow(): void {
 
 void app.whenReady().then(async () => {
   nativeTheme.themeSource = 'dark'
+  const platform = createPlatform()
+  app.once('will-quit', platform.dispose)
   const userData = app.getPath('userData')
   const settings = await createSettingsStore(userData)
   const pill = createPill(settings.get())
@@ -57,9 +60,9 @@ void app.whenReady().then(async () => {
     if (!mainWindow) createWindow()
     mainWindow?.show()
     mainWindow?.focus()
-  })
+  }, platform)
   loadPill(pill)
-  registerAppIpc(() => mainWindow, createAppHandlers({ settings, secrets, providers }))
+  registerAppIpc(() => mainWindow, createAppHandlers({ settings, secrets, providers, platform }))
   createWindow()
   app.on('activate', () => {
     if (!mainWindow) createWindow()

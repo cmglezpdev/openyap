@@ -1,7 +1,9 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { app, clipboard } from 'electron'
+import { app, clipboard, ClipboardItem } from 'electron'
 import type { BrowserWindow } from 'electron'
+import type { Platform } from './platform/platform'
+import { createDeliverer } from './platform/deliverer'
 import { createPipeline } from './pipeline'
 import { providers } from './providers'
 import type { SecretStore } from './secrets/store'
@@ -14,10 +16,17 @@ import type { SettingsStore } from './storage/settings'
 import { presentationOf, pillWindowSize } from '../shared/pill'
 import { movePill, resizePill, savedPillPosition } from './windows/pill'
 
-export function connectCapture(pill: BrowserWindow, userData: string, settings: SettingsStore, secrets: SecretStore, openSettings: () => void): void {
+export function connectCapture(pill: BrowserWindow, userData: string, settings: SettingsStore, secrets: SecretStore, openSettings: () => void, platform: Platform): void {
   const dictation = createDictation({
     ...createPipeline({ settings, secrets, readFile, providers }),
-    deliver: async ({ finalText }) => { await clipboard.writeText(finalText) },
+    deliver: createDeliverer({ platform, clipboard: {
+      ...clipboard,
+      async read() {
+        return Promise.all((await clipboard.read()).map(async item => new ClipboardItem(Object.fromEntries(
+          await Promise.all(item.types.map(async type => [type, await item.getType(type)])),
+        ))))
+      },
+    } }),
   })
   const controller = createCaptureController({
     dictation, settings, removeAudio,
