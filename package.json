@@ -20,6 +20,7 @@
     "test:e2e": "playwright test",
     "perf:cold-start": "node scripts/measure-cold-start.mjs",
     "perf:pill": "node scripts/measure-pill.mjs",
+    "perf:pill-frames": "node scripts/measure-pill-frames.mjs",
     "perf:dictation": "node scripts/measure-dictation.mjs",
     "perf:paste": "node scripts/measure-paste.mjs",
     "perf:hotkey": "node scripts/measure-hotkey.mjs",
