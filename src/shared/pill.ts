@@ -67,14 +67,23 @@ export const capsuleSizes: Record<Presentation['kind'], { width: number; height:
   processing: { width: 156, height: 28 },
 }
 
+// Transparent room around the content on every side. The spring size change overshoots by about
+// 16 percent of the change (4.3 px at most per side), the idle hover scale adds 3.7 px, and the
+// soft shadow reaches 10 px. The window never clips any of them.
+export const windowMargin = 12
+export const sizeTransitionMs = 520
+
+const sessionDotsRow = 8
+
 export function pillWindowSize(presentation: Presentation, notice: PillNotice | null = null) {
   const capsule = capsuleSizes[presentation.kind]
 
   return {
-    width: (notice ? Math.max(noticeWidth, capsule.width) : capsule.width) + 8,
+    width: (notice ? Math.max(noticeWidth, capsule.width) : capsule.width) + 2 * windowMargin,
     height:
       capsule.height +
-      (presentation.kind === 'idle' ? 8 : 18) +
+      2 * windowMargin +
+      (presentation.kind === 'idle' ? 0 : sessionDotsRow) +
       (notice ? noticeMaxHeight(notice) + 4 : 0),
   }
 }

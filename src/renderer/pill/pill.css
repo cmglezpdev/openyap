@@ -16,7 +16,7 @@ body,
   align-items: center;
   justify-content: flex-end;
   gap: 4px;
-  padding: 4px;
+  padding: 12px;
 }
 .pill-surface {
   width: 100%;
