@@ -1,0 +1,68 @@
+import type { DatabaseSync } from 'node:sqlite'
+import { z } from 'zod'
+import { newUsageRecord, usageEntry } from '@shared/usage'
+import type { NewUsageRecord, UsageEntry } from '@shared/usage'
+
+export type Usage = ReturnType<typeof createUsage>
+
+export function createUsage(db: DatabaseSync) {
+  const listeners = new Set<() => void>()
+
+  const insert = db.prepare(`INSERT INTO usage
+    (session_id, kind, created_at, provider, model, latency_ms, audio_seconds, input_tokens, output_tokens, cost_usd, words)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+
+  return {
+    record(input: NewUsageRecord): void {
+      const row = newUsageRecord.parse(input)
+
+      insert.run(
+        row.sessionId,
+        row.kind,
+        row.createdAt,
+        row.provider,
+        row.model,
+        row.latencyMs,
+        row.audioSeconds,
+        row.inputTokens,
+        row.outputTokens,
+        row.costUsd,
+        row.words,
+      )
+
+      for (const listener of [...listeners]) {
+        try {
+          listener()
+        } catch (error) {
+          console.error('Usage subscriber failed', error)
+        }
+      }
+    },
+    list(): UsageEntry[] {
+      return z.array(usageEntry).parse(
+        db
+          .prepare(
+            `SELECT
+        u.id, u.session_id AS sessionId, u.kind, u.created_at AS createdAt, u.provider, u.model,
+        u.latency_ms AS latencyMs, u.audio_seconds AS audioSeconds, u.input_tokens AS inputTokens,
+        u.output_tokens AS outputTokens, u.cost_usd AS costUsd, u.words,
+        h.bundle_id AS bundleId, h.app_name AS appName, h.project
+        FROM usage u LEFT JOIN history h ON h.id = u.session_id
+        ORDER BY u.created_at DESC, u.id DESC`,
+          )
+          .all()
+          .map(({ bundleId, appName, project, ...row }) => ({
+            ...row,
+            target: bundleId === null ? null : { bundleId, appName, project },
+          })),
+      )
+    },
+    subscribe(listener: () => void): () => void {
+      listeners.add(listener)
+
+      return () => {
+        listeners.delete(listener)
+      }
+    },
+  }
+}
