@@ -407,7 +407,7 @@ export function AnalyticsPage() {
               {speaking.measured} transcriptions with words and duration
             </span>
           </p>
-          <p>{number(summary.medianLatency)} ms median latency</p>
+          <p>{number(summary.medianElapsed)} ms median elapsed</p>
           <p>
             {streaks.current} day current streak
             <br />
@@ -436,7 +436,7 @@ export function AnalyticsPage() {
                   'Cost, USD',
                   'Audio, s',
                   'Tokens in / out',
-                  'Latency, ms',
+                  'Elapsed, ms',
                   'Words',
                   'App / project',
                 ].map((label) => (
@@ -465,7 +465,7 @@ export function AnalyticsPage() {
                   <td className="p-2">
                     {number(entry.inputTokens)} / {number(entry.outputTokens)}
                   </td>
-                  <td className="p-2">{number(entry.latencyMs)}</td>
+                  <td className="p-2">{number(entry.elapsedMs)}</td>
                   <td className="p-2">{number(entry.words)}</td>
                   <td className="p-2">
                     {entry.target?.appName ?? 'Not pasted'}

@@ -9,11 +9,11 @@ export function summarize(requests: UsageRecord[]) {
 
   const durations = audio.flatMap((row) => (row.audioSeconds === null ? [] : [row.audioSeconds]))
 
-  const latency = requests
-    .flatMap((row) => (row.latencyMs === null ? [] : [row.latencyMs]))
+  const elapsed = requests
+    .flatMap((row) => (row.elapsedMs === null ? [] : [row.elapsedMs]))
     .sort((a, b) => a - b)
 
-  const middle = Math.floor(latency.length / 2)
+  const middle = Math.floor(elapsed.length / 2)
 
   return {
     count: requests.length,
@@ -22,12 +22,12 @@ export function summarize(requests: UsageRecord[]) {
     minutes: durations.length ? durations.reduce((sum, seconds) => sum + seconds, 0) / 60 : null,
     missingDurations: audio.length - durations.length,
     audioCount: audio.length,
-    medianLatency: latency.length
-      ? latency.length % 2
-        ? (latency[middle] ?? null)
-        : ((latency[middle - 1] ?? 0) + (latency[middle] ?? 0)) / 2
+    medianElapsed: elapsed.length
+      ? elapsed.length % 2
+        ? (elapsed[middle] ?? null)
+        : ((elapsed[middle - 1] ?? 0) + (elapsed[middle] ?? 0)) / 2
       : null,
-    knownLatencies: latency.length,
+    knownElapsed: elapsed.length,
   }
 }
 

@@ -93,6 +93,7 @@ test('transcription on Gateway and cleanup on a custom base URL work in the same
     expect(recorded[0]).toMatchObject({
       kind: 'transcription',
       provider: 'gateway',
+      text: 'hello open yap',
       costUsd: 0.0123,
       audioSeconds: 1,
       words: 3,
@@ -102,6 +103,7 @@ test('transcription on Gateway and cleanup on a custom base URL work in the same
 
     expect(recorded[1]).toMatchObject({
       kind: 'cleanup',
+      text: 'Hello OpenYap.',
       costUsd: null,
       audioSeconds: null,
       words: 2,
@@ -110,7 +112,7 @@ test('transcription on Gateway and cleanup on a custom base URL work in the same
     })
 
     expect(recorded[0]?.sessionId).toBe(recorded[1]?.sessionId)
-    expect(recorded.every((row) => row.latencyMs > 0)).toBe(true)
+    expect(recorded.every((row) => row.elapsedMs !== null && row.elapsedMs > 0)).toBe(true)
     expect(cleanup.requests[0]?.body).toContain('OpenYap')
     await settings.update({ models: { transcription: null, cleanup: null } })
     dictation.start()

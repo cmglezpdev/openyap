@@ -4,6 +4,9 @@ import { dateInput, datePreset, localDate, startOfPeriod } from '@/analytics/dom
 import { emptyFilters, filterErrors, filterRequests } from '@/analytics/domain/filters'
 import type { UsageRecord } from '@shared/usage'
 import { sessionId } from '@shared/session'
+import { proxyUsageRow } from '@shared/usage.fixture'
+import type { UsageEntry } from '@shared/usage'
+import { targetBreakdown, wordsPerDay } from '@/analytics/domain/words'
 
 function row(overrides: Partial<UsageRecord> = {}): UsageRecord {
   return {
@@ -17,7 +20,8 @@ function row(overrides: Partial<UsageRecord> = {}): UsageRecord {
     model: 'openai/whisper-1',
     words: 2,
     costUsd: 0.01,
-    latencyMs: 400,
+    text: 'Complete result',
+    elapsedMs: 400,
     audioSeconds: 60,
     ...overrides,
   }
@@ -69,13 +73,13 @@ describe('selection and analytics', () => {
 
   it('distinguishes genuine zero cost from unknown cost and excludes unknown values from medians', () => {
     const rows = [
-      row({ costUsd: 0, latencyMs: 100 }),
-      row({ costUsd: null, latencyMs: 300 }),
+      row({ costUsd: 0, elapsedMs: 100 }),
+      row({ costUsd: null, elapsedMs: 300 }),
       row({
         kind: 'cleanup',
         audioSeconds: null,
         costUsd: null,
-        latencyMs: 500,
+        elapsedMs: null,
       }),
     ]
 
@@ -85,8 +89,8 @@ describe('selection and analytics', () => {
       missingCosts: 2,
       minutes: 2,
       audioCount: 2,
-      medianLatency: 300,
-      knownLatencies: 3,
+      medianElapsed: 200,
+      knownElapsed: 2,
     })
 
     expect(summarize([row({ costUsd: null, audioSeconds: null })])).toMatchObject({
@@ -98,7 +102,7 @@ describe('selection and analytics', () => {
       count: 0,
       cost: null,
       minutes: null,
-      medianLatency: null,
+      medianElapsed: null,
     })
   })
 
@@ -243,5 +247,31 @@ describe('selection and analytics', () => {
       { label: 'b', value: 0, missing: 0 },
       { label: 'a', value: null, missing: 1 },
     ])
+  })
+})
+
+describe('rows without a session, elapsed time or tokens', () => {
+  const entries: UsageEntry[] = [{ id: 1, ...proxyUsageRow, target: null }]
+
+  it('count in the summary without inventing an elapsed time', () => {
+    expect(summarize(entries)).toMatchObject({
+      count: 1,
+      cost: 0.0006,
+      missingCosts: 0,
+      minutes: 12.5 / 60,
+      medianElapsed: null,
+      knownElapsed: 0,
+    })
+  })
+
+  it('pass the filters, fill the timeline and count their words', () => {
+    expect(filterRequests(entries, emptyFilters())).toEqual(entries)
+    expect(timeline(entries, emptyFilters(), 'month').map((bucket) => bucket.requests)).toEqual([1])
+    expect(wordsPerDay(entries, emptyFilters()).map((day) => day.words)).toEqual([5])
+  })
+
+  it('stay out of the app and project breakdown', () => {
+    expect(targetBreakdown(entries, 'app')).toEqual([])
+    expect(targetBreakdown(entries, 'project')).toEqual([])
   })
 })

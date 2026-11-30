@@ -4,17 +4,21 @@ import { join } from 'node:path'
 import { expect, test } from 'vitest'
 import { sessionId } from '@shared/session'
 import type { NewUsageRecord } from '@shared/usage'
+import { proxyUsageRow } from '@shared/usage.fixture'
 import { openDatabase } from './database'
 import { createHistory } from './history'
 import { createUsage } from './usage'
 
+const session = sessionId.parse(crypto.randomUUID())
+
 const row: NewUsageRecord = {
-  sessionId: sessionId.parse(crypto.randomUUID()),
+  sessionId: session,
   kind: 'transcription',
   createdAt: '2026-10-01T12:00:00Z',
   provider: 'gateway',
   model: 'openai/whisper-1',
-  latencyMs: 100,
+  text: 'Test words',
+  elapsedMs: 100,
   audioSeconds: 60,
   inputTokens: null,
   outputTokens: null,
@@ -43,7 +47,7 @@ test('usage round trips unknown and zero costs, survives restart, and joins only
     expect(usage.list()[0]?.target).toBeNull()
 
     createHistory(db).record({
-      id: row.sessionId,
+      id: session,
       seq: 1,
       startedAt: 1,
       state: 'delivered',
@@ -100,6 +104,31 @@ test('migrates a P8 database without losing history', () => {
       expect(migrated.prepare('PRAGMA user_version').get()?.user_version).toBe(2)
     } finally {
       migrated.close()
+    }
+  } finally {
+    if (db.isOpen) db.close()
+
+    rmSync(directory, { recursive: true, force: true })
+  }
+})
+
+test('a row shaped like an old proxy row round trips with its null session, elapsed time and tokens', () => {
+  const directory = mkdtempSync(join(tmpdir(), 'openyap-usage-proxy-'))
+  const { db } = openDatabase(directory)
+
+  try {
+    const usage = createUsage(db)
+
+    usage.record(proxyUsageRow)
+    expect(usage.list()).toEqual([{ id: 1, ...proxyUsageRow, target: null }])
+    db.close()
+
+    const reopened = openDatabase(directory).db
+
+    try {
+      expect(createUsage(reopened).list()).toEqual([{ id: 1, ...proxyUsageRow, target: null }])
+    } finally {
+      reopened.close()
     }
   } finally {
     if (db.isOpen) db.close()

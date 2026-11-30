@@ -47,7 +47,7 @@ export function createPipeline({
       operation(providers[config.provider]({ apiKey, baseUrl: config.baseUrl }), config.model),
     )
 
-    const latencyMs = performance.now() - started
+    const elapsedMs = performance.now() - started
 
     try {
       const { text, ...facts } = result
@@ -59,7 +59,8 @@ export function createPipeline({
         createdAt,
         provider: config.provider,
         model: config.model,
-        latencyMs,
+        text,
+        elapsedMs,
         ...facts,
         words,
       })

@@ -23,7 +23,8 @@ const row = (overrides: Partial<UsageRecord> = {}): UsageRecord => ({
   model: 'test',
   words: 2,
   costUsd: 0.01,
-  latencyMs: 500,
+  text: 'Complete result',
+  elapsedMs: 500,
   audioSeconds: 60,
   ...overrides,
 })

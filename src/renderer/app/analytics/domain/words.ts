@@ -24,6 +24,8 @@ export function targetBreakdown(entries: UsageEntry[], by: 'app' | 'project') {
   const sessions = new Map<string, UsageEntry>()
 
   for (const entry of entries) {
+    if (entry.sessionId === null) continue
+
     const previous = sessions.get(entry.sessionId)
 
     if (

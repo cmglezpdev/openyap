@@ -9,8 +9,8 @@ export function createUsage(db: DatabaseSync) {
   const listeners = new Set<() => void>()
 
   const insert = db.prepare(`INSERT INTO usage
-    (session_id, kind, created_at, provider, model, latency_ms, audio_seconds, input_tokens, output_tokens, cost_usd, words)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+    (session_id, kind, created_at, provider, model, text, elapsed_ms, audio_seconds, input_tokens, output_tokens, cost_usd, words)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
 
   return {
     record(input: NewUsageRecord): void {
@@ -22,7 +22,8 @@ export function createUsage(db: DatabaseSync) {
         row.createdAt,
         row.provider,
         row.model,
-        row.latencyMs,
+        row.text,
+        row.elapsedMs,
         row.audioSeconds,
         row.inputTokens,
         row.outputTokens,
@@ -43,8 +44,8 @@ export function createUsage(db: DatabaseSync) {
         db
           .prepare(
             `SELECT
-        u.id, u.session_id AS sessionId, u.kind, u.created_at AS createdAt, u.provider, u.model,
-        u.latency_ms AS latencyMs, u.audio_seconds AS audioSeconds, u.input_tokens AS inputTokens,
+        u.id, u.session_id AS sessionId, u.kind, u.created_at AS createdAt, u.provider, u.model, u.text,
+        u.elapsed_ms AS elapsedMs, u.audio_seconds AS audioSeconds, u.input_tokens AS inputTokens,
         u.output_tokens AS outputTokens, u.cost_usd AS costUsd, u.words,
         h.bundle_id AS bundleId, h.app_name AS appName, h.project
         FROM usage u LEFT JOIN history h ON h.id = u.session_id

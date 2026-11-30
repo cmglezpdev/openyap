@@ -10,8 +10,8 @@ const migrations = [
     cleanup_error TEXT, bundle_id TEXT, app_name TEXT, window_title TEXT, project TEXT
   ); CREATE INDEX history_started_at ON history(started_at);`,
   `CREATE TABLE usage (
-    id INTEGER PRIMARY KEY, session_id TEXT NOT NULL, kind TEXT NOT NULL, created_at TEXT NOT NULL,
-    provider TEXT NOT NULL, model TEXT NOT NULL, latency_ms REAL NOT NULL, audio_seconds REAL,
+    id INTEGER PRIMARY KEY, session_id TEXT, kind TEXT NOT NULL, created_at TEXT NOT NULL,
+    provider TEXT NOT NULL, model TEXT NOT NULL, text TEXT NOT NULL, elapsed_ms REAL, audio_seconds REAL,
     input_tokens INTEGER, output_tokens INTEGER, cost_usd REAL, words INTEGER
   ); CREATE INDEX usage_session_id ON usage(session_id);`,
 ]

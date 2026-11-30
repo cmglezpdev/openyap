@@ -3,6 +3,76 @@ import { createHistory } from '@main/storage/history'
 import { createUsage } from '@main/storage/usage'
 import { sessionId } from '@shared/session'
 
+const vocabulary = [
+  'the',
+  'meeting',
+  'about',
+  'release',
+  'schedule',
+  'moves',
+  'to',
+  'next',
+  'week',
+  'because',
+  'review',
+  'comments',
+  'still',
+  'need',
+  'answers',
+  'from',
+  'design',
+  'and',
+  'support',
+  'teams',
+  'please',
+  'update',
+  'ticket',
+  'with',
+  'latest',
+  'numbers',
+  'before',
+  'we',
+  'send',
+  'summary',
+  'customers',
+  'asked',
+  'for',
+  'faster',
+  'exports',
+  'so',
+  'plan',
+  'a',
+  'small',
+  'fix',
+  'then',
+  'measure',
+  'results',
+  'on',
+  'real',
+  'data',
+  'after',
+  'that',
+  'write',
+  'notes',
+  'for',
+  'everyone',
+  'who',
+  'missed',
+  'call',
+  'today',
+  'thanks',
+  'all',
+  'good',
+  'progress',
+]
+
+function dictated(words: number, seed: number): string {
+  return Array.from(
+    { length: words },
+    (_, position) => vocabulary[(seed * 7 + position * 13) % vocabulary.length],
+  ).join(' ')
+}
+
 export function seedUsage(directory: string, count = 10000) {
   const { db } = openDatabase(directory)
   const history = createHistory(db)
@@ -53,7 +123,8 @@ export function seedUsage(directory: string, count = 10000) {
         })
 
       for (let call = 0; call < 2 && index + call < count; call++) {
-        const words = 40 + (index % 120)
+        const words = 40 + (index % 21)
+        const text = dictated(words, index)
 
         const costUsd =
           (index + call) % 11 === 0
@@ -72,7 +143,8 @@ export function seedUsage(directory: string, count = 10000) {
             : index % 4
               ? 'openai/whisper-1'
               : 'openai/gpt-4o-mini-transcribe',
-          latencyMs: 180 + (index % 1900),
+          text: call ? `${text[0]?.toUpperCase()}${text.slice(1)}.` : text,
+          elapsedMs: 180 + (index % 1900),
           audioSeconds: call ? null : 15 + (index % 45),
           inputTokens: call ? words * 2 : null,
           outputTokens: call ? words : null,

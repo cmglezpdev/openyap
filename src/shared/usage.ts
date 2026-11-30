@@ -7,12 +7,13 @@ const measurement = z.number().nonnegative().nullable()
 export const usageRecord = z
   .object({
     id: z.number().int().positive(),
-    sessionId,
+    sessionId: sessionId.nullable(),
     kind: z.enum(['transcription', 'cleanup']),
     createdAt: z.iso.datetime(),
     provider: providerKind,
     model: z.string(),
-    latencyMs: z.number().nonnegative(),
+    text: z.string(),
+    elapsedMs: measurement,
     audioSeconds: measurement,
     inputTokens: measurement,
     outputTokens: measurement,
