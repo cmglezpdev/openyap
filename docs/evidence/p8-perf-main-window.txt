@@ -1,0 +1,28 @@
+$ node scripts/measure-main-window.mjs
+(node:55050) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Users/cmglezpdev/.t3/worktrees/openyap/t3-ba6cd0cc-4188bca7115a2227/tests/e2e/helpers.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /Users/cmglezpdev/.t3/worktrees/openyap/t3-ba6cd0cc-4188bca7115a2227/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+Built app; OPENYAP_BACKGROUND=1; hidden main window; 20 tray opens; limit 300 ms for every open.
+Interval: main performance.mark at entry to the tray Open OpenYap handler, through show, two renderer animation frames and capturePage completion with nonempty painted content. Includes renderer/compositor and IPC waits; excludes test click dispatch.
+Open 1/20: 15.84 ms; Settings; 2000x1336
+Open 2/20: 5.45 ms; Settings; 2000x1336
+Open 3/20: 13.19 ms; Settings; 2000x1336
+Open 4/20: 11.85 ms; Settings; 2000x1336
+Open 5/20: 13.69 ms; Settings; 2000x1336
+Open 6/20: 11.75 ms; Settings; 2000x1336
+Open 7/20: 12.18 ms; Settings; 2000x1336
+Open 8/20: 11.32 ms; Settings; 2000x1336
+Open 9/20: 10.63 ms; Settings; 2000x1336
+Open 10/20: 11.18 ms; Settings; 2000x1336
+Open 11/20: 10.76 ms; Settings; 2000x1336
+Open 12/20: 12.02 ms; Settings; 2000x1336
+Open 13/20: 11.59 ms; Settings; 2000x1336
+Open 14/20: 12.26 ms; Settings; 2000x1336
+Open 15/20: 7.83 ms; Settings; 2000x1336
+Open 16/20: 10.05 ms; Settings; 2000x1336
+Open 17/20: 12.83 ms; Settings; 2000x1336
+Open 18/20: 12.08 ms; Settings; 2000x1336
+Open 19/20: 11.81 ms; Settings; 2000x1336
+Open 20/20: 11.68 ms; Settings; 2000x1336
+Main window ms: {"median":11.776312499999904,"min":5.453916000000163,"max":15.838667000000214}; painted opens=20/20; failures=0
