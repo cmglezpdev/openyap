@@ -1,0 +1,65 @@
+$ playwright test
+
+Running 47 tests using 1 worker
+
+(node:35870) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓   1 tests/e2e/app.spec.ts:4:1 › the built app opens a dark OpenYap window (1.1s)
+  ✓   2 tests/e2e/app.spec.ts:22:1 › closing hides the main window and activating shows the same page while the pill stays open (949ms)
+  ✓   3 tests/e2e/app.spec.ts:43:1 › the packaged Settings CSP blocks inline scripts and renderer network access (907ms)
+  ✓   4 tests/e2e/dictionary.spec.ts:8:1 › dictionary Enter adds, duplicate refuses, and saved words reach the provider (1.7s)
+  ✓   5 tests/e2e/helper.spec.ts:6:1 › the real helper rejects malformed input, dispatches unknown commands and exits at EOF (74ms)
+  ✓   6 tests/e2e/history.spec.ts:24:38 › Retry makes the text of a failed transcription without pasting it (1.9s)
+  ✓   7 tests/e2e/history.spec.ts:24:38 › Retry makes the text of a failed transcription without pasting it after restart (2.6s)
+  ✓   8 tests/e2e/history.spec.ts:68:59 › cleanup failure delivers raw text and Clean again updates history without a delivery (2.0s)
+  ✓   9 tests/e2e/history.spec.ts:68:59 › cleanup failure delivers raw text and Transcribe again updates history without a delivery (1.9s)
+  ✓  10 tests/e2e/history.spec.ts:109:1 › a failed Transcribe again shows its reason and keeps the cleanup failure (1.8s)
+  ✓  11 tests/e2e/history.spec.ts:130:1 › the text of a failed delivery can be copied, and History offers no paste (850ms)
+  ✓  12 tests/e2e/history.spec.ts:152:1 › exactly one page of dictations offers no Show more (730ms)
+  ✓  13 tests/e2e/history.spec.ts:167:1 › History says when its file could not be opened and new dictations will not survive a quit (901ms)
+  ✓  14 tests/e2e/history.spec.ts:180:1 › history paginates newest first, expands text and preserves focus and scroll during live refresh (1.2s)
+  ✓  15 tests/e2e/hotkeys.spec.ts:7:1 › the shortcut recorder rebinds both hotkeys, rejects a conflict, cancels on Escape and survives a reload (1.2s)
+  ✓  16 tests/e2e/media.spec.ts:6:1 › pause media defaults on, saves on change, and survives a reload (797ms)
+  ✓  17 tests/e2e/notices.spec.ts:52:1 › the pill is disabled on first launch, shows setup help, records nothing, and enables when transcription is saved (1.1s)
+Default fake microphone tone peak: 0.017449861392378807; silence threshold: 0.0001
+  ✓  18 tests/e2e/notices.spec.ts:85:1 › with transcription configured and cleanup not configured, a recording delivers raw text and deletes the audio (1.6s)
+  ✓  19 tests/e2e/notices.spec.ts:101:1 › clearing a saved cleanup model makes the next recording deliver the raw transcript (1.4s)
+  ✓  20 tests/e2e/notices.spec.ts:116:1 › a transcription provider error shows the Error popup with its reason and keeps the audio (1.7s)
+Silent capture peak: 0; threshold: 0.0001; sandbox enabled; provider POSTs: 0
+  ✓  21 tests/e2e/notices.spec.ts:131:1 › a silent capture shows No audio detected, sends no provider request, and leaves no audio file (1.6s)
+  ✓  22 tests/e2e/onboarding.spec.ts:8:1 › Accessibility onboarding requests permission and gives way to Settings when the grant appears (1.2s)
+  ✓  23 tests/e2e/onboarding.spec.ts:24:1 › losing Accessibility later keeps History and unsaved drafts, also after a restart (3.0s)
+Fake microphone capture, macOS permission status: granted
+Saved audio files: 1; bytes: 18336; WebM header verified below
+  ✓  24 tests/e2e/pill.spec.ts:8:1 › start and confirm save exactly one microphone recording larger than 1 kB (6.9s)
+Second recording gap: 320.30 ms; ready sessions observed: 2
+  ✓  25 tests/e2e/pill.spec.ts:42:1 › a second recording starts under 1 s after stop and both ready states reach the pill (7.5s)
+  ✓  26 tests/e2e/pill.spec.ts:84:1 › pointer drag persists the pill position across a restart (1.7s)
+  ✓  27 tests/e2e/pill.spec.ts:114:1 › denied microphone permission cancels capture and displays the blocked state (1.1s)
+  ✓  28 tests/e2e/pill.spec.ts:138:1 › permission handlers allow only pill audio and deny camera and main-window audio (5.8s)
+Native microphone status without fake flags: granted
+  ✓  29 tests/e2e/pill.spec.ts:171:1 › normal macOS capture requests the system microphone permission API (1.2s)
+  ✓  30 tests/e2e/pill.spec.ts:195:1 › cancel discards the microphone capture without an audio file or transcription (1.7s)
+Live frequency bars, 25 samples over 2 s, reduced motion enabled: max=17.63 px, largest band spread=14.60 px
+  ✓  31 tests/e2e/pill.spec.ts:222:1 › frequency bars follow fake microphone audio and idle has no bars or animation loop (8.8s)
+  ✓  32 tests/e2e/pill.spec.ts:271:1 › the capsule body drags in recording and processing while the controls stay clickable (5.8s)
+  ✓  33 tests/e2e/pill.spec.ts:306:1 › a recorder that stops on its own reports the failure and allows another recording (1.6s)
+  ✓  34 tests/e2e/projects.spec.ts:8:1 › project rules validate the shared template, preserve drafts and save edits and removals (1.3s)
+  ✓  35 tests/e2e/prompt.spec.ts:9:1 › prompt drafts survive navigation, save and reach cleanup; reset uses the shared default (1.7s)
+Real safeStorage encryption available: true; mock Keychain flag: false
+Delivered provider cleanup text and restored clipboard; recursive key-byte scan: zero matches; real macOS Keychain run completed unattended
+  ✓  36 tests/e2e/providers.spec.ts:13:1 › a recording delivers cleaned text and restores the clipboard and no key bytes in app data (2.0s)
+  -  37 tests/e2e/providers.spec.ts:63:1 › with a real Gateway key, record a sentence that contains a dictionary word and assert that the clipboard holds that word with the correct spelling
+  ✓  38 tests/e2e/settings.spec.ts:8:1 › an unbound legacy key is not offered and can be replaced while Save and Clear succeed (1.0s)
+  ✓  39 tests/e2e/settings.spec.ts:28:1 › source edits clear the key selection and incomplete base URLs show an inline explanation (1.0s)
+  ✓  40 tests/e2e/sounds.spec.ts:8:1 › recording sounds preview in order, save on change, and survive a reload (1.8s)
+  ✓  41 tests/e2e/sounds.spec.ts:34:3 › built file pages play recording cues for felt (5.9s)
+  ✓  42 tests/e2e/sounds.spec.ts:34:3 › built file pages play recording cues for felt-duo (5.9s)
+  ✓  43 tests/e2e/sounds.spec.ts:34:3 › built file pages play recording cues for thock (5.6s)
+  ✓  44 tests/e2e/sounds.spec.ts:34:3 › built file pages play recording cues for pop (5.9s)
+  ✓  45 tests/e2e/sounds.spec.ts:34:3 › built file pages play recording cues for tick (5.7s)
+  ✓  46 tests/e2e/sounds.spec.ts:34:3 › built file pages play recording cues for off (6.2s)
+  ✓  47 tests/e2e/tray.spec.ts:17:1 › tray uses the pill toggle, routes pages and shows live recording status (1.4s)
+
+  1 skipped
+  46 passed (2.0m)

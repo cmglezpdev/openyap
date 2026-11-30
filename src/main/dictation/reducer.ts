@@ -47,13 +47,13 @@ export function nextDeliverable(state: DictationState): (Session & { state: 'rea
 }
 
 function updateSession(session: Session, event: SessionEvent): Session | null {
-  const { id, seq } = session
+  const { id, seq, startedAt } = session
   switch (session.state) {
     case 'recording':
       if (event.type === 'stopped') {
-        return { id, seq, state: 'transcribing', audioPath: event.audioPath }
+        return { id, seq, startedAt, state: 'transcribing', audioPath: event.audioPath }
       }
-      if (event.type === 'cancelled') return { id, seq, state: 'cancelled' }
+      if (event.type === 'cancelled') return { id, seq, startedAt, state: 'cancelled' }
       return null
     case 'transcribing':
       if (event.type === 'transcribed') {
@@ -72,10 +72,10 @@ function updateSession(session: Session, event: SessionEvent): Session | null {
       return event.type === 'deliveryStarted' ? { ...session, state: 'delivering' } : null
     case 'delivering':
       if (event.type === 'delivered') {
-        return { id, seq, state: 'delivered', target: event.target, finalText: session.finalText, cleanupError: session.cleanupError }
+        return { ...session, state: 'delivered', target: event.target }
       }
       if (event.type === 'failed') {
-        return { id, seq, state: 'failed', step: 'delivering', audioPath: session.audioPath, rawText: session.rawText, finalText: session.finalText, error: event.error }
+        return { ...session, state: 'failed', step: 'delivering', error: event.error }
       }
       return null
     case 'delivered':

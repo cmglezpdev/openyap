@@ -17,8 +17,8 @@ const script = fileURLToPath(import.meta.url)
 const repo = resolve(dirname(script), '../../../..')
 const artifactsRoot = join(repo, 'verify-artifacts')
 const stateDir = join(artifactsRoot, '.state')
-const titles = { settings: 'OpenYap', pill: 'OpenYap Pill' }
-const booleans = new Set(['visible', 'force', 'full-page', 'enabled', 'disabled', 'loose', 'help'])
+const titles = { main: 'OpenYap', settings: 'OpenYap', pill: 'OpenYap Pill' }
+const booleans = new Set(['visible', 'force', 'full-page', 'enabled', 'disabled', 'loose', 'help', 'clear'])
 
 function parse(argv) {
   const args = {}
@@ -144,6 +144,30 @@ async function daemon(name, options) {
   const timeout = a => Number(a.timeout ?? 10_000)
 
   const commands = {
+    async tray(a) {
+      return app.evaluate(({ Menu }, id) => {
+        const menu = Reflect.get(globalThis, 'verifyTrayMenu')
+        if (!(menu instanceof Menu)) throw new Error('Start then cancel a recording from the pill first to capture a tray menu rebuild')
+        const items = menu.items.map(item => ({ id: item.id, label: item.label, enabled: item.enabled }))
+        if (id) {
+          const item = menu.getMenuItemById(id)
+          if (!item || !item.enabled) throw new Error(`Unavailable tray item: ${id}`)
+          item.click()
+        }
+        return { items, clicked: id ?? null }
+      }, a.id)
+    },
+    async provider(a) {
+      if (a.clear) {
+        delete options.provider.transcriptionError
+        delete options.provider.cleanupError
+        delete options.provider.error
+      }
+      for (const [flag, option] of [['transcription-error', 'transcriptionError'], ['cleanup-error', 'cleanupError'], ['raw-text', 'rawText'], ['final-text', 'finalText']]) {
+        if (a[flag] !== undefined) options.provider[option] = a[flag]
+      }
+      return { provider: options.provider }
+    },
     async doctor() {
       const build = await buildInfo()
       const pid = app.process().pid
@@ -280,7 +304,11 @@ async function daemon(name, options) {
       return a.equals === undefined ? reply : { ...reply, equals: text === a.equals }
     },
     // Stands in for the user closing the Settings window, clicking the Dock icon, and granting or revoking Accessibility in System Settings.
-    async 'close-window'(a) { await (await page(a.window)).close(); return {} },
+    async 'close-window'(a) {
+      const title = titles[a.window ?? 'settings']
+      await app.evaluate(({ BrowserWindow }, title) => { BrowserWindow.getAllWindows().find(window => window.getTitle() === title)?.close() }, title)
+      return {}
+    },
     async activate() { await app.evaluate(({ app }) => { app.emit('activate') }); return {} },
     async 'set-accessibility'(a) {
       if (!['granted', 'denied'].includes(a.value)) throw new Error('--value must be granted or denied')
@@ -290,6 +318,7 @@ async function daemon(name, options) {
     // Runs the same Settings clicks as tests/e2e/provider-helpers.ts configureCompatible, against the daemon's fake provider.
     async 'configure-models'(a) {
       const settings = await page('settings')
+      await settings.getByRole('link', { name: 'Settings', exact: true }).click()
       const key = a.key ?? 'verify-fixture-key-4321'
       const roles = String(a.roles ?? 'Transcription,Cleanup').split(',')
       for (const [index, role] of roles.entries()) {
@@ -340,6 +369,10 @@ async function daemon(name, options) {
     app = await _electron.launch({ cwd: repo, env, args: ['.', `--user-data-dir=${userData}`, '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] })
     if (await app.evaluate(({ app }) => app.getPath('userData')) !== userData) throw new Error('App data isolation failed')
     state.appPid = app.process().pid
+    await app.evaluate(({ Tray }) => {
+      const set = Tray.prototype.setContextMenu
+      Tray.prototype.setContextMenu = function (menu) { Reflect.set(globalThis, 'verifyTrayMenu', menu); return set.call(this, menu) }
+    })
     await page('settings')
     await observe()
     // Ready means the Settings renderer answered: either onboarding or the Settings heading is on screen.
@@ -387,10 +420,12 @@ const usage = `control-openyap <command> [--instance default] [flags]
 
   launch   [--visible] [--accessibility granted|denied] [--provider-delay ms] [--raw-text t] [--final-text t]
            [--transcription-error msg] [--cleanup-error msg]
+  tray     [--id toggle|history|settings|open|quit]   captured tray menu; prime with a pill recording first
+  provider [--transcription-error msg] [--cleanup-error msg] [--clear] [--raw-text t] [--final-text t]
   doctor   read-only health report, exit 1 when the instance is not worth driving
-  stop     close the app, restore the clipboard, delete the user-data directory, keep the artifacts
+  stop     close the app, delete the user-data directory, keep the artifacts
 
-  Target flags: --window settings|pill (default settings), --card <aria-label>, --group <name>,
+  Target flags: --window main|settings|pill (default settings), --card <aria-label>, --group <name>,
                 then one of --role <role> [--name <name>] | --label <label> | --testid <id> | --text <text> | --css <selector>
   click | hover   [--force]
   fill            --value <text>

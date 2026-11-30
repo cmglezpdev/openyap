@@ -1,3 +1,7 @@
+import { availableActions } from './history-actions'
+import type { HistoryActions } from './history-actions'
+import type { History } from './storage/history'
+import { bindingFor } from '../shared/key-binding'
 import type { Platform } from './platform/platform'
 import { hotkeyConflict } from '../shared/hotkeys'
 import { requests } from '../shared/app-ipc'
@@ -10,28 +14,35 @@ import type { SettingsStore } from './storage/settings'
 
 export type AppHandlers = { [K in Request]: (input: RequestInput<K>) => Promise<RequestOutput<K>> }
 
-export function createAppHandlers({ settings, secrets, providers, platform, hotkeys }: {
+export function createAppHandlers({ settings, secrets, providers, platform, hotkeys, history, historyWarning, actions, copyText }: {
   platform: Pick<Platform, 'accessibility' | 'requestAccessibility'>
   hotkeys: { suspend(suspended: boolean): void }
   settings: SettingsStore
   secrets: SecretStore
   providers: Providers
+  history: History
+  historyWarning: string | null
+  actions: HistoryActions
+  copyText(text: string): Promise<void>
 }): AppHandlers {
-  const getSettings = async (): Promise<SettingsView> => ({ models: settings.get().models, hotkeys: settings.get().hotkeys, recordingSound: settings.get().recordingSound, pauseMedia: settings.get().pauseMedia, keys: await secrets.list() })
+  const getSettings = async (): Promise<SettingsView> => {
+    const { models, hotkeys, recordingSound, pauseMedia, cleanupPrompt, dictionary, projectRules } = settings.get()
+    return { models, hotkeys, recordingSound, pauseMedia, cleanupPrompt, dictionary, projectRules, keys: await secrets.list() }
+  }
   return {
     getSettings,
     async getAccessibility() { return platform.accessibility() },
     async requestAccessibility() { platform.requestAccessibility() },
-    async addKey({ key }) {
-      const ref = await secrets.add(key)
-      return { ref, lastFour: key.slice(-4) }
+    async addKey({ key, provider, baseUrl }) {
+      const ref = await secrets.add(key, bindingFor({ provider, baseUrl }))
+      return { ref, lastFour: key.slice(-4), binding: bindingFor({ provider, baseUrl }) }
     },
     async saveModelConfig({ role, config }) {
       if (config) {
         if (config.provider === 'gateway' && config.baseUrl !== null) throw new Error('Gateway does not accept a base URL')
-        await secrets.read(config.keyRef)
+        await secrets.read(config.keyRef, config)
       }
-      await settings.update({ models: { ...settings.get().models, [role]: config } })
+      await settings.update(current => ({ models: { ...current.models, [role]: config } }))
       return getSettings()
     },
     async saveHotkeys({ hotkeys: next }) {
@@ -49,9 +60,28 @@ export function createAppHandlers({ settings, secrets, providers, platform, hotk
       return getSettings()
     },
     async suspendHotkeys({ suspended }) { hotkeys.suspend(suspended) },
+    async saveCleanupPrompt({ cleanupPrompt }) { await settings.update({ cleanupPrompt }); return getSettings() },
+    async saveDictionary({ dictionary }) { await settings.update({ dictionary }); return getSettings() },
+    async saveProjectRules({ projectRules }) { await settings.update({ projectRules }); return getSettings() },
+    async listHistory({ limit }) {
+      const { rows, more } = history.list(limit)
+      return { more, warning: historyWarning, entries: rows.map(row => ({
+        id: row.id, startedAt: row.startedAt, state: row.state, text: row.finalText ?? row.rawText,
+        error: row.error, cleanupError: row.cleanupError, target: row.target,
+        actions: availableActions(row), busy: actions.isBusy(row.id),
+      })) }
+    },
+    async listDictatedApps() { return history.apps() },
+    async runHistoryAction({ id, action }) { await actions.run(id, action) },
+    async copyHistoryText({ id }) {
+      const row = history.get(id)
+      const text = row?.finalText ?? row?.rawText
+      if (!text) throw new Error('This dictation has no text to copy')
+      await copyText(text)
+    },
     async listModels({ provider, baseUrl, keyRef }) {
       if (provider === 'gateway' && baseUrl !== null) throw new Error('Gateway does not accept a base URL')
-      const apiKey = await secrets.read(keyRef)
+      const apiKey = await secrets.read(keyRef, { provider, baseUrl })
       return withProviderKey(apiKey, () => providers[provider]({ apiKey, baseUrl }).listModels())
     },
   }

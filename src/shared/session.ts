@@ -1,16 +1,20 @@
+import { z } from 'zod'
 import type { DeliveryTarget } from './delivery'
 
 export type SessionId = string & { readonly __brand: 'SessionId' }
 
-type Base = { id: SessionId; seq: number }
+export const sessionId = z.custom<SessionId>((value): value is SessionId =>
+  typeof value === 'string' && /^[a-f0-9-]{36}$/.test(value))
+
+type Base = { id: SessionId; seq: number; startedAt: number }
 
 export type Session = Base & (
-  | { state: 'recording'; startedAt: number }
+  | { state: 'recording' }
   | { state: 'transcribing'; audioPath: string }
   | { state: 'cleaning'; audioPath: string; rawText: string }
   | { state: 'ready'; audioPath: string; rawText: string; finalText: string; cleanupError: string | null }
   | { state: 'delivering'; audioPath: string; rawText: string; finalText: string; cleanupError: string | null }
-  | { state: 'delivered'; finalText: string; cleanupError: string | null; target: DeliveryTarget }
+  | { state: 'delivered'; audioPath: string; rawText: string; finalText: string; cleanupError: string | null; target: DeliveryTarget }
   | { state: 'cancelled' }
   | { state: 'failed'; audioPath: string; error: string; step: 'transcribing' }
   | {
@@ -20,5 +24,6 @@ export type Session = Base & (
       step: 'delivering'
       rawText: string
       finalText: string
+      cleanupError: string | null
     }
 )

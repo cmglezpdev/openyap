@@ -81,15 +81,15 @@ Chained dictation is the reason to settle this shape before any UI. A dictation 
 ```ts
 export type SessionId = string & { readonly __brand: 'SessionId' }
 
-type Base = { id: SessionId; seq: number }
+type Base = { id: SessionId; seq: number; startedAt: number }
 
 export type Session = Base & (
-  | { state: 'recording'; startedAt: number }
+  | { state: 'recording' }
   | { state: 'transcribing'; audioPath: string }
   | { state: 'cleaning'; audioPath: string; rawText: string }
   | { state: 'ready'; audioPath: string; rawText: string; finalText: string; cleanupError: string | null }
   | { state: 'delivering'; audioPath: string; rawText: string; finalText: string; cleanupError: string | null }
-  | { state: 'delivered'; finalText: string; cleanupError: string | null; target: DeliveryTarget }
+  | { state: 'delivered'; audioPath: string; rawText: string; finalText: string; cleanupError: string | null; target: DeliveryTarget }
   | { state: 'cancelled' }
   | { state: 'failed'; audioPath: string; error: string; step: 'transcribing' }
   | {
@@ -99,15 +99,18 @@ export type Session = Base & (
       step: 'delivering'
       rawText: string
       finalText: string
+      cleanupError: string | null
     }
 )
 ```
 
-Three rules follow from this shape:
+These rules follow from this shape:
 
 - `seq` increases with each recording. Delivery starts for session `n` only after every session below `n` is delivered, cancelled, or failed. A `delivering` session holds the queue until it settles.
 - Transcription and cleanup run concurrently across sessions. Only delivery is ordered.
-- `audioPath` stays with a session until it is delivered, and a failed session keeps it. A failed session can be retried from history, so a network error never loses what you said. A delivery failure keeps `rawText` and `finalText`. A retry can then skip the steps already paid for.
+- `audioPath` stays with a session until it is delivered, and a failed session keeps it. A failed session can be retried from history, so a network error never loses what you said. A delivery failure keeps `rawText` and `finalText`.
+- History never pastes. A retry makes the text of its history row, outside the session list and the delivery queue, and you copy it by hand. The row becomes `recovered`, with no target. A retry skips a transcription that was already paid for.
+- Cleaning or transcribing again also updates the history row only.
 - A cleanup failure does not fail the session. The raw transcript is delivered, `cleanupError` records the reason, and the audio file is kept. With no cleanup model configured, the raw transcript is delivered with no error.
 
 A reducer in `src/main/dictation/` owns every transition. The pill, the tray, and the history page all render from the same session list.
@@ -336,7 +339,7 @@ Added after the review before merge:
 - [x] Live, added: a Chromium textarea whose main thread is busy for 0, 150, 300 or 600 ms when Command+V arrives receives the dictation, and the old clipboard comes back afterwards. Before the fix, the fixed 80 ms restore pasted the old clipboard in 15 of 20 runs, every busy run: `docs/evidence/p5-busy-paste-before.txt`. After it, 20 of 20 delivered the dictation: `docs/evidence/p5-busy-paste-after.txt`. `docs/evidence/p5-restore-delay.txt` does not cover busy targets, because idle TextEdit reads on key down.
 - [x] Live, added: two dictations delivered back to back into a Chromium textarea that stays busy for 1500 ms, past the helper's 1000 ms read cap, both land in spoken order. Before `settle`, the second delivery replaced the first on the clipboard and the textarea held the second one twice, in 2 of 2 completed rounds: `docs/evidence/p5-chained-busy-paste-before.txt`. After it, 5 of 5 rounds held both in order: `docs/evidence/p5-chained-busy-paste-after.txt`. A target busy for more than 5 s is not covered.
 - [x] Unit: the project rules extract the folder name from sample titles of VS Code, Cursor, and a terminal. An unknown app gives a null project. Evidence: `src/main/platform/project-rules.test.ts`. The sample titles come from the installed apps, in `docs/evidence/p5-project-titles.txt`.
-- [ ] Live: after a dictation into a Cursor window, the history row holds the Cursor bundle id and the workspace folder name. Proven for the delivered session: its target holds `com.todesktop.230313mzl4w4u92` and the folder name, in `docs/evidence/p5-live-cursor.txt`. Open: the history row does not exist until P8.
+- [x] Live: after a dictation into a Cursor window, the history row holds the Cursor bundle id and the workspace folder name. Proven in P8, in `docs/evidence/p8-live-history.txt`.
 - [x] Perf: time from `ready` to the paste event. Fail above 100 ms. Evidence: 20 of 20 pastes, median 26.5 ms, slowest 46.9 ms, in `docs/evidence/p5-perf-paste.txt`. The slowest run is the first paste after launch. The helper's reply now waits for the target to read the text, so this interval ends at TextEdit's first read of the pasteboard, not at Command+V key up. Before that change the median was 25.4 ms and the slowest run 51.3 ms. A busy target extends the interval by its busy time, up to the 1000 ms cap.
 - [x] Live, added: one helper process reports the app that is focused at each paste, after the focus moves between apps. Evidence: `docs/evidence/p5-live-target-switch.txt`.
 - [ ] Waits for your review.
@@ -375,23 +378,27 @@ Added after the review before merge:
 
 ### P8. Main window, tray, dictionary, prompt, and history
 
-- [ ] Depends on: P4.
-- [ ] Files: `src/main/windows/`, `src/main/storage/`, `src/renderer/app/`.
-- [ ] Change: the tray icon and menu, the main window with navigation, the full settings pages, the dictionary editor, the prompt editor, and a history page with retry for failed sessions.
-- [ ] Result: every setting in this plan has a control.
-- [ ] Unit: the settings schema rejects an invalid file and falls back to defaults.
-- [ ] Unit: the history repository returns sessions in reverse time order.
-- [ ] The history row stores the `DeliveryTarget` of the delivered session. Live: after a dictation into a Cursor window, the history row holds the Cursor bundle id and the workspace folder name. Moved from P5.
-- [ ] Live: change the cleanup prompt, dictate, and assert that the new prompt reached the provider.
-- [ ] Live: force a transcription failure, then retry from history. The text is delivered.
-- [ ] History shows two retry cases. A session whose transcription failed can be transcribed and cleaned again from its audio. A session that was delivered with a `cleanupError` can be cleaned again from its raw transcript, or transcribed and cleaned from zero. The `delivered` state keeps only `finalText` today, so this needs the raw transcript and the audio path on the history row.
-- [ ] Perf: main window open time from the tray. Fail above 300 ms.
+- [x] Depends on: P4.
+- [x] Files: `src/main/windows/`, `src/main/storage/`, `src/renderer/app/`. Also `src/main/dictation/`, `src/main/history-actions.ts`, `src/main/secrets/`, `src/main/platform/project-rules.ts`, `src/shared/`, `src/preload/`, `resources/`, the two verify skills, tests, scripts, and evidence.
+- [x] Change: the tray icon and menu, the main window with navigation, the full settings pages, the dictionary editor, the prompt editor, and a history page with retry for failed sessions. Closing the window hides it, and the app stays in the tray. Evidence: `docs/evidence/p8-e2e.txt`, `docs/evidence/p8-history.png`, `docs/evidence/p8-history-failed.png`, `docs/evidence/p8-dictionary.png`, `docs/evidence/p8-prompt.png`, `docs/evidence/p8-settings.png`.
+- [x] Result: every setting in this plan has a control. Project rules are window title templates such as `* — {project} — Cursor`, and a user rule runs before the built-in rule. The pill position is set by dragging. Evidence: `tests/e2e/projects.spec.ts`, `tests/e2e/prompt.spec.ts`, `tests/e2e/dictionary.spec.ts`, and `src/main/platform/project-rules.test.ts`.
+- [x] Unit: the settings schema rejects an invalid file and falls back to defaults. Evidence: `src/main/storage/settings.test.ts`, test `invalid settings fall back to defaults`. A hand-edited prompt or dictionary beyond the editor limits keeps every other setting.
+- [x] Unit: the history repository returns sessions in reverse time order. Evidence: `src/main/storage/history.test.ts`. Other tests there cover rows interrupted by a quit, a corrupt file, and a damaged table behind an intact header.
+- [x] The history row stores the `DeliveryTarget` of the delivered session. Live: after a dictation into a Cursor window, the history row holds the Cursor bundle id and the workspace folder name. Evidence: 3 of 3 runs in `docs/evidence/p8-live-history.txt`. Rerun: `node scripts/live-history.mjs`.
+- [x] Live: change the cleanup prompt, dictate, and assert that the new prompt reached the provider. Evidence: `tests/e2e/prompt.spec.ts`, against the local provider server.
+- [x] Force a transcription failure, then retry from history. The text appears in the row, nothing is pasted, and **Copy** takes it. Evidence: `tests/e2e/history.spec.ts`, also after a restart, and `docs/evidence/p8-history-recovered.png`. Decided in review: a retry no longer pastes, so the focus hand-back is gone.
+- [x] History shows two retry cases. A session whose transcription failed can be transcribed and cleaned again from its audio. A session with a `cleanupError` can be cleaned again from its raw transcript, or transcribed and cleaned from zero. Neither pastes. A failed delivery keeps its text to copy. A dictation that OpenYap quit on during cleanup is retried from the transcript it already paid for. A failed retry shows the new reason and stays retryable, and a failed **Transcribe again** leaves the row as it was. Evidence: `src/main/history-actions.test.ts`, `tests/e2e/history.spec.ts`. The pipeline checker has no retry promises, because a retry does not enter the pipeline: 9 of 9 properties for 3 and for 4 dictations, and 10 of 10 broken variants caught, in `docs/evidence/p8-pipeline.txt`.
+- [x] Perf: main window open time from the tray. Fail above 300 ms. Evidence: 20 of 20 opens, median 12.8 ms, slowest 34.5 ms, in `docs/evidence/p8-perf-main-window.txt`. The interval starts in the tray click handler and ends when the window is visible and a captured frame holds its content. The window is hidden between opens, not recreated. It excludes the menu bar click itself, and the run is in background mode, so it excludes the focus change. Rerun: `pnpm perf:main-window`.
+- [x] History says when its file cannot be opened or was damaged. One unreadable row does not hide the others. Startup deletes only recordings that their own row released. Evidence: `src/main/storage/history.test.ts`, `tests/e2e/history.spec.ts`.
+- [x] Losing Accessibility after the first setup keeps History and unsaved drafts, also after a restart. Evidence: `tests/e2e/onboarding.spec.ts`, `docs/evidence/p8-accessibility-lost.png`.
+- [x] Window requests during loading and during the full-screen exit, and the quit order. Evidence: `src/main/windows/main.test.ts`, `src/preload/latest.test.ts`, `src/main/shutdown.test.ts`.
+- [ ] A physical click on the menu bar icon. The tests click the menu items in the main process. To confirm, launch the app, click the icon, and choose **Start Dictation**, **Stop Dictation**, **History**, and **Settings…**.
 - [ ] Waits for your review.
 
-- [ ] Bind each stored key to its provider and host.
-- [ ] Do not reject a recording at the silence gate when the level meter never ran.
-- [ ] Escape a dictated `</transcript>` in the cleanup prompt.
-- [ ] Keep memory consistent with disk when a settings write fails.
+- [x] Bind each stored key to its provider and host. A key saved before P8 takes the binding of the model that uses it. The binding is encrypted with the key, so a file edited after that cannot move the key to another host. Evidence: `src/main/secrets/store.test.ts`. The test fails when the refusal is removed: `docs/evidence/p8-security-mutation.txt`.
+- [x] Do not reject a recording at the silence gate when the level meter never ran. Evidence: `src/renderer/pill/capture.test.ts`, `src/renderer/pill/peak-meter.test.ts`.
+- [x] Escape a dictated `</transcript>` in the cleanup prompt. The words stay unmodified, and the frame uses a tag that the text does not contain. Evidence: `src/main/providers/providers.test.ts`.
+- [x] Keep memory consistent with disk when a settings write fails. Evidence: `src/main/storage/settings.test.ts`.
 
 ### P9. Usage records and analytics
 

@@ -22,7 +22,8 @@
     "perf:dictation": "node scripts/measure-dictation.mjs",
     "perf:paste": "node scripts/measure-paste.mjs",
     "perf:hotkey": "node scripts/measure-hotkey.mjs",
-    "perf:media": "node scripts/measure-media.mjs"
+    "perf:media": "node scripts/measure-media.mjs",
+    "perf:main-window": "node scripts/measure-main-window.mjs"
   },
   "dependencies": {
     "@ai-sdk/gateway": "4.0.156",

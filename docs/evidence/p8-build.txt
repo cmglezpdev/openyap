@@ -1,0 +1,33 @@
+$ node scripts/build-helper.mjs && electron-vite build
+Building for production...
+[1 / 1]
+Build complete! (0.34 sec)
+vite v8.4.0 building ssr environment for production...
+transforming...
+✓ 53 modules transformed.
+rendering chunks...
+out/main/index.js  89.96 kB
+
+✓ built in 22ms
+vite v8.4.0 building ssr environment for production...
+transforming...
+✓ 83 modules transformed.
+rendering chunks...
+out/preload/app.js      1.86 kB
+out/preload/index.js  122.80 kB
+
+✓ built in 20ms
+vite v8.4.0 building client environment for production...
+transforming...
+✓ 2380 modules transformed.
+rendering chunks...
+out/renderer/assets/peak-meter-Qdn0teNS.js      0.60 kB
+out/renderer/pill/index.html                    0.71 kB
+out/renderer/app/index.html                     0.71 kB
+out/renderer/assets/pill-1f3UIjW2.css           4.69 kB
+out/renderer/assets/app-CBb5ZSjT.css           38.59 kB
+out/renderer/assets/pill-4nMKJNnG.js           17.40 kB
+out/renderer/assets/app-Cntp3v-F.js           162.39 kB
+out/renderer/assets/player-iMEa2hSW.js      1,279.71 kB
+
+✓ built in 144ms

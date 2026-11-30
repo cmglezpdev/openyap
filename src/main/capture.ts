@@ -2,6 +2,9 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { app, clipboard, ClipboardItem } from 'electron'
 import type { BrowserWindow } from 'electron'
+import { recordHistory } from './storage/history'
+import type { History } from './storage/history'
+import { createHistoryActions } from './history-actions'
 import type { Platform } from './platform/platform'
 import { createDeliverer } from './platform/deliverer'
 import { createPipeline } from './pipeline'
@@ -10,16 +13,18 @@ import type { SecretStore } from './secrets/store'
 import { createDictation } from './dictation/dictation'
 import { createMediaControl } from './media-control'
 import { createCaptureController } from './capture-controller'
-import { removeAudio } from './audio-files'
+import { recordingPath, removeAudio } from './audio-files'
 import { registerPillIpc, sendPill } from './ipc'
+import { shutDown } from './shutdown'
 import { installPermissions } from './permissions'
 import type { SettingsStore } from './storage/settings'
 import { presentationOf, pillWindowSize } from '../shared/pill'
 import { movePill, resizePill, savedPillPosition } from './windows/pill'
 
-export function connectCapture(pill: BrowserWindow, userData: string, settings: SettingsStore, secrets: SecretStore, openSettings: () => void, platform: Platform): void {
+export function connectCapture(pill: BrowserWindow, userData: string, settings: SettingsStore, secrets: SecretStore, openSettings: () => void, platform: Platform, history: History, closeDatabase: () => void) {
+  const pipeline = createPipeline({ settings, secrets, readFile, providers })
   const dictation = createDictation({
-    ...createPipeline({ settings, secrets, readFile, providers }),
+    ...pipeline,
     deliver: createDeliverer({ platform, clipboard: {
       ...clipboard,
       async read() {
@@ -29,6 +34,9 @@ export function connectCapture(pill: BrowserWindow, userData: string, settings: 
       },
     } }),
   })
+  const offHistory = recordHistory(dictation, history)
+  const recordings = join(userData, 'recordings')
+  const actions = createHistoryActions({ history, pipeline, settings, recordingPath: id => recordingPath(recordings, id), removeAudio })
   const media = createMediaControl({ dictation, settings, platform })
   const controller = createCaptureController({
     dictation, settings, removeAudio,
@@ -47,9 +55,8 @@ export function connectCapture(pill: BrowserWindow, userData: string, settings: 
       sendPill(pill, 'recordingSound', recordingSound)
     },
     saveAudio: async ({ id, audio }) => {
-      const directory = join(userData, 'recordings')
-      await mkdir(directory, { recursive: true })
-      const path = join(directory, `${id}.webm`)
+      await mkdir(recordings, { recursive: true })
+      const path = recordingPath(recordings, id)
       await writeFile(path, audio, { mode: 0o600 })
       return path
     },
@@ -81,11 +88,11 @@ export function connectCapture(pill: BrowserWindow, userData: string, settings: 
   })
   app.once('before-quit', event => {
     event.preventDefault()
-    const timeout = Promise.withResolvers<void>()
-    const timer = setTimeout(timeout.resolve, 3_000)
-    void Promise.race([Promise.all([media.dispose(), dictation.close()]), timeout.promise])
-      .finally(() => { clearTimeout(timer) })
-      .then(() => settings.flush()).catch(() => {}).then(() => { app.quit() })
+    void shutDown({
+      drain: [media.dispose, dictation.close],
+      steps: [offHistory, closeDatabase, settings.flush, () => { app.quit() }],
+      timeout: 3_000,
+    })
   })
   const offHotkey = platform.onHotkey(controller.hotkey)
   pill.once('closed', () => {
@@ -93,4 +100,5 @@ export function connectCapture(pill: BrowserWindow, userData: string, settings: 
     void media.dispose()
     controller.dispose()
   })
+  return { dictation, actions, toggle() { if (!controller.toggle()) openSettings() } }
 }

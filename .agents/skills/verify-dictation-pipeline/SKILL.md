@@ -17,7 +17,7 @@ It needs Node 24 and nothing else: no install, no build. It takes about 11 secon
 
 ## When a change touches the verified code
 
-The check covers these files. `coverage.json` holds the same list and the sync commit.
+The check covers these files. `coverage.json` holds the same list, with the git blob id each file had when the check was last confirmed to describe it.
 
 | File | What the check exercises |
 | --- | --- |
@@ -25,9 +25,9 @@ The check covers these files. `coverage.json` holds the same list and the sync c
 | `src/main/dictation/dictation.ts` | `createDictation`: `start`, `stop`, `cancel`, `close`, `dispatch`, `process`, `deliver` |
 | `src/main/dictation/recorder.ts` | `createRecorder`: `toggle`, `cancel`, `captureFinished`, `captureFailed` and the capture phase |
 
-Sync commit: `9049e55`. At that commit the check was confirmed to describe these files.
+A blob id depends only on the content of the file, so it stays valid after a squash merge. `git diff <blob id> <file>` shows what changed since then.
 
-Run the check when your diff touches any of the three files. Also run it when you change `Session` in `src/shared/session.ts`, because the reducer builds those states. The first output line tells you whether a covered file differs from the sync commit.
+Run the check when your diff touches any of the three files. Also run it when you change `Session` in `src/shared/session.ts`, because the reducer builds those states. The first output line tells you whether a covered file differs from its recorded blob id.
 
 ## What is checked
 
@@ -60,7 +60,7 @@ No formal verifier runs on TypeScript, and a TLA+ model would be a second copy o
 
 ## Bounds and assumptions
 
-- **Bound:** up to 3 dictations by default, in every order of the steps above (5376 states). `--sessions 4` raises it to 59322 states and takes about 3.5 minutes; it passed at the sync commit. A pass says nothing about bugs that need more dictations than the bound.
+- **Bound:** up to 3 dictations by default, in every order of the steps above (5376 states). `--sessions 4` raises it to 59322 states and takes about 3.5 minutes; it passed on the recorded files. A pass says nothing about bugs that need more dictations than the bound.
 - **One step at a time:** each step finishes its promise callbacks before the next step starts. In the app, two replies can arrive in one tick. Their callbacks still run one after the other, so this covers them as long as the covered code awaits only the injected functions.
 - **Every reply arrives:** `NothingStuck` assumes each provider call, paste and save eventually answers, and that the pill window answers each stop command. A provider that never answers is out of scope.
 - **Fakes at the edges:** real transcription, cleanup, clipboard handling, the Swift helper, audio files and IPC are replaced. The check does not cover `src/main/pipeline.ts`, `src/main/platform/deliverer.ts`, `src/main/capture-controller.ts`, `src/main/hotkey-session.ts`, or the renderer.
@@ -108,6 +108,6 @@ This copies the three files to a temporary folder ten times, breaks one thing in
 1. Run the check. Handle a failure as described above.
 2. Run it with `--mutants`. Fix every `MISSED` and `STALE` line.
 3. Read your diff against the "How it works" list. If the change adds a way for events to arrive (a new command on the recorder, a new dependency, a new session state, a new async step), add it to `world.enabled` and `world.apply` in `check.mjs`, and add a property and a variant when it carries a new promise.
-4. Only then set `syncCommit` in `coverage.json` to the commit that contains the change, and update the sync commit line and the state count in this file. Moving the sync commit says that someone confirmed the check describes the code at that commit. Do not move it for a change you have not read.
+4. Only then set the changed files in `coverage.json` to the output of `git hash-object <file>`, in the same pull request as the change, and update the state count in this file. A new blob id says that someone confirmed the check describes that version of the file. Do not record one for a change you have not read.
 
 When covered code changed in the past without this check being rerun, use `/pstack:maintain-formal-verification-skill`.

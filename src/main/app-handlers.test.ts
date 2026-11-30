@@ -1,12 +1,17 @@
+import type { DatabaseSync } from 'node:sqlite'
+import { mkdtempSync, rmSync } from 'node:fs'
+import { openDatabase } from './storage/database'
+import { createHistory } from './storage/history'
+import { createHistoryActions } from './history-actions'
 import { mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { expect, test, vi } from 'vitest'
+import { afterEach, expect, test, vi } from 'vitest'
 import { requests, requestNames } from '../shared/app-ipc'
 import { defaultHotkeys } from '../shared/hotkeys'
 import type { Shortcut } from '../shared/hotkeys'
 import type { Request, RequestInput } from '../shared/app-ipc'
-import { createAppHandlers, handleAppRequest, pruneUnusedKeys } from './app-handlers'
+import { createAppHandlers as buildAppHandlers, handleAppRequest, pruneUnusedKeys } from './app-handlers'
 import { createCaptureController } from './capture-controller'
 import { createDictation } from './dictation/dictation'
 import { createPipeline } from './pipeline'
@@ -17,6 +22,17 @@ import { testCipher } from './secrets/test-cipher'
 import { requestFixture } from './request-fixture'
 import { createSettingsStore } from './storage/settings'
 
+const databases: { database: DatabaseSync; directory: string }[] = []
+afterEach(() => { for (const { database, directory } of databases.splice(0)) { database.close(); rmSync(directory, { recursive: true, force: true }) } })
+function createAppHandlers(deps: Omit<Parameters<typeof buildAppHandlers>[0], 'history' | 'historyWarning' | 'actions' | 'copyText'>) {
+  const directory = mkdtempSync(join(tmpdir(), 'openyap-handler-'))
+  const { db: database, warning: historyWarning } = openDatabase(directory)
+  databases.push({ database, directory })
+  const history = createHistory(database)
+  const pipeline = createPipeline({ ...deps, readFile: async () => new Uint8Array([1]) })
+  return buildAppHandlers({ ...deps, history, historyWarning, actions: createHistoryActions({ ...deps, history, pipeline, recordingPath: id => `${id}.webm`, removeAudio: async () => {} }), copyText: async () => {} })
+}
+
 test('no IPC channel returns a stored key', async () => {
   const key = 'private-ipc-key-9876'
   const directory = await mkdtemp(join(tmpdir(), 'openyap-ipc-'))
@@ -24,7 +40,7 @@ test('no IPC channel returns a stored key', async () => {
   try {
     const settings = await createSettingsStore(directory)
     const secrets = createSecretStore({ directory, cipher: testCipher() })
-    const ref = await secrets.add(key)
+    const ref = await secrets.add(key, { provider: 'openai-compatible', origin: new URL(server.url).origin })
     const handlers = createAppHandlers({ platform: { accessibility: () => 'granted', requestAccessibility() {} }, hotkeys: { suspend() {} }, settings, secrets, providers })
     const config = { provider: 'openai-compatible', baseUrl: server.url, keyRef: ref, model: 'whisper-1' } as const
     await settings.update({ models: { transcription: config, cleanup: config } })
@@ -63,8 +79,8 @@ test('a key added for one role survives saving the other role, and unused keys a
     const settings = await createSettingsStore(directory)
     const secrets = createSecretStore({ directory, cipher: testCipher() })
     const handlers = createAppHandlers({ platform: { accessibility: () => 'granted', requestAccessibility() {} }, hotkeys: { suspend() {} }, settings, secrets, providers })
-    const first = await handlers.addKey({ key: 'first-key-1111' })
-    const second = await handlers.addKey({ key: 'second-key-2222' })
+    const first = await handlers.addKey({ key: 'first-key-1111', provider: 'gateway', baseUrl: null })
+    const second = await handlers.addKey({ key: 'second-key-2222', provider: 'gateway', baseUrl: null })
     await handlers.saveModelConfig({ role: 'transcription', config: { provider: 'gateway', baseUrl: null, keyRef: first.ref, model: 'model' } })
     const saved = await handlers.saveModelConfig({ role: 'cleanup', config: { provider: 'gateway', baseUrl: null, keyRef: second.ref, model: 'model' } })
     expect(saved.keys).toEqual([first, second])
@@ -81,16 +97,16 @@ test('startup pruning keeps every key when the settings file is missing or inval
   const directory = await mkdtemp(join(tmpdir(), 'openyap-ipc-'))
   try {
     const secrets = createSecretStore({ directory, cipher: testCipher() })
-    const ref = await secrets.add('kept-key-4321')
+    const ref = await secrets.add('kept-key-4321', { provider: 'gateway' })
     await pruneUnusedKeys(await createSettingsStore(directory), secrets)
     await writeFile(join(directory, 'settings.json'), '{ not json')
     await pruneUnusedKeys(await createSettingsStore(directory), secrets)
     await writeFile(join(directory, 'settings.json'), JSON.stringify({ unknown: true }))
     await pruneUnusedKeys(await createSettingsStore(directory), secrets)
-    expect(await secrets.list()).toEqual([{ ref, lastFour: '4321' }])
+    expect(await secrets.list()).toEqual([{ ref, lastFour: '4321', binding: { provider: 'gateway' } }])
     await writeFile(join(directory, 'settings.json'), JSON.stringify({ pillPosition: null }))
     await pruneUnusedKeys(await createSettingsStore(directory), secrets)
-    expect(await secrets.list()).toEqual([{ ref, lastFour: '4321' }])
+    expect(await secrets.list()).toEqual([{ ref, lastFour: '4321', binding: { provider: 'gateway' } }])
   } finally {
     await rm(directory, { recursive: true, force: true })
   }
@@ -116,7 +132,7 @@ test.each(['{ not json', '{"unknown":true}'])('invalid settings survive launch, 
   try {
     const cipher = testCipher()
     const secrets = createSecretStore({ directory, cipher })
-    const refs = await Promise.all([secrets.add('first-1111'), secrets.add('second-2222')])
+    const refs = await Promise.all([secrets.add('first-1111', { provider: 'gateway' }), secrets.add('second-2222', { provider: 'gateway' })])
     await writeFile(join(directory, 'settings.json'), invalid)
     const firstLaunch = await createSettingsStore(directory)
     await pruneUnusedKeys(firstLaunch, secrets)
@@ -143,7 +159,7 @@ test('an unreadable legacy key stays visible while Add, Save, and Clear reply ok
     const secrets = createSecretStore({ directory, cipher: testCipher() })
     const handlers = createAppHandlers({ platform: { accessibility: () => 'granted', requestAccessibility() {} }, hotkeys: { suspend() {} }, settings, secrets, providers })
     expect(await handleAppRequest(handlers, 'getSettings', undefined)).toMatchObject({ ok: true, value: { keys: [{ ref: broken, lastFour: null }] } })
-    const added = await handleAppRequest(handlers, 'addKey', { key: 'replacement-5678' })
+    const added = await handleAppRequest(handlers, 'addKey', { key: 'replacement-5678', provider: 'gateway', baseUrl: null })
     expect(added.ok).toBe(true)
     if (!added.ok) throw new Error('Key addition failed')
     const config = { provider: 'gateway', baseUrl: null, keyRef: added.value.ref, model: 'model' }
@@ -160,7 +176,7 @@ test('Gateway IPC rejects a custom base URL for listing and saving before provid
   try {
     const settings = await createSettingsStore(directory)
     const secrets = createSecretStore({ directory, cipher: testCipher() })
-    const added = await secrets.add('fixture-1234')
+    const added = await secrets.add('fixture-1234', { provider: 'gateway' })
     const gateway = vi.fn(providers.gateway)
     const handlers = createAppHandlers({ platform: { accessibility: () => 'granted', requestAccessibility() {} }, hotkeys: { suspend() {} }, settings, secrets, providers: { ...providers, gateway } })
     const source = { provider: 'gateway', baseUrl: 'https://other.example/v1', keyRef: added }

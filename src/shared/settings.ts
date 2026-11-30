@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { projectRule } from './project-rules'
 import { defaultHotkeys, hotkeysSchema } from './hotkeys'
 import { defaultRecordingSound, recordingSound } from './sounds'
 
@@ -24,6 +25,7 @@ export const settingsSchema = z.object({
   models: z.object({ transcription: modelConfig.nullable().default(null), cleanup: modelConfig.nullable().default(null) }).strict().default({ transcription: null, cleanup: null }),
   cleanupPrompt: z.string().default(defaultCleanupPrompt),
   dictionary: z.array(z.string()).default([]),
+  projectRules: z.array(projectRule).default([]),
   hotkeys: hotkeysSchema.default(defaultHotkeys),
   recordingSound: recordingSound.default(defaultRecordingSound),
   pauseMedia: z.boolean().default(true),

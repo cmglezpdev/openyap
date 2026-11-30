@@ -14,9 +14,9 @@ Model settings let a user choose a provider, base URL, API key, and model for Tr
 
 ## How to get to it (user POV)
 
-- Open OpenYap. The Settings window shows the `Transcription`, `Cleanup`, and `Hotkeys` cards once Accessibility is granted.
+- Choose Settings in the sidebar. The page shows the `Transcription`, `Cleanup`, and `Hotkeys` cards once Accessibility is granted.
 - Click the disabled pill. The Settings window comes forward.
-- Click the Dock icon after closing the window. The Settings window reopens.
+- Click the Dock icon after closing the window. The main window reappears on its last page.
 
 ## Driving it with control-openyap
 

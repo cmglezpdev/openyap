@@ -16,7 +16,7 @@ This directory is the maintained source for verifying what a user can do in Open
 - Treat every command as literal. Keep quoted names and flags unchanged.
 - Prefer roles, labels, and test ids. Use `--css` only for the pill's `data-*` attributes.
 - Wait with `$C wait`, `$C wait-audio`, or `$C sessions --wait-state`. Do not sleep.
-- Provider behavior is set at launch. A recipe that needs an error or a delay names the launch flag.
+- Provider behavior starts from the launch flags. Use `$C provider --clear` to recover a provider without restarting.
 
 ## Proof and skip reporting
 
@@ -47,9 +47,17 @@ Keep implementation details out of the map. Name only user paths, stable handles
 - [Accessibility onboarding](./onboarding.md) covers the permission screen and its handoff to Settings.
 - [Pill states and position](./pill.md) covers the disabled pill, setup and error notices, and dragging the pill.
 
+- [History](./history.md) covers failed dictation retry, redo, copy, live updates, and audio retention.
+- [Dictionary](./dictionary.md) covers add, duplicate rejection, immediate save, and remove.
+- [Prompt](./prompt.md) covers draft retention, save, and reset to the shared default.
+- [Projects](./projects.md) covers title templates, validation, edits, and removals.
+- [Tray](./tray.md) covers menu status, dictation toggle, page navigation, and hidden-window reopening.
+
 ## Proven recipes
 
 Only recipes run end to end through `control-openyap` are listed here. Add a line when you prove another.
 
 - `dictation`: `Record` through `Proof`, on commit `9049e55`.
 - `model-settings`, `hotkeys`, `onboarding`, `pill`: partly run. Each file's first Gotcha names the bullets that were run and the ones that were not.
+
+- `history`: Configure through Proof, run `default-20261130-031023`; one failed row became Ready to copy, audio removed, clipboard fingerprint unchanged, no new session.

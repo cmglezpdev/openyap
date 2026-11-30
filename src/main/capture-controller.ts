@@ -44,7 +44,7 @@ export function createCaptureController(deps: {
       if (session.state === last?.state) continue
       if (session.state === 'failed') setNotice({ kind: 'error', message: session.error })
       if (session.state !== 'delivered') continue
-      if (session.cleanupError) {
+      if (session.cleanupError !== null) {
         setNotice({ kind: 'error', message: `Cleanup failed: ${session.cleanupError}. The raw transcript was pasted.` })
       } else if (last && 'audioPath' in last) {
         void deps.removeAudio(last.audioPath).catch(() => { setNotice({ kind: 'error', message: 'Could not delete audio recording' }) })

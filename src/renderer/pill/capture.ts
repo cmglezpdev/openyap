@@ -14,7 +14,7 @@ type Recording = {
   stream: MediaStream
   context: AudioContext
   frame: number
-  peak: number
+  peak: number | null
 }
 type Phase =
   | { type: 'idle' }
@@ -80,11 +80,11 @@ export function createCapture(api: Pick<OpenYap, 'captureFinished' | 'captureFai
       source.connect(peakMeter).connect(context.destination)
       const samples = new Uint8Array(analyser.frequencyBinCount)
       const levels = Array.from({ length: barCount }, () => 0)
-      const recording: Recording = { type: 'recording', id, recorder, stream, context, frame: 0, peak: 0 }
+      const recording: Recording = { type: 'recording', id, recorder, stream, context, frame: 0, peak: null }
       peakMeter.port.onmessage = (event: MessageEvent<unknown>) => {
         if (typeof event.data !== 'number' || !Number.isFinite(event.data)) return
-        if (!hasAudibleSignal(recording.peak) && hasAudibleSignal(event.data)) performance.mark(`openyap:audio-signal:${id}`)
-        recording.peak = Math.max(recording.peak, event.data)
+        if (!hasAudibleSignal(recording.peak ?? 0) && hasAudibleSignal(event.data)) performance.mark(`openyap:audio-signal:${id}`)
+        recording.peak = Math.max(recording.peak ?? 0, event.data)
       }
       const chunks: Blob[] = []
       recorder.ondataavailable = event => { if (event.data.size) chunks.push(event.data) }
@@ -97,7 +97,7 @@ export function createCapture(api: Pick<OpenYap, 'captureFinished' | 'captureFai
           return
         }
         performance.mark(`openyap:audio-peak:${id}`, { detail: recording.peak })
-        if (!hasAudibleSignal(recording.peak)) {
+        if (recording.peak !== null && !hasAudibleSignal(recording.peak)) {
           api.captureFailed({ id, error: 'No audio detected' })
           return
         }

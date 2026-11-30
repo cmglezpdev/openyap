@@ -1,4 +1,4 @@
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { expect, test } from 'vitest'
@@ -54,4 +54,36 @@ test('settings subscribers see saved model changes immediately and can unsubscri
   } finally {
     await rm(directory, { recursive: true, force: true })
   }
+})
+
+
+test('a failed settings write leaves memory and subscribers unchanged and later writes recover', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'openyap-settings-'))
+  try {
+    const store = await createSettingsStore(directory)
+    await store.update({ dictionary: ['saved'] })
+    const seen: string[][] = []
+    store.subscribe(value => { seen.push(value.dictionary) })
+    await rm(join(directory, 'settings.json'))
+    await mkdir(join(directory, 'settings.json'))
+    await expect(store.update({ dictionary: ['lost'] })).rejects.toThrow()
+    expect(store.get().dictionary).toEqual(['saved'])
+    expect(seen).toEqual([])
+    await rm(join(directory, 'settings.json'), { recursive: true })
+    await Promise.all([
+      store.update(current => ({ dictionary: [...current.dictionary, 'first'] })),
+      store.update(current => ({ dictionary: [...current.dictionary, 'second'] })),
+    ])
+    expect((await createSettingsStore(directory)).get().dictionary).toEqual(['saved', 'first', 'second'])
+    expect(seen).toEqual([['saved', 'first'], ['saved', 'first', 'second']])
+  } finally { await rm(directory, { recursive: true, force: true }) }
+})
+
+test.each([{ bundleId: '', pattern: '{project}' }, { bundleId: 'app', pattern: '*' }, { bundleId: 'app', pattern: '{project} {project}' }])('invalid project rules reject the settings file and fall back to defaults: %j', rule => {
+  expect(parseSettings(JSON.stringify({ projectRules: [rule] }))).toEqual(defaults)
+})
+
+test('a hand-edited prompt or dictionary beyond the editor limits keeps every other setting', () => {
+  const settings = { ...defaults, pauseMedia: false, cleanupPrompt: '', dictionary: ['x'.repeat(200), ''] }
+  expect(parseSettings(JSON.stringify(settings))).toEqual(settings)
 })

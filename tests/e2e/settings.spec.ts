@@ -5,7 +5,7 @@ import { providerServer } from '../../src/main/providers/test-server'
 import { cleanup, launch, temporaryUserData, windowByTitle } from './helpers'
 import { configureCompatible } from './provider-helpers'
 
-test('an unreadable key stays visible and can be replaced while Save and Clear succeed', async () => {
+test('an unbound legacy key is not offered and can be replaced while Save and Clear succeed', async () => {
   const userData = await temporaryUserData()
   const ref = crypto.randomUUID()
   await writeFile(join(userData, 'secrets.json'), JSON.stringify({ [ref]: Buffer.from('unreadable').toString('base64') }))
@@ -14,8 +14,8 @@ test('an unreadable key stays visible and can be replaced while Save and Clear s
   try {
     const page = await windowByTitle(app, 'OpenYap')
     const card = page.locator('[data-slot="card"][aria-label="Transcription"]')
-    await card.getByLabel('Stored key', { exact: true }).selectOption(ref)
-    await expect(card.getByText('Stored key cannot be read. Add it again.', { exact: true })).toBeVisible()
+    await expect(card.getByLabel('Stored key', { exact: true }).locator('option')).toHaveCount(1)
+    await expect(card.getByLabel('Stored key', { exact: true }).locator(`option[value="${ref}"]`)).toHaveCount(0)
     await configureCompatible(page, server.url, 'replacement-fixture-1234', ['Transcription'])
     await card.getByRole('button', { name: 'Clear', exact: true }).click()
     await expect(card.getByRole('status')).toHaveText('Cleared')
@@ -40,7 +40,8 @@ test('source edits clear the key selection and incomplete base URLs show an inli
     await expect(base).toHaveAttribute('aria-invalid', 'true')
     await expect(card.getByRole('status')).toContainText('Enter a full URL starting with https://')
     await expect(card.getByRole('button', { name: 'Save', exact: true })).toBeDisabled()
-    await stored.selectOption({ label: '••••1234' })
+    await expect(stored.locator('option')).toHaveCount(1)
+    await expect(card.getByRole('button', { name: 'Add key', exact: true })).toBeDisabled()
     await base.fill(server.url)
     await expect(stored).toHaveValue('')
     await expect(base).toHaveAttribute('aria-invalid', 'false')

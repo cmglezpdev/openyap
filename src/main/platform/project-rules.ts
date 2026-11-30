@@ -1,3 +1,6 @@
+import { matchProject } from '../../shared/project-rules'
+import type { ProjectRule } from '../../shared/project-rules'
+
 type Window = { windowTitle: string | null; documentUrl: string | null }
 
 function editor({ windowTitle }: Window): string | null {
@@ -22,6 +25,13 @@ const rules = new Map<string, (window: Window) => string | null>([
   ['com.todesktop.230313mzl4w4u92', editor],
   ['com.apple.Terminal', terminal],
 ])
-export function projectFor(bundleId: string, window: Window): string | null {
+export function projectFor(bundleId: string, window: Window, custom: readonly ProjectRule[] = []): string | null {
+  if (window.windowTitle !== null) {
+    for (const rule of custom) {
+      if (rule.bundleId !== bundleId) continue
+      const project = matchProject(rule.pattern, window.windowTitle)?.trim()
+      if (project) return project
+    }
+  }
   return rules.get(bundleId)?.(window) ?? null
 }

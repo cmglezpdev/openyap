@@ -120,7 +120,7 @@ test('a failed session 1 does not block the delivery of session 2', async () => 
   pending(h.transcriptions, first).reject(new Error('transcription offline'))
   await reaches(h.dictation, first, 'failed')
   expect(session(h.dictation, first)).toEqual({
-    id: first, seq: 1, state: 'failed', step: 'transcribing',
+    id: first, seq: 1, startedAt: expect.any(Number), state: 'failed', step: 'transcribing',
     audioPath: 'one.wav', error: 'transcription offline',
   })
   expect(h.clean.mock.calls).toEqual([[{ sessionId: second, rawText: 'raw Two.' }]])
@@ -133,7 +133,7 @@ test('a cancelled recording never reaches the transcriber', async () => {
   const cancelled = started(h.dictation.start())
   expect(h.dictation.cancel()).toEqual({ ok: true, id: cancelled })
   expect(h.transcribe).not.toHaveBeenCalled()
-  expect(session(h.dictation, cancelled)).toEqual({ id: cancelled, seq: 1, state: 'cancelled' })
+  expect(session(h.dictation, cancelled)).toEqual({ id: cancelled, seq: 1, startedAt: expect.any(Number), state: 'cancelled' })
   const stopped = record(h.dictation, 'stopped.wav')
   expect(h.transcribe.mock.calls).toEqual([[{ sessionId: stopped, audioPath: 'stopped.wav' }]])
   await h.finish(stopped, 'Stopped.')
@@ -176,8 +176,8 @@ test('a deliverer rejection keeps both texts and releases the next session', asy
   pending(h.deliveries, first).reject(new Error('paste unavailable'))
   await reaches(h.dictation, first, 'failed')
   expect(session(h.dictation, first)).toEqual({
-    id: first, seq: 1, state: 'failed', step: 'delivering', audioPath: 'one.wav',
-    rawText: 'raw One.', finalText: 'One.', error: 'paste unavailable',
+    id: first, seq: 1, startedAt: expect.any(Number), state: 'failed', step: 'delivering', audioPath: 'one.wav',
+    rawText: 'raw One.', finalText: 'One.', cleanupError: null, error: 'paste unavailable',
   })
   expect(h.deliver.mock.calls).toEqual([
     [{ sessionId: first, finalText: 'One.' }],
@@ -309,9 +309,9 @@ test.each(['transcribing', 'delivering'] satisfies Session['state'][])(
     }
     await reaches(h.dictation, id, 'failed')
     const texts = step === 'transcribing' ? {}
-      : { rawText: 'raw', finalText: 'Final.' }
+      : { rawText: 'raw', finalText: 'Final.', cleanupError: null }
     expect(session(h.dictation, id)).toEqual({
-      id, seq: 1, state: 'failed', step, audioPath: 'one.wav', error: error.message, ...texts,
+      id, seq: 1, startedAt: expect.any(Number), state: 'failed', step, audioPath: 'one.wav', error: error.message, ...texts,
     })
   },
 )

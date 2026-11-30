@@ -2,7 +2,7 @@
 // Exhaustive check of the dictation pipeline. It runs the real createDictation, transition and createRecorder
 // through every order of user actions, renderer messages and provider replies, up to a number of dictations.
 // See SKILL.md for the properties, the bounds and how to read a failure.
-import { execFileSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
 import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { registerHooks } from 'node:module'
 import { tmpdir } from 'node:os'
@@ -256,7 +256,7 @@ export const mutants = [
     from: "      if (!rawText.trim()) throw new Error('No speech detected')\n    } catch (error) {\n      dispatch({ type: 'failed', id, error: errorMessage(error) })\n      return",
     to: "      if (!rawText.trim()) throw new Error('No speech detected')\n    } catch (error) {\n      return" },
   { property: 'PillStaysUsable', file: 'recorder', what: 'the recorder does not return to idle after a failed capture',
-    from: "    deps.dictation.cancel()\n    phase = { type: 'idle' }\n  }\n\n  function start()", to: "    deps.dictation.cancel()\n  }\n\n  function start()" },
+    from: "    deps.dictation.cancel()\n    phase = { type: 'idle' }\n  }\n\n  function start(cue: StartCue = 'now')", to: "    deps.dictation.cancel()\n  }\n\n  function start(cue: StartCue = 'now')" },
   { property: 'NoPasteAfterClose', file: 'dictation', what: 'quitting no longer stops new pastes',
     from: 'const next = closed ? null : nextDeliverable(state)', to: 'const next = nextDeliverable(state)' },
   { property: 'NoInternalError', file: 'reducer', what: 'the reducer rejects a failure while transcribing',
@@ -272,11 +272,13 @@ function report(found) {
   }
 }
 
+// coverage.json holds the git blob id of each file as it was when the check was last confirmed to describe it.
+// A blob id depends only on the content, so it stays valid after a squash merge, which drops the branch's commits.
 function staleness() {
-  try {
-    const changed = execFileSync('git', ['-C', repo, 'diff', '--name-only', coverage.syncCommit, '--', ...coverage.covered], { encoding: 'utf8' }).trim()
-    return changed ? changed.split('\n') : []
-  } catch { return null }
+  return Object.entries(coverage.covered).filter(([file, blob]) => {
+    const content = readFileSync(join(repo, file))
+    return createHash('sha1').update(`blob ${content.length}\0`).update(content).digest('hex') !== blob
+  }).map(([file]) => file)
 }
 
 async function main() {
@@ -306,9 +308,8 @@ async function main() {
     return
   }
   const changed = staleness()
-  if (changed === null) console.log(`Coverage: could not compare with sync commit ${coverage.syncCommit}.`)
-  else if (changed.length) console.log(`Coverage: changed since sync commit ${coverage.syncCommit}: ${changed.join(', ')}. Read "When the covered code changed" in SKILL.md.`)
-  else console.log(`Coverage: covered files match sync commit ${coverage.syncCommit}.`)
+  if (changed.length) console.log(`Coverage: changed since the check was confirmed: ${changed.join(', ')}. Read "When the covered code changed" in SKILL.md.`)
+  else console.log('Coverage: the covered files are the ones the check was confirmed against.')
   const started = Date.now()
   const { states, found, truncated } = await explore(await load(repo), limit)
   report(found)

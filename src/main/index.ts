@@ -1,84 +1,52 @@
 import { createPlatform } from './platform/select'
 import { join } from 'node:path'
-import { app, BrowserWindow, nativeTheme } from 'electron'
-import { APP_NAME } from '../shared/app'
-import { registerAppIpc } from './app-ipc'
+import { app, clipboard, nativeTheme } from 'electron'
+import { registerAppIpc, sendApp } from './app-ipc'
+import { removeReleasedAudio } from './audio-files'
 import { createAppHandlers, pruneUnusedKeys } from './app-handlers'
 import { providers } from './providers'
 import { connectCapture } from './capture'
 import { createHotkeyConfig } from './hotkey-config'
 import { createSecretStore } from './secrets/store'
 import { safeStorageCipher } from './secrets/safe-storage'
+import { openDatabase } from './storage/database'
+import { createHistory } from './storage/history'
 import { createSettingsStore } from './storage/settings'
-import { background, showWindow, startInBackground } from './windows/background'
+import { startInBackground } from './windows/background'
 import { createPill, loadPill } from './windows/pill'
-
-let mainWindow: BrowserWindow | null = null
-
-function createWindow(resumeHotkeys: () => void): void {
-  const window = new BrowserWindow({
-    width: 1000,
-    height: 700,
-    title: APP_NAME,
-    backgroundColor: '#0a0a0a',
-    show: false,
-    webPreferences: {
-      preload: join(__dirname, '../preload/app.js'),
-      contextIsolation: true,
-      nodeIntegration: false,
-      sandbox: true,
-      backgroundThrottling: !background,
-    },
-  })
-
-  window.webContents.on('will-navigate', event => { event.preventDefault() })
-  window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
-  mainWindow = window
-  window.once('closed', () => {
-    mainWindow = null
-    resumeHotkeys()
-  })
-  window.on('blur', resumeHotkeys)
-  window.webContents.on('did-start-loading', resumeHotkeys)
-  window.once('ready-to-show', () => {
-    if (process.env.OPENYAP_PERF === '1') {
-      process.stdout.write(`OPENYAP_READY_TO_SHOW ${Date.now()}\n`, () => app.quit())
-      return
-    }
-    showWindow(window)
-  })
-
-  if (!app.isPackaged && process.env.ELECTRON_RENDERER_URL) {
-    void window.loadURL(`${process.env.ELECTRON_RENDERER_URL}/app/index.html`)
-  } else {
-    void window.loadFile(join(__dirname, '../renderer/app/index.html'))
-  }
-}
+import { createMainWindow } from './windows/main'
+import { createTray } from './windows/tray'
 
 startInBackground()
 
 void app.whenReady().then(async () => {
   if (!app.isPackaged) app.dock?.setIcon(join(app.getAppPath(), 'resources/icon.png'))
   nativeTheme.themeSource = 'dark'
-  const platform = createPlatform()
-  app.once('will-quit', platform.dispose)
   const userData = app.getPath('userData')
   const settings = await createSettingsStore(userData)
+  const platform = createPlatform(() => settings.get().projectRules)
+  app.once('will-quit', platform.dispose)
+  const { db: database, warning: historyWarning } = openDatabase(userData)
+  const history = createHistory(database)
+  void removeReleasedAudio(join(userData, 'recordings'), history).catch(error => { console.error('Removing released recordings failed', error) })
   const pill = createPill(settings.get())
   const secrets = createSecretStore({ directory: userData, cipher: safeStorageCipher })
+  await secrets.migrateBindings(settings.get().models).catch(error => { console.error('Migrating key bindings failed', error) })
   await pruneUnusedKeys(settings, secrets).catch(error => { console.error('Pruning unused keys failed', error) })
   const hotkeys = createHotkeyConfig({ settings, platform })
   const resumeHotkeys = (): void => { hotkeys.suspend(false) }
-  connectCapture(pill, userData, settings, secrets, () => {
-    if (!mainWindow) createWindow(resumeHotkeys)
-    if (mainWindow) showWindow(mainWindow)
-  }, platform)
+  const main = createMainWindow(resumeHotkeys)
+  const { dictation, actions, toggle } = connectCapture(pill, userData, settings, secrets, () => {
+    main.open('settings')
+  }, platform, history, () => { database.close() })
+  createTray({ dictation, toggle, open: main.open })
   loadPill(pill)
-  registerAppIpc(() => mainWindow, createAppHandlers({ settings, secrets, providers, platform, hotkeys }))
-  createWindow(resumeHotkeys)
-  app.on('activate', () => {
-    if (!mainWindow) createWindow(resumeHotkeys)
-  })
+  registerAppIpc(main.get, createAppHandlers({ settings, secrets, providers, platform, hotkeys, history, historyWarning, actions, copyText: text => clipboard.writeText(text) }))
+  const historyChanged = (): void => { sendApp(main.get(), 'historyChanged', undefined) }
+  history.subscribe(historyChanged)
+  actions.subscribe(historyChanged)
+  main.open()
+  app.on('activate', () => { main.open() })
 })
 
 app.on('window-all-closed', () => {
