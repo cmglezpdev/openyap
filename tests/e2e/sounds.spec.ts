@@ -14,7 +14,7 @@ test('recording sounds preview in order, save on change, and survive a reload', 
     const card = page.locator('[data-slot="card"][aria-label="Recording sound"]')
     const select = card.getByRole('combobox', { name: 'Recording sound' })
     await expect(select).toHaveValue('felt')
-    await expect(select.locator('option')).toHaveText(['Felt', 'Felt duo', 'Thock', 'Pop', 'Tick', 'Off'])
+    await expect(select.locator('option')).toHaveText(['Felt', 'Felt duo', 'Thock', 'Pop', 'Tick', 'Chime', 'Off'])
     await select.selectOption('tick')
     await expect(select).toBeEnabled()
     await card.getByRole('button', { name: 'Play', exact: true }).click()
