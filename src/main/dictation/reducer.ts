@@ -98,9 +98,16 @@ export function transition(state: DictationState, event: SessionEvent): Transiti
       const previous = state.sessions.find(session => session.id === source.id)
       if (previous && previous.state !== 'failed') return { ok: false, reason: 'invalid-transition' }
       const base = { id: source.id, startedAt: source.startedAt, audioPath: source.audioPath, seq: state.nextSeq }
-      const retried: Session = source.from === 'audio'
-        ? { ...base, state: 'transcribing' }
-        : { ...base, state: 'ready', rawText: source.rawText, finalText: source.finalText, cleanupError: source.cleanupError }
+      let retried: Session
+      switch (source.from) {
+        case 'audio': retried = { ...base, state: 'transcribing' }; break
+        case 'transcript': retried = { ...base, state: 'cleaning', rawText: source.rawText }; break
+        case 'text': retried = { ...base, state: 'ready', rawText: source.rawText, finalText: source.finalText, cleanupError: source.cleanupError }; break
+        default: {
+          const exhaustive: never = source
+          return exhaustive
+        }
+      }
       return { ok: true, state: { sessions: [...state.sessions.filter(session => session.id !== source.id), retried], nextSeq: state.nextSeq + 1 } }
     }
     case 'started':

@@ -30,5 +30,6 @@ export type Session = Base & (
 
 export type RetrySource = { id: SessionId; startedAt: number; audioPath: string } & (
   | { from: 'audio' }
+  | { from: 'transcript'; rawText: string }
   | { from: 'text'; rawText: string; finalText: string; cleanupError: string | null }
 )

@@ -58,6 +58,8 @@ function createWorld(modules) {
     successes: {},
     retries: {},
     audioRetries: {},
+    cleanRetries: {},
+    transcripts: {},
     sources: {},
     closed: false,
     closeSettled: false,
@@ -91,7 +93,7 @@ function createWorld(modules) {
     clean({ sessionId, rawText }) {
       const seq = seqOf(sessionId)
       if (rawText !== `raw-${seq}`) world.violate('OwnText', `dictation ${seq} was cleaned from the text "${rawText}"`)
-      if ((world.calls.clean[seq] ?? 0) >= 1 + (world.audioRetries[seq] ?? 0)) world.violate('OwnText', `dictation ${seq} was cleaned twice`)
+      if ((world.calls.clean[seq] ?? 0) >= 1 + (world.cleanRetries[seq] ?? 0)) world.violate('OwnText', `dictation ${seq} was cleaned twice`)
       return defer('clean', seq)
     },
     deliver({ sessionId, finalText }) {
@@ -136,6 +138,7 @@ function createWorld(modules) {
       const session = bySeq(seq)
       if (session?.state === 'failed' && !world.retries[seq] && Object.keys(world.retries).length < retryLimit) {
         actions.push({ type: 'retry', seq, from: 'audio' })
+        if (world.transcripts[seq]) actions.push({ type: 'retry', seq, from: 'transcript' })
         if (session.step === 'delivering') actions.push({ type: 'retry', seq, from: 'text' })
       }
       if (world.sources[seq]) actions.push({ type: 'retry', seq, from: world.sources[seq].from })
@@ -162,7 +165,7 @@ function createWorld(modules) {
         const previous = bySeq(action.seq)
         const source = world.sources[action.seq] ?? (action.from === 'text'
           ? { id: previous.id, startedAt: previous.startedAt, audioPath: previous.audioPath, from: 'text', rawText: previous.rawText, finalText: previous.finalText, cleanupError: previous.cleanupError }
-          : { id: previous.id, startedAt: previous.startedAt, audioPath: previous.audioPath, from: 'audio' })
+          : { id: previous.id, startedAt: previous.startedAt, audioPath: previous.audioPath, ...(action.from === 'transcript' ? { from: 'transcript', rawText: world.transcripts[action.seq] } : { from: 'audio' }) })
         const beforeState = dictation.getState()
         const inFlight = sessions().find(session => session.state === 'delivering')
         const expected = !world.closed && previous.state === 'failed' && !world.retries[action.seq]
@@ -170,6 +173,7 @@ function createWorld(modules) {
           world.retries[action.seq] = 1
           world.sources[action.seq] = source
           if (source.from === 'audio') world.audioRetries[action.seq] = 1
+          if (source.from !== 'text') world.cleanRetries[action.seq] = 1
         }
         // Once the one allowed retry fails, do not offer another successful retry.
         if (!world.closed && previous.state === 'failed' && !expected) return
@@ -178,7 +182,7 @@ function createWorld(modules) {
         if (expected) {
           const after = bySeq(action.seq)
           if (after?.seq !== beforeState.nextSeq || dictation.getState().nextSeq !== beforeState.nextSeq + 1 || (inFlight && sessions().find(session => session.id === inFlight.id) !== inFlight)) world.violate('RetryAtEnd', `dictation ${action.seq} retry did not join the end or moved the in-flight paste`)
-          if (after?.startedAt !== source.startedAt || after?.audioPath !== source.audioPath || (source.from === 'text' && (after.rawText !== source.rawText || after.finalText !== source.finalText || after.cleanupError !== source.cleanupError))) world.violate('RetrySource', `dictation ${action.seq} retry lost its source`)
+          if (after?.startedAt !== source.startedAt || after?.audioPath !== source.audioPath || (source.from === 'transcript' && (after.state !== 'cleaning' || after.rawText !== source.rawText)) || (source.from === 'text' && (after.rawText !== source.rawText || after.finalText !== source.finalText || after.cleanupError !== source.cleanupError))) world.violate('RetrySource', `dictation ${action.seq} retry lost its source`)
         }
       }
       else if (action.type === 'close') { world.closed = true; void dictation.close().then(() => { world.closeSettled = true }) }
@@ -187,6 +191,7 @@ function createWorld(modules) {
         world.pending.splice(world.pending.indexOf(op), 1)
         if (action.kind === 'deliver' && action.type === 'resolve') world.successes[action.seq] = (world.successes[action.seq] ?? 0) + 1
         if (action.kind === 'clean') world.cleanup[action.seq] = action.type === 'resolve' ? 'ok' : 'failed'
+        if (action.kind === 'transcribe' && action.type === 'resolve') world.transcripts[action.seq] = `raw-${action.seq}`
         if (action.type === 'reject') op.reject(new Error(`${action.kind} failed`))
         else if (action.type === 'empty') op.resolve('  ')
         else op.resolve({ focus: undefined, save: `audio-${action.seq}`, transcribe: `raw-${action.seq}`, clean: `clean-${action.seq}`, deliver: { bundleId: 'check', appName: 'Check', windowTitle: null, project: null } }[action.kind])
@@ -214,7 +219,7 @@ function createWorld(modules) {
   }
   world.key = () => JSON.stringify([
     sessions().map(session => [seqOf(session.id), session.seq, session.state, session.rawText, session.finalText, session.audioPath, Boolean(session.cleanupError)]),
-    world.commands, world.calls, world.cleanup, world.successes, world.retries, world.audioRetries, Object.entries(world.sources).map(([seq, source]) => [seq, source.from, source.rawText, source.finalText, source.cleanupError]), world.closed, world.closeSettled,
+    world.commands, world.calls, world.cleanup, world.successes, world.retries, world.audioRetries, world.cleanRetries, world.transcripts, Object.entries(world.sources).map(([seq, source]) => [seq, source.from, source.rawText, source.finalText, source.cleanupError]), world.closed, world.closeSettled,
     world.pending.map(op => `${op.kind}${op.seq}`).sort(),
   ])
   world.summary = () => sessions().map(session => `${session.seq}:${session.state}`).join(' ') || 'no dictations'
@@ -290,6 +295,10 @@ export const mutants = [
     from: "      if (closed) return { ok: false, reason: 'not-retryable' }\n", to: '' },
   { property: 'RetrySource', file: 'reducer', what: 'retry loses the original spoken time',
     from: 'startedAt: source.startedAt, audioPath:', to: 'startedAt: -1, audioPath:' },
+  { property: 'RetrySource', file: 'reducer', what: 'a retry from the transcript loses the transcript already paid for',
+    from: "state: 'cleaning', rawText: source.rawText }", to: "state: 'cleaning', rawText: '' }" },
+  { property: 'NothingStuck', file: 'dictation', what: 'a retry from the transcript never starts cleanup',
+    from: "      if (source.from === 'transcript') void cleanUp(source.id, source.rawText)\n", to: '' },
 
   { property: 'SpokenOrder', file: 'reducer', what: 'a dictation still being transcribed or cleaned no longer holds back later ones',
     from: "      case 'recording':\n      case 'transcribing':\n      case 'cleaning':\n      case 'delivering':\n        return null",

@@ -1,5 +1,5 @@
 import { chmodSync, existsSync, mkdirSync, renameSync } from 'node:fs'
-import { join } from 'node:path'
+import { basename, join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { recoverInterrupted } from './history'
 
@@ -17,7 +17,8 @@ function initialize(path: string): DatabaseSync {
     db.exec('PRAGMA journal_mode = WAL')
     if (path !== ':memory:') chmodSync(path, 0o600)
     const version = db.prepare('PRAGMA user_version').get()?.user_version
-    if (typeof version !== 'number' || version > migrations.length) throw new Error('Unsupported database version')
+    if (typeof version !== 'number') throw new Error('The history file has no version')
+    if (version > migrations.length) throw new Error('A newer version of OpenYap wrote the history file')
     for (let index = version; index < migrations.length; index++) {
       db.exec('BEGIN')
       try {
@@ -37,18 +38,21 @@ function corrupt(error: unknown): boolean {
     ('errcode' in error && typeof error.errcode === 'number' && [11, 26].includes(error.errcode & 255))
 }
 
-export function openDatabase(directory: string): DatabaseSync {
+export type OpenDatabase = { db: DatabaseSync; warning: string | null }
+
+export function openDatabase(directory: string): OpenDatabase {
   const path = join(directory, 'openyap.db')
   try {
     mkdirSync(directory, { recursive: true })
-    try { return initialize(path) } catch (error) {
+    try { return { db: initialize(path), warning: null } } catch (error) {
       if (!corrupt(error)) throw error
       const backup = join(directory, `openyap.invalid-${Date.now()}-${crypto.randomUUID()}.db`)
       for (const suffix of ['', '-wal', '-shm']) if (existsSync(`${path}${suffix}`)) renameSync(`${path}${suffix}`, `${backup}${suffix}`)
-      return initialize(path)
+      return { db: initialize(path), warning: `The history file was damaged. OpenYap kept it as ${basename(backup)} and started a new one.` }
     }
   } catch (error) {
     console.error('Opening history database failed; using memory', error)
-    return initialize(':memory:')
+    const reason = error instanceof Error ? error.message : String(error)
+    return { db: initialize(':memory:'), warning: `OpenYap could not open the history file, so new dictations stay here only until you quit. ${reason}` }
   }
 }

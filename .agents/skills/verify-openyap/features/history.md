@@ -6,7 +6,7 @@ History lists spoken dictations newest first, with their text, delivery app, pro
 
 - `history-retry` retries a failed dictation with its saved audio, preserving one row.
 - `history-redo` cleans or transcribes a delivered cleanup failure without pasting again.
-- `history-copy` copies the row's text.
+- `history-copy` copies the row's text. The row status shows Copied for 2 seconds.
 - `history-live` refreshes changed rows without replacing focus or scroll; Show more adds 50 rows.
 - `history-expand` expands long text.
 
@@ -29,7 +29,7 @@ Preconditions: Build, then `$C launch --transcription-error "Transcription unava
 
 ## Gotchas
 
-- Retry and Paste again paste into the app used before OpenYap. This instance replaces the paste with clipboard-only delivery.
+- Retry and Paste again paste into the app in front when they finish. If that is OpenYap, they paste into the app used before it. This instance replaces the paste with clipboard-only delivery.
 - Clean again and Transcribe again only update history. They never add a new pill session.
 - If several rows have the same button, narrow with `--css '[data-history-id="<id>"] button'` or start from an empty instance.
 - Copy changes the real system clipboard. Use it only when verifying Copy explicitly.

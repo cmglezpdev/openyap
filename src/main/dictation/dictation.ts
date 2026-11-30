@@ -79,6 +79,10 @@ export function createDictation(deps: {
       return
     }
     dispatch({ type: 'transcribed', id, rawText })
+    await cleanUp(id, rawText)
+  }
+
+  async function cleanUp(id: SessionId, rawText: string): Promise<void> {
     let finalText: string
     try {
       finalText = await deps.clean({ sessionId: id, rawText })
@@ -98,6 +102,7 @@ export function createDictation(deps: {
       retried.add(source.id)
       dispatch({ type: 'retried', session: source })
       if (source.from === 'audio') void process(source.id, source.audioPath)
+      if (source.from === 'transcript') void cleanUp(source.id, source.rawText)
       return { ok: true, id: source.id }
     },
     start() {

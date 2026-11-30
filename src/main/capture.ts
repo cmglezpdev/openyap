@@ -15,7 +15,7 @@ import type { SecretStore } from './secrets/store'
 import { createDictation } from './dictation/dictation'
 import { createMediaControl } from './media-control'
 import { createCaptureController } from './capture-controller'
-import { removeAudio } from './audio-files'
+import { recordingPath, removeAudio } from './audio-files'
 import { registerPillIpc, sendPill } from './ipc'
 import { installPermissions } from './permissions'
 import type { SettingsStore } from './storage/settings'
@@ -47,7 +47,8 @@ export function connectCapture(pill: BrowserWindow, userData: string, settings: 
     } }),
   })
   const offHistory = recordHistory(dictation, history)
-  const actions = createHistoryActions({ history, dictation, pipeline, settings, removeAudio })
+  const recordings = join(userData, 'recordings')
+  const actions = createHistoryActions({ history, dictation, pipeline, settings, recordingPath: id => recordingPath(recordings, id), removeAudio })
   const media = createMediaControl({ dictation, settings, platform })
   const controller = createCaptureController({
     dictation, settings, removeAudio,
@@ -66,9 +67,8 @@ export function connectCapture(pill: BrowserWindow, userData: string, settings: 
       sendPill(pill, 'recordingSound', recordingSound)
     },
     saveAudio: async ({ id, audio }) => {
-      const directory = join(userData, 'recordings')
-      await mkdir(directory, { recursive: true })
-      const path = join(directory, `${id}.webm`)
+      await mkdir(recordings, { recursive: true })
+      const path = recordingPath(recordings, id)
       await writeFile(path, audio, { mode: 0o600 })
       return path
     },

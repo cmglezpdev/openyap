@@ -1,4 +1,4 @@
-import { historyActions } from './history-actions'
+import { availableActions } from './history-actions'
 import type { HistoryActions } from './history-actions'
 import type { History } from './storage/history'
 import { bindingFor } from '../shared/key-binding'
@@ -14,13 +14,14 @@ import type { SettingsStore } from './storage/settings'
 
 export type AppHandlers = { [K in Request]: (input: RequestInput<K>) => Promise<RequestOutput<K>> }
 
-export function createAppHandlers({ settings, secrets, providers, platform, hotkeys, history, actions, copyText }: {
+export function createAppHandlers({ settings, secrets, providers, platform, hotkeys, history, historyWarning, actions, copyText }: {
   platform: Pick<Platform, 'accessibility' | 'requestAccessibility'>
   hotkeys: { suspend(suspended: boolean): void }
   settings: SettingsStore
   secrets: SecretStore
   providers: Providers
   history: History
+  historyWarning: string | null
   actions: HistoryActions
   copyText(text: string): Promise<void>
 }): AppHandlers {
@@ -63,12 +64,14 @@ export function createAppHandlers({ settings, secrets, providers, platform, hotk
     async saveDictionary({ dictionary }) { await settings.update({ dictionary }); return getSettings() },
     async saveProjectRules({ projectRules }) { await settings.update({ projectRules }); return getSettings() },
     async listHistory({ limit }) {
-      return history.list(limit).map(row => ({
+      const { rows, more } = history.list(limit)
+      return { more, warning: historyWarning, entries: rows.map(row => ({
         id: row.id, startedAt: row.startedAt, state: row.state, text: row.finalText ?? row.rawText,
-        rawText: row.rawText, error: row.error, cleanupError: row.cleanupError, target: row.target,
-        actions: historyActions(row), busy: actions.isBusy(row.id),
-      }))
+        error: row.error, cleanupError: row.cleanupError, target: row.target,
+        actions: availableActions(row), busy: actions.isBusy(row.id),
+      })) }
     },
+    async listDictatedApps() { return history.apps() },
     async runHistoryAction({ id, action }) { await actions.run(id, action) },
     async copyHistoryText({ id }) {
       const row = history.get(id)

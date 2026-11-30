@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { requests } from '../../../shared/app-ipc'
 import type { SettingsView } from '../../../shared/app-ipc'
+import type { DictatedApp } from '../../../shared/history'
 import type { ProjectRule } from '../../../shared/project-rules'
 import { Button } from '../components/ui/button'
 import { Input } from '../components/ui/input'
@@ -8,21 +9,24 @@ import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card'
 
 export function ProjectsCard({ rules, onSaved }: { rules: ProjectRule[]; onSaved(settings: SettingsView): void }) {
   const [draft, setDraft] = useState(rules)
-  const [apps, setApps] = useState<{ bundleId: string; appName: string }[]>([])
+  const [apps, setApps] = useState<DictatedApp[]>([])
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
   function loadApps(): void {
-    void window.openyapApp.listHistory({ limit: 1000 }).then(reply => {
-      if (reply.ok) setApps([...new Map(reply.value.flatMap(row => row.target ? [[row.target.bundleId, row.target] as const] : [])).values()])
-    }).catch(() => {})
+    void window.openyapApp.listDictatedApps().then(reply => { if (reply.ok) setApps(reply.value) }).catch(() => {})
   }
   const dirty = JSON.stringify(draft) !== JSON.stringify(rules)
   async function save(): Promise<void> {
     const parsed = requests.saveProjectRules.input.safeParse({ projectRules: draft })
     setError('')
     setMessage('')
-    if (!parsed.success) { setError(parsed.error.issues[0]?.message ?? 'Invalid project rule'); return }
+    if (!parsed.success) {
+      const issue = parsed.error.issues[0]
+      const index = issue?.path[1]
+      setError(`${typeof index === 'number' ? `Rule ${index + 1}: ` : ''}${issue?.message ?? 'Invalid project rule'}`)
+      return
+    }
     setBusy(true)
     try {
       const reply = await window.openyapApp.saveProjectRules(parsed.data)

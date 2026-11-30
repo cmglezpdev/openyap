@@ -18,7 +18,7 @@ afterEach(async () => { for (const dispose of disposals.splice(0).reverse()) awa
 async function harness() {
   const directory = await mkdtemp(join(tmpdir(), 'openyap-app-history-'))
   disposals.push(() => rm(directory, { recursive: true, force: true }))
-  const database = openDatabase(directory)
+  const { db: database, warning: historyWarning } = openDatabase(directory)
   disposals.push(() => database.close())
   const history = createHistory(database)
   const settings = await createSettingsStore(directory)
@@ -27,9 +27,9 @@ async function harness() {
   const target = { bundleId: 'test.app', appName: 'Test', windowTitle: 'Project', project: 'Project' }
   const dictation = createDictation({ ...pipeline, deliver: async () => target })
   disposals.push(recordHistory(dictation, history))
-  const actions = createHistoryActions({ history, settings, dictation, pipeline, removeAudio: async () => {} })
+  const actions = createHistoryActions({ history, settings, dictation, pipeline, recordingPath: id => `${id}.webm`, removeAudio: async () => {} })
   const copyText = vi.fn(async () => {})
-  const handlers = createAppHandlers({ settings, secrets, providers, history, actions, copyText, platform: { accessibility: () => 'granted', requestAccessibility() {} }, hotkeys: { suspend() {} } })
+  const handlers = createAppHandlers({ settings, secrets, providers, history, historyWarning, actions, copyText, platform: { accessibility: () => 'granted', requestAccessibility() {} }, hotkeys: { suspend() {} } })
   return { directory, settings, handlers, history, target, copyText, dictation }
 }
 
@@ -50,7 +50,7 @@ test('history IPC exposes text, target and actions without audio paths, and copi
   const id = sessionId.parse(crypto.randomUUID())
   h.history.record({ id, seq: 1, startedAt: 123, state: 'delivered', audioPath: '/private/recording.webm', rawText: 'raw', finalText: 'Final.', cleanupError: 'offline', target: h.target })
   const reply = await handleAppRequest(h.handlers, 'listHistory', { limit: 5 })
-  expect(reply).toEqual({ ok: true, value: [{ id, startedAt: 123, state: 'delivered', text: 'Final.', rawText: 'raw', error: null, cleanupError: 'offline', target: h.target, actions: ['clean', 'transcribe'], busy: false }] })
+  expect(reply).toEqual({ ok: true, value: { more: false, warning: null, entries: [{ id, startedAt: 123, state: 'delivered', text: 'Final.', error: null, cleanupError: 'offline', target: h.target, actions: ['clean', 'transcribe'], busy: false }] } })
   expect(JSON.stringify(reply)).not.toContain('recording.webm')
   expect(await handleAppRequest(h.handlers, 'copyHistoryText', { id })).toEqual({ ok: true, value: undefined })
   expect(h.copyText).toHaveBeenCalledExactlyOnceWith('Final.')

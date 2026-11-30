@@ -24,14 +24,14 @@ import { createSettingsStore } from './storage/settings'
 
 const databases: { database: DatabaseSync; directory: string }[] = []
 afterEach(() => { for (const { database, directory } of databases.splice(0)) { database.close(); rmSync(directory, { recursive: true, force: true }) } })
-function createAppHandlers(deps: Omit<Parameters<typeof buildAppHandlers>[0], 'history' | 'actions' | 'copyText'>) {
+function createAppHandlers(deps: Omit<Parameters<typeof buildAppHandlers>[0], 'history' | 'historyWarning' | 'actions' | 'copyText'>) {
   const directory = mkdtempSync(join(tmpdir(), 'openyap-handler-'))
-  const database = openDatabase(directory)
+  const { db: database, warning: historyWarning } = openDatabase(directory)
   databases.push({ database, directory })
   const history = createHistory(database)
   const pipeline = createPipeline({ ...deps, readFile: async () => new Uint8Array([1]) })
   const dictation = createDictation({ ...pipeline, deliver: async () => ({ bundleId: 'test', appName: 'Test', windowTitle: null, project: null }) })
-  return buildAppHandlers({ ...deps, history, actions: createHistoryActions({ ...deps, history, dictation, pipeline, removeAudio: async () => {} }), copyText: async () => {} })
+  return buildAppHandlers({ ...deps, history, historyWarning, actions: createHistoryActions({ ...deps, history, dictation, pipeline, recordingPath: id => `${id}.webm`, removeAudio: async () => {} }), copyText: async () => {} })
 }
 
 test('no IPC channel returns a stored key', async () => {

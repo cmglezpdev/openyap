@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { deliveryTarget } from './delivery'
-import { historyAction } from './history'
+import { dictatedApp, historyAction } from './history'
 import { sessionId } from './session'
 import { keyBinding } from './key-binding'
 import { hotkeysSchema } from './hotkeys'
@@ -12,7 +12,7 @@ export const keyView = z.object({ ref: keyRef, lastFour: z.string().length(4).nu
 export const settingsView = z.object({ models: settingsSchema.shape.models, hotkeys: hotkeysSchema, recordingSound, pauseMedia: z.boolean(), cleanupPrompt: settingsSchema.shape.cleanupPrompt, dictionary: settingsSchema.shape.dictionary, projectRules: settingsSchema.shape.projectRules, keys: z.array(keyView) }).strict()
 export const historyEntry = z.object({
   id: sessionId, startedAt: z.number(), state: z.enum(['transcribing', 'cleaning', 'ready', 'delivering', 'delivered', 'failed']),
-  text: z.string().nullable(), rawText: z.string().nullable(), error: z.string().nullable(), cleanupError: z.string().nullable(),
+  text: z.string().nullable(), error: z.string().nullable(), cleanupError: z.string().nullable(),
   target: deliveryTarget.nullable(), actions: z.array(historyAction), busy: z.boolean(),
 }).strict()
 export type HistoryEntry = z.infer<typeof historyEntry>
@@ -31,9 +31,10 @@ export const requests = {
   savePauseMedia: { input: z.object({ pauseMedia: z.boolean() }).strict(), output: settingsView },
   suspendHotkeys: { input: z.object({ suspended: z.boolean() }).strict(), output: z.undefined() },
   saveCleanupPrompt: { input: z.object({ cleanupPrompt: z.string().trim().min(1).max(20000) }).strict(), output: settingsView },
-  saveDictionary: { input: z.object({ dictionary: z.array(z.string().trim().min(1).max(100)).max(1000).transform(words => [...new Set(words)]) }).strict(), output: settingsView },
+  saveDictionary: { input: z.object({ dictionary: z.array(z.string().trim().min(1, 'Enter a word').max(100, 'Keep each entry to 100 characters or fewer')).max(1000, 'The dictionary holds up to 1000 entries').transform(words => [...new Set(words)]) }).strict(), output: settingsView },
   saveProjectRules: { input: z.object({ projectRules: settingsSchema.shape.projectRules.removeDefault() }).strict(), output: settingsView },
-  listHistory: { input: z.object({ limit: z.number().int().positive() }).strict(), output: z.array(historyEntry) },
+  listHistory: { input: z.object({ limit: z.number().int().positive() }).strict(), output: z.object({ entries: z.array(historyEntry), more: z.boolean(), warning: z.string().nullable() }).strict() },
+  listDictatedApps: { input: z.undefined(), output: z.array(dictatedApp) },
   runHistoryAction: { input: z.object({ id: sessionId, action: historyAction }).strict(), output: z.undefined() },
   copyHistoryText: { input: z.object({ id: sessionId }).strict(), output: z.undefined() },
   listModels: { input: z.object({ provider: providerKind, baseUrl, keyRef }).strict().refine(value => value.provider !== 'gateway' || value.baseUrl === null, 'Gateway does not accept a base URL'), output: z.array(modelInfo) },

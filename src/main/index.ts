@@ -2,6 +2,7 @@ import { createPlatform } from './platform/select'
 import { join } from 'node:path'
 import { app, clipboard, nativeTheme } from 'electron'
 import { registerAppIpc, sendApp } from './app-ipc'
+import { removeOrphanAudio } from './audio-files'
 import { createAppHandlers, pruneUnusedKeys } from './app-handlers'
 import { providers } from './providers'
 import { connectCapture } from './capture'
@@ -25,8 +26,9 @@ void app.whenReady().then(async () => {
   const settings = await createSettingsStore(userData)
   const platform = createPlatform(() => settings.get().projectRules)
   app.once('will-quit', platform.dispose)
-  const database = openDatabase(userData)
+  const { db: database, warning: historyWarning } = openDatabase(userData)
   const history = createHistory(database)
+  if (historyWarning === null) void removeOrphanAudio(join(userData, 'recordings'), history.audioIds()).catch(error => { console.error('Removing orphan recordings failed', error) })
   const pill = createPill(settings.get())
   const secrets = createSecretStore({ directory: userData, cipher: safeStorageCipher })
   await secrets.migrateBindings(settings.get().models).catch(error => { console.error('Migrating key bindings failed', error) })
@@ -39,7 +41,7 @@ void app.whenReady().then(async () => {
   }, platform, history, () => { database.close() })
   createTray({ dictation, toggle, open: main.open })
   loadPill(pill)
-  registerAppIpc(main.get, createAppHandlers({ settings, secrets, providers, platform, hotkeys, history, actions, copyText: text => clipboard.writeText(text) }))
+  registerAppIpc(main.get, createAppHandlers({ settings, secrets, providers, platform, hotkeys, history, historyWarning, actions, copyText: text => clipboard.writeText(text) }))
   const historyChanged = (): void => { sendApp(main.get(), 'historyChanged', undefined) }
   history.subscribe(historyChanged)
   actions.subscribe(historyChanged)

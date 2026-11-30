@@ -1,7 +1,8 @@
-import { mkdtemp, rm } from 'node:fs/promises'
+import { mkdtemp, readFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { expect, test, vi } from 'vitest'
+import { sessionId } from '../shared/session'
 import { createDictation } from './dictation/dictation'
 import { createPipeline } from './pipeline'
 import { providers } from './providers'
@@ -67,4 +68,16 @@ test('an unconfigured cleanup delivers the raw transcript with no error', async 
     await server.close()
     await rm(directory, { recursive: true, force: true })
   }
+})
+
+test('a recording that is gone is reported without its path', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'openyap-pipeline-'))
+  try {
+    const settings = await createSettingsStore(directory)
+    const secrets = createSecretStore({ directory, cipher: testCipher() })
+    const keyRef = await secrets.add('gateway-secret-1234', { provider: 'gateway' })
+    await settings.update({ models: { transcription: { provider: 'gateway', baseUrl: null, keyRef, model: 'openai/whisper-1' }, cleanup: null } })
+    const pipeline = createPipeline({ settings, secrets, readFile, providers })
+    await expect(pipeline.transcribe({ sessionId: sessionId.parse(crypto.randomUUID()), audioPath: join(directory, 'gone.webm') })).rejects.toThrow(/^The recording is missing$/)
+  } finally { await rm(directory, { recursive: true, force: true }) }
 })

@@ -1,6 +1,8 @@
 import type { DatabaseSync } from 'node:sqlite'
 import { z } from 'zod'
 import { deliveryTarget } from '../../shared/delivery'
+import { dictatedApp } from '../../shared/history'
+import type { DictatedApp } from '../../shared/history'
 import { sessionId } from '../../shared/session'
 import type { Session, SessionId } from '../../shared/session'
 import type { Dictation } from '../dictation/dictation'
@@ -29,9 +31,13 @@ export type RedoResult = Pick<Extract<HistoryRow, { state: 'delivered' }>, 'rawT
 const columns = `id, started_at AS startedAt, state, failed_step AS step, error, audio_path AS audioPath,
   raw_text AS rawText, final_text AS finalText, cleanup_error AS cleanupError,
   bundle_id AS bundleId, app_name AS appName, window_title AS windowTitle, project`
-function parseRow(input: unknown): HistoryRow {
-  const row = z.object({ bundleId: z.string().nullable(), appName: z.string().nullable(), windowTitle: z.string().nullable(), project: z.string().nullable() }).passthrough().parse(input)
-  return historyRow.parse({ ...row, target: row.bundleId === null ? null : { bundleId: row.bundleId, appName: row.appName, windowTitle: row.windowTitle, project: row.project } })
+function readRow(row: Record<string, unknown>): HistoryRow | null {
+  const { bundleId, appName, windowTitle, project } = row
+  const parsed = historyRow.safeParse({ ...row, target: bundleId === null ? null : { bundleId, appName, windowTitle, project } })
+  if (parsed.success) return parsed.data
+  // Issues name the columns but never hold the dictated text.
+  console.error('Skipping an unreadable history row', parsed.error.issues.map(issue => `${issue.path.join('.')}: ${issue.message}`))
+  return null
 }
 
 // Runs inside openDatabase, so a damaged table found here is moved aside like any other corruption.
@@ -68,10 +74,20 @@ export function createHistory(db: DatabaseSync) {
         target?.bundleId ?? null, target?.appName ?? null, target?.windowTitle ?? null, target?.project ?? null)
       changed()
     },
-    list(limit: number): HistoryRow[] { return db.prepare(`SELECT ${columns} FROM history ORDER BY started_at DESC, rowid DESC LIMIT ?`).all(limit).map(parseRow) },
+    list(limit: number): { rows: HistoryRow[]; more: boolean } {
+      const stored = db.prepare(`SELECT ${columns} FROM history ORDER BY started_at DESC, rowid DESC LIMIT ?`).all(limit + 1)
+      return { rows: stored.slice(0, limit).map(readRow).filter(row => row !== null), more: stored.length > limit }
+    },
+    apps(): DictatedApp[] {
+      return z.array(dictatedApp).parse(db.prepare(`SELECT bundle_id AS bundleId, app_name AS appName, MAX(started_at)
+        FROM history WHERE bundle_id IS NOT NULL AND app_name IS NOT NULL GROUP BY bundle_id ORDER BY app_name`).all())
+    },
+    audioIds(): Set<string> {
+      return new Set(z.array(z.object({ id: z.string() })).parse(db.prepare('SELECT id FROM history WHERE audio_path IS NOT NULL').all()).map(row => row.id))
+    },
     get(id: SessionId): HistoryRow | null {
       const row = db.prepare(`SELECT ${columns} FROM history WHERE id = ?`).get(id)
-      return row ? parseRow(row) : null
+      return row ? readRow(row) : null
     },
     saveRedo(id: SessionId, result: RedoResult): void {
       db.prepare(`UPDATE history SET raw_text = ?, final_text = ?, cleanup_error = ?, audio_path = ? WHERE id = ? AND state = 'delivered'`)

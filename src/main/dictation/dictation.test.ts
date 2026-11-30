@@ -383,6 +383,18 @@ test('retry after restart delivers saved text without another provider call, yie
   expect(dictation.retry(source)).toEqual({ ok: false, reason: 'not-retryable' })
 })
 
+test('a retry from the transcript cleans it without transcribing again, and a cleanup failure pastes the transcript', async () => {
+  const transcribe = vi.fn(async () => 'unused')
+  const deliver = vi.fn(async () => ({ bundleId: 'test.app', appName: 'Test', windowTitle: null, project: null }))
+  const dictation = createDictation({ transcribe, clean: async () => { throw new Error('offline') }, deliver })
+  const id = sessionId.parse(crypto.randomUUID())
+  expect(dictation.retry({ id, startedAt: 1, audioPath: 'kept.wav', from: 'transcript', rawText: 'paid raw' })).toEqual({ ok: true, id })
+  expect(dictation.getState().sessions).toMatchObject([{ id, state: 'cleaning', startedAt: 1, audioPath: 'kept.wav', rawText: 'paid raw' }])
+  await vi.waitFor(() => expect(dictation.getState().sessions).toMatchObject([{ state: 'delivered', cleanupError: 'offline' }]))
+  expect(deliver).toHaveBeenCalledExactlyOnceWith({ sessionId: id, finalText: 'paid raw' })
+  expect(transcribe).not.toHaveBeenCalled()
+})
+
 test('quitting during retry focus hand-back prevents its paste and settles close', async () => {
   const focus = Promise.withResolvers<void>()
   const deliver = vi.fn(async () => ({ bundleId: 'test.app', appName: 'Test', windowTitle: null, project: null }))

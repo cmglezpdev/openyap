@@ -13,7 +13,7 @@ Run it from the repo root:
 node .claude/skills/verify-dictation-pipeline/check.mjs
 ```
 
-It needs Node 24 and nothing else: no install, no build. It takes about 35 seconds and exits 0 on `PASS`, 1 on `FAIL`.
+It needs Node 24 and nothing else: no install, no build. It takes about 50 seconds and exits 0 on `PASS`, 1 on `FAIL`.
 
 ## When a change touches the verified code
 
@@ -55,7 +55,7 @@ Each property is a promise to the user. The harm is what the user sees when it b
 - The user clicks the pill (`recorder.toggle`) or cancels (`recorder.cancel`).
 - The pill window sends `captureFinished` or `captureFailed` for any dictation started so far, including late and repeated messages.
 - A pending audio save, transcription, cleanup or paste succeeds or fails. A transcription or cleanup can also return empty text.
-- The user retries a failed dictation from its audio or from its text, including late and repeated retries (`dictation.retry`).
+- The user retries a failed dictation from its audio, its transcript, or its text, including late and repeated retries (`dictation.retry`).
 - OpenYap hands focus back before a retried paste, and that succeeds or fails.
 - The app begins to quit (`dictation.close`).
 
@@ -65,7 +65,7 @@ No formal verifier runs on TypeScript, and a TLA+ model would be a second copy o
 
 ## Bounds and assumptions
 
-- **Bound:** the default makes two searches, in every order of the steps above: 3 dictations without retries (5376 states), then 2 dictations that can each be retried once (10172 states). `--sessions <n>` and `--retries <n>` choose one search instead; `--retries` counts the dictations that may be retried. Retries multiply the orders: 3 dictations with 3 retries did not finish in 15 minutes. A pass says nothing about bugs that need more dictations or retries than the bound.
+- **Bound:** the default makes two searches, in every order of the steps above: 3 dictations without retries (5376 states), then 2 dictations that can each be retried once (15630 states). `--sessions <n>` and `--retries <n>` choose one search instead; `--retries` counts the dictations that may be retried. Retries multiply the orders: 3 dictations with 3 retries did not finish in 15 minutes. A pass says nothing about bugs that need more dictations or retries than the bound.
 - **One step at a time:** each step finishes its promise callbacks before the next step starts. In the app, two replies can arrive in one tick. Their callbacks still run one after the other, so this covers them as long as the covered code awaits only the injected functions.
 - **Every reply arrives:** `NothingStuck` assumes each provider call, paste and save eventually answers, and that the pill window answers each stop command. A provider that never answers is out of scope.
 - **Fakes at the edges:** real transcription, cleanup, clipboard handling, the Swift helper, audio files and IPC are replaced. The check does not cover `src/main/pipeline.ts`, `src/main/platform/deliverer.ts`, `src/main/capture-controller.ts`, `src/main/hotkey-session.ts`, or the renderer.
@@ -102,7 +102,7 @@ A failure on unchanged code is a finding. Report it with the step list. Do not w
 node .claude/skills/verify-dictation-pipeline/check.mjs --mutants
 ```
 
-This copies the three files to a temporary folder 14 times, breaks one thing in each copy, and requires the check to report the matching property. It takes a few seconds and changes nothing in the repo.
+This copies the three files to a temporary folder 16 times, breaks one thing in each copy, and requires the check to report the matching property. It takes a few seconds and changes nothing in the repo.
 
 - `CAUGHT` means the property still detects its break.
 - `MISSED` means the check ran and did not report the property. The check has lost its teeth. Fix `check.mjs` before you trust a `PASS`.

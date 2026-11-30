@@ -18,8 +18,14 @@ export function createPipeline({ settings, secrets, readFile, providers }: {
     const apiKey = await secrets.read(config.keyRef, config)
     return withProviderKey(apiKey, () => operation(providers[config.provider]({ apiKey, baseUrl: config.baseUrl }), config.model))
   }
+  async function readRecording(path: string): Promise<Uint8Array> {
+    try { return await readFile(path) } catch (error) {
+      if (error instanceof Error && 'code' in error && error.code === 'ENOENT') throw new Error('The recording is missing')
+      throw error
+    }
+  }
   return {
-    transcribe: ({ audioPath }) => run('transcription', async (client, model) => transcribe(client, model, await readFile(audioPath))),
+    transcribe: ({ audioPath }) => run('transcription', async (client, model) => transcribe(client, model, await readRecording(audioPath))),
     clean: ({ rawText }) => {
       const { cleanupPrompt: prompt, dictionary, models } = settings.get()
       if (!models.cleanup) return Promise.resolve(rawText)

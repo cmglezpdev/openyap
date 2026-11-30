@@ -24,7 +24,8 @@ for (const restart of [false, true]) test(`failed transcription retries once fro
     await dictate(await windowByTitle(app, 'OpenYap Pill'))
     let row = page.locator('[data-history-id]')
     await expect(row.getByRole('status')).toHaveText('Failed')
-    await expect(row.getByRole('alert')).toContainText('Transcription unavailable')
+    await expect(row).toContainText('Transcription unavailable')
+    await expect(row.getByRole('alert')).toHaveCount(0)
     if (!restart) await captureEvidence(page, 'p8-history-failed.png')
     expect(await readdir(join(userData, 'recordings'))).toHaveLength(1)
     if (restart) {
@@ -62,7 +63,7 @@ for (const action of ['Clean again', 'Transcribe again']) test(`cleanup failure 
     const row = page.locator('[data-history-id]')
     await expect(row.getByRole('status')).toHaveText('Delivered')
     await expect(row).toContainText('raw original')
-    await expect(row.getByRole('alert')).toContainText('Cleanup unavailable')
+    await expect(row).toContainText('Cleanup failed: HTTP 400: Cleanup unavailable')
     await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readText())).toBe('OpenYap E2E clipboard sentinel')
     // Observe outside effects after the original paste has restored the clipboard.
     await app.evaluate(({ clipboard }) => {
@@ -87,13 +88,85 @@ for (const action of ['Clean again', 'Transcribe again']) test(`cleanup failure 
     await expect.poll(() => readdir(join(userData, 'recordings'))).toEqual([])
     expect(server.requests.filter(request => request.path.endsWith('/audio/transcriptions'))).toHaveLength(action === 'Transcribe again' ? 2 : 1)
     await row.getByRole('button', { name: 'Copy', exact: true }).click()
+    await expect(row.getByRole('status')).toHaveText('Copied')
     await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readText())).toBe('Clean replacement.')
   } finally { await restoreClipboard(app, clipboard); await cleanup(app, userData); await server.close() }
 })
 
+test('a failed Transcribe again shows its reason and keeps the cleanup failure', async () => {
+  const userData = await temporaryUserData()
+  const options = { cleanupError: 'Cleanup unavailable', transcriptionError: undefined as string | undefined }
+  const server = await providerServer('openai-compatible', options)
+  const app = await launch(userData)
+  const clipboard = await saveClipboard(app)
+  try {
+    const page = await windowByTitle(app, 'OpenYap')
+    await configureCompatible(page, server.url, 'redo-failure-1234')
+    await navigate(page, 'History')
+    await dictate(await windowByTitle(app, 'OpenYap Pill'))
+    const row = page.locator('[data-history-id]')
+    await expect(row).toContainText('Cleanup failed: HTTP 400: Cleanup unavailable')
+    options.transcriptionError = 'Transcription unavailable'
+    await row.getByRole('button', { name: 'Transcribe again', exact: true }).click()
+    await expect(row.getByRole('alert')).toContainText('Transcription unavailable')
+    await expect(row).toContainText('Cleanup failed: HTTP 400: Cleanup unavailable')
+    await expect(row.getByRole('button', { name: 'Transcribe again', exact: true })).toBeEnabled()
+  } finally { await restoreClipboard(app, clipboard); await cleanup(app, userData); await server.close() }
+})
+
+test('a failed delivery is pasted again from History without another provider call', async () => {
+  const userData = await temporaryUserData()
+  const { db } = openDatabase(userData)
+  createHistory(db).record({
+    id: sessionId.parse(crypto.randomUUID()), seq: 1, startedAt: 1000, state: 'failed', step: 'delivering', error: 'Paste failed', audioPath: 'removed.webm',
+    rawText: 'paid raw', finalText: 'Paid text.', cleanupError: null,
+  })
+  db.close()
+  const app = await launch(userData)
+  const clipboard = await saveClipboard(app)
+  try {
+    const page = await windowByTitle(app, 'OpenYap')
+    await navigate(page, 'History')
+    const row = page.locator('[data-history-id]')
+    await row.getByRole('button', { name: 'Paste again', exact: true }).click()
+    await expect(row.getByRole('status')).toHaveText('Delivered')
+    await expect(row).toContainText('Paid text.')
+    await expect(row).toContainText('Clipboard test')
+    await expect(row).toHaveCount(1)
+  } finally { await restoreClipboard(app, clipboard); await cleanup(app, userData) }
+})
+
+test('exactly one page of dictations offers no Show more', async () => {
+  const userData = await temporaryUserData()
+  const { db } = openDatabase(userData)
+  const history = createHistory(db)
+  for (let index = 0; index < 50; index++) history.record({ id: sessionId.parse(crypto.randomUUID()), seq: index, startedAt: index, state: 'failed', step: 'transcribing', audioPath: 'kept.webm', error: 'offline' })
+  db.close()
+  const app = await launch(userData)
+  try {
+    const page = await windowByTitle(app, 'OpenYap')
+    await navigate(page, 'History')
+    await expect(page.locator('[data-history-id]')).toHaveCount(50)
+    await expect(page.getByRole('button', { name: 'Show more', exact: true })).toHaveCount(0)
+  } finally { await cleanup(app, userData) }
+})
+
+test('History says when its file could not be opened and new dictations will not survive a quit', async () => {
+  const userData = await temporaryUserData()
+  const { db } = openDatabase(userData)
+  db.exec('PRAGMA user_version = 99')
+  db.close()
+  const app = await launch(userData)
+  try {
+    const page = await windowByTitle(app, 'OpenYap')
+    await navigate(page, 'History')
+    await expect(page.getByRole('alert')).toContainText('new dictations stay here only until you quit. A newer version of OpenYap wrote the history file')
+  } finally { await cleanup(app, userData) }
+})
+
 test('history paginates newest first, expands text and preserves focus and scroll during live refresh', async () => {
   const userData = await temporaryUserData()
-  const db = openDatabase(userData)
+  const { db } = openDatabase(userData)
   const history = createHistory(db)
   for (let index = 0; index < 51; index++) history.record({
     id: sessionId.parse(crypto.randomUUID()), seq: index, startedAt: 1000 + index, state: 'delivered', audioPath: 'removed.webm',
@@ -114,11 +187,12 @@ test('history paginates newest first, expands text and preserves focus and scrol
     await expect(rows.first().getByRole('button', { name: 'Show less', exact: true })).toHaveAttribute('aria-expanded', 'true')
     await page.getByRole('button', { name: 'Show more', exact: true }).click()
     await expect(rows).toHaveCount(51)
+    await expect(page.getByRole('button', { name: 'Show more', exact: true })).toHaveCount(0)
     const copy = rows.last().getByRole('button', { name: 'Copy', exact: true })
     await copy.scrollIntoViewIfNeeded()
     await copy.focus()
     const before = await copy.boundingBox()
-    const changed = openDatabase(userData)
+    const { db: changed } = openDatabase(userData)
     changed.prepare("UPDATE history SET final_text = 'Updated after refresh ' || final_text WHERE started_at = 1000").run()
     changed.close()
     await app.evaluate(({ BrowserWindow }) => {
