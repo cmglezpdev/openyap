@@ -393,7 +393,7 @@ Added after the review before merge:
 - [x] Losing Accessibility after the first setup keeps History and unsaved drafts, also after a restart. Evidence: `tests/e2e/onboarding.spec.ts`, `docs/evidence/p8-accessibility-lost.png`.
 - [x] Window requests during loading and during the full-screen exit, and the quit order. Evidence: `src/main/windows/main.test.ts`, `src/preload/latest.test.ts`, `src/main/shutdown.test.ts`.
 - [ ] A physical click on the menu bar icon. The tests click the menu items in the main process. To confirm, launch the app, click the icon, and choose **Start Dictation**, **Stop Dictation**, **History**, and **Settings…**.
-- [ ] Waits for your review.
+- [x] Waits for your review. Merged in #21.
 
 - [x] Bind each stored key to its provider and host. A key saved before P8 takes the binding of the model that uses it. The binding is encrypted with the key, so a file edited after that cannot move the key to another host. Evidence: `src/main/secrets/store.test.ts`. The test fails when the refusal is removed: `docs/evidence/p8-security-mutation.txt`.
 - [x] Do not reject a recording at the silence gate when the level meter never ran. Evidence: `src/renderer/pill/capture.test.ts`, `src/renderer/pill/peak-meter.test.ts`.
