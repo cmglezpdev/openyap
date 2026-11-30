@@ -82,8 +82,8 @@ export function createHistory(db: DatabaseSync) {
       return z.array(dictatedApp).parse(db.prepare(`SELECT bundle_id AS bundleId, app_name AS appName, MAX(started_at)
         FROM history WHERE bundle_id IS NOT NULL AND app_name IS NOT NULL GROUP BY bundle_id ORDER BY app_name`).all())
     },
-    audioIds(): Set<string> {
-      return new Set(z.array(z.object({ id: z.string() })).parse(db.prepare('SELECT id FROM history WHERE audio_path IS NOT NULL').all()).map(row => row.id))
+    releasedAudio(): SessionId[] {
+      return db.prepare("SELECT id FROM history WHERE audio_path IS NULL AND state = 'delivered'").all().map(row => sessionId.safeParse(row.id)).filter(id => id.success).map(id => id.data)
     },
     get(id: SessionId): HistoryRow | null {
       const row = db.prepare(`SELECT ${columns} FROM history WHERE id = ?`).get(id)

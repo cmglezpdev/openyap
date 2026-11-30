@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, readFile, readdir, rm, stat, utimes, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, readdir, rm, stat, writeFile } from 'node:fs/promises'
 import { DatabaseSync } from 'node:sqlite'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -6,7 +6,7 @@ import { afterEach, expect, test, vi } from 'vitest'
 import { sessionId } from '../../shared/session'
 import type { Session } from '../../shared/session'
 import { createDictation } from '../dictation/dictation'
-import { removeOrphanAudio } from '../audio-files'
+import { removeReleasedAudio } from '../audio-files'
 import { createCaptureController } from '../capture-controller'
 import { createSettingsStore } from './settings'
 import { openDatabase } from './database'
@@ -132,23 +132,37 @@ test('dictated apps list each app once, with its latest name', async () => {
   expect(history.apps()).toEqual([{ bundleId: target.bundleId, appName: 'Cursor' }, { bundleId: 'com.apple.Terminal', appName: 'Terminal' }])
 })
 
-test('old recordings that no row owns are removed, while owned, recent and unrelated files stay', async () => {
-  const { directory, history } = await setup()
+test('startup removes only recordings whose own row released them', async () => {
+  const { directory, db, history } = await setup()
   const recordings = join(directory, 'recordings')
-  await removeOrphanAudio(recordings, history.audioIds())
+  await removeReleasedAudio(recordings, history)
   await mkdir(recordings)
   const owned = delivered({ cleanupError: 'offline' })
-  history.record(owned)
-  const finished = delivered()
-  history.record(finished)
-  const recent = id()
-  const old = new Date(Date.now() - 8 * 24 * 60 * 60 * 1000)
-  for (const name of [`${owned.id}.webm`, `${finished.id}.webm`, `${recent}.webm`, 'notes.webm', finished.id]) {
-    await writeFile(join(recordings, name), 'audio')
-    if (name !== `${recent}.webm`) await utimes(join(recordings, name), old, old)
+  const failed = { id: id(), seq: 2, startedAt: 200, state: 'failed', step: 'transcribing', audioPath: 'kept.webm', error: 'offline' } as const
+  const released = delivered()
+  for (const session of [owned, failed, released]) history.record(session)
+  db.exec("INSERT INTO history (id, started_at, state) VALUES (NULL, 1, 'delivered')")
+  const kept = [`${owned.id}.webm`, `${failed.id}.webm`, `${id()}.webm`, 'notes.webm']
+  for (const name of [...kept, `${released.id}.webm`]) await writeFile(join(recordings, name), 'audio')
+  await removeReleasedAudio(recordings, history)
+  expect((await readdir(recordings)).sort()).toEqual(kept.sort())
+})
+
+test('recordings named only by a history file that was moved aside are never removed', async () => {
+  const { directory, db, history } = await setup()
+  const recordings = join(directory, 'recordings')
+  await mkdir(recordings)
+  const failed = { id: id(), seq: 1, startedAt: 1, state: 'failed', step: 'transcribing', audioPath: 'kept.webm', error: 'offline' } as const
+  history.record(failed)
+  db.close()
+  await writeFile(join(recordings, `${failed.id}.webm`), 'audio')
+  await writeFile(join(directory, 'openyap.db'), 'corrupt database bytes')
+  for (let launch = 0; launch < 2; launch++) {
+    const { db: next } = openDatabase(directory)
+    await removeReleasedAudio(recordings, createHistory(next))
+    next.close()
   }
-  await removeOrphanAudio(recordings, history.audioIds())
-  expect((await readdir(recordings)).sort()).toEqual([`${owned.id}.webm`, `${recent}.webm`, 'notes.webm', finished.id].sort())
+  expect(await readdir(recordings)).toEqual([`${failed.id}.webm`])
 })
 
 test('a retry that fails to transcribe keeps the transcript history already had', async () => {

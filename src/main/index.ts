@@ -2,7 +2,7 @@ import { createPlatform } from './platform/select'
 import { join } from 'node:path'
 import { app, clipboard, nativeTheme } from 'electron'
 import { registerAppIpc, sendApp } from './app-ipc'
-import { removeOrphanAudio } from './audio-files'
+import { removeReleasedAudio } from './audio-files'
 import { createAppHandlers, pruneUnusedKeys } from './app-handlers'
 import { providers } from './providers'
 import { connectCapture } from './capture'
@@ -28,7 +28,7 @@ void app.whenReady().then(async () => {
   app.once('will-quit', platform.dispose)
   const { db: database, warning: historyWarning } = openDatabase(userData)
   const history = createHistory(database)
-  if (historyWarning === null) void removeOrphanAudio(join(userData, 'recordings'), history.audioIds()).catch(error => { console.error('Removing orphan recordings failed', error) })
+  void removeReleasedAudio(join(userData, 'recordings'), history).catch(error => { console.error('Removing released recordings failed', error) })
   const pill = createPill(settings.get())
   const secrets = createSecretStore({ directory: userData, cipher: safeStorageCipher })
   await secrets.migrateBindings(settings.get().models).catch(error => { console.error('Migrating key bindings failed', error) })

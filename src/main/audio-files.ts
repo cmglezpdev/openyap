@@ -1,24 +1,20 @@
-import { readdir, rm, stat } from 'node:fs/promises'
-import { join } from 'node:path'
-import { sessionId } from '../shared/session'
+import { readdir, rm } from 'node:fs/promises'
+import { basename, join } from 'node:path'
 import type { SessionId } from '../shared/session'
+import type { History } from './storage/history'
 
 export const removeAudio = (path: string): Promise<void> => rm(path, { force: true })
 export const recordingPath = (directory: string, id: SessionId): string => join(directory, `${id}.webm`)
 
-// A recording can lose its row to a crash or a replaced history file, so it stays a week for recovery by hand.
-const orphanAge = 7 * 24 * 60 * 60 * 1000
-
-export async function removeOrphanAudio(directory: string, owned: ReadonlySet<string>, now = Date.now()): Promise<void> {
+// A crash can stop OpenYap between releasing a recording in its row and deleting the file. A file with no row stays, because a damaged history file may still name it.
+export async function removeReleasedAudio(directory: string, history: Pick<History, 'releasedAudio'>): Promise<void> {
   const names = await readdir(directory).catch((error: unknown) => {
     if (error instanceof Error && 'code' in error && error.code === 'ENOENT') return []
     throw error
   })
-  for (const name of names) {
-    const id = sessionId.safeParse(name.replace(/\.webm$/, ''))
-    if (!id.success || owned.has(id.data)) continue
-    const path = recordingPath(directory, id.data)
-    if (path !== join(directory, name)) continue
-    if (now - (await stat(path)).mtimeMs > orphanAge) await removeAudio(path)
+  const present = new Set(names)
+  for (const id of history.releasedAudio()) {
+    const path = recordingPath(directory, id)
+    if (present.has(basename(path))) await removeAudio(path)
   }
 }
