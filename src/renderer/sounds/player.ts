@@ -9,6 +9,8 @@ import popStart from './pop-start.wav?inline'
 import popStop from './pop-stop.wav?inline'
 import tickStart from './tick-start.wav?inline'
 import tickStop from './tick-stop.wav?inline'
+import chimeStart from './chime-start.wav?inline'
+import chimeStop from './chime-stop.wav?inline'
 
 const sounds: Record<Exclude<RecordingSound, 'off'>, Record<SoundCue, string>> = {
   felt: { start: feltStart, stop: feltStop },
@@ -16,6 +18,7 @@ const sounds: Record<Exclude<RecordingSound, 'off'>, Record<SoundCue, string>> =
   thock: { start: thockStart, stop: thockStop },
   pop: { start: popStart, stop: popStop },
   tick: { start: tickStart, stop: tickStop },
+  chime: { start: chimeStart, stop: chimeStop },
 }
 
 export function createSoundPlayer() {

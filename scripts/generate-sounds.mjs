@@ -52,7 +52,9 @@ function renderPop(seconds, fn) {
 }
 const pop = (f0, f1) => renderPop(0.1, t => { const k = Math.min(1, t / 0.04); const phase = 2 * Math.PI * (f0 * t + (f1 - f0) * (k * t / 2 + (t > 0.04 ? (t - 0.04) / 2 : 0))); return popEnv(t, 0.002, 0.025) * Math.sin(phase) })
 const tick = f => renderPop(0.18, t => popEnv(t, 0.002, 0.06) * (tone(f, t) + 0.3 * tone(f * 3.93, t) * Math.exp(-t / 0.012)))
-for (const [name, samples] of Object.entries({ "pop-start": pop(420, 900), "pop-stop": pop(900, 420), "tick-start": tick(784), "tick-stop": tick(523.3) })) {
+const chimeNote = (f, t) => t < 0 || t > 0.09 ? 0 : tone(f, t) * (t < 0.015 ? 0.0001 + (0.2 - 0.0001) * t / 0.015 : 0.2 * (0.0001 / 0.2) ** ((t - 0.015) / 0.075))
+const chime = (first, second) => Array.from({ length: Math.round(0.205 * 44100) }, (_, i) => chimeNote(first, i / 44100) + chimeNote(second, i / 44100 - 0.115))
+for (const [name, samples] of Object.entries({ "pop-start": pop(420, 900), "pop-stop": pop(900, 420), "tick-start": tick(784), "tick-stop": tick(523.3), "chime-start": chime(523.25, 659.25), "chime-stop": chime(587.33, 440) })) {
   const bytes = Buffer.alloc(44 + samples.length * 2)
   bytes.write("RIFF", 0); bytes.writeUInt32LE(36 + samples.length * 2, 4); bytes.write("WAVEfmt ", 8)
   bytes.writeUInt32LE(16, 16); bytes.writeUInt16LE(1, 20); bytes.writeUInt16LE(1, 22); bytes.writeUInt32LE(44100, 24)
