@@ -1,5 +1,5 @@
 import type { DeliveryTarget } from '../../shared/delivery'
-import type { RetrySource, Session, SessionId } from '../../shared/session'
+import type { Session, SessionId } from '../../shared/session'
 
 export type DictationState = {
   readonly sessions: readonly Session[]
@@ -9,7 +9,6 @@ export type DictationState = {
 export const initialState: DictationState = { sessions: [], nextSeq: 1 }
 
 export type SessionEvent =
-  | { type: 'retried'; session: RetrySource }
   | { type: 'started'; id: SessionId; startedAt: number }
   | { type: 'stopped'; audioPath: string }
   | { type: 'cancelled' }
@@ -93,23 +92,6 @@ function updateSession(session: Session, event: SessionEvent): Session | null {
 export function transition(state: DictationState, event: SessionEvent): Transition {
   let target: Session | undefined
   switch (event.type) {
-    case 'retried': {
-      const source = event.session
-      const previous = state.sessions.find(session => session.id === source.id)
-      if (previous && previous.state !== 'failed') return { ok: false, reason: 'invalid-transition' }
-      const base = { id: source.id, startedAt: source.startedAt, audioPath: source.audioPath, seq: state.nextSeq }
-      let retried: Session
-      switch (source.from) {
-        case 'audio': retried = { ...base, state: 'transcribing' }; break
-        case 'transcript': retried = { ...base, state: 'cleaning', rawText: source.rawText }; break
-        case 'text': retried = { ...base, state: 'ready', rawText: source.rawText, finalText: source.finalText, cleanupError: source.cleanupError }; break
-        default: {
-          const exhaustive: never = source
-          return exhaustive
-        }
-      }
-      return { ok: true, state: { sessions: [...state.sessions.filter(session => session.id !== source.id), retried], nextSeq: state.nextSeq + 1 } }
-    }
     case 'started':
       if (state.sessions.some(session => session.state === 'recording')) {
         return { ok: false, reason: 'already-recording' }

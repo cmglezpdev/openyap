@@ -27,7 +27,7 @@ async function harness() {
   const target = { bundleId: 'test.app', appName: 'Test', windowTitle: 'Project', project: 'Project' }
   const dictation = createDictation({ ...pipeline, deliver: async () => target })
   disposals.push(recordHistory(dictation, history))
-  const actions = createHistoryActions({ history, settings, dictation, pipeline, recordingPath: id => `${id}.webm`, removeAudio: async () => {} })
+  const actions = createHistoryActions({ history, settings, pipeline, recordingPath: id => `${id}.webm`, removeAudio: async () => {} })
   const copyText = vi.fn(async () => {})
   const handlers = createAppHandlers({ settings, secrets, providers, history, historyWarning, actions, copyText, platform: { accessibility: () => 'granted', requestAccessibility() {} }, hotkeys: { suspend() {} } })
   return { directory, settings, handlers, history, target, copyText, dictation }
@@ -59,13 +59,13 @@ test('history IPC exposes text, target and actions without audio paths, and copi
   expect(await handleAppRequest(h.handlers, 'runHistoryAction', { id, action: 'unknown' })).toMatchObject({ ok: false })
 })
 
-test('history IPC retries a failed row after restart and refuses copying missing text', async () => {
+test('history IPC turns a failed row into text to copy and refuses copying missing text', async () => {
   const h = await harness()
   const id = sessionId.parse(crypto.randomUUID())
   h.history.record({ id, seq: 1, startedAt: 123, state: 'failed', step: 'transcribing', audioPath: '/private/kept.webm', error: 'offline' })
   expect(await handleAppRequest(h.handlers, 'copyHistoryText', { id })).toEqual({ ok: false, error: 'This dictation has no text to copy' })
   expect(await handleAppRequest(h.handlers, 'runHistoryAction', { id, action: 'retry' })).toEqual({ ok: true, value: undefined })
-  await vi.waitFor(() => expect(h.history.get(id)?.state).toBe('delivered'))
+  expect(await handleAppRequest(h.handlers, 'listHistory', { limit: 5 })).toMatchObject({ ok: true, value: { entries: [{ id, state: 'recovered', text: 'Final.', target: null, actions: [] }] } })
   expect(await handleAppRequest(h.handlers, 'copyHistoryText', { id })).toMatchObject({ ok: true })
   expect(h.copyText).toHaveBeenCalledExactlyOnceWith('Final.')
 })

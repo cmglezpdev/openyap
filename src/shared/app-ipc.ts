@@ -11,7 +11,7 @@ import { modelInfo } from './providers'
 export const keyView = z.object({ ref: keyRef, lastFour: z.string().length(4).nullable(), binding: keyBinding.nullable() }).strict()
 export const settingsView = z.object({ models: settingsSchema.shape.models, hotkeys: hotkeysSchema, recordingSound, pauseMedia: z.boolean(), cleanupPrompt: settingsSchema.shape.cleanupPrompt, dictionary: settingsSchema.shape.dictionary, projectRules: settingsSchema.shape.projectRules, keys: z.array(keyView) }).strict()
 export const historyEntry = z.object({
-  id: sessionId, startedAt: z.number(), state: z.enum(['transcribing', 'cleaning', 'ready', 'delivering', 'delivered', 'failed']),
+  id: sessionId, startedAt: z.number(), state: z.enum(['transcribing', 'cleaning', 'ready', 'delivering', 'delivered', 'recovered', 'failed']),
   text: z.string().nullable(), error: z.string().nullable(), cleanupError: z.string().nullable(),
   target: deliveryTarget.nullable(), actions: z.array(historyAction), busy: z.boolean(),
 }).strict()

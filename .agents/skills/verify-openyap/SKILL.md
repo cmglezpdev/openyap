@@ -84,7 +84,7 @@ Stable handles in this app:
 | Buttons `Add key`, `Load models`, `Save`, `Clear`, and a `status` line (`Saved`, `Cleared`) | model cards |
 | Groups `Toggle`, `Hold`; test ids `toggle-shortcut`, `hold-shortcut`; buttons `Record`, `Cancel`, `Clear` | Hotkeys card |
 | Nav links `History`, `Dictionary`, `Prompt`, `Settings`, each with `aria-current=page` when selected | main window |
-| List `Dictations`, rows `[data-history-id]`, buttons `Retry`, `Paste again`, `Clean again`, `Transcribe again`, `Copy` | History |
+| List `Dictations`, rows `[data-history-id]`, buttons `Retry`, `Clean again`, `Transcribe again`, `Copy` | History |
 | Label `Word`, buttons `Add word`, `Remove <word>` | Dictionary |
 | Label `Cleanup prompt`, buttons `Save`, `Reset to default`, status `Unsaved changes` | Prompt |
 | Card `Projects`, groups `Project rule <n>`, labels `Bundle ID`, `Window title pattern`, buttons `Add rule`, `Save projects`, `Remove project rule <n>` | Settings |

@@ -60,4 +60,4 @@ Only recipes run end to end through `control-openyap` are listed here. Add a lin
 - `dictation`: `Record` through `Proof`, on commit `9049e55`.
 - `model-settings`, `hotkeys`, `onboarding`, `pill`: partly run. Each file's first Gotcha names the bullets that were run and the ones that were not.
 
-- `history`: Configure through Proof, run `p8-history-20261130-001303`; one failed row retried to delivered, audio removed, clipboard fingerprint restored.
+- `history`: Configure through Proof, run `default-20261130-031023`; one failed row became Ready to copy, audio removed, clipboard fingerprint unchanged, no new session.

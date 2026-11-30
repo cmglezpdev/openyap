@@ -7,12 +7,11 @@ import { sessionId } from '../shared/session'
 import { createDictation } from './dictation/dictation'
 import { createHistoryActions, availableActions } from './history-actions'
 import { openDatabase } from './storage/database'
-import { createHistory, recordHistory } from './storage/history'
+import { createHistory, recordHistory, recoverInterrupted } from './storage/history'
 import { createSettingsStore } from './storage/settings'
-import { createYieldFocus } from './yield-focus'
 
 const disposals: (() => void | Promise<void>)[] = []
-afterEach(async () => { vi.useRealTimers(); for (const dispose of disposals.splice(0).reverse()) await dispose() })
+afterEach(async () => { for (const dispose of disposals.splice(0).reverse()) await dispose() })
 const target = { bundleId: 'test.app', appName: 'Test', windowTitle: null, project: null }
 async function harness(options: { configured?: boolean; transcribe?: () => Promise<string>; clean?: () => Promise<string> } = {}) {
   const directory = await mkdtemp(join(tmpdir(), 'openyap-actions-'))
@@ -24,14 +23,14 @@ async function harness(options: { configured?: boolean; transcribe?: () => Promi
   if (options.configured !== false) await settings.update({ models: { transcription: null, cleanup: { provider: 'gateway', baseUrl: null, keyRef: keyRef.parse(crypto.randomUUID()), model: 'cleanup' } } })
   const pipeline = { transcribe: vi.fn(options.transcribe ?? (async () => 'new raw')), clean: vi.fn(options.clean ?? (async () => 'New final.')) }
   const deliver = vi.fn(async () => target)
-  const yieldFocus = vi.fn(async () => {})
-  const dictation = createDictation({ ...pipeline, deliver, yieldFocus })
+  const dictation = createDictation({ ...pipeline, deliver })
   disposals.push(recordHistory(dictation, history))
   const removeAudio = vi.fn(async () => {})
-  const actions = createHistoryActions({ history, dictation, pipeline, settings, recordingPath: () => 'kept.wav', removeAudio })
+  const deps = { history, pipeline, settings, recordingPath: () => 'kept.wav', removeAudio }
+  const actions = createHistoryActions(deps)
   const id = sessionId.parse(crypto.randomUUID())
   history.record({ id, seq: 1, startedAt: 123, state: 'delivered', audioPath: 'kept.wav', rawText: 'old raw', finalText: 'old raw', cleanupError: 'offline', target })
-  return { id, history, actions, pipeline, deliver, yieldFocus, removeAudio, dictation }
+  return { id, history, actions, pipeline, deliver, removeAudio, dictation, deps, interrupt: () => { recoverInterrupted(db) } }
 }
 
 function row(h: Awaited<ReturnType<typeof harness>>) {
@@ -45,7 +44,7 @@ test.each(['clean', 'transcribe'] as const)('redo %s updates history and removes
   h.removeAudio.mockImplementation(async () => { expect(h.history.get(h.id)).toMatchObject({ cleanupError: null, audioPath: null }) })
   expect(availableActions(row(h))).toEqual(['clean', 'transcribe'])
   await h.actions.run(h.id, action)
-  expect(h.history.get(h.id)).toMatchObject({ rawText: action === 'clean' ? 'old raw' : 'new raw', finalText: 'New final.', cleanupError: null, audioPath: null, target })
+  expect(h.history.get(h.id)).toMatchObject({ state: 'delivered', rawText: action === 'clean' ? 'old raw' : 'new raw', finalText: 'New final.', cleanupError: null, audioPath: null, target })
   expect(h.removeAudio).toHaveBeenCalledExactlyOnceWith('kept.wav')
   expect(h.deliver).not.toHaveBeenCalled()
   expect(h.pipeline.transcribe).toHaveBeenCalledTimes(action === 'clean' ? 0 : 1)
@@ -82,22 +81,95 @@ test('empty redo cleanup output is a cleanup failure that keeps the audio', asyn
   expect(h.removeAudio).not.toHaveBeenCalled()
 })
 
-test('retrying a row interrupted during cleanup starts from the transcript it already paid for', async () => {
+function failedRow(h: Awaited<ReturnType<typeof harness>>, step: 'transcribing' | 'delivering' = 'transcribing', cleanupError: string | null = null) {
+  const base = { id: h.id, seq: 1, startedAt: 123, audioPath: 'kept.wav', error: 'offline' }
+  h.history.record(step === 'transcribing' ? { ...base, state: 'failed', step } : { ...base, state: 'failed', step, rawText: 'paid raw', finalText: 'Paid.', cleanupError })
+}
+
+test('retry makes the text of a failed row, pastes nothing, starts no session and releases its audio', async () => {
   const h = await harness()
-  const base = { id: h.id, seq: 1, startedAt: 123, audioPath: 'kept.wav' }
-  h.history.record({ ...base, state: 'cleaning', rawText: 'paid raw' })
-  h.history.record({ ...base, state: 'failed', step: 'transcribing', error: 'OpenYap quit before this dictation finished' })
+  failedRow(h)
+  expect(availableActions(row(h))).toEqual(['retry'])
   await h.actions.run(h.id, 'retry')
-  await vi.waitFor(() => expect(h.history.get(h.id)?.state).toBe('delivered'))
+  expect(row(h)).toMatchObject({ state: 'recovered', startedAt: 123, rawText: 'new raw', finalText: 'New final.', error: null, cleanupError: null, target: null, audioPath: null })
+  expect(availableActions(row(h))).toEqual([])
+  expect(h.pipeline.transcribe).toHaveBeenCalledExactlyOnceWith({ sessionId: h.id, audioPath: 'kept.wav' })
+  expect(h.removeAudio).toHaveBeenCalledExactlyOnceWith('kept.wav')
+  expect(h.deliver).not.toHaveBeenCalled()
+  expect(h.dictation.getState().sessions).toEqual([])
+})
+
+test('retry works without a cleanup model', async () => {
+  const h = await harness({ configured: false })
+  failedRow(h)
+  await h.actions.run(h.id, 'retry')
+  expect(row(h)).toMatchObject({ state: 'recovered', rawText: 'new raw' })
+})
+
+test.each([
+  { transcribe: async () => { throw new Error('still offline') }, error: 'still offline' },
+  { transcribe: async () => ' ', error: 'No speech detected' },
+])('a retry that fails with "$error" stays retryable, shows that reason and keeps the audio', async ({ transcribe, error }) => {
+  const h = await harness({ transcribe })
+  failedRow(h)
+  await expect(h.actions.run(h.id, 'retry')).rejects.toThrow(error)
+  expect(row(h)).toMatchObject({ state: 'failed', step: 'transcribing', error, rawText: null, audioPath: 'kept.wav' })
+  expect(availableActions(row(h))).toEqual(['retry'])
+  expect(h.actions.isBusy(h.id)).toBe(false)
+  expect(h.removeAudio).not.toHaveBeenCalled()
+})
+
+test('a retry whose cleanup fails keeps the raw text and the audio, and can be cleaned again', async () => {
+  const h = await harness({ clean: async () => { throw new Error('cleanup unavailable') } })
+  failedRow(h)
+  await h.actions.run(h.id, 'retry')
+  expect(row(h)).toMatchObject({ state: 'recovered', finalText: 'new raw', cleanupError: 'cleanup unavailable', audioPath: 'kept.wav' })
+  expect(availableActions(row(h))).toEqual(['clean', 'transcribe'])
+  h.pipeline.clean.mockResolvedValue('Clean.')
+  await h.actions.run(h.id, 'clean')
+  expect(row(h)).toMatchObject({ state: 'recovered', finalText: 'Clean.', cleanupError: null, audioPath: null })
+  expect(h.deliver).not.toHaveBeenCalled()
+})
+
+test('quitting during the cleanup of a retry keeps the transcript, and the next retry does not buy it again', async () => {
+  const pending = Promise.withResolvers<string>()
+  const h = await harness({ clean: () => pending.promise })
+  failedRow(h)
+  const run = h.actions.run(h.id, 'retry')
+  await vi.waitFor(() => expect(row(h)).toMatchObject({ state: 'failed', rawText: 'new raw' }))
+  const restarted = createHistoryActions({ ...h.deps, pipeline: { ...h.pipeline, clean: async () => 'Final.' } })
+  await restarted.run(h.id, 'retry')
+  expect(h.pipeline.transcribe).toHaveBeenCalledOnce()
+  expect(row(h)).toMatchObject({ state: 'recovered', rawText: 'new raw', finalText: 'Final.' })
+  pending.resolve('Final.')
+  await run
+})
+
+test('a row interrupted during cleanup is retried from the transcript it already paid for', async () => {
+  const h = await harness()
+  h.history.record({ id: h.id, seq: 1, startedAt: 123, audioPath: 'kept.wav', state: 'cleaning', rawText: 'paid raw' })
+  h.interrupt()
+  await h.actions.run(h.id, 'retry')
   expect(h.pipeline.transcribe).not.toHaveBeenCalled()
   expect(h.pipeline.clean).toHaveBeenCalledExactlyOnceWith({ sessionId: h.id, rawText: 'paid raw' })
-  expect(h.deliver).toHaveBeenCalledExactlyOnceWith({ sessionId: h.id, finalText: 'New final.' })
-  expect(h.yieldFocus).toHaveBeenCalledOnce()
+  expect(row(h)).toMatchObject({ state: 'recovered', finalText: 'New final.' })
+})
+
+test('a failed paste keeps its text to copy, and only a cleanup failure offers more work', async () => {
+  const h = await harness()
+  failedRow(h, 'delivering')
+  expect(row(h).finalText).toBe('Paid.')
+  expect(availableActions(row(h))).toEqual([])
+  failedRow(h, 'delivering', 'cleanup offline')
+  expect(availableActions(row(h))).toEqual(['clean', 'transcribe'])
+  await h.actions.run(h.id, 'clean')
+  expect(row(h)).toMatchObject({ state: 'recovered', rawText: 'paid raw', finalText: 'New final.', cleanupError: null })
+  expect(h.deliver).not.toHaveBeenCalled()
 })
 
 test('a path stored in the database never decides which file is uploaded or deleted', async () => {
   const h = await harness()
-  h.history.saveRedo(h.id, { rawText: 'old raw', finalText: 'old raw', cleanupError: 'offline', audioPath: '/Users/someone/private.key' })
+  h.history.saveText(h.id, { rawText: 'old raw', finalText: 'old raw', cleanupError: 'offline', audioPath: '/Users/someone/private.key' })
   await h.actions.run(h.id, 'transcribe')
   expect(h.pipeline.transcribe).toHaveBeenCalledExactlyOnceWith({ sessionId: h.id, audioPath: 'kept.wav' })
   expect(h.removeAudio).toHaveBeenCalledExactlyOnceWith('kept.wav')
@@ -126,56 +198,14 @@ test('double clicking redo runs once and busy subscribers see its start and fini
   expect(changes).toEqual([true, false])
 })
 
-test('actions refuse missing rows, unavailable actions, delivered success, and retry after close', async () => {
+test('actions refuse missing rows, unavailable actions and delivered success', async () => {
   const h = await harness()
   await expect(h.actions.run(sessionId.parse(crypto.randomUUID()), 'clean')).rejects.toThrow('not available')
-  await expect(h.actions.run(h.id, 'paste')).rejects.toThrow('not available')
+  await expect(h.actions.run(h.id, 'retry')).rejects.toThrow('not available')
   await h.actions.run(h.id, 'clean')
   await expect(h.actions.run(h.id, 'clean')).rejects.toThrow('not available')
-  h.history.record({ id: h.id, seq: 1, startedAt: 123, state: 'failed', step: 'transcribing', audioPath: 'kept.wav', error: 'offline' })
-  await h.dictation.close()
-  await expect(h.actions.run(h.id, 'retry')).rejects.toThrow('cannot be retried now')
-})
-
-test.each(['transcribing', 'delivering'] as const)('a failed %s row retries after restart, yields focus, and is delivered through the queue', async step => {
-  const h = await harness()
-  const id = sessionId.parse(crypto.randomUUID())
-  const base = { id, seq: 1, startedAt: 123, audioPath: 'kept.wav', error: 'offline' }
-  h.history.record(step === 'transcribing' ? { ...base, state: 'failed', step } : { ...base, state: 'failed', step, rawText: 'paid raw', finalText: 'Paid.', cleanupError: null })
-  const failed = h.history.get(id)
-  expect(failed && availableActions(failed)).toEqual([step === 'transcribing' ? 'retry' : 'paste'])
-  await h.actions.run(id, step === 'transcribing' ? 'retry' : 'paste')
-  await vi.waitFor(() => expect(h.history.get(id)?.state).toBe('delivered'))
-  expect(h.deliver).toHaveBeenCalledExactlyOnceWith({ sessionId: id, finalText: step === 'transcribing' ? 'New final.' : 'Paid.' })
-  expect(h.yieldFocus).toHaveBeenCalledOnce()
-  expect(h.pipeline.transcribe).toHaveBeenCalledTimes(step === 'transcribing' ? 1 : 0)
-})
-
-test('focus hand-back hides while OpenYap is active even without a focused window, shows after it resigns, and skips external focus and background mode', async () => {
-  const effects: string[] = []
-  let resign = () => {}
-  const yieldFocus = createYieldFocus({ background: false, active: () => true, hide: () => { effects.push('hide') }, show: () => { effects.push('show') }, onResign(listener) { resign = listener; return () => {} } })
-  const pending = yieldFocus()
-  expect(effects).toEqual(['hide'])
-  resign()
-  await pending
-  expect(effects).toEqual(['hide', 'show'])
-  for (const background of [false, true]) {
-    await createYieldFocus({ background, active: () => background, hide: () => { effects.push('unexpected') }, show() {}, onResign: () => () => {} })()
-  }
-  expect(effects).toEqual(['hide', 'show'])
-})
-
-test('focus hand-back shows the windows again and refuses the paste when OpenYap stays active for one second', async () => {
-  vi.useFakeTimers()
-  const show = vi.fn()
-  const pending = createYieldFocus({ background: false, active: () => true, hide() {}, show, onResign: () => () => {} })()
-  const refused = expect(pending).rejects.toThrow('Could not return to the app you were using')
-  await vi.advanceTimersByTimeAsync(999)
-  expect(show).not.toHaveBeenCalled()
-  await vi.advanceTimersByTimeAsync(1)
-  await refused
-  expect(show).toHaveBeenCalledOnce()
+  h.history.record({ id: h.id, seq: 1, startedAt: 123, state: 'delivering', audioPath: 'kept.wav', rawText: 'raw', finalText: 'raw', cleanupError: 'offline' })
+  expect(availableActions(row(h))).toEqual([])
 })
 
 test('an empty cleanup failure message still keeps audio and offers redo', async () => {

@@ -19,6 +19,8 @@ const historyRow = z.discriminatedUnion('state', [
   base.extend({ state: z.literal('ready'), ...paid }),
   base.extend({ state: z.literal('delivering'), ...paid }),
   base.extend({ state: z.literal('delivered'), rawText: z.string(), finalText: z.string(), target: deliveryTarget }),
+  // Text made from History. It was never pasted, so it has no target.
+  base.extend({ state: z.literal('recovered'), rawText: z.string(), finalText: z.string() }),
   z.discriminatedUnion('step', [
     base.extend({ state: z.literal('failed'), step: z.literal('transcribing'), audioPath: z.string(), error: z.string() }),
     base.extend({ state: z.literal('failed'), step: z.literal('delivering'), error: z.string(), ...paid }),
@@ -26,7 +28,7 @@ const historyRow = z.discriminatedUnion('state', [
 ])
 export type HistoryRow = z.infer<typeof historyRow>
 export type History = ReturnType<typeof createHistory>
-export type RedoResult = Pick<Extract<HistoryRow, { state: 'delivered' }>, 'rawText' | 'finalText' | 'cleanupError' | 'audioPath'>
+export type GeneratedText = Pick<Extract<HistoryRow, { state: 'recovered' }>, 'rawText' | 'finalText' | 'cleanupError' | 'audioPath'>
 
 const columns = `id, started_at AS startedAt, state, failed_step AS step, error, audio_path AS audioPath,
   raw_text AS rawText, final_text AS finalText, cleanup_error AS cleanupError,
@@ -60,7 +62,7 @@ export function createHistory(db: DatabaseSync) {
     (id, started_at, state, failed_step, error, audio_path, raw_text, final_text, cleanup_error, bundle_id, app_name, window_title, project)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     ON CONFLICT(id) DO UPDATE SET started_at=excluded.started_at, state=excluded.state, failed_step=excluded.failed_step,
-    error=excluded.error, audio_path=excluded.audio_path, raw_text=COALESCE(excluded.raw_text, raw_text), final_text=excluded.final_text,
+    error=excluded.error, audio_path=excluded.audio_path, raw_text=excluded.raw_text, final_text=excluded.final_text,
     cleanup_error=excluded.cleanup_error, bundle_id=excluded.bundle_id, app_name=excluded.app_name, window_title=excluded.window_title, project=excluded.project`)
   return {
     record(session: Session): void {
@@ -83,14 +85,23 @@ export function createHistory(db: DatabaseSync) {
         FROM history WHERE bundle_id IS NOT NULL AND app_name IS NOT NULL GROUP BY bundle_id ORDER BY app_name`).all())
     },
     releasedAudio(): SessionId[] {
-      return db.prepare("SELECT id FROM history WHERE audio_path IS NULL AND state = 'delivered'").all().map(row => sessionId.safeParse(row.id)).filter(id => id.success).map(id => id.data)
+      return db.prepare("SELECT id FROM history WHERE audio_path IS NULL AND state IN ('delivered', 'recovered')").all().map(row => sessionId.safeParse(row.id)).filter(id => id.success).map(id => id.data)
     },
     get(id: SessionId): HistoryRow | null {
       const row = db.prepare(`SELECT ${columns} FROM history WHERE id = ?`).get(id)
       return row ? readRow(row) : null
     },
-    saveRedo(id: SessionId, result: RedoResult): void {
-      db.prepare(`UPDATE history SET raw_text = ?, final_text = ?, cleanup_error = ?, audio_path = ? WHERE id = ? AND state = 'delivered'`)
+    saveTranscript(id: SessionId, rawText: string): void {
+      db.prepare("UPDATE history SET raw_text = ? WHERE id = ? AND state = 'failed'").run(rawText, id)
+      changed()
+    },
+    saveFailure(id: SessionId, error: string): void {
+      db.prepare("UPDATE history SET error = ? WHERE id = ? AND state = 'failed'").run(error, id)
+      changed()
+    },
+    saveText(id: SessionId, result: GeneratedText): void {
+      db.prepare(`UPDATE history SET state = CASE state WHEN 'failed' THEN 'recovered' ELSE state END, failed_step = NULL, error = NULL,
+        raw_text = ?, final_text = ?, cleanup_error = ?, audio_path = ? WHERE id = ? AND state IN ('delivered', 'recovered', 'failed')`)
         .run(result.rawText, result.finalText, result.cleanupError, result.audioPath, id)
       changed()
     },

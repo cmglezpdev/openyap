@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react'
 import type { HistoryEntry, Reply, RequestOutput } from '../../shared/app-ipc'
 import { Button } from './components/ui/button'
 
-const actionLabels = { retry: 'Retry', paste: 'Paste again', clean: 'Clean again', transcribe: 'Transcribe again' }
-const progress = { transcribing: 'Transcribing…', cleaning: 'Cleaning up…', ready: 'Waiting to paste…', delivering: 'Pasting…', delivered: 'Delivered', failed: 'Failed' }
+const actionLabels = { retry: 'Retry', clean: 'Clean again', transcribe: 'Transcribe again' }
+const progress = { transcribing: 'Transcribing…', cleaning: 'Cleaning up…', ready: 'Waiting to paste…', delivering: 'Pasting…', delivered: 'Delivered', recovered: 'Ready to copy', failed: 'Failed' }
 
 function HistoryRow({ entry }: { entry: HistoryEntry }) {
   const [expanded, setExpanded] = useState(false)
@@ -17,7 +17,7 @@ function HistoryRow({ entry }: { entry: HistoryEntry }) {
   const [failure, setFailure] = useState({ row: '', text: '' })
   const row = JSON.stringify(entry)
   const error = failure.row === row ? failure.text : ''
-  const processing = pending || entry.busy || !['delivered', 'failed'].includes(entry.state)
+  const processing = pending || entry.busy || !['delivered', 'recovered', 'failed'].includes(entry.state)
   async function attempt(send: () => Promise<Reply<undefined>>): Promise<boolean> {
     const setError = (text: string): void => { setFailure({ row, text }) }
     setError('')
@@ -50,8 +50,7 @@ function HistoryRow({ entry }: { entry: HistoryEntry }) {
       <Button variant="secondary" disabled={processing || entry.text === null} onClick={() => { void copy() }}>Copy</Button>
       {entry.actions.map(action => <Button key={action} variant="secondary" disabled={processing} onClick={() => { void run(action) }}>{actionLabels[action]}</Button>)}
     </div>
-    {entry.actions.some(action => action === 'retry' || action === 'paste') && <p className="text-xs text-muted-foreground">Pastes into the app in front when it finishes. If that is OpenYap, it pastes into the app you used before.</p>}
-    {entry.actions.some(action => action === 'clean' || action === 'transcribe') && <p className="text-xs text-muted-foreground">Updates this history entry without pasting again.</p>}
+    {entry.actions.length > 0 && <p className="text-xs text-muted-foreground">Updates this entry without pasting. Use Copy to take the text.</p>}
     {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
   </li>
 }

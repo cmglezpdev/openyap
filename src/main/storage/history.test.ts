@@ -140,10 +140,12 @@ test('startup removes only recordings whose own row released them', async () => 
   const owned = delivered({ cleanupError: 'offline' })
   const failed = { id: id(), seq: 2, startedAt: 200, state: 'failed', step: 'transcribing', audioPath: 'kept.webm', error: 'offline' } as const
   const released = delivered()
-  for (const session of [owned, failed, released]) history.record(session)
+  const recovered = { ...failed, id: id() }
+  for (const session of [owned, failed, released, recovered]) history.record(session)
+  history.saveText(recovered.id, { rawText: 'raw', finalText: 'Final.', cleanupError: null, audioPath: null })
   db.exec("INSERT INTO history (id, started_at, state) VALUES (NULL, 1, 'delivered')")
   const kept = [`${owned.id}.webm`, `${failed.id}.webm`, `${id()}.webm`, 'notes.webm']
-  for (const name of [...kept, `${released.id}.webm`]) await writeFile(join(recordings, name), 'audio')
+  for (const name of [...kept, `${released.id}.webm`, `${recovered.id}.webm`]) await writeFile(join(recordings, name), 'audio')
   await removeReleasedAudio(recordings, history)
   expect((await readdir(recordings)).sort()).toEqual(kept.sort())
 })
@@ -163,17 +165,6 @@ test('recordings named only by a history file that was moved aside are never rem
     next.close()
   }
   expect(await readdir(recordings)).toEqual([`${failed.id}.webm`])
-})
-
-test('a retry that fails to transcribe keeps the transcript history already had', async () => {
-  const { history } = await setup()
-  const base = { id: id(), seq: 1, startedAt: 1, audioPath: 'kept.webm' }
-  history.record({ ...base, state: 'cleaning', rawText: 'first transcript' })
-  history.record({ ...base, seq: 2, state: 'transcribing' })
-  history.record({ ...base, seq: 2, state: 'failed', step: 'transcribing', error: 'offline' })
-  expect(history.get(base.id)).toMatchObject({ state: 'failed', rawText: 'first transcript', error: 'offline' })
-  history.record({ ...base, seq: 3, state: 'cleaning', rawText: 'second transcript' })
-  expect(history.get(base.id)).toMatchObject({ rawText: 'second transcript' })
 })
 
 test('history records a delivery before its audio is removed and ignores recording and cancelled sessions', async () => {

@@ -2,6 +2,7 @@ import { captureEvidence } from './evidence'
 import { readdir } from 'node:fs/promises'
 import { join } from 'node:path'
 import { expect, test } from '@playwright/test'
+import type { ElectronApplication } from '@playwright/test'
 import { openDatabase } from '../../src/main/storage/database'
 import { createHistory } from '../../src/main/storage/history'
 import { sessionId } from '../../src/shared/session'
@@ -10,7 +11,17 @@ import { cleanup, launch, temporaryUserData, windowByTitle } from './helpers'
 import { configureCompatible, restoreClipboard, saveClipboard } from './provider-helpers'
 import { dictate, navigate } from './p8-helpers'
 
-for (const restart of [false, true]) test(`failed transcription retries once from History${restart ? ' after restart' : ''}`, async () => {
+// The test platform pastes by writing the clipboard, so an empty list means nothing was pasted.
+async function watchPastes(app: ElectronApplication): Promise<void> {
+  await app.evaluate(({ clipboard }) => {
+    const write = clipboard.writeText.bind(clipboard)
+    Reflect.set(globalThis, 'clipboardWrites', [])
+    clipboard.writeText = text => { Reflect.get(globalThis, 'clipboardWrites').push(text); return write(text) }
+  })
+}
+const clipboardWrites = (app: ElectronApplication): Promise<string[]> => app.evaluate(() => Reflect.get(globalThis, 'clipboardWrites'))
+
+for (const restart of [false, true]) test(`Retry makes the text of a failed transcription without pasting it${restart ? ' after restart' : ''}`, async () => {
   const userData = await temporaryUserData()
   const options = { transcriptionError: 'Transcription unavailable' as string | undefined }
   const server = await providerServer('openai-compatible', options)
@@ -36,15 +47,21 @@ for (const restart of [false, true]) test(`failed transcription retries once fro
       row = page.locator('[data-history-id]')
     }
     options.transcriptionError = undefined
+    await watchPastes(app)
     await row.getByRole('button', { name: 'Retry', exact: true }).click()
-    await expect(row.getByRole('status')).toHaveText('Delivered')
+    await expect(row.getByRole('status')).toHaveText('Ready to copy')
     await expect(row).toHaveCount(1)
     await expect(row).toContainText('Hello OpenYap.')
-    await expect(row).toContainText('Clipboard test')
-    await expect(row).toContainText('test.clipboard')
+    await expect(row).not.toContainText('test.clipboard')
+    await expect(row.getByRole('button', { name: 'Retry', exact: true })).toHaveCount(0)
+    if (!restart) await captureEvidence(page, 'p8-history-recovered.png')
     await expect.poll(() => readdir(join(userData, 'recordings'))).toEqual([])
     expect(server.requests.filter(request => request.path.endsWith('/audio/transcriptions'))).toHaveLength(2)
-    await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readText())).toBe('OpenYap E2E clipboard sentinel')
+    expect(await clipboardWrites(app)).toEqual([])
+    await row.getByRole('button', { name: 'Copy', exact: true }).click()
+    await expect(row.getByRole('status')).toHaveText('Copied')
+    await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readText())).toBe('Hello OpenYap.')
+    expect(await clipboardWrites(app)).toEqual(['Hello OpenYap.'])
   } finally { await restoreClipboard(app, clipboard); await cleanup(app, userData); await server.close() }
 })
 
@@ -66,11 +83,7 @@ for (const action of ['Clean again', 'Transcribe again']) test(`cleanup failure 
     await expect(row).toContainText('Cleanup failed: HTTP 400: Cleanup unavailable')
     await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readText())).toBe('OpenYap E2E clipboard sentinel')
     // Observe outside effects after the original paste has restored the clipboard.
-    await app.evaluate(({ clipboard }) => {
-      const write = clipboard.writeText.bind(clipboard)
-      Reflect.set(globalThis, 'redoWrites', [])
-      clipboard.writeText = text => { Reflect.get(globalThis, 'redoWrites').push(text); return write(text) }
-    })
+    await watchPastes(app)
     await pill.evaluate(() => {
       const ids = new Set<string>()
       Reflect.set(window, 'redoSessions', ids)
@@ -83,7 +96,7 @@ for (const action of ['Clean again', 'Transcribe again']) test(`cleanup failure 
     await expect(row.getByText('Cleanup failed:', { exact: false })).toHaveCount(0)
     await expect(row.getByRole('status')).toHaveText('Delivered')
     await expect(row).toHaveCount(1)
-    expect(await app.evaluate(() => Reflect.get(globalThis, 'redoWrites'))).toEqual([])
+    expect(await clipboardWrites(app)).toEqual([])
     expect(await pill.evaluate(() => [...Reflect.get(window, 'redoSessions')])).toEqual([])
     await expect.poll(() => readdir(join(userData, 'recordings'))).toEqual([])
     expect(server.requests.filter(request => request.path.endsWith('/audio/transcriptions'))).toHaveLength(action === 'Transcribe again' ? 2 : 1)
@@ -114,7 +127,7 @@ test('a failed Transcribe again shows its reason and keeps the cleanup failure',
   } finally { await restoreClipboard(app, clipboard); await cleanup(app, userData); await server.close() }
 })
 
-test('a failed delivery is pasted again from History without another provider call', async () => {
+test('the text of a failed delivery can be copied, and History offers no paste', async () => {
   const userData = await temporaryUserData()
   const { db } = openDatabase(userData)
   createHistory(db).record({
@@ -128,11 +141,11 @@ test('a failed delivery is pasted again from History without another provider ca
     const page = await windowByTitle(app, 'OpenYap')
     await navigate(page, 'History')
     const row = page.locator('[data-history-id]')
-    await row.getByRole('button', { name: 'Paste again', exact: true }).click()
-    await expect(row.getByRole('status')).toHaveText('Delivered')
-    await expect(row).toContainText('Paid text.')
-    await expect(row).toContainText('Clipboard test')
-    await expect(row).toHaveCount(1)
+    await expect(row).toContainText('Paste failed')
+    await expect(row.getByRole('button')).toHaveText(['Copy'])
+    await row.getByRole('button', { name: 'Copy', exact: true }).click()
+    await expect(row.getByRole('status')).toHaveText('Copied')
+    await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readText())).toBe('Paid text.')
   } finally { await restoreClipboard(app, clipboard); await cleanup(app, userData) }
 })
 

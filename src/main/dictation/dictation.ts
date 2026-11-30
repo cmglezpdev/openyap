@@ -1,5 +1,5 @@
 import type { DeliveryTarget } from '../../shared/delivery'
-import type { RetrySource, SessionId } from '../../shared/session'
+import type { SessionId } from '../../shared/session'
 import { initialState, nextDeliverable, transition } from './reducer'
 import type { DictationState, SessionEvent } from './reducer'
 
@@ -9,10 +9,9 @@ export type Deliverer = (input: { sessionId: SessionId; finalText: string }) => 
 
 export type CommandResult =
   | { ok: true; id: SessionId }
-  | { ok: false; reason: 'already-recording' | 'not-recording' | 'not-retryable' }
+  | { ok: false; reason: 'already-recording' | 'not-recording' }
 
 export type Dictation = {
-  retry(source: RetrySource): CommandResult
   start(): CommandResult
   stop(audioPath: string): CommandResult
   cancel(): CommandResult
@@ -29,11 +28,9 @@ export function createDictation(deps: {
   transcribe: Transcriber
   clean: Cleaner
   deliver: Deliverer
-  yieldFocus?(): Promise<void>
 }): Dictation {
   let state = initialState
   let closed = false
-  const retried = new Set<SessionId>()
   const listeners = new Set<(state: DictationState) => void>()
 
   function dispatch(event: SessionEvent): void {
@@ -57,10 +54,6 @@ export function createDictation(deps: {
   async function deliver(id: SessionId, finalText: string): Promise<void> {
     let target: DeliveryTarget
     try {
-      if (retried.has(id)) {
-        await deps.yieldFocus?.()
-        if (closed) throw new Error('OpenYap is closing')
-      }
       target = await deps.deliver({ sessionId: id, finalText })
     } catch (error) {
       dispatch({ type: 'failed', id, error: errorMessage(error) })
@@ -79,10 +72,6 @@ export function createDictation(deps: {
       return
     }
     dispatch({ type: 'transcribed', id, rawText })
-    await cleanUp(id, rawText)
-  }
-
-  async function cleanUp(id: SessionId, rawText: string): Promise<void> {
     let finalText: string
     try {
       finalText = await deps.clean({ sessionId: id, rawText })
@@ -95,16 +84,6 @@ export function createDictation(deps: {
   }
 
   return {
-    retry(source) {
-      if (closed) return { ok: false, reason: 'not-retryable' }
-      const result = transition(state, { type: 'retried', session: source })
-      if (!result.ok) return { ok: false, reason: 'not-retryable' }
-      retried.add(source.id)
-      dispatch({ type: 'retried', session: source })
-      if (source.from === 'audio') void process(source.id, source.audioPath)
-      if (source.from === 'transcript') void cleanUp(source.id, source.rawText)
-      return { ok: true, id: source.id }
-    },
     start() {
       if (state.sessions.some(session => session.state === 'recording')) {
         return { ok: false, reason: 'already-recording' }

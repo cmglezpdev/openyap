@@ -2,8 +2,6 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { app, clipboard, ClipboardItem } from 'electron'
 import type { BrowserWindow } from 'electron'
-import { createYieldFocus } from './yield-focus'
-import { background } from './windows/background'
 import { recordHistory } from './storage/history'
 import type { History } from './storage/history'
 import { createHistoryActions } from './history-actions'
@@ -27,17 +25,6 @@ export function connectCapture(pill: BrowserWindow, userData: string, settings: 
   const pipeline = createPipeline({ settings, secrets, readFile, providers })
   const dictation = createDictation({
     ...pipeline,
-    yieldFocus: createYieldFocus({
-      background,
-      active: () => app.isActive(),
-      hide: () => { app.hide() },
-      show: () => { app.show() },
-      onResign(listener) {
-        const resigned = (): void => { listener() }
-        app.on('did-resign-active', resigned)
-        return () => { app.off('did-resign-active', resigned) }
-      },
-    }),
     deliver: createDeliverer({ platform, clipboard: {
       ...clipboard,
       async read() {
@@ -49,7 +36,7 @@ export function connectCapture(pill: BrowserWindow, userData: string, settings: 
   })
   const offHistory = recordHistory(dictation, history)
   const recordings = join(userData, 'recordings')
-  const actions = createHistoryActions({ history, dictation, pipeline, settings, recordingPath: id => recordingPath(recordings, id), removeAudio })
+  const actions = createHistoryActions({ history, pipeline, settings, recordingPath: id => recordingPath(recordings, id), removeAudio })
   const media = createMediaControl({ dictation, settings, platform })
   const controller = createCaptureController({
     dictation, settings, removeAudio,
