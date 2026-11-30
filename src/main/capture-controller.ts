@@ -15,6 +15,72 @@ const setupNotice: PillNotice = {
 
 export type PillSnapshot = Pick<PillEvents, 'sessions' | 'notice' | 'configured' | 'recordingSound'>
 
+function createNoticeQueue(publish: () => void) {
+  let queue: PillNotice[] = []
+  let hovered = false
+  let hoverSetup = false
+  let timer: ReturnType<typeof setTimeout> | null = null
+  const head = (): PillNotice | null => queue[0] ?? null
+
+  function clearTimer(): void {
+    if (timer) clearTimeout(timer)
+
+    timer = null
+  }
+
+  function startTimer(): void {
+    clearTimer()
+    if (head() && !hovered) timer = setTimeout(dismissHead, noticeLifetimeMs)
+  }
+
+  function dismissHead(): void {
+    queue.shift()
+    hoverSetup = false
+    startTimer()
+    publish()
+  }
+
+  return {
+    head,
+    push(notice: PillNotice): void {
+      if (queue.some((item) => item.kind === notice.kind && item.message === notice.message)) return
+
+      queue.push(notice)
+
+      if (queue.length === 1) {
+        startTimer()
+        publish()
+      }
+    },
+    dropSetup(): void {
+      const before = head()
+
+      queue = queue.filter((notice) => notice.kind !== 'setup')
+      hoverSetup = false
+
+      if (before !== head()) {
+        startTimer()
+        publish()
+      }
+    },
+    hover(value: boolean, unconfigured: boolean): void {
+      if (hovered === value) return
+
+      hovered = value
+
+      if (hovered && unconfigured && !head()) {
+        queue.push(setupNotice)
+        hoverSetup = true
+        publish()
+      }
+
+      if (!hovered && hoverSetup) dismissHead()
+      else startTimer()
+    },
+    dispose: clearTimer,
+  }
+}
+
 export function createCaptureController(deps: {
   dictation: Dictation
   settings: Pick<SettingsStore, 'get' | 'subscribe'>
@@ -23,31 +89,17 @@ export function createCaptureController(deps: {
   removeAudio(path: string): Promise<void>
   publish(snapshot: PillSnapshot): void
 }) {
-  let notice: PillNotice | null = null
-  let timer: ReturnType<typeof setTimeout> | null = null
+  const notices = createNoticeQueue(publish)
   let previous = deps.dictation.getState().sessions
   const configured = (): boolean => deps.settings.get().models.transcription !== null
 
-  const publish = (): void => {
+  function publish(): void {
     deps.publish({
       sessions: deps.dictation.getState().sessions,
-      notice,
+      notice: notices.head(),
       configured: configured(),
       recordingSound: deps.settings.get().recordingSound,
     })
-  }
-
-  function setNotice(value: PillNotice | null, expire = true): void {
-    if (timer) clearTimeout(timer)
-
-    timer = null
-    notice = value
-    if (value && expire)
-      timer = setTimeout(() => {
-        setNotice(null)
-      }, noticeLifetimeMs)
-
-    publish()
   }
 
   const recorder = createRecorder({
@@ -55,7 +107,7 @@ export function createCaptureController(deps: {
     sendCommand: deps.sendCommand,
     saveAudio: deps.saveAudio,
     reportError: (message) => {
-      setNotice({ kind: 'error', message })
+      notices.push({ kind: 'error', message })
     },
   })
 
@@ -68,16 +120,16 @@ export function createCaptureController(deps: {
       const last = before.find((item) => item.id === session.id)
 
       if (session.state === last?.state) continue
-      if (session.state === 'failed') setNotice({ kind: 'error', message: session.error })
+      if (session.state === 'failed') notices.push({ kind: 'error', message: session.error })
       if (session.state !== 'delivered') continue
       if (session.cleanupError !== null) {
-        setNotice({
+        notices.push({
           kind: 'error',
           message: `Cleanup failed: ${session.cleanupError}. The raw transcript was pasted.`,
         })
       } else if (last && 'audioPath' in last) {
         void deps.removeAudio(last.audioPath).catch(() => {
-          setNotice({ kind: 'error', message: 'Could not delete audio recording' })
+          notices.push({ kind: 'error', message: 'Could not delete audio recording' })
         })
       }
     }
@@ -86,18 +138,19 @@ export function createCaptureController(deps: {
   })
 
   const offSettings = deps.settings.subscribe(() => {
-    if (configured() && notice?.kind === 'setup') setNotice(null)
-    else publish()
+    if (configured()) notices.dropSetup()
+
+    publish()
   })
 
   const recording = (): boolean =>
     deps.dictation.getState().sessions.some((session) => session.state === 'recording')
 
   function toggle(): boolean {
-    setNotice(null)
+    notices.dropSetup()
 
     if (!configured() && !recording()) {
-      setNotice(setupNotice)
+      notices.push(setupNotice)
 
       return false
     }
@@ -113,10 +166,10 @@ export function createCaptureController(deps: {
     },
     recording,
     start() {
-      setNotice(null)
+      notices.dropSetup()
       if (configured()) return recorder.start('after-hold')
 
-      setNotice(setupNotice)
+      notices.push(setupNotice)
 
       return null
     },
@@ -130,16 +183,14 @@ export function createCaptureController(deps: {
       hotkeys.handle(event)
     },
     hover(hovered: boolean): void {
-      if (hovered && !configured() && !notice) setNotice(setupNotice, false)
-      else if (!hovered && notice?.kind === 'setup' && !timer) setNotice(null)
+      notices.hover(hovered, !configured())
     },
     cancel: recorder.cancel,
     captureFinished: recorder.captureFinished,
     captureFailed: recorder.captureFailed,
     loaded: publish,
     dispose(): void {
-      if (timer) clearTimeout(timer)
-
+      notices.dispose()
       offSessions()
       offSettings()
     },

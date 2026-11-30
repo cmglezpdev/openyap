@@ -21,6 +21,7 @@ Every command prints JSON with `ok` and exits 1 when `ok` is false. `$C help` li
 - It runs in the background, as `pnpm test:e2e` does: no Dock icon, no focus change, both windows invisible and click-through. Screenshots still work.
 - `OPENYAP_PLATFORM=clipboard-only` replaces the paste keystroke. A delivery writes the text to the system clipboard and the app restores the old clipboard about 80 ms later. Nothing is pasted into the user's focused app.
 - The microphone is Chromium's fake device, which plays a steady tone. No macOS microphone prompt appears.
+- Audio output is real. The recording start and stop sounds can be heard unless the sound is set to `Off` (see [features/sound.md](features/sound.md)).
 - Transcription and cleanup requests go to a local fake provider (`src/main/providers/test-server.ts`) that the driver starts on a random port. This is the only mock, and it sits at the app's real network boundary.
 - API keys are encrypted with the real macOS Keychain through `safeStorage`.
 
@@ -45,7 +46,7 @@ Launch flags:
 - `--visible` shows the windows and lets them take focus. Use it only when the user asks to watch.
 - `--instance <name>` names the instance (default `default`). Pass the same flag to every later command.
 
-Change the running fake provider with `$C provider --transcription-error "Unavailable"`, `$C provider --cleanup-error "Unavailable"`, or `$C provider --clear`. Text can change with `--raw-text` and `--final-text`.
+Change the running fake provider with `$C provider --transcription-error "Unavailable"`, `$C provider --cleanup-error "Unavailable"`, or `$C provider --clear`. Text can change with `--raw-text` and `--final-text`; `--clear` removes the errors and keeps the text.
 
 ## Doctor
 
@@ -59,7 +60,7 @@ It is read-only. `ok` is true only when all checks pass: the app process is aliv
 
 ## Drive
 
-Pick a window with `--window main` (`settings` is an alias and remains the default) or `--window pill`. Narrow with `--card <aria-label>` (`Transcription`, `Cleanup`, `Hotkeys`) or `--group <name>` (`Toggle`, `Hold`). Then name the element with one of `--role <role> --name <name>`, `--label <label>`, `--testid <id>`, `--text <text>`, or `--css <selector>`. Names and labels match exactly unless you add `--loose`.
+Pick a window with `--window main` (`settings` is an alias and remains the default) or `--window pill`. Narrow with `--card <aria-label>` (`Transcription`, `Cleanup`, `Projects`, `Hotkeys`, `Recording sound`) or `--group <name>` (`Toggle`, `Hold`). Then name the element with one of `--role <role> --name <name>`, `--label <label>`, `--testid <id>`, `--text <text>`, or `--css <selector>`. Names and labels match exactly unless you add `--loose`.
 
 ```sh
 $C click --card Transcription --role button --name "Load models"
@@ -79,16 +80,17 @@ Stable handles in this app:
 
 | Handle | Where |
 | --- | --- |
-| Cards `[data-slot="card"]` with `aria-label` `Transcription`, `Cleanup`, `Hotkeys` | Settings |
+| Cards `[data-slot="card"]` with `aria-label` `Transcription`, `Cleanup`, `Projects`, `Hotkeys`, `Recording sound` | Settings |
 | Labels `Provider`, `Base URL`, `Stored key`, `New API key`, `Model` | model cards |
 | Buttons `Add key`, `Load models`, `Save`, `Clear`, and a `status` line (`Saved`, `Cleared`) | model cards |
 | Groups `Toggle`, `Hold`; test ids `toggle-shortcut`, `hold-shortcut`; buttons `Record`, `Cancel`, `Clear` | Hotkeys card |
 | Nav links `History`, `Dictionary`, `Prompt`, `Settings`, each with `aria-current=page` when selected | main window |
-| List `Dictations`, rows `[data-history-id]`, buttons `Retry`, `Clean again`, `Transcribe again`, `Copy` | History |
+| List `Dictations`, rows `[data-history-id]`, buttons `Retry`, `Clean again`, `Transcribe again`, `Copy`, `Expand text`, `Show less`. Pick one row's button with `--css '[data-history-id="<id>"] button:text-is("Copy")'` | History |
 | Label `Word`, buttons `Add word`, `Remove <word>` | Dictionary |
 | Label `Cleanup prompt`, buttons `Save`, `Reset to default`, status `Unsaved changes` | Prompt |
 | Card `Projects`, groups `Project rule <n>`, labels `Bundle ID`, `Window title pattern`, buttons `Add rule`, `Save projects`, `Remove project rule <n>` | Settings |
-| Heading `Settings`; text `Let OpenYap paste where you type`; button `Allow Accessibility` | Settings or onboarding |
+| Combobox `Recording sound`, button `Play`, checkbox `Pause media while recording` | `Recording sound` card |
+| Heading `Settings`; text `Let OpenYap paste where you type`; button `Allow Accessibility`; banner text `OpenYap cannot paste without Accessibility permission` | Settings, onboarding, or the banner after a revoke |
 | `.capsule` with `data-presentation` (`idle`, `recording`, `processing`), `data-configured`, `aria-disabled` | pill |
 | Buttons `Start recording`, `Cancel recording`, `Confirm recording` | pill |
 | `[data-session-id]` dots with `data-state`; notice `role=status` (setup) or `role=alert` (error) | pill |

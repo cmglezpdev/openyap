@@ -20,6 +20,8 @@ import { shutDown } from './shutdown'
 import { installPermissions } from './permissions'
 import type { SettingsStore } from './storage/settings'
 import { presentationOf, pillWindowSize } from '@shared/pill'
+import type { PillNotice } from '@shared/pill'
+import type { Session } from '@shared/session'
 import { movePill, resizePill, savedPillPosition } from './windows/pill'
 
 export function connectCapture(
@@ -78,6 +80,19 @@ export function connectCapture(
 
   const media = createMediaControl({ dictation, settings, platform })
 
+  // The window is sized from what the pill shows and whether the pointer is over it, because a
+  // hovered error notice shows its full text.
+  let shown: { sessions: readonly Session[]; notice: PillNotice | null } = {
+    sessions: dictation.getState().sessions,
+    notice: null,
+  }
+
+  let hovered = false
+
+  const fitPill = (): void => {
+    resizePill(pill, pillWindowSize(presentationOf(shown.sessions), shown.notice, hovered))
+  }
+
   const controller = createCaptureController({
     dictation,
     settings,
@@ -98,7 +113,8 @@ export function connectCapture(
           performance.mark(recording)
       }
 
-      resizePill(pill, pillWindowSize(presentationOf(sessions), notice))
+      shown = { sessions, notice }
+      fitPill()
       sendPill(pill, 'sessions', sessions)
       sendPill(pill, 'notice', notice)
       sendPill(pill, 'configured', configured)
@@ -123,7 +139,11 @@ export function connectCapture(
     toggle() {
       if (!controller.toggle()) openSettings()
     },
-    hover: controller.hover,
+    hover(value) {
+      hovered = value
+      controller.hover(value)
+      fitPill()
+    },
     cancel: controller.cancel,
     captureFinished: controller.captureFinished,
     captureFailed: controller.captureFailed,

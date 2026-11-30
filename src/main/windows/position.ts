@@ -1,8 +1,11 @@
-import { pillWindowSize } from '@shared/pill'
+import { pillWindowSize, windowMargin } from '@shared/pill'
 
 type Rectangle = { x: number; y: number; width: number; height: number }
 
 export const pillSize = pillWindowSize({ kind: 'idle' })
+
+// Distance from the bottom of the work area to the bottom edge of the capsule itself.
+const capsuleBottomGap = 28
 
 export function pillPosition(
   saved: { x: number; y: number } | null,
@@ -12,7 +15,7 @@ export function pillPosition(
 ) {
   const desired = saved ?? {
     x: Math.round(primary.x + (primary.width - size.width) / 2),
-    y: primary.y + primary.height - size.height - 24,
+    y: primary.y + primary.height - size.height - (capsuleBottomGap - windowMargin),
   }
 
   const distance = (area: Rectangle): number => {
@@ -54,4 +57,18 @@ export function pillBoundsFromAnchor(
     width: size.width,
     height: size.height,
   }
+}
+
+// A window that must get smaller keeps its current size until the transition has played out, so
+// the outgoing animation is never clipped. A window that must get larger grows at once.
+export function sizeStep(
+  current: { width: number; height: number },
+  wanted: { width: number; height: number },
+) {
+  const now = {
+    width: Math.max(current.width, wanted.width),
+    height: Math.max(current.height, wanted.height),
+  }
+
+  return { now, later: now.width === wanted.width && now.height === wanted.height ? null : wanted }
 }
