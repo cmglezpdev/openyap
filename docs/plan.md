@@ -402,14 +402,17 @@ Added after the review before merge:
 
 ### P9. Usage records and analytics
 
-- [ ] Depends on: P8.
-- [ ] Files: `src/main/storage/usage.ts`, `src/renderer/app/analytics/`.
-- [ ] Change: write one `UsageRecord` per provider call. Port the pure functions and their tests from `openwhispr-proxy/dashboard/src/features/usage/domain/`. Build the dashboard: summary cards, a daily timeline, a model comparison, an activity calendar, speaking stats, a breakdown of words and dictations by app and by project, and a request table.
-- [ ] Result: the analytics page shows your real usage.
-- [ ] Unit: the ported tests pass against `UsageRecord`.
-- [ ] Unit: a record with a null cost counts as missing coverage and not as zero.
-- [ ] Live: dictate twice with a Gateway key. The dashboard total equals the sum of the two reported costs.
-- [ ] Perf: dashboard render time with 10,000 seeded records. Fail above 500 ms.
+- [x] Depends on: P8. P8 was merged in #21.
+- [x] Files: `src/shared/usage.ts`, `src/shared/app-ipc.ts`, `src/main/storage/{database,usage,usage-fixture}.ts`, `src/main/pipeline.ts`, `src/main/providers/{operations,usage,test-server}.ts`, `src/main/{capture,index,app-handlers}.ts`, `src/main/windows/tray{,-model}.ts`, `src/preload/app.ts`, `src/renderer/app/App.tsx`, `src/renderer/app/analytics/`, `src/renderer/app/components/ui/chart.tsx`, their unit tests, `tests/e2e/analytics.spec.ts`, `scripts/{measure-analytics,seed-analytics,register-typescript}.mjs`, `package.json`, `pnpm-lock.yaml`, this plan, and `docs/evidence/p9-*`.
+- [x] Change: write one `UsageRecord` per successful provider call, including history retries. Port the pure functions and their tests from `openwhispr-proxy/dashboard/src/features/usage/domain/`. Build the dashboard: summary cards, a daily timeline, a model comparison, an activity calendar, speaking stats, a breakdown of words and dictations by app and by project, and a request table. Evidence: `src/main/pipeline.test.ts`, `src/renderer/app/analytics/domain/`, `docs/evidence/p9-unit.txt`, and `docs/evidence/p9-analytics.png`.
+- [x] Result: the analytics page reads actual recorded calls through a restricted usage IPC view, refreshes as requests complete and delivery targets arrive, and starts with 50 request rows. Evidence: `tests/e2e/analytics.spec.ts`, `docs/evidence/p9-e2e.txt`. Dictated text and window titles are excluded by the query and strict schema, checked in `src/main/storage/usage.test.ts`.
+- [x] Unit: 24 ported tests pass against `UsageRecord`, plus 3 new daily-word and app/project breakdown tests. Evidence: `src/renderer/app/analytics/domain/{usage,activity,words}.test.ts`, `docs/evidence/p9-unit.txt`. Dropped and adapted source cases are listed in `docs/evidence/p9-report.txt`.
+- [x] Unit: a record with a null cost counts as missing coverage and not as zero, in a storage round trip and in `summarize`. Evidence: `src/main/storage/usage.test.ts`, `src/renderer/app/analytics/domain/usage.test.ts`.
+- [x] e2e: two dictations with reported costs of $0.01 and $0.02 show $0.03; a third with no cost keeps that sum and reports 2 of 3 requests with cost. Restart preserves the result. A failed cleanup writes no record, and Clean again records its successful call. Evidence: `tests/e2e/analytics.spec.ts`, `docs/evidence/p9-e2e.txt`, using the actual Gateway SDK against the local provider server.
+- [ ] Live: dictate twice with a Gateway key. The dashboard total equals the sum of the two reported costs. No Gateway key was available in this run. Evidence: `docs/evidence/p9-live.txt`.
+- [x] Perf: dashboard render time with 10,000 seeded records. Fail above 500 ms. All 20 runs passed, median 118.00 ms, slowest 184.70 ms. The interval starts at the renderer sidebar link click and ends after data retrieval, calculations, React/Recharts rendering, two animation frames, and capturePage completion. It excludes startup, seeding, Settings load, physical pointer dispatch, and focus changes. The first 50 rows are mounted; the capture is the current viewport. Evidence and component timings: `docs/evidence/p9-perf-analytics.txt`, `docs/evidence/p9-perf-notes.txt`, `docs/evidence/p9-analytics.cpuprofile`. Rerun: `pnpm perf:analytics`.
+- [x] Screenshot: seeded data in the built app, launched and driven with verify-openyap. Evidence: `docs/evidence/p9-analytics.png`, `docs/evidence/p9-analytics-charts.png`, `docs/evidence/p9-analytics-breakdown.png`, `docs/evidence/p9-analytics.aria.txt`, `docs/evidence/p9-verify-actions.jsonl`.
+- [x] Verification: lint, typecheck, unit tests, build, and the full e2e suite exit 0. The e2e suite passes 50 tests and skips the existing real-Gateway test because the key is absent. The dictation checker passes 9 properties over 5,376 states and catches all 10 broken variants. Evidence: `docs/evidence/p9-{lint,typecheck,unit,build,e2e,pipeline}.txt`.
 - [ ] Optional: import an existing proxy `usage.db`.
 - [ ] Waits for your review.
 

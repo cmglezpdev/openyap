@@ -1,0 +1,683 @@
+- navigation "Main":
+  - link "History":
+    - /url: "#history"
+  - link "Analytics":
+    - /url: "#analytics"
+  - link "Dictionary":
+    - /url: "#dictionary"
+  - link "Prompt":
+    - /url: "#prompt"
+  - link "Settings":
+    - /url: "#settings"
+- main:
+  - heading "Analytics" [level=1]
+  - paragraph: Provider requests recorded on this Mac. Costs are reported by the provider, in USD.
+  - text: Date range
+  - combobox "Date range":
+    - option "All time" [selected]
+    - option "Today"
+    - option "Last 7 days"
+    - option "Last 30 days"
+    - option "Last 90 days"
+    - option "This month"
+  - text: Kind
+  - combobox "Kind":
+    - option "All requests" [selected]
+    - option "Transcription"
+    - option "Cleanup"
+  - text: Models
+  - listbox "Models":
+    - option "openai/gpt-4o-mini"
+    - option "openai/gpt-4o-mini-transcribe"
+    - option "openai/whisper-1"
+  - text: Cost availability
+  - combobox "Cost availability":
+    - option "All costs" [selected]
+    - option "With cost"
+    - option "Without cost"
+  - button "Reset filters"
+  - text: Recorded cost
+  - paragraph: $6.862710
+  - paragraph: 9090 of 10000 requests with cost · 910 without cost
+  - text: Requests
+  - paragraph: 10,000
+  - text: Audio minutes
+  - paragraph: 3,081.8
+  - paragraph: 5000 of 5000 transcriptions with duration
+  - text: Words
+  - paragraph: 494,200
+  - paragraph: Transcription requests only, including retries
+  - text: Daily timeline Timeline metric
+  - combobox "Timeline metric":
+    - option "Requests" [selected]
+    - option "Cost, USD"
+    - option "Audio minutes"
+    - option "Words"
+  - application: 2026-01-25 2026-03-25 2026-05-23 2026-07-21 2026-09-17 2026-11-29 0 7 14 21 28
+  - paragraph: Empty days are zero. Unknown costs and durations have no value.
+  - text: Model comparison
+  - application: 0 1500 3000 4500 6000 openai/gpt-4o-mini openai/whisper-1 openai/gpt-4o-mini-transcribe
+  - paragraph: Requests by model. 0 without data for this metric.
+  - text: Activity calendar Speaking stats
+  - paragraph: 160.4 words/minute 5000 transcriptions with words and duration
+  - paragraph: 1,079 ms median latency
+  - paragraph: 365 day current streak All history, ending today
+  - paragraph: 365 day longest streak All history
+  - text: By app
+  - table:
+    - rowgroup:
+      - row "App Words Dictations":
+        - columnheader "App"
+        - columnheader "Words"
+        - columnheader "Dictations"
+    - rowgroup:
+      - row "Slack 109,058 1,071":
+        - cell "Slack"
+        - cell "109,058"
+        - cell "1,071"
+      - row "Visual Studio Code 106,932 1,071":
+        - cell "Visual Studio Code"
+        - cell "106,932"
+        - cell "1,071"
+      - row "Notes 104,896 1,072":
+        - cell "Notes"
+        - cell "104,896"
+        - cell "1,072"
+      - row "Cursor 102,624 1,071":
+        - cell "Cursor"
+        - cell "102,624"
+        - cell "1,071"
+      - row "Not pasted 70,690 715":
+        - cell "Not pasted"
+        - cell "70,690"
+        - cell "715"
+  - text: By project
+  - table:
+    - rowgroup:
+      - row "Project Words Dictations":
+        - columnheader "Project"
+        - columnheader "Words"
+        - columnheader "Dictations"
+    - rowgroup:
+      - row "No project 213,954 2,143":
+        - cell "No project"
+        - cell "213,954"
+        - cell "2,143"
+      - row "Website 106,932 1,071":
+        - cell "Website"
+        - cell "106,932"
+        - cell "1,071"
+      - row "OpenYap 102,624 1,071":
+        - cell "OpenYap"
+        - cell "102,624"
+        - cell "1,071"
+      - row "Not pasted 70,690 715":
+        - cell "Not pasted"
+        - cell "70,690"
+        - cell "715"
+  - text: Requests
+  - table "Usage requests":
+    - rowgroup:
+      - row "Date Kind Provider / model Cost, USD Audio, s Tokens in / out Latency, ms Words App / project":
+        - columnheader "Date"
+        - columnheader "Kind"
+        - columnheader "Provider / model"
+        - columnheader "Cost, USD"
+        - columnheader "Audio, s"
+        - columnheader "Tokens in / out"
+        - columnheader "Latency, ms"
+        - columnheader "Words"
+        - columnheader "App / project"
+    - rowgroup:
+      - row "11/29/2026, 5:38:00 PM cleanup gateway openai/gpt-4o-mini Unknown Unknown 156 / 78 678 78 Slack":
+        - cell "11/29/2026, 5:38:00 PM":
+          - time: 11/29/2026, 5:38:00 PM
+        - cell "cleanup"
+        - cell "gateway openai/gpt-4o-mini"
+        - cell "Unknown"
+        - cell "Unknown"
+        - cell "156 / 78"
+        - cell "678"
+        - cell "78"
+        - cell "Slack"
+      - row "11/29/2026, 5:38:00 PM transcription gateway openai/whisper-1 $0.001800 23 Unknown / Unknown 678 78 Slack":
+        - cell "11/29/2026, 5:38:00 PM":
+          - time: 11/29/2026, 5:38:00 PM
+        - cell "transcription"
+        - cell "gateway openai/whisper-1"
+        - cell "$0.001800"
+        - cell "23"
+        - cell "Unknown / Unknown"
+        - cell "678"
+        - cell "78"
+        - cell "Slack"
+      - row "11/29/2026, 5:20:00 PM cleanup gateway openai/gpt-4o-mini $0.000130 Unknown 120 / 60 660 60 Visual Studio Code Website":
+        - cell "11/29/2026, 5:20:00 PM":
+          - time: 11/29/2026, 5:20:00 PM
+        - cell "cleanup"
+        - cell "gateway openai/gpt-4o-mini"
+        - cell "$0.000130"
+        - cell "Unknown"
+        - cell "120 / 60"
+        - cell "660"
+        - cell "60"
+        - cell "Visual Studio Code Website"
+      - row "11/29/2026, 5:20:00 PM transcription gateway openai/gpt-4o-mini-transcribe $0.001800 50 Unknown / Unknown 660 60 Visual Studio Code Website":
+        - cell "11/29/2026, 5:20:00 PM":
+          - time: 11/29/2026, 5:20:00 PM
+        - cell "transcription"
+        - cell "gateway openai/gpt-4o-mini-transcribe"
+        - cell "$0.001800"
+        - cell "50"
+        - cell "Unknown / Unknown"
+        - cell "660"
+        - cell "60"
+        - cell "Visual Studio Code Website"
+      - row "11/29/2026, 4:28:00 PM cleanup gateway openai/gpt-4o-mini $0.000140 Unknown 136 / 68 668 68 Visual Studio Code Website":
+        - cell "11/29/2026, 4:28:00 PM":
+          - time: 11/29/2026, 4:28:00 PM
+        - cell "cleanup"
+        - cell "gateway openai/gpt-4o-mini"
+        - cell "$0.000140"
+        - cell "Unknown"
+        - cell "136 / 68"
+        - cell "668"
+        - cell "68"
+        - cell "Visual Studio Code Website"
+      - row "11/29/2026, 4:28:00 PM transcription gateway openai/gpt-4o-mini-transcribe Unknown 58 Unknown / Unknown 668 68 Visual Studio Code Website":
+        - cell "11/29/2026, 4:28:00 PM":
+          - time: 11/29/2026, 4:28:00 PM
+        - cell "transcription"
+        - cell "gateway openai/gpt-4o-mini-transcribe"
+        - cell "Unknown"
+        - cell "58"
+        - cell "Unknown / Unknown"
+        - cell "668"
+        - cell "68"
+        - cell "Visual Studio Code Website"
+      - row "11/29/2026, 3:36:00 PM cleanup gateway openai/gpt-4o-mini $0.000080 Unknown 152 / 76 676 76 Not pasted":
+        - cell "11/29/2026, 3:36:00 PM":
+          - time: 11/29/2026, 3:36:00 PM
+        - cell "cleanup"
+        - cell "gateway openai/gpt-4o-mini"
+        - cell "$0.000080"
+        - cell "Unknown"
+        - cell "152 / 76"
+        - cell "676"
+        - cell "76"
+        - cell "Not pasted"
+      - row "11/29/2026, 3:36:00 PM transcription gateway openai/gpt-4o-mini-transcribe $0.001600 21 Unknown / Unknown 676 76 Not pasted":
+        - cell "11/29/2026, 3:36:00 PM":
+          - time: 11/29/2026, 3:36:00 PM
+        - cell "transcription"
+        - cell "gateway openai/gpt-4o-mini-transcribe"
+        - cell "$0.001600"
+        - cell "21"
+        - cell "Unknown / Unknown"
+        - cell "676"
+        - cell "76"
+        - cell "Not pasted"
+      - row "11/29/2026, 3:18:00 PM cleanup gateway openai/gpt-4o-mini $0.000110 Unknown 116 / 58 658 58 Notes":
+        - cell "11/29/2026, 3:18:00 PM":
+          - time: 11/29/2026, 3:18:00 PM
+        - cell "cleanup"
+        - cell "gateway openai/gpt-4o-mini"
+        - cell "$0.000110"
+        - cell "Unknown"
+        - cell "116 / 58"
+        - cell "658"
+        - cell "58"
+        - cell "Notes"
+      - row "11/29/2026, 3:18:00 PM transcription gateway openai/whisper-1 $0.001600 48 Unknown / Unknown 658 58 Notes":
+        - cell "11/29/2026, 3:18:00 PM":
+          - time: 11/29/2026, 3:18:00 PM
+        - cell "transcription"
+        - cell "gateway openai/whisper-1"
+        - cell "$0.001600"
+        - cell "48"
+        - cell "Unknown / Unknown"
+        - cell "658"
+        - cell "58"
+        - cell "Notes"
+      - row "11/29/2026, 2:26:00 PM cleanup gateway openai/gpt-4o-mini $0.000120 Unknown 132 / 66 666 66 Notes":
+        - cell "11/29/2026, 2:26:00 PM":
+          - time: 11/29/2026, 2:26:00 PM
+        - cell "cleanup"
+        - cell "gateway openai/gpt-4o-mini"
+        - cell "$0.000120"
+        - cell "Unknown"
+        - cell "132 / 66"
+        - cell "666"
+        - cell "66"
+        - cell "Notes"
+      - row "11/29/2026, 2:26:00 PM transcription gateway openai/whisper-1 $0.001500 56 Unknown / Unknown 666 66 Notes":
+        - cell "11/29/2026, 2:26:00 PM":
+          - time: 11/29/2026, 2:26:00 PM
+        - cell "transcription"
+        - cell "gateway openai/whisper-1"
+        - cell "$0.001500"
+        - cell "56"
+        - cell "Unknown / Unknown"
+        - cell "666"
+        - cell "66"
+        - cell "Notes"
+      - row "11/29/2026, 1:34:00 PM cleanup gateway openai/gpt-4o-mini $0.000130 Unknown 148 / 74 674 74 Notes":
+        - cell "11/29/2026, 1:34:00 PM":
+          - time: 11/29/2026, 1:34:00 PM
+        - cell "cleanup"
+        - cell "gateway openai/gpt-4o-mini"
+        - cell "$0.000130"
+        - cell "Unknown"
+        - cell "148 / 74"
+        - cell "674"
+        - cell "74"
+        - cell "Notes"
+      - row "11/29/2026, 1:34:00 PM transcription gateway openai/whisper-1 $0.001400 19 Unknown / Unknown 674 74 Notes":
+        - cell "11/29/2026, 1:34:00 PM":
+          - time: 11/29/2026, 1:34:00 PM
+        - cell "transcription"
+        - cell "gateway openai/whisper-1"
+        - cell "$0.001400"
+        - cell "19"
+        - cell "Unknown / Unknown"
+        - cell "674"
+        - cell "74"
+        - cell "Notes"
+      - row "11/29/2026, 1:16:00 PM cleanup gateway openai/gpt-4o-mini Unknown Unknown 112 / 56 656 56 Cursor OpenYap":
+        - cell "11/29/2026, 1:16:00 PM":
+          - time: 11/29/2026, 1:16:00 PM
+        - cell "cleanup"
+        - cell "gateway openai/gpt-4o-mini"
+        - cell "Unknown"
+        - cell "Unknown"
+        - cell "112 / 56"
+        - cell "656"
+        - cell "56"
+        - cell "Cursor OpenYap"
+      - row "11/29/2026, 1:16:00 PM transcription gateway openai/gpt-4o-mini-transcribe $0.001400 46 Unknown / Unknown 656 56 Cursor OpenYap":
+        - cell "11/29/2026, 1:16:00 PM":
+          - time: 11/29/2026, 1:16:00 PM
+        - cell "transcription"
+        - cell "gateway openai/gpt-4o-mini-transcribe"
+        - cell "$0.001400"
+        - cell "46"
+        - cell "Unknown / Unknown"
+        - cell "656"
+        - cell "56"
+        - cell "Cursor OpenYap"
+      - row "11/29/2026, 12:24:00 PM cleanup gateway openai/gpt-4o-mini $0.000100 Unknown 128 / 64 664 64 Cursor OpenYap":
+        - cell "11/29/2026, 12:24:00 PM":
+          - time: 11/29/2026, 12:24:00 PM
+        - cell "cleanup"
+        - cell "gateway openai/gpt-4o-mini"
+        - cell "$0.000100"
+        - cell "Unknown"
+        - cell "128 / 64"
+        - cell "664"
+        - cell "64"
+        - cell "Cursor OpenYap"
+      - row "11/29/2026, 12:24:00 PM transcription gateway openai/gpt-4o-mini-transcribe $0.001300 54 Unknown / Unknown 664 64 Cursor OpenYap":
+        - cell "11/29/2026, 12:24:00 PM":
+          - time: 11/29/2026, 12:24:00 PM
+        - cell "transcription"
+        - cell "gateway openai/gpt-4o-mini-transcribe"
+        - cell "$0.001300"
+        - cell "54"
+        - cell "Unknown / Unknown"
+        - cell "664"
+        - cell "64"
+        - cell "Cursor OpenYap"
+      - row "11/29/2026, 11:32:00 AM cleanup gateway openai/gpt-4o-mini $0.000110 Unknown 144 / 72 672 72 Cursor OpenYap":
+        - cell "11/29/2026, 11:32:00 AM":
+          - time: 11/29/2026, 11:32:00 AM
+        - cell "cleanup"
+        - cell "gateway openai/gpt-4o-mini"
+        - cell "$0.000110"
+        - cell "Unknown"
+        - cell "144 / 72"
+        - cell "672"
+        - cell "72"
+        - cell "Cursor OpenYap"
+      - row "11/29/2026, 11:32:00 AM transcription gateway openai/gpt-4o-mini-transcribe $0.001200 17 Unknown / Unknown 672 72 Cursor OpenYap":
+        - cell "11/29/2026, 11:32:00 AM":
+          - time: 11/29/2026, 11:32:00 AM
+        - cell "transcription"
+        - cell "gateway openai/gpt-4o-mini-transcribe"
+        - cell "$0.001200"
+        - cell "17"
+        - cell "Unknown / Unknown"
+        - cell "672"
+        - cell "72"
+        - cell "Cursor OpenYap"
+      - row "11/29/2026, 11:14:00 AM cleanup gateway openai/gpt-4o-mini $0.000140 Unknown 108 / 54 654 54 Slack":
+        - cell "11/29/2026, 11:14:00 AM":
+          - time: 11/29/2026, 11:14:00 AM
+        - cell "cleanup"
+        - cell "gateway openai/gpt-4o-mini"
+        - cell "$0.000140"
+        - cell "Unknown"
+        - cell "108 / 54"
+        - cell "654"
+        - cell "54"
+        - cell "Slack"
+      - row "11/29/2026, 11:14:00 AM transcription gateway openai/whisper-1 $0.001200 44 Unknown / Unknown 654 54 Slack":
+        - cell "11/29/2026, 11:14:00 AM":
+          - time: 11/29/2026, 11:14:00 AM
+        - cell "transcription"
+        - cell "gateway openai/whisper-1"
+        - cell "$0.001200"
+        - cell "44"
+        - cell "Unknown / Unknown"
+        - cell "654"
+        - cell "54"
+        - cell "Slack"
+      - row "11/29/2026, 10:22:00 AM cleanup gateway openai/gpt-4o-mini $0.000080 Unknown 124 / 62 662 62 Not pasted":
+        - cell "11/29/2026, 10:22:00 AM":
+          - time: 11/29/2026, 10:22:00 AM
+        - cell "cleanup"
+        - cell "gateway openai/gpt-4o-mini"
+        - cell "$0.000080"
+        - cell "Unknown"
+        - cell "124 / 62"
+        - cell "662"
+        - cell "62"
+        - cell "Not pasted"
+      - row "11/29/2026, 10:22:00 AM transcription gateway openai/whisper-1 $0.001100 52 Unknown / Unknown 662 62 Not pasted":
+        - cell "11/29/2026, 10:22:00 AM":
+          - time: 11/29/2026, 10:22:00 AM
+        - cell "transcription"
+        - cell "gateway openai/whisper-1"
+        - cell "$0.001100"
+        - cell "52"
+        - cell "Unknown / Unknown"
+        - cell "662"
+        - cell "62"
+        - cell "Not pasted"
+      - row "11/29/2026, 9:30:00 AM cleanup gateway openai/gpt-4o-mini $0.000090 Unknown 140 / 70 670 70 Slack":
+        - cell "11/29/2026, 9:30:00 AM":
+          - time: 11/29/2026, 9:30:00 AM
+        - cell "cleanup"
+        - cell "gateway openai/gpt-4o-mini"
+        - cell "$0.000090"
+        - cell "Unknown"
+        - cell "140 / 70"
+        - cell "670"
+        - cell "70"
+        - cell "Slack"
+      - row "11/29/2026, 9:30:00 AM transcription gateway openai/whisper-1 $0.001000 15 Unknown / Unknown 670 70 Slack":
+        - cell "11/29/2026, 9:30:00 AM":
+          - time: 11/29/2026, 9:30:00 AM
+        - cell "transcription"
+        - cell "gateway openai/whisper-1"
+        - cell "$0.001000"
+        - cell "15"
+        - cell "Unknown / Unknown"
+        - cell "670"
+        - cell "70"
+        - cell "Slack"
+      - row "11/28/2026, 5:02:00 PM cleanup gateway openai/gpt-4o-mini $0.000090 Unknown 84 / 42 642 42 Notes":
+        - cell "11/28/2026, 5:02:00 PM":
+          - time: 11/28/2026, 5:02:00 PM
+        - cell "cleanup"
+        - cell "gateway openai/gpt-4o-mini"
+        - cell "$0.000090"
+        - cell "Unknown"
+        - cell "84 / 42"
+        - cell "642"
+        - cell "42"
+        - cell "Notes"
+      - row "11/28/2026, 5:02:00 PM transcription gateway openai/whisper-1 $0.001800 32 Unknown / Unknown 642 42 Notes":
+        - cell "11/28/2026, 5:02:00 PM":
+          - time: 11/28/2026, 5:02:00 PM
+        - cell "transcription"
+        - cell "gateway openai/whisper-1"
+        - cell "$0.001800"
+        - cell "32"
+        - cell "Unknown / Unknown"
+        - cell "642"
+        - cell "42"
+        - cell "Notes"
+      - row "11/28/2026, 4:52:00 PM cleanup gateway openai/gpt-4o-mini $0.000130 Unknown 304 / 152 632 152 Cursor OpenYap":
+        - cell "11/28/2026, 4:52:00 PM":
+          - time: 11/28/2026, 4:52:00 PM
+        - cell "cleanup"
+        - cell "gateway openai/gpt-4o-mini"
+        - cell "$0.000130"
+        - cell "Unknown"
+        - cell "304 / 152"
+        - cell "632"
+        - cell "152"
+        - cell "Cursor OpenYap"
+      - row "11/28/2026, 4:52:00 PM transcription gateway openai/gpt-4o-mini-transcribe $0.001700 22 Unknown / Unknown 632 152 Cursor OpenYap":
+        - cell "11/28/2026, 4:52:00 PM":
+          - time: 11/28/2026, 4:52:00 PM
+        - cell "transcription"
+        - cell "gateway openai/gpt-4o-mini-transcribe"
+        - cell "$0.001700"
+        - cell "22"
+        - cell "Unknown / Unknown"
+        - cell "632"
+        - cell "152"
+        - cell "Cursor OpenYap"
+      - row "11/28/2026, 4:10:00 PM cleanup gateway openai/gpt-4o-mini $0.000100 Unknown 100 / 50 650 50 Notes":
+        - cell "11/28/2026, 4:10:00 PM":
+          - time: 11/28/2026, 4:10:00 PM
+        - cell "cleanup"
+        - cell "gateway openai/gpt-4o-mini"
+        - cell "$0.000100"
+        - cell "Unknown"
+        - cell "100 / 50"
+        - cell "650"
+        - cell "50"
+        - cell "Notes"
+      - row "11/28/2026, 4:10:00 PM transcription gateway openai/whisper-1 $0.001700 40 Unknown / Unknown 650 50 Notes":
+        - cell "11/28/2026, 4:10:00 PM":
+          - time: 11/28/2026, 4:10:00 PM
+        - cell "transcription"
+        - cell "gateway openai/whisper-1"
+        - cell "$0.001700"
+        - cell "40"
+        - cell "Unknown / Unknown"
+        - cell "650"
+        - cell "50"
+        - cell "Notes"
+      - row "11/28/2026, 3:00:00 PM cleanup gateway openai/gpt-4o-mini $0.000140 Unknown 80 / 40 640 40 Cursor OpenYap":
+        - cell "11/28/2026, 3:00:00 PM":
+          - time: 11/28/2026, 3:00:00 PM
+        - cell "cleanup"
+        - cell "gateway openai/gpt-4o-mini"
+        - cell "$0.000140"
+        - cell "Unknown"
+        - cell "80 / 40"
+        - cell "640"
+        - cell "40"
+        - cell "Cursor OpenYap"
+      - row "11/28/2026, 3:00:00 PM transcription gateway openai/gpt-4o-mini-transcribe $0.001600 30 Unknown / Unknown 640 40 Cursor OpenYap":
+        - cell "11/28/2026, 3:00:00 PM":
+          - time: 11/28/2026, 3:00:00 PM
+        - cell "transcription"
+        - cell "gateway openai/gpt-4o-mini-transcribe"
+        - cell "$0.001600"
+        - cell "30"
+        - cell "Unknown / Unknown"
+        - cell "640"
+        - cell "40"
+        - cell "Cursor OpenYap"
+      - row "11/28/2026, 2:50:00 PM cleanup gateway openai/gpt-4o-mini $0.000110 Unknown 300 / 150 630 150 Slack":
+        - cell "11/28/2026, 2:50:00 PM":
+          - time: 11/28/2026, 2:50:00 PM
+        - cell "cleanup"
+        - cell "gateway openai/gpt-4o-mini"
+        - cell "$0.000110"
+        - cell "Unknown"
+        - cell "300 / 150"
+        - cell "630"
+        - cell "150"
+        - cell "Slack"
+      - row "11/28/2026, 2:50:00 PM transcription gateway openai/whisper-1 $0.001500 20 Unknown / Unknown 630 150 Slack":
+        - cell "11/28/2026, 2:50:00 PM":
+          - time: 11/28/2026, 2:50:00 PM
+        - cell "transcription"
+        - cell "gateway openai/whisper-1"
+        - cell "$0.001500"
+        - cell "20"
+        - cell "Unknown / Unknown"
+        - cell "630"
+        - cell "150"
+        - cell "Slack"
+      - row "11/28/2026, 2:08:00 PM cleanup gateway openai/gpt-4o-mini $0.000080 Unknown 96 / 48 648 48 Not pasted":
+        - cell "11/28/2026, 2:08:00 PM":
+          - time: 11/28/2026, 2:08:00 PM
+        - cell "cleanup"
+        - cell "gateway openai/gpt-4o-mini"
+        - cell "$0.000080"
+        - cell "Unknown"
+        - cell "96 / 48"
+        - cell "648"
+        - cell "48"
+        - cell "Not pasted"
+      - row "11/28/2026, 2:08:00 PM transcription gateway openai/gpt-4o-mini-transcribe $0.001500 38 Unknown / Unknown 648 48 Not pasted":
+        - cell "11/28/2026, 2:08:00 PM":
+          - time: 11/28/2026, 2:08:00 PM
+        - cell "transcription"
+        - cell "gateway openai/gpt-4o-mini-transcribe"
+        - cell "$0.001500"
+        - cell "38"
+        - cell "Unknown / Unknown"
+        - cell "648"
+        - cell "48"
+        - cell "Not pasted"
+      - row "11/28/2026, 1:58:00 PM cleanup gateway openai/gpt-4o-mini $0.000120 Unknown 316 / 158 638 158 Slack":
+        - cell "11/28/2026, 1:58:00 PM":
+          - time: 11/28/2026, 1:58:00 PM
+        - cell "cleanup"
+        - cell "gateway openai/gpt-4o-mini"
+        - cell "$0.000120"
+        - cell "Unknown"
+        - cell "316 / 158"
+        - cell "638"
+        - cell "158"
+        - cell "Slack"
+      - row "11/28/2026, 1:58:00 PM transcription gateway openai/whisper-1 $0.001400 28 Unknown / Unknown 638 158 Slack":
+        - cell "11/28/2026, 1:58:00 PM":
+          - time: 11/28/2026, 1:58:00 PM
+        - cell "transcription"
+        - cell "gateway openai/whisper-1"
+        - cell "$0.001400"
+        - cell "28"
+        - cell "Unknown / Unknown"
+        - cell "638"
+        - cell "158"
+        - cell "Slack"
+      - row "11/28/2026, 12:48:00 PM cleanup gateway openai/gpt-4o-mini $0.000090 Unknown 296 / 148 628 148 Visual Studio Code Website":
+        - cell "11/28/2026, 12:48:00 PM":
+          - time: 11/28/2026, 12:48:00 PM
+        - cell "cleanup"
+        - cell "gateway openai/gpt-4o-mini"
+        - cell "$0.000090"
+        - cell "Unknown"
+        - cell "296 / 148"
+        - cell "628"
+        - cell "148"
+        - cell "Visual Studio Code Website"
+      - row "11/28/2026, 12:48:00 PM transcription gateway openai/gpt-4o-mini-transcribe $0.001300 18 Unknown / Unknown 628 148 Visual Studio Code Website":
+        - cell "11/28/2026, 12:48:00 PM":
+          - time: 11/28/2026, 12:48:00 PM
+        - cell "transcription"
+        - cell "gateway openai/gpt-4o-mini-transcribe"
+        - cell "$0.001300"
+        - cell "18"
+        - cell "Unknown / Unknown"
+        - cell "628"
+        - cell "148"
+        - cell "Visual Studio Code Website"
+      - row "11/28/2026, 12:06:00 PM cleanup gateway openai/gpt-4o-mini $0.000130 Unknown 92 / 46 646 46 Slack":
+        - cell "11/28/2026, 12:06:00 PM":
+          - time: 11/28/2026, 12:06:00 PM
+        - cell "cleanup"
+        - cell "gateway openai/gpt-4o-mini"
+        - cell "$0.000130"
+        - cell "Unknown"
+        - cell "92 / 46"
+        - cell "646"
+        - cell "46"
+        - cell "Slack"
+      - row "11/28/2026, 12:06:00 PM transcription gateway openai/whisper-1 Unknown 36 Unknown / Unknown 646 46 Slack":
+        - cell "11/28/2026, 12:06:00 PM":
+          - time: 11/28/2026, 12:06:00 PM
+        - cell "transcription"
+        - cell "gateway openai/whisper-1"
+        - cell "Unknown"
+        - cell "36"
+        - cell "Unknown / Unknown"
+        - cell "646"
+        - cell "46"
+        - cell "Slack"
+      - row "11/28/2026, 11:56:00 AM cleanup gateway openai/gpt-4o-mini $0.000100 Unknown 312 / 156 636 156 Visual Studio Code Website":
+        - cell "11/28/2026, 11:56:00 AM":
+          - time: 11/28/2026, 11:56:00 AM
+        - cell "cleanup"
+        - cell "gateway openai/gpt-4o-mini"
+        - cell "$0.000100"
+        - cell "Unknown"
+        - cell "312 / 156"
+        - cell "636"
+        - cell "156"
+        - cell "Visual Studio Code Website"
+      - row "11/28/2026, 11:56:00 AM transcription gateway openai/gpt-4o-mini-transcribe $0.001200 26 Unknown / Unknown 636 156 Visual Studio Code Website":
+        - cell "11/28/2026, 11:56:00 AM":
+          - time: 11/28/2026, 11:56:00 AM
+        - cell "transcription"
+        - cell "gateway openai/gpt-4o-mini-transcribe"
+        - cell "$0.001200"
+        - cell "26"
+        - cell "Unknown / Unknown"
+        - cell "636"
+        - cell "156"
+        - cell "Visual Studio Code Website"
+      - row "11/28/2026, 10:46:00 AM cleanup gateway openai/gpt-4o-mini $0.000140 Unknown 292 / 146 626 146 Notes":
+        - cell "11/28/2026, 10:46:00 AM":
+          - time: 11/28/2026, 10:46:00 AM
+        - cell "cleanup"
+        - cell "gateway openai/gpt-4o-mini"
+        - cell "$0.000140"
+        - cell "Unknown"
+        - cell "292 / 146"
+        - cell "626"
+        - cell "146"
+        - cell "Notes"
+      - row "11/28/2026, 10:46:00 AM transcription gateway openai/whisper-1 $0.001100 16 Unknown / Unknown 626 146 Notes":
+        - cell "11/28/2026, 10:46:00 AM":
+          - time: 11/28/2026, 10:46:00 AM
+        - cell "transcription"
+        - cell "gateway openai/whisper-1"
+        - cell "$0.001100"
+        - cell "16"
+        - cell "Unknown / Unknown"
+        - cell "626"
+        - cell "146"
+        - cell "Notes"
+      - row "11/28/2026, 10:04:00 AM cleanup gateway openai/gpt-4o-mini $0.000110 Unknown 88 / 44 644 44 Visual Studio Code Website":
+        - cell "11/28/2026, 10:04:00 AM":
+          - time: 11/28/2026, 10:04:00 AM
+        - cell "cleanup"
+        - cell "gateway openai/gpt-4o-mini"
+        - cell "$0.000110"
+        - cell "Unknown"
+        - cell "88 / 44"
+        - cell "644"
+        - cell "44"
+        - cell "Visual Studio Code Website"
+      - row "11/28/2026, 10:04:00 AM transcription gateway openai/gpt-4o-mini-transcribe $0.001100 34 Unknown / Unknown 644 44 Visual Studio Code Website":
+        - cell "11/28/2026, 10:04:00 AM":
+          - time: 11/28/2026, 10:04:00 AM
+        - cell "transcription"
+        - cell "gateway openai/gpt-4o-mini-transcribe"
+        - cell "$0.001100"
+        - cell "34"
+        - cell "Unknown / Unknown"
+        - cell "644"
+        - cell "44"
+        - cell "Visual Studio Code Website"
+  - paragraph: Showing 50 of 10000 requests. App and project totals count each session once, using its latest transcription.
+  - button "Show more"

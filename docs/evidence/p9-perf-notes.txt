@@ -1,0 +1,17 @@
+Claim and gate chosen before the run: a fresh Analytics mount over 10,000 stored records must produce a complete first frame in at most 500 ms in every one of 20 runs.
+
+Final run: pnpm perf:analytics, exit 0. A separate earlier pnpm perf:analytics --profile run also passed; its unreported filter CPU profile is outside its timed navigation intervals.
+Seed: 10,000 successful provider-call records, 5,000 session ids, 365 local dates, 3 models, 4 apps, null targets, 9,090 known costs, 910 missing costs, 494,200 transcription words. Expected known cost is $6.862710.
+Every run checked the actual cost, request count, word count, 50 mounted table rows, two chart SVGs, chart geometry, and a nonempty captured frame. No renderer errors, invalid results or over-limit runs.
+
+Total: median 118.00 ms, range 101.60–184.70 ms, 20/20 passing.
+Full-list IPC: median 59.55 ms, range 52.00–90.90 ms. Starts immediately before listUsage and ends when its renderer promise resolves. Includes SQLite selection and target join, row mapping, Zod parsing in storage and output validation at the IPC boundary, Electron serialization and renderer deserialization. This is local structured-clone IPC, not an HTTP JSON response. It is not a pure IPC transport measurement, and the run does not separate database, validation, serialization, and transport.
+Pure computations: median 22.00 ms, range 16.60–30.40 ms. The adapter measures filtering, daily aggregation, daily words, summary and median, speaking summary, all-history streaks, model grouping, and both session-target breakdowns. It does not include React or Recharts.
+After calculations through capture completion: median 29.70 ms, range 24.50–57.30 ms. Includes React and Recharts work, style/layout/compositor waits, two animation frames, capturePage, and the final cross-process measurement dispatch. It is not React CPU time. The first run is the slowest, with both IPC and the post-calculation render/paint interval elevated. Across repeated runs, full-list retrieval remains the largest measured component.
+These medians are separate distributions and need not sum to the total median. Remaining total time includes click-to-effect scheduling and the transition from the received list to computation.
+
+The renderer is reloaded before each navigation so retained visited pages or cached calculation results cannot satisfy the run. The SDK and built JS are loaded during Settings startup, outside the measured interval. Data seeding, native app startup, Settings load, physical pointer dispatch, and focus changes are excluded. The window is the normal 1000x700 built window in background mode. The 50-row first table page is mounted and laid out; the captured frame is the current viewport. Below-fold rows are not all simultaneously visible.
+
+Machine: 15 logical CPUs. Load average at start was 7.42, 6.50, 5.61. Other applications and another project's tests were active; none were stopped. This is an absolute gate, not a comparison or a claimed speedup, and the slowest observed run is retained.
+
+Separate renderer CPU profile: docs/evidence/p9-analytics.cpuprofile. The unreported sample changes Kind to transcription on a seeded page. Largest named computation samples include summarize 2.6 ms, timeline 2.4 ms, and speakingSummary 1.3 ms. Chart/layout samples include getBoundingClientRect 3.9 ms and Recharts object spreads 1.8 ms, alongside React createElement and memoized selectors. It confirms that computations and chart/layout work executed. It does not profile the main-process SQLite/IPC interval.
