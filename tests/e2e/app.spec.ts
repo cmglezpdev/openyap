@@ -19,17 +19,21 @@ test('the built app opens a dark OpenYap window', async () => {
   }
 })
 
-test('activating the app reopens a closed main window while the pill stays open', async () => {
+test('closing hides the main window and activating shows the same page while the pill stays open', async () => {
   const userData = await temporaryUserData()
   const app = await launch(userData)
   try {
     const window = await windowByTitle(app, 'OpenYap')
-    await window.close()
+    await window.getByRole('link', { name: 'Prompt', exact: true }).click()
+    await app.evaluate(({ BrowserWindow }) => { BrowserWindow.getAllWindows().find(window => window.getTitle() === 'OpenYap')?.close() })
     const titles = () => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().map(window => window.getTitle()).sort())
-    await expect.poll(titles).toEqual(['OpenYap Pill'])
+    await expect.poll(titles).toEqual(['OpenYap', 'OpenYap Pill'])
+    await expect.poll(() => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find(window => window.getTitle() === 'OpenYap')?.isVisible())).toBe(false)
     await app.evaluate(({ app }) => { app.emit('activate') })
     await expect.poll(titles).toEqual(['OpenYap', 'OpenYap Pill'])
     const reopened = await windowByTitle(app, 'OpenYap')
+    await expect(reopened.getByRole('heading', { name: 'Prompt', exact: true })).toBeVisible()
+    await expect.poll(() => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find(window => window.getTitle() === 'OpenYap')?.isVisible())).toBe(true)
     expect(await reopened.evaluate(() => globalThis.window.openyapApp.getSettings())).toMatchObject({ ok: true, value: { models: { transcription: null, cleanup: null }, keys: [] } })
   } finally {
     await cleanup(app, userData)
