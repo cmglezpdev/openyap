@@ -5,7 +5,7 @@ description: Launch and drive the real OpenYap macOS dictation app (Electron Set
 
 # Verify OpenYap
 
-OpenYap is an Electron app for macOS with two windows: `OpenYap` (Settings, or Accessibility onboarding) and `OpenYap Pill` (the floating capsule that records). This skill drives the built app with `scripts/control-openyap.mjs`, a Playwright Electron driver. Read [features/README.md](features/README.md) and the matching feature file before you drive a feature.
+OpenYap is an Electron app for macOS with two windows: `OpenYap` (History, Dictionary, Prompt, Settings, or Accessibility onboarding) and `OpenYap Pill` (the floating capsule that records). This skill drives the built app with `scripts/control-openyap.mjs`, a Playwright Electron driver. Read [features/README.md](features/README.md) and the matching feature file before you drive a feature.
 
 All commands run from the repo root. In this file `C` means:
 
@@ -45,7 +45,7 @@ Launch flags:
 - `--visible` shows the windows and lets them take focus. Use it only when the user asks to watch.
 - `--instance <name>` names the instance (default `default`). Pass the same flag to every later command.
 
-Provider flags are fixed at launch. To change them, `stop` and `launch` again.
+Change the running fake provider with `$C provider --transcription-error "Unavailable"`, `$C provider --cleanup-error "Unavailable"`, or `$C provider --clear`. Text can change with `--raw-text` and `--final-text`.
 
 ## Doctor
 
@@ -59,7 +59,7 @@ It is read-only. `ok` is true only when all checks pass: the app process is aliv
 
 ## Drive
 
-Pick a window with `--window settings` (default) or `--window pill`. Narrow with `--card <aria-label>` (`Transcription`, `Cleanup`, `Hotkeys`) or `--group <name>` (`Toggle`, `Hold`). Then name the element with one of `--role <role> --name <name>`, `--label <label>`, `--testid <id>`, `--text <text>`, or `--css <selector>`. Names and labels match exactly unless you add `--loose`.
+Pick a window with `--window main` (`settings` is an alias and remains the default) or `--window pill`. Narrow with `--card <aria-label>` (`Transcription`, `Cleanup`, `Hotkeys`) or `--group <name>` (`Toggle`, `Hold`). Then name the element with one of `--role <role> --name <name>`, `--label <label>`, `--testid <id>`, `--text <text>`, or `--css <selector>`. Names and labels match exactly unless you add `--loose`.
 
 ```sh
 $C click --card Transcription --role button --name "Load models"
@@ -83,6 +83,11 @@ Stable handles in this app:
 | Labels `Provider`, `Base URL`, `Stored key`, `New API key`, `Model` | model cards |
 | Buttons `Add key`, `Load models`, `Save`, `Clear`, and a `status` line (`Saved`, `Cleared`) | model cards |
 | Groups `Toggle`, `Hold`; test ids `toggle-shortcut`, `hold-shortcut`; buttons `Record`, `Cancel`, `Clear` | Hotkeys card |
+| Nav links `History`, `Dictionary`, `Prompt`, `Settings`, each with `aria-current=page` when selected | main window |
+| List `Dictations`, rows `[data-history-id]`, buttons `Retry`, `Paste again`, `Clean again`, `Transcribe again`, `Copy` | History |
+| Label `Word`, buttons `Add word`, `Remove <word>` | Dictionary |
+| Label `Cleanup prompt`, buttons `Save`, `Reset to default`, status `Unsaved changes` | Prompt |
+| Card `Projects`, groups `Project rule <n>`, labels `Bundle ID`, `Window title pattern`, buttons `Add rule`, `Save projects`, `Remove project rule <n>` | Settings |
 | Heading `Settings`; text `Let OpenYap paste where you type`; button `Allow Accessibility` | Settings or onboarding |
 | `.capsule` with `data-presentation` (`idle`, `recording`, `processing`), `data-configured`, `aria-disabled` | pill |
 | Buttons `Start recording`, `Cancel recording`, `Confirm recording` | pill |
@@ -90,6 +95,7 @@ Stable handles in this app:
 
 Commands that set up or read state:
 
+- `$C tray [--id toggle|history|settings|open|quit]` reads or clicks the captured tray menu. Prime the capture by starting and cancelling a recording from the pill first.
 - `$C configure-models [--roles Transcription,Cleanup] [--key <key>]` fills and saves the model cards through the Settings UI, pointed at the fake provider. Use it as a precondition for pill work. When Settings itself is under test, follow [features/model-settings.md](features/model-settings.md) step by step.
 - `$C wait-audio` waits until the current recording has an audible signal. Confirming earlier gives `No audio detected`.
 - `$C sessions [--wait-state delivered] [--count n]` returns every session state the pill received (`recording`, `transcribing`, `cleaning`, `ready`, `delivering`, `delivered`, `cancelled`, `failed`) with `rawText`, `finalText`, `target`, plus notices.
@@ -99,7 +105,7 @@ Commands that set up or read state:
 - `$C clipboard [--equals <t>]` reports the length and SHA-256 of the system clipboard text. It never prints or changes the clipboard.
 - `$C windows` reports each window's title, visibility, focus, and bounds.
 - `$C drag --dx <px> --dy <px>` drags the pill capsule.
-- `$C reload`, `$C close-window`, `$C activate` (the Dock-icon click), and `$C set-accessibility --value granted|denied` (the System Settings grant) stand in for user actions outside the app's own windows.
+- `$C reload`, `$C close-window` (hides the main window), `$C activate` (the Dock-icon click), and `$C set-accessibility --value granted|denied` (the System Settings grant) stand in for user actions outside the app's own windows.
 
 ## Evidence
 
