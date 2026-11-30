@@ -1,53 +1,113 @@
 import { afterEach, expect, test, vi } from 'vitest'
 import { createDeliverer, clipboardRestoreDelayMs } from './deliverer'
 import type { Clipboard } from './deliverer'
-import { intents } from '../../shared/ipc'
+import { intents } from '@shared/ipc'
 
-const sessionId = intents.captureFailed.parse({ id: '00000000-0000-4000-8000-000000000001', error: 'test' }).id
-const target = { bundleId: 'com.apple.TextEdit', appName: 'TextEdit', windowTitle: null, project: null }
-afterEach(() => { vi.useRealTimers() })
+const sessionId = intents.captureFailed.parse({
+  id: '00000000-0000-4000-8000-000000000001',
+  error: 'test',
+}).id
+
+const target = {
+  bundleId: 'com.apple.TextEdit',
+  appName: 'TextEdit',
+  windowTitle: null,
+  project: null,
+}
+
+afterEach(() => {
+  vi.useRealTimers()
+})
+
 function setup(initial: { type: string; data: string }[]) {
   vi.useFakeTimers()
+
   let items = initial
   const calls: string[] = []
+
   const clipboard: Clipboard<{ type: string; data: string }> = {
-    async read() { calls.push('read'); return items },
-    async write(value) { calls.push('restore'); items = value },
-    async writeText(value) { calls.push('writeText'); items = [{ type: 'text/plain', data: value }] },
-    async readText() { return items.find(item => item.type === 'text/plain')?.data ?? '' },
-    clear() { calls.push('clear'); items = [] },
+    async read() {
+      calls.push('read')
+
+      return items
+    },
+    async write(value) {
+      calls.push('restore')
+      items = value
+    },
+    async writeText(value) {
+      calls.push('writeText')
+      items = [{ type: 'text/plain', data: value }]
+    },
+    async readText() {
+      return items.find((item) => item.type === 'text/plain')?.data ?? ''
+    },
+    clear() {
+      calls.push('clear')
+      items = []
+    },
   }
+
   // Like the helper: owns the clipboard write, then replies once the target reads it.
   const paste = vi.fn(async (text: string) => {
     calls.push(`paste ${text}`)
     items = [{ type: 'text/plain', data: text }]
+
     return { target, read: true }
   })
-  const settle = vi.fn(async () => { calls.push('settle') })
-  return { clipboard, calls, paste, settle, items: () => items, deliver: createDeliverer({ platform: { paste, settle }, clipboard }) }
+
+  const settle = vi.fn(async () => {
+    calls.push('settle')
+  })
+
+  return {
+    clipboard,
+    calls,
+    paste,
+    settle,
+    items: () => items,
+    deliver: createDeliverer({ platform: { paste, settle }, clipboard }),
+  }
 }
+
 test.each([
   { initial: [{ type: 'text/plain', data: 'Marker' }] },
-  { initial: [{ type: 'image/png', data: 'image bytes' }, { type: 'text/html', data: '<b>Formatted</b>' }] },
-])('paste the text through the platform and restore the whole clipboard after it is read: %j', async ({ initial }) => {
-  const h = setup(initial)
-  const result = h.deliver({ sessionId, finalText: 'Dictation' })
-  await vi.advanceTimersByTimeAsync(clipboardRestoreDelayMs - 1)
-  expect(h.calls).toEqual(['settle', 'read', 'paste Dictation'])
-  await vi.advanceTimersByTimeAsync(1)
-  expect(await result).toEqual(target)
-  expect(h.calls).toEqual(['settle', 'read', 'paste Dictation', 'restore'])
-  expect(h.items()).toEqual(initial)
-})
+  {
+    initial: [
+      { type: 'image/png', data: 'image bytes' },
+      { type: 'text/html', data: '<b>Formatted</b>' },
+    ],
+  },
+])(
+  'paste the text through the platform and restore the whole clipboard after it is read: %j',
+  async ({ initial }) => {
+    const h = setup(initial)
+    const result = h.deliver({ sessionId, finalText: 'Dictation' })
+
+    await vi.advanceTimersByTimeAsync(clipboardRestoreDelayMs - 1)
+    expect(h.calls).toEqual(['settle', 'read', 'paste Dictation'])
+    await vi.advanceTimersByTimeAsync(1)
+    expect(await result).toEqual(target)
+    expect(h.calls).toEqual(['settle', 'read', 'paste Dictation', 'restore'])
+    expect(h.items()).toEqual(initial)
+  },
+)
+
 test('restore waits for the paste reply, however late the target reads', async () => {
   const h = setup([{ type: 'text/plain', data: 'Marker' }])
   let read: (value: { target: typeof target; read: boolean }) => void = () => {}
-  h.paste.mockImplementationOnce(async text => {
+
+  h.paste.mockImplementationOnce(async (text) => {
     h.calls.push(`paste ${text}`)
     await h.clipboard.writeText(text)
-    return new Promise(resolve => { read = resolve })
+
+    return new Promise((resolve) => {
+      read = resolve
+    })
   })
+
   const result = h.deliver({ sessionId, finalText: 'Dictation' })
+
   await vi.advanceTimersByTimeAsync(5000)
   expect(await h.clipboard.readText()).toBe('Dictation')
   expect(h.calls).not.toContain('restore')
@@ -56,28 +116,46 @@ test('restore waits for the paste reply, however late the target reads', async (
   expect(await result).toEqual(target)
   expect(await h.clipboard.readText()).toBe('Marker')
 })
+
 test('a target that never read the dictation keeps it on the clipboard', async () => {
   const h = setup([{ type: 'text/plain', data: 'Marker' }])
-  h.paste.mockImplementationOnce(async text => {
+
+  h.paste.mockImplementationOnce(async (text) => {
     await h.clipboard.writeText(text)
+
     return { target, read: false }
   })
+
   expect(await h.deliver({ sessionId, finalText: 'Dictation' })).toEqual(target)
   await vi.advanceTimersByTimeAsync(clipboardRestoreDelayMs * 10)
   expect(await h.clipboard.readText()).toBe('Dictation')
   expect(h.calls).not.toContain('restore')
 })
+
 test('an unread dictation holds the next delivery off the clipboard until the platform settles', async () => {
   const h = setup([{ type: 'text/plain', data: 'Marker' }])
-  h.paste.mockImplementationOnce(async text => {
+
+  h.paste.mockImplementationOnce(async (text) => {
     await h.clipboard.writeText(text)
+
     return { target, read: false }
   })
+
   await h.deliver({ sessionId, finalText: 'First' })
+
   let settled = (): void => {}
-  h.settle.mockImplementationOnce(() => new Promise<void>(resolve => { settled = resolve }))
+
+  h.settle.mockImplementationOnce(
+    () =>
+      new Promise<void>((resolve) => {
+        settled = resolve
+      }),
+  )
+
   h.calls.length = 0
+
   const second = h.deliver({ sessionId, finalText: 'Second' })
+
   await vi.advanceTimersByTimeAsync(5000)
   expect(h.calls).toEqual([])
   expect(await h.clipboard.readText()).toBe('First')
@@ -86,9 +164,11 @@ test('an unread dictation holds the next delivery off the clipboard until the pl
   await second
   expect(h.calls).toEqual(['read', 'paste Second', 'restore'])
 })
+
 test('a clipboard changed after paste is left alone', async () => {
   const h = setup([{ type: 'text/plain', data: 'Marker' }])
   const result = h.deliver({ sessionId, finalText: 'Dictation' })
+
   await vi.advanceTimersByTimeAsync(1)
   await h.clipboard.writeText('New user copy')
   await vi.advanceTimersByTimeAsync(clipboardRestoreDelayMs)
@@ -96,16 +176,24 @@ test('a clipboard changed after paste is left alone', async () => {
   expect(await h.clipboard.readText()).toBe('New user copy')
   expect(h.calls).not.toContain('restore')
 })
+
 test('a paste that fails before the helper writes leaves the text for manual paste and explains it', async () => {
   const h = setup([{ type: 'image/png', data: 'image bytes' }])
+
   h.paste.mockRejectedValueOnce(new Error('Accessibility denied'))
-  await expect(h.deliver({ sessionId, finalText: 'Dictation' })).rejects.toThrow('Accessibility denied. Text is on the clipboard. Paste it by hand.')
+
+  await expect(h.deliver({ sessionId, finalText: 'Dictation' })).rejects.toThrow(
+    'Accessibility denied. Text is on the clipboard. Paste it by hand.',
+  )
+
   expect(await h.clipboard.readText()).toBe('Dictation')
   expect(h.calls).toEqual(['settle', 'read', 'writeText'])
 })
+
 test('an initially empty clipboard is cleared after successful paste', async () => {
   const h = setup([])
   const result = h.deliver({ sessionId, finalText: 'Dictation' })
+
   await vi.advanceTimersByTimeAsync(clipboardRestoreDelayMs)
   await result
   expect(h.items()).toEqual([])

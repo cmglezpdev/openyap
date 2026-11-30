@@ -2,36 +2,65 @@ import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { expect, test } from 'vitest'
-import { parseSettings, settingsSchema, keyRef } from '../../shared/settings'
+import { parseSettings, settingsSchema, keyRef } from '@shared/settings'
 import { createSettingsStore } from './settings'
 
 const defaults = settingsSchema.parse({})
 
 test('existing settings with only pillPosition keep their position and receive new defaults', () => {
-  expect(parseSettings('{"pillPosition":{"x":-900,"y":120}}')).toEqual({ ...defaults, pillPosition: { x: -900, y: 120 } })
+  expect(parseSettings('{"pillPosition":{"x":-900,"y":120}}')).toEqual({
+    ...defaults,
+    pillPosition: { x: -900, y: 120 },
+  })
 })
 
-test.each(['', 'null', '{', '{"pillPosition":{"x":"3","y":4}}',
-  '{"pillPosition":{"x":3}}', '{"pillPosition":{"x":1.5,"y":3}}', '{"pillPosition":null,"extra":true}'])(
-  'invalid settings fall back to defaults: %s', contents => {
-    expect(parseSettings(contents)).toEqual(defaults)
-  },
-)
+test.each([
+  '',
+  'null',
+  '{',
+  '{"pillPosition":{"x":"3","y":4}}',
+  '{"pillPosition":{"x":3}}',
+  '{"pillPosition":{"x":1.5,"y":3}}',
+  '{"pillPosition":null,"extra":true}',
+])('invalid settings fall back to defaults: %s', (contents) => {
+  expect(parseSettings(contents)).toEqual(defaults)
+})
 
 test('serialized position and model updates preserve every settings field and survive restart', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'openyap-settings-'))
+
   try {
     await writeFile(join(directory, 'settings.json'), '{"pillPosition":{"x":2,"y":3}}')
+
     const store = await createSettingsStore(directory)
-    const config = { provider: 'gateway', baseUrl: null, keyRef: keyRef.parse(crypto.randomUUID()), model: 'model' } as const
+
+    const config = {
+      provider: 'gateway',
+      baseUrl: null,
+      keyRef: keyRef.parse(crypto.randomUUID()),
+      model: 'model',
+    } as const
+
     await Promise.all([
       store.update({ models: { transcription: config, cleanup: null }, dictionary: ['OpenYap'] }),
       store.update({ pillPosition: { x: -50, y: 30 } }),
       store.update({ cleanupPrompt: 'Fix punctuation.' }),
     ])
+
     await store.flush()
-    expect(JSON.parse(await readFile(join(directory, 'settings.json'), 'utf8'))).toEqual(store.get())
-    expect((await createSettingsStore(directory)).get()).toEqual({ ...defaults, pillPosition: { x: -50, y: 30 }, models: { transcription: config, cleanup: null }, dictionary: ['OpenYap'], cleanupPrompt: 'Fix punctuation.' })
+
+    expect(JSON.parse(await readFile(join(directory, 'settings.json'), 'utf8'))).toEqual(
+      store.get(),
+    )
+
+    expect((await createSettingsStore(directory)).get()).toEqual({
+      ...defaults,
+      pillPosition: { x: -50, y: 30 },
+      models: { transcription: config, cleanup: null },
+      dictionary: ['OpenYap'],
+      cleanupPrompt: 'Fix punctuation.',
+    })
+
     store.get().dictionary.push('mutation')
     expect(store.get().dictionary).toEqual(['OpenYap'])
   } finally {
@@ -41,11 +70,22 @@ test('serialized position and model updates preserve every settings field and su
 
 test('settings subscribers see saved model changes immediately and can unsubscribe', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'openyap-settings-'))
+
   try {
     const store = await createSettingsStore(directory)
     const snapshots: boolean[] = []
-    const unsubscribe = store.subscribe(settings => { snapshots.push(settings.models.transcription !== null) })
-    const config = { provider: 'gateway', baseUrl: null, keyRef: keyRef.parse(crypto.randomUUID()), model: 'model' } as const
+
+    const unsubscribe = store.subscribe((settings) => {
+      snapshots.push(settings.models.transcription !== null)
+    })
+
+    const config = {
+      provider: 'gateway',
+      baseUrl: null,
+      keyRef: keyRef.parse(crypto.randomUUID()),
+      model: 'model',
+    } as const
+
     await store.update({ models: { transcription: config, cleanup: null } })
     await store.update({ models: { transcription: null, cleanup: null } })
     unsubscribe()
@@ -56,34 +96,62 @@ test('settings subscribers see saved model changes immediately and can unsubscri
   }
 })
 
-
 test('a failed settings write leaves memory and subscribers unchanged and later writes recover', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'openyap-settings-'))
+
   try {
     const store = await createSettingsStore(directory)
+
     await store.update({ dictionary: ['saved'] })
+
     const seen: string[][] = []
-    store.subscribe(value => { seen.push(value.dictionary) })
+
+    store.subscribe((value) => {
+      seen.push(value.dictionary)
+    })
+
     await rm(join(directory, 'settings.json'))
     await mkdir(join(directory, 'settings.json'))
     await expect(store.update({ dictionary: ['lost'] })).rejects.toThrow()
     expect(store.get().dictionary).toEqual(['saved'])
     expect(seen).toEqual([])
     await rm(join(directory, 'settings.json'), { recursive: true })
+
     await Promise.all([
-      store.update(current => ({ dictionary: [...current.dictionary, 'first'] })),
-      store.update(current => ({ dictionary: [...current.dictionary, 'second'] })),
+      store.update((current) => ({ dictionary: [...current.dictionary, 'first'] })),
+      store.update((current) => ({ dictionary: [...current.dictionary, 'second'] })),
     ])
-    expect((await createSettingsStore(directory)).get().dictionary).toEqual(['saved', 'first', 'second'])
-    expect(seen).toEqual([['saved', 'first'], ['saved', 'first', 'second']])
-  } finally { await rm(directory, { recursive: true, force: true }) }
+
+    expect((await createSettingsStore(directory)).get().dictionary).toEqual([
+      'saved',
+      'first',
+      'second',
+    ])
+
+    expect(seen).toEqual([
+      ['saved', 'first'],
+      ['saved', 'first', 'second'],
+    ])
+  } finally {
+    await rm(directory, { recursive: true, force: true })
+  }
 })
 
-test.each([{ bundleId: '', pattern: '{project}' }, { bundleId: 'app', pattern: '*' }, { bundleId: 'app', pattern: '{project} {project}' }])('invalid project rules reject the settings file and fall back to defaults: %j', rule => {
+test.each([
+  { bundleId: '', pattern: '{project}' },
+  { bundleId: 'app', pattern: '*' },
+  { bundleId: 'app', pattern: '{project} {project}' },
+])('invalid project rules reject the settings file and fall back to defaults: %j', (rule) => {
   expect(parseSettings(JSON.stringify({ projectRules: [rule] }))).toEqual(defaults)
 })
 
 test('a hand-edited prompt or dictionary beyond the editor limits keeps every other setting', () => {
-  const settings = { ...defaults, pauseMedia: false, cleanupPrompt: '', dictionary: ['x'.repeat(200), ''] }
+  const settings = {
+    ...defaults,
+    pauseMedia: false,
+    cleanupPrompt: '',
+    dictionary: ['x'.repeat(200), ''],
+  }
+
   expect(parseSettings(JSON.stringify(settings))).toEqual(settings)
 })

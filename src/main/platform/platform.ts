@@ -1,5 +1,5 @@
-import type { DeliveryTarget } from '../../shared/delivery'
-import type { HotkeyEvent, Hotkeys } from '../../shared/hotkeys'
+import type { DeliveryTarget } from '@shared/delivery'
+import type { HotkeyEvent, Hotkeys } from '@shared/hotkeys'
 
 export type Platform = {
   // Puts text on the clipboard and pastes it. read is false when the target did not read it within the helper's cap.

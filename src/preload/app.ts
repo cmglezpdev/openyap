@@ -1,17 +1,32 @@
 import { contextBridge, ipcRenderer } from 'electron'
-import { appChannel } from '../shared/app-channel'
+import { appChannel } from '@shared/app-channel'
 import { bufferLatest } from './latest'
-import type { AppEvent, AppEventPayload, OpenYapApp, Reply, Request, RequestInput, RequestOutput } from '../shared/app-ipc'
+import type {
+  AppEvent,
+  AppEventPayload,
+  OpenYapApp,
+  Reply,
+  Request,
+  RequestInput,
+  RequestOutput,
+} from '@shared/app-ipc'
 
 function request<K extends Request>(name: K) {
-  return (input?: RequestInput<K>): Promise<Reply<RequestOutput<K>>> => ipcRenderer.invoke(appChannel(name), input)
+  return (input?: RequestInput<K>): Promise<Reply<RequestOutput<K>>> =>
+    ipcRenderer.invoke(appChannel(name), input)
 }
 
 function subscribe<K extends AppEvent>(name: K) {
   return (listener: (payload: AppEventPayload<K>) => void): (() => void) => {
-    const handler = (_event: Electron.IpcRendererEvent, payload: AppEventPayload<K>): void => { listener(payload) }
+    const handler = (_event: Electron.IpcRendererEvent, payload: AppEventPayload<K>): void => {
+      listener(payload)
+    }
+
     ipcRenderer.on(appChannel(name), handler)
-    return () => { ipcRenderer.removeListener(appChannel(name), handler) }
+
+    return () => {
+      ipcRenderer.removeListener(appChannel(name), handler)
+    }
   }
 }
 

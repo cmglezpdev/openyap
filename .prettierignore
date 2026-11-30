@@ -1,0 +1,9 @@
+out
+pnpm-lock.yaml
+test-results
+playwright-report
+docs/evidence
+native
+# Vendored by `pnpm dlx shadcn@latest add`. Keep them as the CLI writes them.
+src/renderer/app/components/ui
+*.md

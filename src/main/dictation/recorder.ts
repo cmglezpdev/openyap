@@ -1,5 +1,5 @@
-import type { CaptureCommand, CaptureFailed, CaptureFinished, StartCue } from '../../shared/ipc'
-import type { SessionId } from '../../shared/session'
+import type { CaptureCommand, CaptureFailed, CaptureFinished, StartCue } from '@shared/ipc'
+import type { SessionId } from '@shared/session'
 import type { Dictation } from './dictation'
 
 type Phase =
@@ -17,6 +17,7 @@ export function createRecorder(deps: {
 
   function captureFailed({ id, error }: CaptureFailed): void {
     if (phase.type === 'idle' || phase.id !== id) return
+
     deps.reportError(error)
     deps.sendCommand({ type: 'cancel', id })
     deps.dictation.cancel()
@@ -25,21 +26,27 @@ export function createRecorder(deps: {
 
   function start(cue: StartCue = 'now'): SessionId | null {
     if (phase.type !== 'idle') return null
+
     const started = deps.dictation.start()
+
     if (!started.ok) return null
+
     phase = { type: 'capturing', id: started.id }
     deps.sendCommand({ type: 'start', id: started.id, cue })
+
     return started.id
   }
 
   function stop(id: SessionId): void {
     if (phase.type !== 'capturing' || phase.id !== id) return
+
     phase = { type: 'stopping', id, result: 'pending' }
     deps.sendCommand({ type: 'stop', id })
   }
 
   function cancel(id?: SessionId): void {
     if (phase.type !== 'capturing' || (id && phase.id !== id)) return
+
     deps.sendCommand({ type: 'cancel', id: phase.id })
     deps.dictation.cancel()
     phase = { type: 'idle' }
@@ -55,10 +62,14 @@ export function createRecorder(deps: {
     },
     async captureFinished(input: CaptureFinished): Promise<void> {
       if (phase.type !== 'stopping' || phase.id !== input.id || phase.result !== 'pending') return
+
       phase = { type: 'stopping', id: input.id, result: 'saving' }
+
       try {
         const audioPath = await deps.saveAudio(input)
+
         if (phase.type !== 'stopping' || phase.id !== input.id) return
+
         deps.dictation.stop(audioPath)
         phase = { type: 'idle' }
       } catch {

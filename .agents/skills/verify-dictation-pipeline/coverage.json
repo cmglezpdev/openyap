@@ -1,7 +1,7 @@
 {
   "covered": {
-    "src/main/dictation/reducer.ts": "f1a79bb84a0278ff0cfa909d3a84f9c297aa5ea0",
-    "src/main/dictation/dictation.ts": "de6ff3fda222c18b8a17f5690fd37c34ea65798a",
-    "src/main/dictation/recorder.ts": "454e28237cb8a1cb8a4800d6b7661e2696b381a6"
+    "src/main/dictation/reducer.ts": "efd4911de074e75d49b799c0f3d0cfa769472112",
+    "src/main/dictation/dictation.ts": "bc73172d199f3a4d1b72c5e1eefc85d40e807015",
+    "src/main/dictation/recorder.ts": "e1668fc11b3195a6515619cd0ba4f73848992d90"
   }
 }
