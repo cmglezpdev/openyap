@@ -1,0 +1,247 @@
+import { describe, expect, it } from 'vitest'
+import { comparison, summarize, timeline, timelineSeries } from '@/analytics/domain/analytics'
+import { dateInput, datePreset, localDate, startOfPeriod } from '@/analytics/domain/dates'
+import { emptyFilters, filterErrors, filterRequests } from '@/analytics/domain/filters'
+import type { UsageRecord } from '@shared/usage'
+import { sessionId } from '@shared/session'
+
+function row(overrides: Partial<UsageRecord> = {}): UsageRecord {
+  return {
+    id: 1,
+    sessionId: sessionId.parse('00000000-0000-0000-0000-000000000001'),
+    provider: 'gateway',
+    inputTokens: null,
+    outputTokens: null,
+    kind: 'transcription',
+    createdAt: '2026-10-01T12:00:00Z',
+    model: 'openai/whisper-1',
+    words: 2,
+    costUsd: 0.01,
+    latencyMs: 400,
+    audioSeconds: 60,
+    ...overrides,
+  }
+}
+
+describe('selection and analytics', () => {
+  it('combines fields with AND and selected models with OR', () => {
+    const filters = {
+      ...emptyFilters(),
+      from: '2026-10-01',
+      to: '2026-10-02',
+      models: ['model/a', 'model/b'],
+      costAvailability: 'known' as const,
+    }
+
+    const rows = [
+      row({ model: 'model/a', costUsd: 0.03 }),
+      row({ model: 'model/b', costUsd: 0.04 }),
+      row({ model: 'model/c', costUsd: 0.06 }),
+      row({ model: 'model/a', costUsd: null }),
+      row({ model: 'model/b', costUsd: null }),
+    ]
+
+    expect(filterRequests(rows, filters)).toEqual(rows.slice(0, 2))
+
+    expect(summarize(filterRequests(rows, filters))).toMatchObject({
+      count: 2,
+      cost: 0.07,
+    })
+  })
+
+  it('filters unknown costs', () => {
+    const matching = row({ costUsd: null })
+
+    expect(
+      filterRequests([row(), matching], {
+        ...emptyFilters(),
+        costAvailability: 'unknown',
+      }),
+    ).toEqual([matching])
+  })
+
+  it('rejects contradictory dates without returning unfiltered data', () => {
+    const filters = { ...emptyFilters(), from: '2026-10-03', to: '2026-10-01' }
+
+    expect(filterErrors(filters)).toHaveLength(1)
+    expect(filterRequests([row()], filters)).toEqual([])
+  })
+
+  it('distinguishes genuine zero cost from unknown cost and excludes unknown values from medians', () => {
+    const rows = [
+      row({ costUsd: 0, latencyMs: 100 }),
+      row({ costUsd: null, latencyMs: 300 }),
+      row({
+        kind: 'cleanup',
+        audioSeconds: null,
+        costUsd: null,
+        latencyMs: 500,
+      }),
+    ]
+
+    expect(summarize(rows)).toMatchObject({
+      count: 3,
+      cost: 0,
+      missingCosts: 2,
+      minutes: 2,
+      audioCount: 2,
+      medianLatency: 300,
+      knownLatencies: 3,
+    })
+
+    expect(summarize([row({ costUsd: null, audioSeconds: null })])).toMatchObject({
+      cost: null,
+      minutes: null,
+    })
+
+    expect(summarize([])).toMatchObject({
+      count: 0,
+      cost: null,
+      minutes: null,
+      medianLatency: null,
+    })
+  })
+
+  it('fills empty calendar periods but retains null for periods with only unknown costs', () => {
+    const rows = [
+      row({ createdAt: localDate('2026-10-01').toISOString(), costUsd: null }),
+      row({ createdAt: localDate('2026-10-03').toISOString(), costUsd: 0.05 }),
+    ]
+
+    const result = timeline(
+      rows,
+      { ...emptyFilters(), from: '2026-10-01', to: '2026-10-04' },
+      'day',
+    )
+
+    expect(result.map((bucket) => bucket.date)).toEqual([
+      '2026-10-01',
+      '2026-10-02',
+      '2026-10-03',
+      '2026-10-04',
+    ])
+
+    expect(result.map((bucket) => bucket.cost)).toEqual([null, 0, 0.05, 0])
+    expect(result.map((bucket) => bucket.requests)).toEqual([1, 0, 1, 0])
+  })
+
+  it('groups weeks Monday to Sunday across a year boundary', () => {
+    expect(dateInput(startOfPeriod(localDate('2027-01-03'), 'week'))).toBe('2026-12-28')
+
+    const rows = [
+      row({ createdAt: localDate('2027-01-03').toISOString() }),
+      row({ createdAt: localDate('2027-01-04').toISOString() }),
+    ]
+
+    const result = timeline(rows, emptyFilters(), 'week')
+
+    expect(result.map((bucket) => [bucket.date, bucket.end, bucket.requests])).toEqual([
+      ['2026-12-28', '2027-01-03', 1],
+      ['2027-01-04', '2027-01-10', 1],
+    ])
+  })
+
+  it('steps through calendar days around daylight-saving changes', () => {
+    const rows = [
+      row({ createdAt: localDate('2026-03-07').toISOString() }),
+      row({ createdAt: localDate('2026-03-09').toISOString() }),
+    ]
+
+    expect(timeline(rows, emptyFilters(), 'day').map((bucket) => bucket.date)).toEqual([
+      '2026-03-07',
+      '2026-03-08',
+      '2026-03-09',
+    ])
+  })
+
+  it('fills missing months and years without moving the period boundaries', () => {
+    const months = [
+      row({ createdAt: localDate('2026-01-31').toISOString() }),
+      row({ createdAt: localDate('2026-03-01').toISOString() }),
+    ]
+
+    expect(
+      timeline(months, emptyFilters(), 'month').map((bucket) => [bucket.date, bucket.requests]),
+    ).toEqual([
+      ['2026-01-01', 1],
+      ['2026-02-01', 0],
+      ['2026-03-01', 1],
+    ])
+
+    const years = [
+      row({ createdAt: localDate('2025-12-31').toISOString() }),
+      row({ createdAt: localDate('2027-01-01').toISOString() }),
+    ]
+
+    expect(
+      timeline(years, emptyFilters(), 'year').map((bucket) => [bucket.date, bucket.requests]),
+    ).toEqual([
+      ['2025-01-01', 1],
+      ['2026-01-01', 0],
+      ['2027-01-01', 1],
+    ])
+  })
+
+  it('accumulates only known costs and counts every stored request', () => {
+    const rows = [
+      row({ costUsd: 0.02, createdAt: localDate('2026-10-01').toISOString() }),
+      row({
+        costUsd: null,
+        createdAt: localDate('2026-10-02').toISOString(),
+      }),
+      row({ costUsd: 0.03, createdAt: localDate('2026-10-03').toISOString() }),
+    ]
+
+    const buckets = timeline(rows, emptyFilters(), 'day')
+
+    expect(timelineSeries(buckets, 'cost', true).map((point) => point.value)).toEqual([0.02, 0.05])
+
+    const counts = timelineSeries(buckets, 'requests', false)
+
+    expect(counts.map((point) => point.value)).toEqual([1, 1, 1])
+    expect(counts.every((point) => point.series === 'Requests')).toBe(true)
+    expect(counts.reduce((total, point) => total + point.value, 0)).toBe(3)
+  })
+
+  it('filters a complete local day using UTC timestamps', () => {
+    const before = new Date(2026, 9, 1, 0, 0, 0, -1)
+    const first = new Date(2026, 9, 1)
+    const last = new Date(2026, 9, 2, 0, 0, 0, -1)
+    const after = new Date(2026, 9, 2)
+
+    const rows = [before, first, last, after].map((date) => row({ createdAt: date.toISOString() }))
+
+    expect(
+      filterRequests(rows, {
+        ...emptyFilters(),
+        from: '2026-10-01',
+        to: '2026-10-01',
+      }),
+    ).toEqual(rows.slice(1, 3))
+  })
+
+  it('uses calendar days for quick ranges', () => {
+    expect(datePreset('7', new Date(2026, 9, 17, 22))).toEqual({
+      from: '2026-10-11',
+      to: '2026-10-17',
+    })
+
+    expect(datePreset('month', new Date(2026, 9, 17))).toEqual({
+      from: '2026-10-01',
+      to: '2026-10-17',
+    })
+  })
+
+  it('keeps unknown-only groups distinct from zero-cost groups in comparisons', () => {
+    expect(
+      comparison(
+        [row({ model: 'a', costUsd: null }), row({ model: 'b', costUsd: 0 })],
+        'model',
+        'cost',
+      ),
+    ).toEqual([
+      { label: 'b', value: 0, missing: 0 },
+      { label: 'a', value: null, missing: 1 },
+    ])
+  })
+})

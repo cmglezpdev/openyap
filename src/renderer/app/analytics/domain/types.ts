@@ -1,0 +1,11 @@
+export type { UsageRecord, UsageEntry } from '@shared/usage'
+export type Granularity = 'day' | 'week' | 'month' | 'year'
+export type Metric = 'requests' | 'cost' | 'minutes'
+
+export type UsageFilters = {
+  from: string
+  to: string
+  kind: 'all' | 'transcription' | 'cleanup'
+  models: string[]
+  costAvailability: 'all' | 'known' | 'unknown'
+}
