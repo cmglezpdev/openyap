@@ -8,9 +8,12 @@ const progress = { transcribing: 'Transcribing…', cleaning: 'Cleaning up…', 
 function HistoryRow({ entry }: { entry: HistoryEntry }) {
   const [expanded, setExpanded] = useState(false)
   const [pending, setPending] = useState(false)
-  const [error, setError] = useState('')
+  const [failure, setFailure] = useState({ row: '', text: '' })
+  const row = JSON.stringify(entry)
+  const error = failure.row === row ? failure.text : ''
   const processing = pending || entry.busy || !['delivered', 'failed'].includes(entry.state)
   async function run(action: HistoryEntry['actions'][number] | 'copy'): Promise<void> {
+    const setError = (text: string): void => { setFailure({ row, text }) }
     setPending(true)
     setError('')
     try {
@@ -32,7 +35,7 @@ function HistoryRow({ entry }: { entry: HistoryEntry }) {
       <Button variant="secondary" disabled={processing || entry.text === null} onClick={() => { void run('copy') }}>Copy</Button>
       {entry.actions.map(action => <Button key={action} variant="secondary" disabled={processing} onClick={() => { void run(action) }}>{actionLabels[action]}</Button>)}
     </div>
-    {entry.actions.some(action => action === 'retry' || action === 'paste') && <p className="text-xs text-muted-foreground">Retry and Paste again paste into the app you were using before OpenYap.</p>}
+    {entry.actions.some(action => action === 'retry' || action === 'paste') && <p className="text-xs text-muted-foreground">Pastes into the app you were using before OpenYap.</p>}
     {entry.actions.some(action => action === 'clean' || action === 'transcribe') && <p className="text-xs text-muted-foreground">Updates this history entry without pasting again.</p>}
     {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
   </li>

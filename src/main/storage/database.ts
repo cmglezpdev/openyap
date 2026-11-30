@@ -1,6 +1,7 @@
 import { chmodSync, existsSync, mkdirSync, renameSync } from 'node:fs'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
+import { recoverInterrupted } from './history'
 
 const migrations = [
   `CREATE TABLE history (
@@ -25,6 +26,7 @@ function initialize(path: string): DatabaseSync {
         db.exec('COMMIT')
       } catch (error) { db.exec('ROLLBACK'); throw error }
     }
+    recoverInterrupted(db)
     return db
   } catch (error) { db.close(); throw error }
 }

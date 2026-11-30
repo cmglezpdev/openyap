@@ -121,32 +121,32 @@ test.each(['transcribing', 'delivering'] as const)('a failed %s row retries afte
   expect(h.pipeline.transcribe).toHaveBeenCalledTimes(step === 'transcribing' ? 1 : 0)
 })
 
-test('focus hand-back hides until blur, shows without activating, and skips ordinary external focus and background mode', async () => {
+test('focus hand-back hides while OpenYap is active even without a focused window, shows after it resigns, and skips external focus and background mode', async () => {
   const effects: string[] = []
-  let blur = () => {}
-  const yieldFocus = createYieldFocus({ background: false, hasFocusedWindow: () => true, hide: () => { effects.push('hide') }, show: () => { effects.push('show') }, onBlur(listener) { blur = listener; return () => {} } })
+  let resign = () => {}
+  const yieldFocus = createYieldFocus({ background: false, active: () => true, hide: () => { effects.push('hide') }, show: () => { effects.push('show') }, onResign(listener) { resign = listener; return () => {} } })
   const pending = yieldFocus()
   expect(effects).toEqual(['hide'])
-  blur()
+  resign()
   await pending
   expect(effects).toEqual(['hide', 'show'])
   for (const background of [false, true]) {
-    await createYieldFocus({ background, hasFocusedWindow: () => background, hide: () => { effects.push('unexpected') }, show() {}, onBlur: () => () => {} })()
+    await createYieldFocus({ background, active: () => background, hide: () => { effects.push('unexpected') }, show() {}, onResign: () => () => {} })()
   }
   expect(effects).toEqual(['hide', 'show'])
 })
 
-test('focus hand-back waits at most one second when no blur event arrives', async () => {
+test('focus hand-back shows the windows again and refuses the paste when OpenYap stays active for one second', async () => {
   vi.useFakeTimers()
   const show = vi.fn()
-  const pending = createYieldFocus({ background: false, hasFocusedWindow: () => true, hide() {}, show, onBlur: () => () => {} })()
+  const pending = createYieldFocus({ background: false, active: () => true, hide() {}, show, onResign: () => () => {} })()
+  const refused = expect(pending).rejects.toThrow('Could not return to the app you were using')
   await vi.advanceTimersByTimeAsync(999)
   expect(show).not.toHaveBeenCalled()
   await vi.advanceTimersByTimeAsync(1)
-  await pending
+  await refused
   expect(show).toHaveBeenCalledOnce()
 })
-
 
 test('an empty cleanup failure message still keeps audio and offers redo', async () => {
   const h = await harness({ clean: async () => { throw new Error('') } })

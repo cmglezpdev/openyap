@@ -1,6 +1,7 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { app, BrowserWindow, clipboard, ClipboardItem } from 'electron'
+import { app, clipboard, ClipboardItem } from 'electron'
+import type { BrowserWindow } from 'electron'
 import { createYieldFocus } from './yield-focus'
 import { background } from './windows/background'
 import { recordHistory } from './storage/history'
@@ -27,13 +28,13 @@ export function connectCapture(pill: BrowserWindow, userData: string, settings: 
     ...pipeline,
     yieldFocus: createYieldFocus({
       background,
-      hasFocusedWindow: () => BrowserWindow.getFocusedWindow() !== null,
+      active: () => app.isActive(),
       hide: () => { app.hide() },
       show: () => { app.show() },
-      onBlur(listener) {
-        const blur = (): void => { listener() }
-        app.on('browser-window-blur', blur)
-        return () => { app.off('browser-window-blur', blur) }
+      onResign(listener) {
+        const resigned = (): void => { listener() }
+        app.on('did-resign-active', resigned)
+        return () => { app.off('did-resign-active', resigned) }
       },
     }),
     deliver: createDeliverer({ platform, clipboard: {

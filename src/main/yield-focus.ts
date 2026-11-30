@@ -1,18 +1,18 @@
 export function createYieldFocus(deps: {
   background: boolean
-  hasFocusedWindow(): boolean
+  active(): boolean
   hide(): void
   show(): void
-  onBlur(listener: () => void): () => void
+  onResign(listener: () => void): () => void
 }): () => Promise<void> {
   return async () => {
-    if (deps.background || !deps.hasFocusedWindow()) return
-    await new Promise<void>(resolve => {
-      let timer: ReturnType<typeof setTimeout> | undefined
-      const off = deps.onBlur(() => { clearTimeout(timer); off(); resolve() })
-      timer = setTimeout(() => { off(); resolve() }, 1000)
+    if (deps.background || !deps.active()) return
+    const resigned = await new Promise<boolean>(resolve => {
+      const off = deps.onResign(() => { clearTimeout(timer); off(); resolve(true) })
+      const timer = setTimeout(() => { off(); resolve(false) }, 1000)
       deps.hide()
     })
     deps.show()
+    if (!resigned) throw new Error('Could not return to the app you were using')
   }
 }

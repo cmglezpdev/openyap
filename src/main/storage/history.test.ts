@@ -19,7 +19,7 @@ async function setup() {
   const directory = await mkdtemp(join(tmpdir(), 'openyap-history-'))
   disposals.push(() => rm(directory, { recursive: true, force: true }))
   const db = openDatabase(directory)
-  disposals.push(() => db.close())
+  disposals.push(() => { if (db.isOpen) db.close() })
   return { directory, db, history: createHistory(db) }
 }
 
@@ -36,14 +36,17 @@ test('history lists newest spoken time first, uses insertion order to break ties
 })
 
 test('interrupted pipeline rows become failed after restart and an interrupted paste warns that text may have arrived', async () => {
-  const { history, db } = await setup()
+  const { history, db, directory } = await setup()
   const states = ['transcribing', 'cleaning', 'ready', 'delivering'] as const
   const ids = states.map(() => id())
   for (const [index, state] of states.entries()) {
     const session = { id: ids[index] ?? id(), seq: index, startedAt: index, state, audioPath: 'kept.webm', rawText: 'raw', finalText: 'Final.', cleanupError: 'previous cleanup failed' }
     history.record(session)
   }
-  const restarted = createHistory(db)
+  db.close()
+  const reopened = openDatabase(directory)
+  disposals.push(() => reopened.close())
+  const restarted = createHistory(reopened)
   expect(restarted.list(10).map(row => row.state)).toEqual(['failed', 'failed', 'failed', 'failed'])
   expect(restarted.get(ids[0] ?? id())).toMatchObject({ state: 'failed', step: 'transcribing', error: 'OpenYap quit before this dictation finished' })
   expect(restarted.get(ids[1] ?? id())).toMatchObject({ step: 'transcribing', rawText: 'raw' })
@@ -69,6 +72,31 @@ test('a corrupt database is moved aside and recreated while unrelated open error
   history.record(delivered())
   expect(history.list(10)).toHaveLength(1)
   expect(error).toHaveBeenCalledOnce()
+})
+
+test('a damaged table behind an intact header is moved aside instead of failing startup', async () => {
+  const { history, db, directory } = await setup()
+  history.record(delivered())
+  db.close()
+  const path = join(directory, 'openyap.db')
+  const bytes = await readFile(path)
+  bytes.fill(0xff, 4096, 8192)
+  await writeFile(path, bytes)
+  const reopened = openDatabase(directory)
+  disposals.push(() => reopened.close())
+  expect(createHistory(reopened).list(10)).toEqual([])
+  expect((await readdir(directory)).some(name => /^openyap.invalid-.+\.db$/.test(name))).toBe(true)
+})
+
+test('a retry that fails to transcribe keeps the transcript history already had', async () => {
+  const { history } = await setup()
+  const base = { id: id(), seq: 1, startedAt: 1, audioPath: 'kept.webm' }
+  history.record({ ...base, state: 'cleaning', rawText: 'first transcript' })
+  history.record({ ...base, seq: 2, state: 'transcribing' })
+  history.record({ ...base, seq: 2, state: 'failed', step: 'transcribing', error: 'offline' })
+  expect(history.get(base.id)).toMatchObject({ state: 'failed', rawText: 'first transcript', error: 'offline' })
+  history.record({ ...base, seq: 3, state: 'cleaning', rawText: 'second transcript' })
+  expect(history.get(base.id)).toMatchObject({ rawText: 'second transcript' })
 })
 
 test('history records a delivery before its audio is removed and ignores recording and cancelled sessions', async () => {

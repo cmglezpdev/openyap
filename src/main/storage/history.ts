@@ -34,7 +34,8 @@ function parseRow(input: unknown): HistoryRow {
   return historyRow.parse({ ...row, target: row.bundleId === null ? null : { bundleId: row.bundleId, appName: row.appName, windowTitle: row.windowTitle, project: row.project } })
 }
 
-export function createHistory(db: DatabaseSync) {
+// Runs inside openDatabase, so a damaged table found here is moved aside like any other corruption.
+export function recoverInterrupted(db: DatabaseSync): void {
   db.exec(`UPDATE history SET
     failed_step = CASE WHEN state IN ('transcribing', 'cleaning') THEN 'transcribing' ELSE 'delivering' END,
     error = CASE WHEN state = 'delivering'
@@ -42,6 +43,9 @@ export function createHistory(db: DatabaseSync) {
       ELSE 'OpenYap quit before this dictation finished' END,
     state = 'failed'
     WHERE state IN ('transcribing', 'cleaning', 'ready', 'delivering')`)
+}
+
+export function createHistory(db: DatabaseSync) {
   const listeners = new Set<() => void>()
   function changed(): void {
     for (const listener of [...listeners]) { try { listener() } catch (error) { console.error('History subscriber failed', error) } }
@@ -50,7 +54,7 @@ export function createHistory(db: DatabaseSync) {
     (id, started_at, state, failed_step, error, audio_path, raw_text, final_text, cleanup_error, bundle_id, app_name, window_title, project)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     ON CONFLICT(id) DO UPDATE SET started_at=excluded.started_at, state=excluded.state, failed_step=excluded.failed_step,
-    error=excluded.error, audio_path=excluded.audio_path, raw_text=excluded.raw_text, final_text=excluded.final_text,
+    error=excluded.error, audio_path=excluded.audio_path, raw_text=COALESCE(excluded.raw_text, raw_text), final_text=excluded.final_text,
     cleanup_error=excluded.cleanup_error, bundle_id=excluded.bundle_id, app_name=excluded.app_name, window_title=excluded.window_title, project=excluded.project`)
   return {
     record(session: Session): void {

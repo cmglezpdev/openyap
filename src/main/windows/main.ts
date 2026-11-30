@@ -26,8 +26,12 @@ export function createMainWindow(resumeHotkeys: () => void) {
       if (quitting) return
       event.preventDefault()
       resumeHotkeys()
-      created.hide()
+      if (created.isFullScreen()) {
+        created.once('leave-full-screen', () => { created.hide() })
+        created.setFullScreen(false)
+      } else created.hide()
     })
+    created.webContents.on('render-process-gone', () => { created.destroy() })
     created.once('closed', () => { window = null; resumeHotkeys() })
     created.on('blur', resumeHotkeys)
     created.webContents.on('did-start-loading', resumeHotkeys)
