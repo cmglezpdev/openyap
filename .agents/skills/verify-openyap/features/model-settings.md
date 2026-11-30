@@ -1,6 +1,6 @@
 # Model settings
 
-Model settings let a user choose a provider, base URL, API key, and model for Transcription and for Cleanup, save them, and clear them. Saving a Transcription model enables the pill.
+Model settings let a user choose a provider, base URL, API key, and model for Transcription and for Cleanup, save them, and clear them. Saving a Transcription model enables the pill. Clearing Cleanup leaves it enabled.
 
 ## Sub-features
 
@@ -8,13 +8,13 @@ Model settings let a user choose a provider, base URL, API key, and model for Tr
 - `models-list` loads the provider's model IDs as suggestions for the Model field.
 - `models-save` saves a role's configuration and shows `Saved`.
 - `models-clear` removes a role's configuration and shows `Cleared`.
-- `models-url-validation` rejects a base URL without a scheme and disables Save.
+- `models-url-validation` rejects a base URL without a scheme and disables Save and Add key.
 - `models-key-reuse` selects an already stored key in the other card.
 - `models-key-encrypted` keeps the key bytes out of every file in the app's data directory.
 
 ## How to get to it (user POV)
 
-- Choose Settings in the sidebar. The page shows the `Transcription`, `Cleanup`, and `Hotkeys` cards once Accessibility is granted.
+- Choose Settings in the sidebar. The page shows the `Transcription`, `Cleanup`, `Projects`, `Hotkeys`, and `Recording sound` cards once Accessibility is granted. A first launch opens on Settings.
 - Click the disabled pill. The Settings window comes forward.
 - Click the Dock icon after closing the window. The main window reappears on its last page.
 
@@ -33,13 +33,13 @@ Preconditions:
 - **Reuse key in Cleanup.** Run `$C select --card Cleanup --label Provider --value openai-compatible`, `$C fill --card Cleanup --label "Base URL" --value "$URL"`, and `$C select --card Cleanup --label "Stored key" --option-label "••••4321"`. Load models, fill `Model` with `cleanup-model`, click `Save`, and wait for `Saved` as above with `--card Cleanup`.
 - **Confirm persistence.** Run `$C settings`. `models.transcription` and `models.cleanup` hold the provider, base URL, model, and a key reference. Run `$C reload`, then `$C wait --card Transcription --label Model --value-is whisper-1`.
 - **Key stays encrypted.** Run `$C grep-data --text verify-fixture-key-4321`. `matches` is empty. `$C files` lists `secrets.json`.
-- **Reject a bad URL.** Run `$C fill --card Transcription --label "Base URL" --value "localhost:11434/v1"`. `$C wait --card Transcription --role status --has-text "Enter a full URL starting with https://"` passes, `$C wait --card Transcription --role button --name Save --disabled` passes, and `Stored key` resets to empty.
-- **Clear.** Run `$C reload`, `$C click --card Cleanup --role button --name Clear`, and `$C wait --card Cleanup --role status --text-is Cleared`. The `Clear` button is gone from the Cleanup card and `$C settings` shows `models.cleanup` as `null`.
+- **Reject a bad URL.** Run `$C fill --card Transcription --label "Base URL" --value "localhost:11434/v1"`. `$C wait --card Transcription --role status --has-text "Enter a full URL starting with https://"` passes, `$C wait --card Transcription --role button --name Save --disabled` passes, the same wait with `--name "Add key"` passes, and `$C value --card Transcription --label "Stored key"` returns an empty string.
+- **Clear.** Run `$C reload`, `$C click --card Cleanup --role button --name Clear`, and `$C wait --card Cleanup --role status --text-is Cleared`. The `Clear` button is gone from the Cleanup card, `$C settings` shows `models.cleanup` as `null`, and the pill still has `data-configured=true`.
 - **Proof.** Run `$C screenshot --path model-settings/saved.png --full-page` after the saves and `$C snapshot --card Transcription --path model-settings/transcription.aria.txt`.
 
 ## Gotchas
 
-- Proven through `control-openyap` on commit `9049e55`: the choose, key, load, and save steps (through `configure-models`), the `datalist` count, the saved screenshot, Key stays encrypted, and Reject a bad URL. Reuse key in Cleanup ran inside `configure-models`. Confirm persistence after `reload` and Clear follow `tests/e2e/settings.spec.ts` and have not been run through this driver.
+- Proven through `control-openyap` on commit `eecb84a`: every bullet above, step by step and without `configure-models`.
 - Editing `Provider` or `Base URL` clears the selected `Stored key`. Select the key again after any source edit, or `Load models` and `Save` stay disabled.
 - `Add key` is disabled until the key has at least 5 characters.
 - The `datalist` options are never visible. Wait on `--count 2` alone. Adding `--state` to a wait that matches several elements fails.
