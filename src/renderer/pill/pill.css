@@ -1,3 +1,34 @@
+:root {
+  /* A damped spring sampled as a CSS easing. It overshoots to 1.163 and settles in 520 ms. */
+  --spring: linear(
+    0,
+    0.009,
+    0.035 2.1%,
+    0.141 4.4%,
+    0.723 12.9%,
+    0.938 16.7%,
+    1.017,
+    1.077,
+    1.121,
+    1.149 24.3%,
+    1.159,
+    1.163,
+    1.161,
+    1.154 29.9%,
+    1.129 32.8%,
+    1.051 39.6%,
+    1.017 43.1%,
+    0.991,
+    0.977 51%,
+    0.974 53.8%,
+    0.975 57.1%,
+    0.997 69.8%,
+    1.003 76.9%,
+    1.004 83.8%,
+    1
+  );
+  --out: cubic-bezier(0.16, 1, 0.3, 1);
+}
 * {
   box-sizing: border-box;
 }
@@ -16,6 +47,7 @@ body,
   align-items: center;
   justify-content: flex-end;
   gap: 4px;
+  /* Keep equal to windowMargin in src/shared/pill.ts. */
   padding: 12px;
 }
 .pill-surface {
@@ -31,10 +63,13 @@ body,
   flex-shrink: 0;
   position: relative;
   overflow: hidden;
-  border: 1px solid #55564f;
+  border: 1px solid #ffffff24;
   border-radius: 40px;
-  background: #191a17;
-  color: #ededdf;
+  background: #0b0b0b;
+  color: #ededed;
+  box-shadow:
+    0 2px 8px #00000066,
+    inset 0 1px 0 #ffffff12;
   font:
     500 12px -apple-system,
     BlinkMacSystemFont,
@@ -42,15 +77,29 @@ body,
   user-select: none;
   touch-action: none;
   cursor: pointer;
+  /* The size duration must equal sizeTransitionMs in src/shared/pill.ts. */
   transition:
-    width 180ms ease,
-    height 180ms ease,
-    border-color 180ms ease;
+    width 520ms var(--spring),
+    height 520ms var(--spring),
+    transform 160ms var(--out),
+    border-color 200ms;
+}
+.capsule.idle:not(.disabled):hover {
+  transform: scale(1.07);
+  border-color: #ffffff47;
+}
+.capsule:active:not(:has(.control:active)) {
+  transform: scale(0.95);
 }
 .capsule:focus-visible,
 .control:focus-visible {
   outline: 2px solid #eee;
   outline-offset: 2px;
+}
+.capsule.disabled {
+  opacity: 0.45;
+  border-style: dashed;
+  cursor: default;
 }
 .capsule-content {
   position: absolute;
@@ -65,15 +114,21 @@ body,
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
+  transform: scale(0.82);
   transition:
-    opacity 180ms ease,
-    visibility 0s linear 180ms;
+    opacity 110ms ease,
+    transform 110ms ease,
+    visibility 0s linear 110ms;
 }
 .capsule-content[data-active='true'] {
   opacity: 1;
   visibility: visible;
   pointer-events: auto;
-  transition-delay: 0s;
+  transform: none;
+  transition:
+    opacity 160ms ease 90ms,
+    transform 480ms var(--spring) 90ms,
+    visibility 0s;
 }
 .idle-content {
   justify-content: center;
@@ -87,7 +142,11 @@ body,
   width: 3px;
   height: 3px;
   border-radius: 50%;
-  background: #747570;
+  background: #6f6f6f;
+}
+.capsule.idle:not(.disabled):hover .idle-dots i {
+  animation: ripple 900ms ease-in-out infinite;
+  animation-delay: calc(var(--i) * 60ms);
 }
 .control {
   flex-shrink: 0;
@@ -98,12 +157,33 @@ body,
   padding: 5px;
   border: 0;
   border-radius: 50%;
-  background: #4a4b46;
-  color: #edeedf;
+  background: #2a2a2a;
+  color: #ededed;
   cursor: pointer;
+  transform: scale(0.3);
+  transition:
+    transform 200ms ease,
+    background-color 120ms;
 }
 .control:hover {
-  background: #6a6b65;
+  background: #3d3d3d;
+}
+.recording-content[data-active='true'] .control {
+  transform: none;
+  transition:
+    transform 520ms var(--spring) 140ms,
+    background-color 120ms;
+}
+.recording-content[data-active='true'] .control:last-child {
+  transition:
+    transform 520ms var(--spring) 200ms,
+    background-color 120ms;
+}
+.recording-content[data-active='true'] .control:active {
+  transform: scale(0.86);
+  transition:
+    transform 80ms,
+    background-color 120ms;
 }
 .control svg {
   width: 100%;
@@ -121,43 +201,45 @@ body,
   justify-content: center;
   gap: 3px;
 }
+/* A bar is always 18 px tall and scales from its center, so a level change costs no layout. */
 .audio-bar {
   display: block;
   width: 3px;
   height: 18px;
   flex-shrink: 0;
   border-radius: 3px;
-  background: #f1f1de;
+  background: #f2f2f2;
+  will-change: transform;
 }
 .audio-bar:nth-child(1) {
-  height: calc(3px + var(--bar-0, 0) * 15px);
+  transform: scaleY(calc(0.16 + var(--bar-0, 0) * 0.84));
 }
 .audio-bar:nth-child(2) {
-  height: calc(3px + var(--bar-1, 0) * 15px);
+  transform: scaleY(calc(0.16 + var(--bar-1, 0) * 0.84));
 }
 .audio-bar:nth-child(3) {
-  height: calc(3px + var(--bar-2, 0) * 15px);
+  transform: scaleY(calc(0.16 + var(--bar-2, 0) * 0.84));
 }
 .audio-bar:nth-child(4) {
-  height: calc(3px + var(--bar-3, 0) * 15px);
+  transform: scaleY(calc(0.16 + var(--bar-3, 0) * 0.84));
 }
 .audio-bar:nth-child(5) {
-  height: calc(3px + var(--bar-4, 0) * 15px);
+  transform: scaleY(calc(0.16 + var(--bar-4, 0) * 0.84));
 }
 .audio-bar:nth-child(6) {
-  height: calc(3px + var(--bar-5, 0) * 15px);
+  transform: scaleY(calc(0.16 + var(--bar-5, 0) * 0.84));
 }
 .audio-bar:nth-child(7) {
-  height: calc(3px + var(--bar-6, 0) * 15px);
+  transform: scaleY(calc(0.16 + var(--bar-6, 0) * 0.84));
 }
 .audio-bar:nth-child(8) {
-  height: calc(3px + var(--bar-7, 0) * 15px);
+  transform: scaleY(calc(0.16 + var(--bar-7, 0) * 0.84));
 }
 .audio-bar:nth-child(9) {
-  height: calc(3px + var(--bar-8, 0) * 15px);
+  transform: scaleY(calc(0.16 + var(--bar-8, 0) * 0.84));
 }
 .audio-bar:nth-child(10) {
-  height: calc(3px + var(--bar-9, 0) * 15px);
+  transform: scaleY(calc(0.16 + var(--bar-9, 0) * 0.84));
 }
 .processing-content {
   justify-content: center;
@@ -166,7 +248,15 @@ body,
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  color: #b4b6ab;
+  color: #a8a8a8;
+}
+/* The loops run only while the content is on screen, so an idle pill runs no animation. */
+.processing-content[data-active='true'] .status-label {
+  background: linear-gradient(90deg, #7d7d7d 0%, #7d7d7d 35%, #fff 50%, #7d7d7d 65%, #7d7d7d 100%) 0
+    0 / 250% 100%;
+  background-clip: text;
+  color: transparent;
+  animation: shimmer 1.6s linear infinite;
 }
 .working {
   display: flex;
@@ -177,14 +267,16 @@ body,
   width: 3px;
   height: 3px;
   border-radius: 50%;
-  background: #b4b6ab;
-  animation: working 1.2s ease-in-out infinite;
+  background: #a8a8a8;
 }
-.working i:nth-child(2) {
-  animation-delay: 0.2s;
+.processing-content[data-active='true'] .working i {
+  animation: bounce 900ms var(--out) infinite alternate;
 }
-.working i:nth-child(3) {
-  animation-delay: 0.4s;
+.processing-content[data-active='true'] .working i:nth-child(2) {
+  animation-delay: 120ms;
+}
+.processing-content[data-active='true'] .working i:nth-child(3) {
+  animation-delay: 240ms;
 }
 .session-dots {
   height: 4px;
@@ -202,25 +294,18 @@ body,
   width: 4px;
   height: 4px;
   border-radius: 50%;
-  background: #eeeede;
+  background: #f2f2f2;
 }
 .session-dot.recording {
-  background: #eeeede;
+  background: #f2f2f2;
 }
 .session-dot.processing {
   border: 0;
-  background: #747570;
+  background: #6f6f6f;
   animation: none;
 }
 .session-dot.ready {
-  background: #b4b6ab;
-}
-.capsule.disabled {
-  opacity: 0.45;
-  border-style: dashed;
-  border-color: #77786e;
-  background: #0c0d0b;
-  cursor: default;
+  background: #a8a8a8;
 }
 .pill-notice {
   flex-shrink: 0;
@@ -229,23 +314,22 @@ body,
   gap: 7px;
   padding: 8px 12px 8px 10px;
   overflow: auto;
-  border: 1px solid #494a43;
+  border: 1px solid #ffffff24;
   border-radius: 14px;
-  background: #191a17;
-  color: #ededdf;
+  background: #0b0b0b;
+  color: #e6e6e6;
+  box-shadow: 0 2px 8px #00000066;
   font:
     500 12px/16px -apple-system,
     BlinkMacSystemFont,
     sans-serif;
   user-select: text;
-  animation: notice-in 160ms ease-out;
+  transform-origin: 50% 100%;
+  animation: notice-in 520ms var(--spring);
 }
 .pill-notice.setup {
   padding-left: 12px;
-  color: #c9cabd;
-}
-.pill-notice.error {
-  border-color: #8d6556;
+  color: #c4c4c4;
 }
 .pill-notice svg {
   flex-shrink: 0;
@@ -253,7 +337,7 @@ body,
   height: 14px;
   margin-top: 1px;
   fill: none;
-  stroke: #f0a58a;
+  stroke: #d0d0d0;
   stroke-width: 2.2;
   stroke-linecap: round;
 }
@@ -261,33 +345,53 @@ body,
   margin: 0;
   overflow-wrap: anywhere;
 }
-@keyframes notice-in {
-  from {
-    opacity: 0;
-    transform: translateY(4px);
+@keyframes ripple {
+  0%,
+  100% {
+    transform: none;
+    background: #6f6f6f;
+  }
+  40% {
+    transform: translateY(-2px) scale(1.25);
+    background: #e6e6e6;
   }
 }
-@keyframes working {
-  0%,
-  60%,
-  100% {
-    opacity: 0.25;
+@keyframes shimmer {
+  from {
+    background-position: 100% 0;
   }
-  30% {
+  to {
+    background-position: -50% 0;
+  }
+}
+@keyframes bounce {
+  from {
+    transform: translateY(1.5px);
+    opacity: 0.4;
+  }
+  to {
+    transform: translateY(-1.5px);
     opacity: 1;
   }
 }
+@keyframes notice-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.9);
+  }
+}
 @media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    transition: none !important;
+    animation: none !important;
+  }
   .capsule {
-    transition: none;
+    transform: none !important;
   }
-  .capsule-content {
-    transition: none;
-  }
-  .working i {
-    animation: none;
-  }
-  .pill-notice {
-    animation: none;
+  .status-label {
+    background: none !important;
+    color: #a8a8a8 !important;
   }
 }

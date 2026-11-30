@@ -1,5 +1,5 @@
 import { useRef } from 'react'
-import type { PointerEvent, Ref } from 'react'
+import type { CSSProperties, PointerEvent, Ref } from 'react'
 import {
   barCount,
   capsuleSizes,
@@ -25,6 +25,9 @@ type Props = {
 }
 
 type Gesture = { x: number; y: number; phase: 'pressed' | 'dragging' }
+
+// The CSS staggers each idle dot by its position.
+const position = (index: number): CSSProperties => ({ ['--i' as string]: index })
 
 function Cross() {
   return (
@@ -78,7 +81,7 @@ function Content({
       return (
         <span className="idle-dots" aria-hidden="true">
           {Array.from({ length: barCount }, (_, index) => (
-            <i key={index} />
+            <i key={index} style={position(index)} />
           ))}
         </span>
       )
