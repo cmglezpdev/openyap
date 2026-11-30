@@ -1,3 +1,4 @@
+import { captureEvidence } from './evidence'
 import { expect, test } from '@playwright/test'
 import { providerServer } from '../../src/main/providers/test-server'
 import { cleanup, launch, temporaryUserData, windowByTitle } from './helpers'
@@ -20,6 +21,7 @@ test('dictionary Enter adds, duplicate refuses, and saved words reach the provid
     await page.getByLabel('Word', { exact: true }).fill(' OpenYap ')
     await page.getByRole('button', { name: 'Add word', exact: true }).click()
     await expect(page.getByRole('alert')).toHaveText('This word is already in your dictionary')
+    await captureEvidence(page, 'p8-dictionary.png')
     await expect(page.getByRole('listitem')).toHaveCount(1)
     await dictate(await windowByTitle(app, 'OpenYap Pill'))
     await expect.poll(() => server.requests.filter(request => request.path.endsWith('/chat/completions')).length).toBe(1)

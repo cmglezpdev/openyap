@@ -1,3 +1,4 @@
+import { captureEvidence } from './evidence'
 import { readdir } from 'node:fs/promises'
 import { join } from 'node:path'
 import { expect, test } from '@playwright/test'
@@ -24,6 +25,7 @@ for (const restart of [false, true]) test(`failed transcription retries once fro
     let row = page.locator('[data-history-id]')
     await expect(row.getByRole('status')).toHaveText('Failed')
     await expect(row.getByRole('alert')).toContainText('Transcription unavailable')
+    if (!restart) await captureEvidence(page, 'p8-history-failed.png')
     expect(await readdir(join(userData, 'recordings'))).toHaveLength(1)
     if (restart) {
       await app.close()
@@ -107,6 +109,7 @@ test('history paginates newest first, expands text and preserves focus and scrol
     await expect(rows).toHaveCount(50)
     await expect(rows.first()).toContainText('Dictation 50')
     await expect(rows.first()).toContainText('Example Editor · OpenYap')
+    await captureEvidence(page, 'p8-history.png')
     await rows.first().getByRole('button', { name: 'Expand text', exact: true }).click()
     await expect(rows.first().getByRole('button', { name: 'Show less', exact: true })).toHaveAttribute('aria-expanded', 'true')
     await page.getByRole('button', { name: 'Show more', exact: true }).click()

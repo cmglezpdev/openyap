@@ -1,3 +1,4 @@
+import { captureEvidence } from './evidence'
 import { expect, test } from '@playwright/test'
 import { providerServer } from '../../src/main/providers/test-server'
 import { defaultCleanupPrompt } from '../../src/shared/settings'
@@ -16,6 +17,7 @@ test('prompt drafts survive navigation, save and reach cleanup; reset uses the s
     await navigate(page, 'Prompt')
     await page.getByLabel('Cleanup prompt', { exact: true }).fill('Use short sentences and preserve OpenYap.')
     await expect(page.getByRole('status')).toHaveText('Unsaved changes')
+    await captureEvidence(page, 'p8-prompt.png')
     await navigate(page, 'History')
     await navigate(page, 'Prompt')
     await expect(page.getByLabel('Cleanup prompt', { exact: true })).toHaveValue('Use short sentences and preserve OpenYap.')

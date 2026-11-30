@@ -1,3 +1,4 @@
+import { captureEvidence } from './evidence'
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { expect, test } from '@playwright/test'
@@ -15,6 +16,8 @@ test('project rules validate the shared template, preserve drafts and save edits
     await card.getByLabel('Window title pattern', { exact: true }).fill('missing capture')
     await card.getByRole('button', { name: 'Save projects', exact: true }).click()
     await expect(card.getByRole('alert')).toHaveText('Include {project} exactly once')
+    await card.scrollIntoViewIfNeeded()
+    await captureEvidence(page, 'p8-settings.png')
     await card.getByLabel('Window title pattern', { exact: true }).fill('* — {project} — Editor')
     await navigate(page, 'Prompt')
     await navigate(page, 'Settings')
