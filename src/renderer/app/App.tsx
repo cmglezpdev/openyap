@@ -3,6 +3,8 @@ import { Button } from './components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from './components/ui/card'
 import { appPage } from '../../shared/app-ipc'
 import type { AppEventPayload } from '../../shared/app-ipc'
+import { DictionaryPage } from './DictionaryPage'
+import { PromptPage } from './PromptPage'
 import { SettingsPage } from './settings/SettingsPage'
 
 export function App() {
@@ -47,7 +49,9 @@ export function App() {
     </nav>
     <div className="min-w-0 flex-1 overflow-y-auto">
       {visited.has('settings') && <div hidden={page !== 'settings'}><SettingsPage /></div>}
-      {(['history', 'dictionary', 'prompt'] as const).filter(value => visited.has(value)).map(value => <main key={value} hidden={page !== value} className="p-8"><h1 className="text-2xl font-semibold capitalize">{value}</h1></main>)}
+      {visited.has('dictionary') && <div hidden={page !== 'dictionary'}><DictionaryPage /></div>}
+      {visited.has('prompt') && <div hidden={page !== 'prompt'}><PromptPage /></div>}
+      {(['history'] as const).filter(value => visited.has(value)).map(value => <main key={value} hidden={page !== value} className="p-8"><h1 className="text-2xl font-semibold capitalize">{value}</h1></main>)}
     </div>
   </div>
   return <main className="flex min-h-screen items-center justify-center bg-background p-8">
