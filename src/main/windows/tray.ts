@@ -10,7 +10,7 @@ export function createTray({ dictation, toggle, open }: {
   toggle(): void
   open(page?: AppEventPayload<'navigate'>): void
 }) {
-  const image = background ? nativeImage.createEmpty() : nativeImage.createFromPath(join(app.isPackaged ? process.resourcesPath : app.getAppPath(), 'resources/trayTemplate.png'))
+  const image = background ? nativeImage.createEmpty() : nativeImage.createFromPath(join(app.getAppPath(), 'resources/trayTemplate.png'))
   image.setTemplateImage(true)
   const tray = new Tray(image)
   tray.setToolTip('OpenYap')
