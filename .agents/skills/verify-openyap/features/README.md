@@ -14,7 +14,7 @@ This directory is the maintained source for verifying what a user can do in Open
 
 - Start each recipe from the baseline state unless its preconditions say otherwise. To get back to baseline, `$C stop` and `$C launch`.
 - Treat every command as literal. Keep quoted names and flags unchanged.
-- Prefer roles, labels, and test ids. Use `--css` only for the pill's `data-*` attributes.
+- Prefer roles, labels, and test ids. Use `--css` only for `data-*` attributes (the pill, History rows) and `datalist` options.
 - Wait with `$C wait`, `$C wait-audio`, or `$C sessions --wait-state`. Do not sleep.
 - Provider behavior starts from the launch flags. Use `$C provider --clear` to recover a provider without restarting.
 
@@ -44,20 +44,19 @@ Keep implementation details out of the map. Name only user paths, stable handles
 - [Dictation](./dictation.md) covers record, confirm, transcription, cleanup, delivery, cancel, and overlapping recordings.
 - [Model settings](./model-settings.md) covers provider, base URL, API keys, model listing, save, and clear for Transcription and Cleanup.
 - [Hotkeys](./hotkeys.md) covers recording, rejecting, clearing, and persisting the Toggle and Hold shortcuts.
-- [Accessibility onboarding](./onboarding.md) covers the permission screen and its handoff to Settings.
+- [Accessibility onboarding](./onboarding.md) covers the permission screen, its handoff to the app, and the banner after a revoke.
 - [Pill states and position](./pill.md) covers the disabled pill, setup and error notices, and dragging the pill.
-
-- [History](./history.md) covers failed dictation retry, redo, copy, live updates, and audio retention.
+- [History](./history.md) covers failed dictation retry, redo, copy, expand, live updates, and audio retention.
 - [Dictionary](./dictionary.md) covers add, duplicate rejection, immediate save, and remove.
 - [Prompt](./prompt.md) covers draft retention, save, and reset to the shared default.
 - [Projects](./projects.md) covers title templates, validation, edits, and removals.
 - [Tray](./tray.md) covers menu status, dictation toggle, page navigation, and hidden-window reopening.
+- [Recording sound and media](./sound.md) covers the sound choice, its preview, and the pause-media setting.
 
 ## Proven recipes
 
 Only recipes run end to end through `control-openyap` are listed here. Add a line when you prove another.
 
+- All eleven features: every recipe bullet, on commit `eecb84a`, run `default-20261130-041118`. Each file's first Gotcha names what was not run: `Show more` in History, Quit OpenYap in the tray, and the History handoff in onboarding.
 - `dictation`: `Record` through `Proof`, on commit `9049e55`.
-- `model-settings`, `hotkeys`, `onboarding`, `pill`: partly run. Each file's first Gotcha names the bullets that were run and the ones that were not.
-
 - `history`: Configure through Proof, run `default-20261130-031023`; one failed row became Ready to copy, audio removed, clipboard fingerprint unchanged, no new session.
