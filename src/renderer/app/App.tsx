@@ -14,18 +14,16 @@ export function App() {
   const [visited, setVisited] = useState<Set<AppEventPayload<'navigate'>>>(new Set())
   useEffect(() => {
     let active = true
-    const navigate = (value: AppEventPayload<'navigate'>): void => {
-      history.replaceState(null, '', `#${value}`)
-      setPage(value)
-      setVisited(previous => new Set([...previous, value]))
-      void window.openyapApp.suspendHotkeys({ suspended: false })
-      window.dispatchEvent(new Event('blur'))
+    const navigate = (value: AppEventPayload<'navigate'>): void => { location.hash = value }
+    const refresh = (): void => {
+      const parsed = appPage.safeParse(location.hash.slice(1))
+      if (!parsed.success) return
+      setPage(parsed.data)
+      setVisited(previous => new Set([...previous, parsed.data]))
     }
-    const refresh = (): void => { const parsed = appPage.safeParse(location.hash.slice(1)); if (parsed.success) navigate(parsed.data) }
     const off = window.openyapApp.onNavigate(navigate)
     window.addEventListener('hashchange', refresh)
-    const parsed = appPage.safeParse(location.hash.slice(1))
-    if (parsed.success) navigate(parsed.data)
+    if (appPage.safeParse(location.hash.slice(1)).success) refresh()
     else void window.openyapApp.getSettings().then(reply => { if (active) navigate(reply.ok && reply.value.models.transcription ? 'history' : 'settings') }).catch(() => { if (active) navigate('settings') })
     return () => { active = false; off(); window.removeEventListener('hashchange', refresh) }
   }, [])
@@ -48,11 +46,11 @@ export function App() {
     <nav aria-label="Main" className="w-40 shrink-0 border-r p-4 pt-9">
       {(['history', 'dictionary', 'prompt', 'settings'] as const).map(value => <a key={value} href={`#${value}`} aria-current={page === value ? 'page' : undefined} className={`mb-1 block rounded-md px-3 py-2 text-sm capitalize ${page === value ? 'bg-muted font-medium' : 'text-muted-foreground hover:text-foreground'}`}>{value.charAt(0).toUpperCase() + value.slice(1)}</a>)}
     </nav>
-    <div className="min-w-0 flex-1 overflow-y-auto">
-      {visited.has('settings') && <div hidden={page !== 'settings'}><SettingsPage /></div>}
-      {visited.has('dictionary') && <div hidden={page !== 'dictionary'}><DictionaryPage /></div>}
-      {visited.has('prompt') && <div hidden={page !== 'prompt'}><PromptPage /></div>}
-      {visited.has('history') && <div hidden={page !== 'history'}><HistoryPage /></div>}
+    <div className="min-w-0 flex-1">
+      {visited.has('settings') && <div hidden={page !== 'settings'} className="h-full overflow-y-auto"><SettingsPage /></div>}
+      {visited.has('dictionary') && <div hidden={page !== 'dictionary'} className="h-full overflow-y-auto"><DictionaryPage /></div>}
+      {visited.has('prompt') && <div hidden={page !== 'prompt'} className="h-full overflow-y-auto"><PromptPage /></div>}
+      {visited.has('history') && <div hidden={page !== 'history'} className="h-full overflow-y-auto"><HistoryPage /></div>}
     </div>
   </div>
   return <main className="flex min-h-screen items-center justify-center bg-background p-8">

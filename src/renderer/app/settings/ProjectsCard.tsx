@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { requests } from '../../../shared/app-ipc'
 import type { SettingsView } from '../../../shared/app-ipc'
 import type { ProjectRule } from '../../../shared/project-rules'
@@ -12,17 +12,11 @@ export function ProjectsCard({ rules, onSaved }: { rules: ProjectRule[]; onSaved
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
-  useEffect(() => {
-    let active = true
-    const load = (): void => {
-      void window.openyapApp.listHistory({ limit: 1000 }).then(reply => {
-        if (active && reply.ok) setApps([...new Map(reply.value.flatMap(row => row.target ? [[row.target.bundleId, row.target] as const] : [])).values()])
-      }).catch(() => {})
-    }
-    load()
-    const off = window.openyapApp.onHistoryChanged(load)
-    return () => { active = false; off() }
-  }, [])
+  function loadApps(): void {
+    void window.openyapApp.listHistory({ limit: 1000 }).then(reply => {
+      if (reply.ok) setApps([...new Map(reply.value.flatMap(row => row.target ? [[row.target.bundleId, row.target] as const] : [])).values()])
+    }).catch(() => {})
+  }
   const dirty = JSON.stringify(draft) !== JSON.stringify(rules)
   async function save(): Promise<void> {
     const parsed = requests.saveProjectRules.input.safeParse({ projectRules: draft })
@@ -41,7 +35,7 @@ export function ProjectsCard({ rules, onSaved }: { rules: ProjectRule[]; onSaved
       <p className="text-sm text-muted-foreground">Use {'{project}'} once to capture a project name and * for any text, for example * — {'{project}'} — Cursor.</p>
       <datalist id="project-apps">{apps.map(app => <option key={app.bundleId} value={app.bundleId}>{app.appName}</option>)}</datalist>
       {draft.map((rule, index) => <div key={index} role="group" aria-label={`Project rule ${index + 1}`} className="flex items-end gap-3">
-        <label className="grid flex-1 gap-2 text-sm">Bundle ID<Input list="project-apps" value={rule.bundleId} disabled={busy} placeholder="com.todesktop.230313mzl4w4u92" onChange={event => { setDraft(draft.map((item, i) => i === index ? { ...item, bundleId: event.target.value } : item)) }} /></label>
+        <label className="grid flex-1 gap-2 text-sm">Bundle ID<Input list="project-apps" value={rule.bundleId} disabled={busy} onFocus={loadApps} placeholder="com.todesktop.230313mzl4w4u92" onChange={event => { setDraft(draft.map((item, i) => i === index ? { ...item, bundleId: event.target.value } : item)) }} /></label>
         <label className="grid flex-1 gap-2 text-sm">Window title pattern<Input value={rule.pattern} disabled={busy} placeholder="* — {project} — Cursor" onChange={event => { setDraft(draft.map((item, i) => i === index ? { ...item, pattern: event.target.value } : item)) }} /></label>
         <Button variant="ghost" disabled={busy} aria-label={`Remove project rule ${index + 1}`} onClick={() => { setDraft(draft.filter((_, i) => i !== index)) }}>Remove</Button>
       </div>)}

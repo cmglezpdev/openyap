@@ -62,10 +62,12 @@ export function HotkeyCard({ hotkeys, onSaved }: { hotkeys: Hotkeys; onSaved(set
     window.addEventListener('keydown', listen, true)
     window.addEventListener('keyup', listen, true)
     window.addEventListener('blur', stop)
+    window.addEventListener('hashchange', stop)
     return () => {
       window.removeEventListener('keydown', listen, true)
       window.removeEventListener('keyup', listen, true)
       window.removeEventListener('blur', stop)
+      window.removeEventListener('hashchange', stop)
       void suspend(false)
     }
   }, [recording])

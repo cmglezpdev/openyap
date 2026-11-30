@@ -26,7 +26,6 @@ export function createMainWindow(resumeHotkeys: () => void) {
       if (quitting) return
       event.preventDefault()
       resumeHotkeys()
-      created.webContents.executeJavaScript('window.dispatchEvent(new Event("blur"))').catch(() => {})
       created.hide()
     })
     created.once('closed', () => { window = null; resumeHotkeys() })
