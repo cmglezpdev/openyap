@@ -3,68 +3,12 @@ import { createHistory } from '@main/storage/history'
 import { createUsage } from '@main/storage/usage'
 import { sessionId } from '@shared/session'
 
-const vocabulary = [
-  'the',
-  'meeting',
-  'about',
-  'release',
-  'schedule',
-  'moves',
-  'to',
-  'next',
-  'week',
-  'because',
-  'review',
-  'comments',
-  'still',
-  'need',
-  'answers',
-  'from',
-  'design',
-  'and',
-  'support',
-  'teams',
-  'please',
-  'update',
-  'ticket',
-  'with',
-  'latest',
-  'numbers',
-  'before',
-  'we',
-  'send',
-  'summary',
-  'customers',
-  'asked',
-  'for',
-  'faster',
-  'exports',
-  'so',
-  'plan',
-  'a',
-  'small',
-  'fix',
-  'then',
-  'measure',
-  'results',
-  'on',
-  'real',
-  'data',
-  'after',
-  'that',
-  'write',
-  'notes',
-  'for',
-  'everyone',
-  'who',
-  'missed',
-  'call',
-  'today',
-  'thanks',
-  'all',
-  'good',
-  'progress',
-]
+const vocabulary =
+  'the meeting about release schedule moves to next week because review comments still need answers from design and support teams please update ticket with latest numbers before we send summary customers asked for faster exports so plan a small fix then measure results on real data after that write notes for everyone who missed call today thanks all good progress'.split(
+    ' ',
+  )
+
+const marker = 'zebrafish'
 
 function dictated(words: number, seed: number): string {
   return Array.from(
@@ -88,6 +32,7 @@ export function seedUsage(directory: string, count = 10000) {
   let totalCost = 0
   let knownCosts = 0
   let totalWords = 0
+  let markerRows = 0
 
   try {
     if (usage.list().length) throw new Error('Seed requires an empty usage table')
@@ -124,7 +69,8 @@ export function seedUsage(directory: string, count = 10000) {
 
       for (let call = 0; call < 2 && index + call < count; call++) {
         const words = 40 + (index % 21)
-        const text = dictated(words, index)
+        const spoken = dictated(words, index)
+        const text = index % 800 === 0 ? `${marker}${spoken.slice(spoken.indexOf(' '))}` : spoken
 
         const costUsd =
           (index + call) % 11 === 0
@@ -157,12 +103,20 @@ export function seedUsage(directory: string, count = 10000) {
           knownCosts++
         }
         if (!call) totalWords += words
+        if (index % 800 === 0) markerRows++
       }
     }
 
     db.exec('COMMIT')
 
-    return { count, totalCost, knownCosts, totalWords, sessions: Math.ceil(count / 2) }
+    return {
+      count,
+      totalCost,
+      knownCosts,
+      totalWords,
+      sessions: Math.ceil(count / 2),
+      marker: { term: marker, rows: markerRows },
+    }
   } finally {
     db.close()
   }

@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 import { sessionId } from '@shared/session'
 import type { UsageEntry } from '@shared/usage'
-import { targetBreakdown, wordsPerDay } from '@/analytics/domain/words'
+import { targetBreakdown, wordsSeries } from '@/analytics/domain/words'
 import { emptyFilters } from '@/analytics/domain/filters'
 
 const row = (overrides: Partial<UsageEntry> = {}): UsageEntry => ({
@@ -22,18 +22,39 @@ const row = (overrides: Partial<UsageEntry> = {}): UsageEntry => ({
   ...overrides,
 })
 
-test('daily words count transcription requests, including retries, and fill idle dates', () => {
+test('word series count transcription requests, including retries, and fill idle periods', () => {
+  const rows = [
+    row(),
+    row({ id: 2, words: 20 }),
+    row({ id: 3, kind: 'cleanup', words: 999 }),
+    row({ id: 4, createdAt: new Date(2026, 9, 3, 8).toISOString(), words: null }),
+    row({ id: 5, createdAt: new Date(2026, 10, 2, 8).toISOString(), words: 5 }),
+  ]
+
+  const filters = { ...emptyFilters(), from: '2026-10-01', to: '2026-10-03' }
+
   expect(
-    wordsPerDay([row(), row({ id: 2, words: 20 }), row({ id: 3, kind: 'cleanup', words: 999 })], {
-      ...emptyFilters(),
-      from: '2026-10-01',
-      to: '2026-10-03',
-    }),
+    wordsSeries(rows.slice(0, 4), filters, 'day').map((point) => [point.period, point.value]),
   ).toEqual([
-    { date: '2026-10-01', words: 30 },
-    { date: '2026-10-02', words: 0 },
-    { date: '2026-10-03', words: 0 },
+    ['2026-10-01', 30],
+    ['2026-10-02', 0],
+    ['2026-10-03', 0],
   ])
+
+  expect(
+    wordsSeries(rows, emptyFilters(), 'month').map((point) => [point.period, point.value]),
+  ).toEqual([
+    ['2026-10-01', 30],
+    ['2026-11-01', 5],
+  ])
+
+  expect(wordsSeries(rows, emptyFilters(), 'week')[0]).toMatchObject({
+    period: '2026-09-28',
+    end: '2026-10-04',
+    series: 'Words',
+  })
+
+  expect(wordsSeries([], emptyFilters(), 'day')).toEqual([])
 })
 
 test('app and project totals count each session once using its latest transcription in any input order', () => {
@@ -93,4 +114,10 @@ test('latest timestamp wins before id, groups apps by bundle id, and distinguish
     { label: 'OpenYap', words: 20, dictations: 1 },
     { label: 'No project', words: 0, dictations: 1 },
   ])
+})
+
+test('rows without a session are left out of the app and project totals', () => {
+  const entries = [row({ sessionId: null, words: 500 }), row({ id: 2, words: 4 })]
+
+  expect(targetBreakdown(entries, 'app')).toEqual([{ label: 'Editor', words: 4, dictations: 1 }])
 })

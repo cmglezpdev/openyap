@@ -37,7 +37,7 @@ try {
   )
 
   console.log(
-    `Seed: ${JSON.stringify(expected)}; records spread across 365 local calendar dates; 20 fresh analytics mounts, no warm-up excluded; limit 500 ms on every run.`,
+    `Seed: ${JSON.stringify(expected)}; every record carries its text, ${(expected.totalWords / (expected.count / 2)).toFixed(1)} words on average per transcription; records spread across 365 local calendar dates; 20 fresh analytics mounts, no warm-up excluded; limit 500 ms on every run.`,
   )
 
   console.log(
@@ -131,6 +131,33 @@ try {
           ]),
         ),
       ),
+  )
+
+  const search = []
+
+  for (const term of [expected.marker.term, 'meeting', 'meeting about release', '']) {
+    search.push({
+      term,
+      ms: await page.evaluate(async (term) => {
+        const input = document.querySelector('input[type="search"]')
+        const total = () => document.querySelector('[data-testid="total-requests"]')?.textContent
+        const before = total()
+        const frame = () => new Promise((resolve) => requestAnimationFrame(resolve))
+        const start = performance.now()
+
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, term)
+        input.dispatchEvent(new Event('input', { bubbles: true }))
+        while (total() === before && performance.now() - start < 5000) await frame()
+        await frame()
+        await frame()
+
+        return performance.now() - start
+      }, term),
+    })
+  }
+
+  console.log(
+    `Text search over all 10,000 texts, input event to two frames after the totals change: ${JSON.stringify(search)}`,
   )
 
   const failed = times.filter(

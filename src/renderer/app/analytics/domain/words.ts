@@ -1,22 +1,31 @@
 import type { UsageRecord, UsageEntry } from '@shared/usage'
-import type { UsageFilters } from '@/analytics/domain/types'
-import { dailyActivity } from '@/analytics/domain/activity'
-import { dateInput } from '@/analytics/domain/dates'
+import type { Granularity, UsageFilters } from '@/analytics/domain/types'
+import { timeline } from '@/analytics/domain/analytics'
+import type { TimelinePoint } from '@/analytics/domain/analytics.types'
+import { dateInput, startOfPeriod } from '@/analytics/domain/dates'
 
-export function wordsPerDay(requests: UsageRecord[], filters: UsageFilters) {
+export function wordsSeries(
+  requests: UsageRecord[],
+  filters: UsageFilters,
+  granularity: Granularity,
+): TimelinePoint[] {
   const totals = new Map<string, number>()
 
   for (const row of requests) {
     if (row.kind !== 'transcription') continue
 
-    const date = dateInput(new Date(row.createdAt))
+    const period = dateInput(startOfPeriod(new Date(row.createdAt), granularity))
 
-    totals.set(date, (totals.get(date) ?? 0) + (row.words ?? 0))
+    totals.set(period, (totals.get(period) ?? 0) + (row.words ?? 0))
   }
 
-  return dailyActivity(requests, filters).map((day) => ({
-    date: day.date,
-    words: totals.get(day.date) ?? 0,
+  return timeline(requests, filters, granularity).map((bucket) => ({
+    period: bucket.date,
+    end: bucket.end,
+    missingCosts: 0,
+    missingDurations: 0,
+    value: totals.get(bucket.date) ?? 0,
+    series: 'Words',
   }))
 }
 

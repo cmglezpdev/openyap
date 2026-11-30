@@ -1,12 +1,17 @@
 import { describe, expect, it } from 'vitest'
 import { comparison, summarize, timeline, timelineSeries } from '@/analytics/domain/analytics'
 import { dateInput, datePreset, localDate, startOfPeriod } from '@/analytics/domain/dates'
-import { emptyFilters, filterErrors, filterRequests } from '@/analytics/domain/filters'
+import {
+  activeFilterLabels,
+  emptyFilters,
+  filterErrors,
+  filterRequests,
+} from '@/analytics/domain/filters'
 import type { UsageRecord } from '@shared/usage'
 import { sessionId } from '@shared/session'
 import { proxyUsageRow } from '@shared/usage.fixture'
 import type { UsageEntry } from '@shared/usage'
-import { targetBreakdown, wordsPerDay } from '@/analytics/domain/words'
+import { targetBreakdown, wordsSeries } from '@/analytics/domain/words'
 
 function row(overrides: Partial<UsageRecord> = {}): UsageRecord {
   return {
@@ -34,15 +39,15 @@ describe('selection and analytics', () => {
       from: '2026-10-01',
       to: '2026-10-02',
       models: ['model/a', 'model/b'],
-      costAvailability: 'known' as const,
+      cost: { operator: 'gt' as const, min: '0.02', max: '' },
     }
 
     const rows = [
-      row({ model: 'model/a', costUsd: 0.03 }),
-      row({ model: 'model/b', costUsd: 0.04 }),
-      row({ model: 'model/c', costUsd: 0.06 }),
-      row({ model: 'model/a', costUsd: null }),
-      row({ model: 'model/b', costUsd: null }),
+      row({ id: 1, model: 'model/a', costUsd: 0.03 }),
+      row({ id: 2, model: 'model/b', costUsd: 0.04 }),
+      row({ id: 3, model: 'model/c', costUsd: 0.06 }),
+      row({ id: 4, model: 'model/a', costUsd: 0.02 }),
+      row({ id: 5, model: 'model/b', costUsd: null }),
     ]
 
     expect(filterRequests(rows, filters)).toEqual(rows.slice(0, 2))
@@ -53,22 +58,107 @@ describe('selection and analytics', () => {
     })
   })
 
-  it('filters unknown costs', () => {
-    const matching = row({ costUsd: null })
+  it('filters result text and unknown costs', () => {
+    const matching = row({ id: 2, text: 'Meeting TRANSCRIPT', costUsd: null })
 
     expect(
       filterRequests([row(), matching], {
         ...emptyFilters(),
+        query: 'transcript',
         costAvailability: 'unknown',
       }),
     ).toEqual([matching])
+
+    expect(filterRequests([row(), matching], { ...emptyFilters(), query: '  meeting ' })).toEqual([
+      matching,
+    ])
+
+    expect(filterRequests([row()], { ...emptyFilters(), query: 'absent' })).toEqual([])
+
+    expect(
+      filterRequests([row(), matching], { ...emptyFilters(), costAvailability: 'known' }),
+    ).toEqual([row()])
   })
 
-  it('rejects contradictory dates without returning unfiltered data', () => {
-    const filters = { ...emptyFilters(), from: '2026-10-03', to: '2026-10-01' }
+  it('matches record ids exactly and excludes unknown audio and elapsed values from ranges', () => {
+    const rows = [
+      row({ id: 1 }),
+      row({ id: 10, kind: 'cleanup', audioSeconds: null, elapsedMs: null }),
+      row({ id: 11, audioSeconds: null }),
+    ]
 
-    expect(filterErrors(filters)).toHaveLength(1)
+    expect(filterRequests(rows, { ...emptyFilters(), identifier: '1' })).toEqual([rows[0]])
+    expect(filterRequests(rows, { ...emptyFilters(), identifier: ' 10 ' })).toEqual([rows[1]])
+    expect(filterRequests(rows, { ...emptyFilters(), identifier: 'transcription:1' })).toEqual([])
+
+    expect(
+      filterRequests(rows, {
+        ...emptyFilters(),
+        audio: { operator: 'between', min: '0', max: '60' },
+      }),
+    ).toEqual([rows[0]])
+
+    expect(
+      filterRequests(rows, {
+        ...emptyFilters(),
+        elapsed: { operator: 'lt', min: '500', max: '' },
+      }),
+    ).toEqual([rows[0], rows[2]])
+  })
+
+  it('rejects contradictory and negative ranges without silently returning unfiltered data', () => {
+    const filters = {
+      ...emptyFilters(),
+      from: '2026-10-03',
+      to: '2026-10-01',
+      cost: { operator: 'between' as const, min: '4', max: '2' },
+    }
+
+    expect(filterErrors(filters)).toHaveLength(2)
     expect(filterRequests([row()], filters)).toEqual([])
+
+    expect(
+      filterErrors({
+        ...emptyFilters(),
+        elapsed: { operator: 'gt', min: '-1', max: '' },
+      }),
+    ).toHaveLength(1)
+
+    expect(
+      filterErrors({
+        ...emptyFilters(),
+        audio: { operator: 'between', min: 'abc', max: '' },
+      }),
+    ).toHaveLength(1)
+  })
+
+  it('describes every active filter and nothing else', () => {
+    expect(activeFilterLabels(emptyFilters())).toEqual([])
+
+    expect(
+      activeFilterLabels({
+        ...emptyFilters(),
+        from: '2026-10-01',
+        kind: 'cleanup',
+        models: ['a', 'b'],
+        query: ' words ',
+        identifier: '7',
+        costAvailability: 'known',
+        cost: { operator: 'gt', min: '0.01', max: '' },
+        audio: { operator: 'between', min: '', max: '30' },
+        elapsed: { operator: 'lt', min: '900', max: '' },
+      }),
+    ).toEqual([
+      '2026-10-01 → Today',
+      'Cleanup',
+      '2 model(s)',
+      'Text: words',
+      'ID: 7',
+      'With cost',
+      'USD > 0.01',
+      'Audio, s: 0 to 30',
+      'Elapsed, ms < 900',
+    ])
   })
 
   it('distinguishes genuine zero cost from unknown cost and excludes unknown values from medians', () => {
@@ -236,6 +326,22 @@ describe('selection and analytics', () => {
     })
   })
 
+  it('compares by kind with its own labels and counts every request', () => {
+    expect(
+      comparison([row(), row({ kind: 'cleanup', audioSeconds: null }), row()], 'kind', 'requests'),
+    ).toEqual([
+      { label: 'Transcription', value: 2, missing: 0 },
+      { label: 'Text cleanup', value: 1, missing: 0 },
+    ])
+
+    expect(
+      comparison([row(), row({ kind: 'cleanup', audioSeconds: null })], 'kind', 'minutes'),
+    ).toEqual([
+      { label: 'Transcription', value: 1, missing: 0 },
+      { label: 'Text cleanup', value: null, missing: 0 },
+    ])
+  })
+
   it('keeps unknown-only groups distinct from zero-cost groups in comparisons', () => {
     expect(
       comparison(
@@ -267,7 +373,7 @@ describe('rows without a session, elapsed time or tokens', () => {
   it('pass the filters, fill the timeline and count their words', () => {
     expect(filterRequests(entries, emptyFilters())).toEqual(entries)
     expect(timeline(entries, emptyFilters(), 'month').map((bucket) => bucket.requests)).toEqual([1])
-    expect(wordsPerDay(entries, emptyFilters()).map((day) => day.words)).toEqual([5])
+    expect(wordsSeries(entries, emptyFilters(), 'day').map((day) => day.value)).toEqual([5])
   })
 
   it('stay out of the app and project breakdown', () => {
