@@ -47,6 +47,9 @@ async function configureGateway(page: Page, cleanup = false): Promise<void> {
 }
 
 test('two dictations sum reported costs and a third missing cost lowers coverage, including after restart', async () => {
+  // Three dictations and a restart took 29.7 s on a slow CI runner; the default limit is 30 s.
+  test.setTimeout(60_000)
+
   const directory = await temporaryUserData()
   const options = { transcriptionCost: 0.01 as number | null, rawText: 'one two three' }
   const server = await providerServer('gateway', options)
