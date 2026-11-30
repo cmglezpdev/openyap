@@ -82,10 +82,11 @@ export function createPipeline({
   }
 
   return {
-    transcribe: ({ sessionId, audioPath }) =>
-      run('transcription', sessionId, async (client, model) =>
-        transcribe(client, model, await readRecording(audioPath)),
-      ),
+    transcribe: async ({ sessionId, audioPath }) => {
+      const audio = await readRecording(audioPath)
+
+      return run('transcription', sessionId, (client, model) => transcribe(client, model, audio))
+    },
     clean: ({ sessionId, rawText }) => {
       const { cleanupPrompt: prompt, dictionary, models } = settings.get()
 
