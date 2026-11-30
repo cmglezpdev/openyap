@@ -1,0 +1,33 @@
+$ node scripts/build-helper.mjs && electron-vite build
+Building for production...
+[1 / 1] openyap-helper-product
+Build complete! (0.23 sec)
+vite v8.4.0 building ssr environment for production...
+transforming...
+✓ 53 modules transformed.
+rendering chunks...
+out/main/index.js  92.46 kB
+
+✓ built in 32ms
+vite v8.4.0 building ssr environment for production...
+transforming...
+✓ 83 modules transformed.
+rendering chunks...
+out/preload/app.js      1.86 kB
+out/preload/index.js  122.80 kB
+
+✓ built in 21ms
+vite v8.4.0 building client environment for production...
+transforming...
+✓ 2382 modules transformed.
+rendering chunks...
+out/renderer/assets/peak-meter-Qdn0teNS.js      0.60 kB
+out/renderer/pill/index.html                    0.72 kB
+out/renderer/app/index.html                     0.73 kB
+out/renderer/assets/pill-FSMvZt4v.css           8.44 kB
+out/renderer/assets/app-DHq2Guwe.css           39.69 kB
+out/renderer/assets/pill-0J4e8M8q.js           19.41 kB
+out/renderer/assets/app-DoEFkv1T.js           163.14 kB
+out/renderer/assets/player-CkCTGm9H.js      1,328.16 kB
+
+✓ built in 157ms

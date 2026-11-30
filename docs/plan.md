@@ -415,17 +415,17 @@ Added after the review before merge:
 
 ### P10. Visual design and animation pass
 
-- [ ] Depends on: P3 and P8.
-- [ ] Files: `src/renderer/`.
-- [ ] Change: run the Prototype playbook first with two or three pill animation variants behind one switcher. Then apply the chosen design to the pill, the page transitions, and the charts.
-- [ ] Result: the black and gray design with the animations you picked.
-- [ ] Unit: not applicable beyond the existing render tests.
-- [ ] Live: screenshots of every pill state and every page, in the pull request.
-- [ ] Perf: pill animation frame time during a recording. Fail below 60 frames per second.
+- [x] Depends on: P3 and P8. Evidence: both are on trunk.
+- [x] Files: `src/renderer/`, plus the pill window sizing in `src/shared/pill.ts`, `src/main/windows/` and `src/main/capture.ts`, because the spring overshoots a window sized tightly to the capsule.
+- [x] Change: run the Prototype playbook first with two or three pill animation variants behind one switcher. Then apply the chosen design to the pill, the page transitions, and the charts. Evidence: the prototype with three variants is kept in `docs/prototypes/p10-pill-animations.html`. The pick was a mix: variant A "Spring" for the pill and the page transitions of variant C "Wave" for the main window. Everything is CSS, with no Motion dependency. Charts are deferred to P9, because none exist yet.
+- [x] Result: the black and gray design with the animations you picked. Evidence: the screenshots below.
+- [x] Unit: not applicable beyond the existing render tests. Evidence: `pnpm test` passes 310 tests across 34 files, [unit output](evidence/p10-unit.txt). New tests cover the window size table in `src/shared/pill.test.ts` and the deferred shrink in `src/main/windows/position.test.ts`.
+- [x] Live: screenshots of every pill state and every page, in the pull request. Evidence: `tests/e2e/p10-pill.spec.ts` and `tests/e2e/p10-pages.spec.ts` write them from the built app. Pill: [idle](evidence/p10-pill-idle.png), [disabled](evidence/p10-pill-disabled.png), [recording](evidence/p10-pill-recording.png), [transcribing](evidence/p10-pill-transcribing.png), [cleaning](evidence/p10-pill-cleaning.png), [pasting](evidence/p10-pill-pasting.png), [setup notice](evidence/p10-pill-setup-notice.png), [error collapsed](evidence/p10-pill-error-collapsed.png), [error expanded](evidence/p10-pill-error-expanded.png). Pages: [History](evidence/p10-history.png), [Dictionary](evidence/p10-dictionary.png), [Prompt](evidence/p10-prompt.png), [Settings](evidence/p10-settings.png). The full e2e run passes 56 tests with 1 skipped, [live output](evidence/p10-e2e.txt).
+- [x] Perf: pill animation frame time during a recording. Fail below 60 frames per second. Evidence: `pnpm perf:pill-frames` on the built app with a visible pill on a 120 Hz display. Median frame 8.3 ms over 1579 frames of a whole dictation, the same as the idle baseline, so the display caps it. One long frame follows each start click, 83.5 ms in the saved run and 74.2 ms in a second run, which is 0.06 percent of frames against a 1 percent limit. No script ran in that frame and its cause was not profiled. See [frame runs](evidence/p10-perf-pill-frames.txt).
 - [ ] Waits for your review.
 
-- [ ] Queue notices instead of keeping one slot, and keep a pending error when toggling.
-- [ ] Make long error text readable in an expandable popup, with no timeout while hovered.
+- [x] Queue notices instead of keeping one slot, and keep a pending error when toggling. Evidence: `notices wait in arrival order and each gets a full lifetime as the head` and the six tests after it in `src/main/capture-controller.test.ts`.
+- [x] Make long error text readable in an expandable popup, with no timeout while hovered. Evidence: `hover pauses the head and leaving gives it a fresh lifetime before the next notice` in `src/main/capture-controller.test.ts`, and the collapsed and expanded screenshots above.
 
 ### P11. Packaging and release
 

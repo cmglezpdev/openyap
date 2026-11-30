@@ -134,6 +134,8 @@ test('an unconfigured transcription rejects toggle, starts no session, and shows
   expect(h.snapshots.at(-1)?.notice).toBeNull()
   h.controller.hover(true)
   expect(h.snapshots.at(-1)?.notice?.kind).toBe('setup')
+  vi.advanceTimersByTime(noticeLifetimeMs * 2)
+  expect(h.snapshots.at(-1)?.notice?.kind).toBe('setup')
   h.controller.hover(false)
   expect(h.snapshots.at(-1)?.notice).toBeNull()
   await h.settings.update({ models: { transcription: h.config, cleanup: null } })
@@ -201,30 +203,182 @@ test('a delivered session with no error deletes its audio', async () => {
   expect(h.snapshots.at(-1)?.notice).toBeNull()
 })
 
-test('capture errors use the error popup and dismiss on timeout or the next toggle', async () => {
-  const h = await harness()
-
-  vi.useFakeTimers()
+function failCapture(h: Awaited<ReturnType<typeof harness>>, error: string): void {
   h.controller.toggle()
 
-  const session = h.dictation.getState().sessions[0]
+  const session = h.dictation.getState().sessions.at(-1)
 
   if (!session) throw new Error('Missing recording')
 
-  h.controller.captureFailed({ id: session.id, error: 'Microphone blocked' })
+  h.controller.captureFailed({ id: session.id, error })
+}
+
+test('capture errors use the error popup and dismiss on timeout', async () => {
+  const h = await harness()
+
+  vi.useFakeTimers()
+  failCapture(h, 'Microphone blocked')
   expect(h.snapshots.at(-1)?.notice).toEqual({ kind: 'error', message: 'Microphone blocked' })
   vi.advanceTimersByTime(noticeLifetimeMs)
   expect(h.snapshots.at(-1)?.notice).toBeNull()
-  h.controller.toggle()
+})
 
-  const next = h.dictation.getState().sessions.at(-1)
+test('notices wait in arrival order and each gets a full lifetime as the head', async () => {
+  const h = await harness()
 
-  if (!next) throw new Error('Missing recording')
-
-  h.controller.captureFailed({ id: next.id, error: 'Could not save audio' })
-  h.controller.toggle()
+  vi.useFakeTimers()
+  failCapture(h, 'First error')
+  vi.advanceTimersByTime(noticeLifetimeMs - 1)
+  failCapture(h, 'Second error')
+  failCapture(h, 'Third error')
+  expect(h.snapshots.at(-1)?.notice).toEqual({ kind: 'error', message: 'First error' })
+  vi.advanceTimersByTime(1)
+  expect(h.snapshots.at(-1)?.notice).toEqual({ kind: 'error', message: 'Second error' })
+  vi.advanceTimersByTime(noticeLifetimeMs - 1)
+  expect(h.snapshots.at(-1)?.notice).toEqual({ kind: 'error', message: 'Second error' })
+  vi.advanceTimersByTime(1)
+  expect(h.snapshots.at(-1)?.notice).toEqual({ kind: 'error', message: 'Third error' })
+  vi.advanceTimersByTime(noticeLifetimeMs - 1)
+  expect(h.snapshots.at(-1)?.notice).toEqual({ kind: 'error', message: 'Third error' })
+  vi.advanceTimersByTime(1)
   expect(h.snapshots.at(-1)?.notice).toBeNull()
 })
+
+test('duplicates of the head or a waiting notice are skipped without restarting the timer', async () => {
+  const h = await harness()
+
+  vi.useFakeTimers()
+  failCapture(h, 'First error')
+  vi.advanceTimersByTime(noticeLifetimeMs - 1)
+  failCapture(h, 'First error')
+  failCapture(h, 'Second error')
+  failCapture(h, 'Second error')
+  vi.advanceTimersByTime(1)
+  expect(h.snapshots.at(-1)?.notice).toEqual({ kind: 'error', message: 'Second error' })
+  vi.advanceTimersByTime(noticeLifetimeMs)
+  expect(h.snapshots.at(-1)?.notice).toBeNull()
+
+  failCapture(h, 'First error')
+  expect(h.snapshots.at(-1)?.notice).toEqual({ kind: 'error', message: 'First error' })
+})
+
+test.each(['pill', 'toggle hotkey', 'hold hotkey'])(
+  '%s keeps the current and waiting errors, with their original lifetimes',
+  async (source) => {
+    const h = await harness()
+
+    vi.useFakeTimers()
+    failCapture(h, 'First error')
+    failCapture(h, 'Second error')
+    vi.advanceTimersByTime(noticeLifetimeMs - 1)
+    if (source === 'pill') h.controller.toggle()
+    else h.controller.hotkey(key(source === 'toggle hotkey' ? 'toggle' : 'hold', 'down', 0))
+
+    expect(h.snapshots.at(-1)?.notice).toEqual({ kind: 'error', message: 'First error' })
+    vi.advanceTimersByTime(1)
+    expect(h.snapshots.at(-1)?.notice).toEqual({ kind: 'error', message: 'Second error' })
+    vi.advanceTimersByTime(noticeLifetimeMs)
+    expect(h.snapshots.at(-1)?.notice).toBeNull()
+  },
+)
+
+test('hover pauses the head and leaving gives it a fresh lifetime before the next notice', async () => {
+  const h = await harness()
+
+  vi.useFakeTimers()
+  failCapture(h, 'First error')
+  vi.advanceTimersByTime(noticeLifetimeMs - 1)
+  h.controller.hover(true)
+  failCapture(h, 'Second error')
+  vi.advanceTimersByTime(noticeLifetimeMs * 2)
+  expect(h.snapshots.at(-1)?.notice).toEqual({ kind: 'error', message: 'First error' })
+  h.controller.hover(false)
+  vi.advanceTimersByTime(noticeLifetimeMs - 1)
+  expect(h.snapshots.at(-1)?.notice).toEqual({ kind: 'error', message: 'First error' })
+  vi.advanceTimersByTime(1)
+  expect(h.snapshots.at(-1)?.notice).toEqual({ kind: 'error', message: 'Second error' })
+  vi.advanceTimersByTime(noticeLifetimeMs)
+  expect(h.snapshots.at(-1)?.notice).toBeNull()
+})
+
+test('an error arriving over an already hovered pill waits for leave before its lifetime starts', async () => {
+  const h = await harness()
+
+  vi.useFakeTimers()
+  h.controller.hover(true)
+  failCapture(h, 'Microphone blocked')
+  vi.advanceTimersByTime(noticeLifetimeMs * 2)
+  expect(h.snapshots.at(-1)?.notice).toEqual({ kind: 'error', message: 'Microphone blocked' })
+  h.controller.hover(false)
+  vi.advanceTimersByTime(noticeLifetimeMs - 1)
+  expect(h.snapshots.at(-1)?.notice).toEqual({ kind: 'error', message: 'Microphone blocked' })
+  vi.advanceTimersByTime(1)
+  expect(h.snapshots.at(-1)?.notice).toBeNull()
+})
+
+test('a rejected toggle setup notice stays timed after hover leaves', async () => {
+  const h = await harness({ configured: false })
+
+  vi.useFakeTimers()
+  h.controller.hover(true)
+  expect(h.controller.toggle()).toBe(false)
+  vi.advanceTimersByTime(noticeLifetimeMs * 2)
+  expect(h.snapshots.at(-1)?.notice?.kind).toBe('setup')
+  h.controller.hover(false)
+  vi.advanceTimersByTime(noticeLifetimeMs - 1)
+  expect(h.snapshots.at(-1)?.notice?.kind).toBe('setup')
+  vi.advanceTimersByTime(1)
+  expect(h.snapshots.at(-1)?.notice).toBeNull()
+})
+
+test('saving transcription removes a setup notice waiting behind an error without restarting the error', async () => {
+  const h = await harness()
+
+  vi.useFakeTimers()
+  failCapture(h, 'Microphone blocked')
+  await h.settings.update({ models: { transcription: null, cleanup: null } })
+  expect(h.controller.toggle()).toBe(false)
+  expect(h.snapshots.at(-1)?.notice).toEqual({ kind: 'error', message: 'Microphone blocked' })
+  vi.advanceTimersByTime(noticeLifetimeMs - 1)
+  await h.settings.update({ models: { transcription: h.config, cleanup: null } })
+  expect(h.snapshots.at(-1)?.configured).toBe(true)
+  expect(h.snapshots.at(-1)?.notice).toEqual({ kind: 'error', message: 'Microphone blocked' })
+  vi.advanceTimersByTime(1)
+  expect(h.snapshots.at(-1)?.notice).toBeNull()
+})
+
+test.each(['leave', 'save'])(
+  'removing hover setup by %s promotes a waiting error',
+  async (action) => {
+    const h = await harness()
+
+    vi.useFakeTimers()
+    h.controller.toggle()
+
+    const session = h.dictation.getState().sessions.at(-1)
+
+    if (!session) throw new Error('Missing recording')
+
+    await h.settings.update({ models: { transcription: null, cleanup: null } })
+    h.controller.hover(true)
+    h.controller.captureFailed({ id: session.id, error: 'Microphone blocked' })
+    expect(h.snapshots.at(-1)?.notice?.kind).toBe('setup')
+
+    if (action === 'save') {
+      await h.settings.update({ models: { transcription: h.config, cleanup: null } })
+      expect(h.snapshots.at(-1)?.notice).toEqual({ kind: 'error', message: 'Microphone blocked' })
+      vi.advanceTimersByTime(noticeLifetimeMs * 2)
+      expect(h.snapshots.at(-1)?.notice).toEqual({ kind: 'error', message: 'Microphone blocked' })
+    }
+
+    h.controller.hover(false)
+    expect(h.snapshots.at(-1)?.notice).toEqual({ kind: 'error', message: 'Microphone blocked' })
+    vi.advanceTimersByTime(noticeLifetimeMs - 1)
+    expect(h.snapshots.at(-1)?.notice).toEqual({ kind: 'error', message: 'Microphone blocked' })
+    vi.advanceTimersByTime(1)
+    expect(h.snapshots.at(-1)?.notice).toBeNull()
+  },
+)
 
 const key = (action: 'toggle' | 'hold', phase: 'down' | 'up' | 'cancel', at: number) => ({
   action,

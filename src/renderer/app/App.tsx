@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Button } from './components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from './components/ui/card'
 import { appPage } from '@shared/app-ipc'
@@ -14,6 +14,16 @@ export function App() {
   const [granted, setGranted] = useState(false)
   const [page, setPage] = useState<AppEventPayload<'navigate'> | null>(null)
   const [visited, setVisited] = useState<Set<AppEventPayload<'navigate'>>>(new Set())
+  const links = useRef<Partial<Record<AppEventPayload<'navigate'>, HTMLAnchorElement | null>>>({})
+  const [marker, setMarker] = useState<{ top: number; height: number } | null>(null)
+  const showPages = granted || configured
+
+  // One marker slides to the active link. It is placed from the link, so the sidebar can change.
+  useLayoutEffect(() => {
+    const link = showPages && page ? links.current[page] : null
+
+    if (link) setMarker({ top: link.offsetTop, height: link.offsetHeight })
+  }, [page, showPages])
 
   useEffect(() => {
     let active = true
@@ -113,16 +123,26 @@ export function App() {
   )
 
   // Losing the permission later must not take history or an unsaved draft away.
-  if (granted || configured)
+  if (showPages)
     return (
       <div className="flex h-screen bg-background">
-        <nav aria-label="Main" className="w-40 shrink-0 border-r p-4 pt-9">
+        <nav aria-label="Main" className="relative w-40 shrink-0 border-r p-4 pt-9">
+          {marker && (
+            <span
+              aria-hidden="true"
+              className="nav-marker absolute inset-x-4 top-0 rounded-md bg-muted"
+              style={{ height: marker.height, transform: `translateY(${marker.top}px)` }}
+            />
+          )}
           {(['history', 'dictionary', 'prompt', 'settings'] as const).map((value) => (
             <a
               key={value}
+              ref={(element) => {
+                links.current[value] = element
+              }}
               href={`#${value}`}
               aria-current={page === value ? 'page' : undefined}
-              className={`mb-1 block rounded-md px-3 py-2 text-sm capitalize ${page === value ? 'bg-muted font-medium' : 'text-muted-foreground hover:text-foreground'}`}
+              className={`relative mb-1 block rounded-md px-3 py-2 text-sm capitalize ${page === value ? 'font-medium' : 'text-muted-foreground hover:text-foreground'}`}
             >
               {value.charAt(0).toUpperCase() + value.slice(1)}
             </a>
@@ -146,22 +166,25 @@ export function App() {
             </div>
           )}
           {visited.has('settings') && (
-            <div hidden={page !== 'settings'} className="min-h-0 flex-1 overflow-y-auto">
+            <div hidden={page !== 'settings'} className="page-enter min-h-0 flex-1 overflow-y-auto">
               <SettingsPage />
             </div>
           )}
           {visited.has('dictionary') && (
-            <div hidden={page !== 'dictionary'} className="min-h-0 flex-1 overflow-y-auto">
+            <div
+              hidden={page !== 'dictionary'}
+              className="page-enter min-h-0 flex-1 overflow-y-auto"
+            >
               <DictionaryPage />
             </div>
           )}
           {visited.has('prompt') && (
-            <div hidden={page !== 'prompt'} className="min-h-0 flex-1 overflow-y-auto">
+            <div hidden={page !== 'prompt'} className="page-enter min-h-0 flex-1 overflow-y-auto">
               <PromptPage />
             </div>
           )}
           {visited.has('history') && (
-            <div hidden={page !== 'history'} className="min-h-0 flex-1 overflow-y-auto">
+            <div hidden={page !== 'history'} className="page-enter min-h-0 flex-1 overflow-y-auto">
               <HistoryPage />
             </div>
           )}

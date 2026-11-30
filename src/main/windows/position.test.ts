@@ -1,20 +1,20 @@
 import { expect, test } from 'vitest'
-import { pillPosition } from './position'
+import { pillPosition, pillSize, sizeStep } from './position'
 
 const primary = { x: 0, y: 25, width: 1440, height: 875 }
 const left = { x: -1920, y: 0, width: 1920, height: 1080 }
 
 test('default pill position is bottom center of the primary work area', () => {
-  expect(pillPosition(null, [primary, left], primary)).toEqual({ x: 664, y: 842 })
+  expect(pillPosition(null, [primary, left], primary)).toEqual({ x: 656, y: 834 })
 })
 
 test('saved position stays on its connected display and clamps fully inside it', () => {
   expect(pillPosition({ x: -900, y: 800 }, [primary, left], primary)).toEqual({ x: -900, y: 800 })
-  expect(pillPosition({ x: -40, y: 1050 }, [primary, left], primary)).toEqual({ x: -112, y: 1046 })
+  expect(pillPosition({ x: -40, y: 1050 }, [primary, left], primary)).toEqual({ x: -128, y: 1030 })
 })
 
 test('a removed display restores to the nearest connected work area', () => {
-  expect(pillPosition({ x: -900, y: 1500 }, [primary], primary)).toEqual({ x: 0, y: 866 })
+  expect(pillPosition({ x: -900, y: 1500 }, [primary], primary)).toEqual({ x: 0, y: 850 })
 })
 
 test('expanded presentations clamp their full width and height to a connected display', () => {
@@ -25,11 +25,11 @@ test('expanded presentations clamp their full width and height to a connected di
 
 test.each([
   { x: 0, y: 25 },
-  { x: 1328, y: 25 },
-  { x: 0, y: 866 },
-  { x: 1328, y: 866 },
+  { x: primary.width - pillSize.width, y: 25 },
+  { x: 0, y: primary.y + primary.height - pillSize.height },
+  { x: primary.width - pillSize.width, y: primary.y + primary.height - pillSize.height },
 ])('a notice resize returns the pill to its exact anchor at screen edges: %j', async (anchor) => {
-  const { pillBoundsFromAnchor, pillSize } = await import('./position')
+  const { pillBoundsFromAnchor } = await import('./position')
   const idle = pillBoundsFromAnchor(anchor, pillSize, [primary], primary)
   const notice = pillBoundsFromAnchor(anchor, { width: 328, height: 150 }, [primary], primary)
 
@@ -42,12 +42,27 @@ test.each([
 })
 
 test('a drag moves the window even when the size comes from its current bounds', async () => {
-  const { pillBoundsFromAnchor, pillSize } = await import('./position')
+  const { pillBoundsFromAnchor } = await import('./position')
   const currentBounds = { x: 10, y: 20, ...pillSize }
 
   expect(pillBoundsFromAnchor({ x: 500, y: 400 }, currentBounds, [primary], primary)).toEqual({
     x: 500,
     y: 400,
     ...pillSize,
+  })
+})
+
+test('a window that must grow does so at once and one that must shrink waits', () => {
+  const idle = { width: 128, height: 50 }
+  const recording = { width: 152, height: 64 }
+
+  expect(sizeStep(idle, recording)).toEqual({ now: recording, later: null })
+  expect(sizeStep(recording, idle)).toEqual({ now: recording, later: idle })
+  expect(sizeStep(recording, recording)).toEqual({ now: recording, later: null })
+
+  // Wider but shorter: take the larger of each side now, settle on the wanted size later.
+  expect(sizeStep({ width: 152, height: 50 }, { width: 128, height: 64 })).toEqual({
+    now: { width: 152, height: 64 },
+    later: { width: 128, height: 64 },
   })
 })

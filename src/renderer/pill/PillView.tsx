@@ -1,11 +1,13 @@
-import { useRef } from 'react'
-import type { PointerEvent, Ref } from 'react'
+import { useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
+import type { CSSProperties, PointerEvent, Ref } from 'react'
 import {
   barCount,
   capsuleSizes,
   indicators,
-  noticeMaxHeight,
+  noticeExpanded,
+  noticeTextHeight,
   noticeWidth,
+  pillWindowSize,
   presentationOf,
 } from '@shared/pill'
 import type { PillNotice, Presentation } from '@shared/pill'
@@ -25,6 +27,17 @@ type Props = {
 }
 
 type Gesture = { x: number; y: number; phase: 'pressed' | 'dragging' }
+
+function watchViewportHeight(notify: () => void): () => void {
+  window.addEventListener('resize', notify)
+
+  return () => {
+    window.removeEventListener('resize', notify)
+  }
+}
+
+// The CSS staggers each idle dot by its position.
+const position = (index: number): CSSProperties => ({ ['--i' as string]: index })
 
 function Cross() {
   return (
@@ -48,6 +61,34 @@ function Alert() {
       <circle cx="12" cy="12" r="9" />
       <path d="M12 7.5v5M12 16.5v.01" />
     </svg>
+  )
+}
+
+function Notice({ notice, expanded }: { notice: PillNotice; expanded: boolean }) {
+  const text = useRef<HTMLParagraphElement>(null)
+  const [clipped, setClipped] = useState(false)
+
+  // Measured on one line with the hint absent. If the text is cut then, it stays cut with the hint.
+  useLayoutEffect(() => {
+    const element = text.current
+
+    if (element && !expanded) setClipped(element.scrollWidth > element.clientWidth)
+  }, [expanded])
+
+  return (
+    <div
+      className={`pill-notice ${notice.kind}`}
+      role={notice.kind === 'error' ? 'alert' : 'status'}
+      data-expanded={expanded}
+      style={{
+        maxWidth: noticeWidth,
+        ['--text-height' as string]: `${noticeTextHeight(notice, true)}px`,
+      }}
+    >
+      {notice.kind === 'error' && <Alert />}
+      <p ref={text}>{notice.message}</p>
+      {clipped && !expanded && <span className="notice-more">more</span>}
+    </div>
   )
 }
 
@@ -78,7 +119,7 @@ function Content({
       return (
         <span className="idle-dots" aria-hidden="true">
           {Array.from({ length: barCount }, (_, index) => (
-            <i key={index} />
+            <i key={index} style={position(index)} />
           ))}
         </span>
       )
@@ -132,6 +173,7 @@ export function PillView({
   onDragEnd,
 }: Props) {
   const gesture = useRef<Gesture | null>(null)
+  const [hovered, setHovered] = useState(false)
   const presentation = presentationOf(sessions)
   const active = sessions.filter((session) => indicators[session.state].kind !== 'idle')
 
@@ -143,6 +185,18 @@ export function PillView({
   const kinds: readonly Presentation['kind'][] = ['idle', 'recording', 'processing']
   const size = capsuleSizes[presentation.kind]
   const interactiveBody = presentation.kind !== 'recording'
+
+  // Main grows the window when the pointer arrives. The full text waits until the window has the
+  // room, so no frame draws the notice past the edge.
+  const room = useSyncExternalStore(
+    watchViewportHeight,
+    () => window.innerHeight,
+    () => Infinity,
+  )
+
+  const expanded =
+    notice !== null &&
+    noticeExpanded(notice, hovered && room >= pillWindowSize(presentation, notice, true).height)
 
   function finish(event: PointerEvent<HTMLDivElement>, cancelled = false): void {
     const current = gesture.current
@@ -159,21 +213,16 @@ export function PillView({
     <div
       className="pill-surface"
       onPointerEnter={() => {
+        setHovered(true)
         onHover(true)
       }}
       onPointerLeave={() => {
+        setHovered(false)
         onHover(false)
       }}
     >
       {notice && (
-        <div
-          className={`pill-notice ${notice.kind}`}
-          role={notice.kind === 'error' ? 'alert' : 'status'}
-          style={{ maxWidth: noticeWidth, maxHeight: noticeMaxHeight(notice) }}
-        >
-          {notice.kind === 'error' && <Alert />}
-          <p>{notice.message}</p>
-        </div>
+        <Notice key={`${notice.kind}:${notice.message}`} notice={notice} expanded={expanded} />
       )}
       {active.length > 0 && (
         <div className={`session-dots ${active.length === 1 ? 'single' : ''}`} aria-live="polite">

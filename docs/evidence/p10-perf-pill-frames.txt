@@ -1,0 +1,13 @@
+Window: {"visible":true,"minimized":false,"opacity":1,"bounds":{"x":836,"y":1103,"width":128,"height":50},"displayHz":120.0006103515625,"displayScale":2,"displayCount":1}
+Page: {"visibilityState":"visible","hidden":false}
+Built app, visible pill, fake microphone, requestAnimationFrame timestamp deltas; display 120.0006103515625 Hz (8.33 ms)
+idle, no animation (baseline for what the window can present): {"frames":299,"median":8.3,"p95":9.1,"p99":9.3,"max":17.7,"over16_9":1,"over25":0,"over25Share":0}
+idle to recording spring, first 800 ms after the click: {"frames":87,"median":8.3,"p95":9.3,"p99":83.5,"max":83.5,"over16_9":1,"over25":1,"over25Share":1.15}
+recording, click to 6 s later: {"frames":738,"median":8.3,"p95":9.2,"p99":9.3,"max":83.5,"over16_9":1,"over25":1,"over25Share":0.14}
+whole dictation, idle to recording to processing to idle: {"frames":1579,"median":8.3,"p95":9.2,"p99":9.3,"max":83.5,"over16_9":1,"over25":1,"over25Share":0.06}
+Frames over 25 ms:
+  recording +88 ms from the start click, frame 83.5 ms, long frame 92 ms in no script
+Proof the frames carried the animation: 652 distinct bar transforms sampled, up to 22 running animations, recording lasted 6224.9 ms
+Cap check: idle median 8.3 ms against 8.33 ms for 120.0006103515625 Hz, recording median 8.3 ms. A median near the refresh interval in both rows means the display caps it and the animation adds nothing.
+Gate: median 8.3 ms (limit 16.9), frames over 25 ms 1 of 1579 = 0.06% (limit 1%)
+PASS
