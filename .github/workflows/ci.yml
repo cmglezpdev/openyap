@@ -18,6 +18,8 @@ jobs:
           node-version: '24.18.0'
       - uses: pnpm/action-setup@v6.1.1
       - run: pnpm install --frozen-lockfile
+      # Electron 45 downloads its binary on first use, which would count against the first e2e test.
+      - run: pnpm exec install-electron --no
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm test
