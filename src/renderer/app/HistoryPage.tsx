@@ -26,8 +26,8 @@ function HistoryRow({ entry }: { entry: HistoryEntry }) {
     {entry.text !== null && <p className={`whitespace-pre-wrap break-words text-sm ${expanded ? '' : 'line-clamp-5'}`}>{entry.text}</p>}
     {entry.text && (entry.text.length > 350 || entry.text.split('\n').length > 5) && <Button variant="link" aria-expanded={expanded} onClick={() => { setExpanded(!expanded) }}>{expanded ? 'Show less' : 'Expand text'}</Button>}
     {entry.target && <div className="text-xs text-muted-foreground"><p>{entry.target.appName}{entry.target.project && ` · ${entry.target.project}`}</p><p className="break-all">{entry.target.bundleId}</p></div>}
-    {entry.error !== null && <p className="break-words text-sm text-destructive">{entry.error}</p>}
-    {entry.cleanupError !== null && <p className="break-words text-sm text-destructive">Cleanup failed: {entry.cleanupError}</p>}
+    {entry.error !== null && <p role="alert" className="break-words text-sm text-destructive">{entry.error}</p>}
+    {entry.cleanupError !== null && <p role="alert" className="break-words text-sm text-destructive">Cleanup failed: {entry.cleanupError}</p>}
     <div className="flex flex-wrap gap-2">
       <Button variant="secondary" disabled={processing || entry.text === null} onClick={() => { void run('copy') }}>Copy</Button>
       {entry.actions.map(action => <Button key={action} variant="secondary" disabled={processing} onClick={() => { void run(action) }}>{actionLabels[action]}</Button>)}

@@ -23,7 +23,7 @@ for (const restart of [false, true]) test(`failed transcription retries once fro
     await dictate(await windowByTitle(app, 'OpenYap Pill'))
     let row = page.locator('[data-history-id]')
     await expect(row.getByRole('status')).toHaveText('Failed')
-    await expect(row).toContainText('Transcription unavailable')
+    await expect(row.getByRole('alert')).toContainText('Transcription unavailable')
     expect(await readdir(join(userData, 'recordings'))).toHaveLength(1)
     if (restart) {
       await app.close()
@@ -60,7 +60,7 @@ for (const action of ['Clean again', 'Transcribe again']) test(`cleanup failure 
     const row = page.locator('[data-history-id]')
     await expect(row.getByRole('status')).toHaveText('Delivered')
     await expect(row).toContainText('raw original')
-    await expect(row).toContainText('Cleanup unavailable')
+    await expect(row.getByRole('alert')).toContainText('Cleanup unavailable')
     await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readText())).toBe('OpenYap E2E clipboard sentinel')
     // Observe outside effects after the original paste has restored the clipboard.
     await app.evaluate(({ clipboard }) => {
