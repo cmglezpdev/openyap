@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import type { SettingsView } from '../../../shared/app-ipc'
 import { HotkeyCard } from './HotkeyCard'
 import { ModelCard } from './ModelCard'
+import { ProjectsCard } from './ProjectsCard'
 import { SoundCard } from './SoundCard'
 
 export function SettingsPage() {
@@ -21,6 +22,7 @@ export function SettingsPage() {
       {(['transcription', 'cleanup'] as const).map(role => <ModelCard key={role} role={role} config={settings.models[role]} keys={settings.keys} onSaved={setSettings} onKeyAdded={key => {
         setSettings(current => current && { ...current, keys: [...current.keys, key] })
       }} />)}
+      <ProjectsCard rules={settings.projectRules} onSaved={setSettings} />
       <HotkeyCard hotkeys={settings.hotkeys} onSaved={setSettings} />
       <SoundCard sound={settings.recordingSound} pauseMedia={settings.pauseMedia} onSaved={setSettings} />
     </div>}
