@@ -7,7 +7,7 @@ Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
 
 
  Test Files  38 passed (38)
-      Tests  338 passed (338)
-   Start at  22:31:33
-   Duration  714ms (tests 52%, import 32%, transform 13%, worker 2%)
+      Tests  346 passed (346)
+   Start at  23:20:21
+   Duration  670ms (tests 51%, import 35%, transform 12%, worker 2%)
 

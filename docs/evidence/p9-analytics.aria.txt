@@ -11,31 +11,40 @@
     - /url: "#settings"
 - main:
   - heading "Analytics" [level=1]
-  - paragraph: Provider requests recorded on this Mac. Costs are reported by the provider, in USD.
-  - text: Date range
-  - combobox "Date range":
-    - option "All time" [selected]
-    - option "Today"
-    - option "Last 7 days"
-    - option "Last 30 days"
-    - option "Last 90 days"
-    - option "This month"
-  - text: Kind
-  - combobox "Kind":
-    - option "All requests" [selected]
-    - option "Transcription"
-    - option "Cleanup"
-  - text: Models
-  - listbox "Models":
-    - option "openai/gpt-4o-mini"
-    - option "openai/gpt-4o-mini-transcribe"
-    - option "openai/whisper-1"
-  - text: Cost availability
-  - combobox "Cost availability":
-    - option "All costs" [selected]
-    - option "With cost"
-    - option "Without cost"
-  - button "Reset filters"
+  - paragraph: Provider requests recorded on this Mac. Costs are reported by the provider, in USD. Elapsed is the whole provider call, from request to full text.
+  - region "Filters":
+    - text: Search text
+    - searchbox "Search text"
+    - text: From
+    - textbox "From"
+    - text: To
+    - textbox "To"
+    - text: Date range
+    - combobox "Date range":
+      - option "All time" [selected]
+      - option "Today"
+      - option "Last 7 days"
+      - option "Last 30 days"
+      - option "Last 90 days"
+      - option "This month"
+    - text: Kind
+    - combobox "Kind":
+      - option "All requests" [selected]
+      - option "Transcription"
+      - option "Cleanup"
+    - text: Cost availability
+    - combobox "Cost availability":
+      - option "All costs" [selected]
+      - option "With cost"
+      - option "Without cost"
+    - text: Models
+    - listbox "Models":
+      - option "openai/gpt-4o-mini"
+      - option "openai/gpt-4o-mini-transcribe"
+      - option "openai/whisper-1"
+    - button "Reset filters"
+    - group: Advanced filters
+    - paragraph: 10,000 of 10,000 requests
   - text: Recorded cost
   - paragraph: $6.862710
   - paragraph: 9090 of 10000 requests with cost · 910 without cost
@@ -45,24 +54,45 @@
   - paragraph: 3,081.8
   - paragraph: 5000 of 5000 transcriptions with duration
   - text: Words
-  - paragraph: 494,200
+  - paragraph: 249,982
   - paragraph: Transcription requests only, including retries
-  - text: Daily timeline Timeline metric
+  - text: Timeline Timeline metric
   - combobox "Timeline metric":
     - option "Requests" [selected]
     - option "Cost, USD"
     - option "Audio minutes"
     - option "Words"
-  - application: 2026-01-25 2026-03-25 2026-05-23 2026-07-21 2026-09-17 2026-11-29 0 7 14 21 28
-  - paragraph: Empty days are zero. Unknown costs and durations have no value.
-  - text: Model comparison
-  - application: 0 1500 3000 4500 6000 openai/gpt-4o-mini openai/whisper-1 openai/gpt-4o-mini-transcribe
+  - text: Group by
+  - combobox "Group by":
+    - option "Day" [selected]
+    - option "Week"
+    - option "Month"
+    - option "Year"
+  - application: Jan 1 Feb 8 Mar 21 May 1 Jun 9 Jul 19 Aug 29 Oct 10 Nov 29 0 7 14 21 28
+  - paragraph: Periods without requests are shown as zero.
+  - text: Model comparison Compare by
+  - combobox "Compare by":
+    - option "Model" [selected]
+    - option "Kind"
+  - text: Comparison metric
+  - combobox "Comparison metric":
+    - option "Requests" [selected]
+    - option "Cost, USD"
+    - option "Audio minutes"
+  - application: 0 1,500 3,000 4,500 6,000 openai/gpt-4o-mini openai/whisper-1 openai/gpt-4o-mini-t…
   - paragraph: Requests by model. 0 without data for this metric.
-  - text: Activity calendar Speaking stats
-  - paragraph: 160.4 words/minute 5000 transcriptions with words and duration
-  - paragraph: 1,079 ms median latency
-  - paragraph: 365 day current streak All history, ending today
-  - paragraph: 365 day longest streak All history
+  - text: Activity calendar Words per minute
+  - paragraph: "81.1"
+  - paragraph: 5000 of 5000 transcriptions with words and duration
+  - text: Median elapsed
+  - paragraph: 1,079 ms
+  - paragraph: 10000 of 10000 requests with elapsed time
+  - text: Current streak
+  - paragraph: 365 days
+  - paragraph: All history, ending today
+  - text: Longest streak
+  - paragraph: 365 days
+  - paragraph: All history
   - text: By app
   - table:
     - rowgroup:
@@ -71,25 +101,25 @@
         - columnheader "Words"
         - columnheader "Dictations"
     - rowgroup:
-      - row "Slack 109,058 1,071":
-        - cell "Slack"
-        - cell "109,058"
-        - cell "1,071"
-      - row "Visual Studio Code 106,932 1,071":
-        - cell "Visual Studio Code"
-        - cell "106,932"
-        - cell "1,071"
-      - row "Notes 104,896 1,072":
+      - row "Notes 54,136 1,072":
         - cell "Notes"
-        - cell "104,896"
+        - cell "54,136"
         - cell "1,072"
-      - row "Cursor 102,624 1,071":
-        - cell "Cursor"
-        - cell "102,624"
+      - row "Visual Studio Code 54,090 1,071":
+        - cell "Visual Studio Code"
+        - cell "54,090"
         - cell "1,071"
-      - row "Not pasted 70,690 715":
+      - row "Cursor 54,081 1,071":
+        - cell "Cursor"
+        - cell "54,081"
+        - cell "1,071"
+      - row "Slack 54,077 1,071":
+        - cell "Slack"
+        - cell "54,077"
+        - cell "1,071"
+      - row "Not pasted 33,598 715":
         - cell "Not pasted"
-        - cell "70,690"
+        - cell "33,598"
         - cell "715"
   - text: By project
   - table:
@@ -99,585 +129,737 @@
         - columnheader "Words"
         - columnheader "Dictations"
     - rowgroup:
-      - row "No project 213,954 2,143":
+      - row "No project 108,213 2,143":
         - cell "No project"
-        - cell "213,954"
+        - cell "108,213"
         - cell "2,143"
-      - row "Website 106,932 1,071":
+      - row "Website 54,090 1,071":
         - cell "Website"
-        - cell "106,932"
+        - cell "54,090"
         - cell "1,071"
-      - row "OpenYap 102,624 1,071":
+      - row "OpenYap 54,081 1,071":
         - cell "OpenYap"
-        - cell "102,624"
+        - cell "54,081"
         - cell "1,071"
-      - row "Not pasted 70,690 715":
+      - row "Not pasted 33,598 715":
         - cell "Not pasted"
-        - cell "70,690"
+        - cell "33,598"
         - cell "715"
   - text: Requests
   - table "Usage requests":
     - rowgroup:
-      - row "Date Kind Provider / model Cost, USD Audio, s Tokens in / out Latency, ms Words App / project":
+      - row "Date Kind Provider / model Text Cost, USD Audio, s Tokens in / out Elapsed, ms Words App / project":
         - columnheader "Date"
         - columnheader "Kind"
         - columnheader "Provider / model"
+        - columnheader "Text"
         - columnheader "Cost, USD"
         - columnheader "Audio, s"
         - columnheader "Tokens in / out"
-        - columnheader "Latency, ms"
+        - columnheader "Elapsed, ms"
         - columnheader "Words"
         - columnheader "App / project"
+        - columnheader
     - rowgroup:
-      - row "11/29/2026, 5:38:00 PM cleanup gateway openai/gpt-4o-mini Unknown Unknown 156 / 78 678 78 Slack":
+      - row "11/29/2026, 5:38:00 PM cleanup gateway openai/gpt-4o-mini Before fix who moves support asked real all review with plan notes about from send measure call next please faster after progress still numbers small everyone schedule and customers on thanks because ticket so write meeting answers we then missed to teams. Unknown Unknown 84 / 42 678 42 Slack View request 10000":
         - cell "11/29/2026, 5:38:00 PM":
           - time: 11/29/2026, 5:38:00 PM
         - cell "cleanup"
         - cell "gateway openai/gpt-4o-mini"
+        - cell "Before fix who moves support asked real all review with plan notes about from send measure call next please faster after progress still numbers small everyone schedule and customers on thanks because ticket so write meeting answers we then missed to teams."
         - cell "Unknown"
         - cell "Unknown"
-        - cell "156 / 78"
+        - cell "84 / 42"
         - cell "678"
-        - cell "78"
+        - cell "42"
         - cell "Slack"
-      - row "11/29/2026, 5:38:00 PM transcription gateway openai/whisper-1 $0.001800 23 Unknown / Unknown 678 78 Slack":
+        - cell "View request 10000":
+          - button "View request 10000": Details
+      - row "11/29/2026, 5:38:00 PM transcription gateway openai/whisper-1 before fix who moves support asked real all review with plan notes about from send measure call next please faster after progress still numbers small everyone schedule and customers on thanks because ticket so write meeting answers we then missed to teams $0.001800 23 Unknown / Unknown 678 42 Slack View request 9999":
         - cell "11/29/2026, 5:38:00 PM":
           - time: 11/29/2026, 5:38:00 PM
         - cell "transcription"
         - cell "gateway openai/whisper-1"
+        - cell "before fix who moves support asked real all review with plan notes about from send measure call next please faster after progress still numbers small everyone schedule and customers on thanks because ticket so write meeting answers we then missed to teams"
         - cell "$0.001800"
         - cell "23"
         - cell "Unknown / Unknown"
         - cell "678"
-        - cell "78"
+        - cell "42"
         - cell "Slack"
-      - row "11/29/2026, 5:20:00 PM cleanup gateway openai/gpt-4o-mini $0.000130 Unknown 120 / 60 660 60 Visual Studio Code Website":
+        - cell "View request 9999":
+          - button "View request 9999": Details
+      - row "11/29/2026, 5:20:00 PM cleanup gateway openai/gpt-4o-mini Please faster after progress still numbers small everyone schedule and customers on thanks because ticket so write meeting answers we then missed to teams for data good comments latest a for release design summary results today week update exports that the need before fix who. $0.000130 Unknown 90 / 45 660 45 Visual Studio Code Website View request 9982":
         - cell "11/29/2026, 5:20:00 PM":
           - time: 11/29/2026, 5:20:00 PM
         - cell "cleanup"
         - cell "gateway openai/gpt-4o-mini"
+        - cell "Please faster after progress still numbers small everyone schedule and customers on thanks because ticket so write meeting answers we then missed to teams for data good comments latest a for release design summary results today week update exports that the need before fix who."
         - cell "$0.000130"
         - cell "Unknown"
-        - cell "120 / 60"
+        - cell "90 / 45"
         - cell "660"
-        - cell "60"
+        - cell "45"
         - cell "Visual Studio Code Website"
-      - row "11/29/2026, 5:20:00 PM transcription gateway openai/gpt-4o-mini-transcribe $0.001800 50 Unknown / Unknown 660 60 Visual Studio Code Website":
+        - cell "View request 9982":
+          - button "View request 9982": Details
+      - row "11/29/2026, 5:20:00 PM transcription gateway openai/gpt-4o-mini-transcribe please faster after progress still numbers small everyone schedule and customers on thanks because ticket so write meeting answers we then missed to teams for data good comments latest a for release design summary results today week update exports that the need before fix who $0.001800 50 Unknown / Unknown 660 45 Visual Studio Code Website View request 9981":
         - cell "11/29/2026, 5:20:00 PM":
           - time: 11/29/2026, 5:20:00 PM
         - cell "transcription"
         - cell "gateway openai/gpt-4o-mini-transcribe"
+        - cell "please faster after progress still numbers small everyone schedule and customers on thanks because ticket so write meeting answers we then missed to teams for data good comments latest a for release design summary results today week update exports that the need before fix who"
         - cell "$0.001800"
         - cell "50"
         - cell "Unknown / Unknown"
         - cell "660"
-        - cell "60"
+        - cell "45"
         - cell "Visual Studio Code Website"
-      - row "11/29/2026, 4:28:00 PM cleanup gateway openai/gpt-4o-mini $0.000140 Unknown 136 / 68 668 68 Visual Studio Code Website":
+        - cell "View request 9981":
+          - button "View request 9981": Details
+      - row "11/29/2026, 4:28:00 PM cleanup gateway openai/gpt-4o-mini Design summary results today week update exports that the need before fix who moves support asked real all review with plan notes about from send measure call next please faster after progress still numbers small everyone schedule and customers on thanks because ticket so write meeting answers we then missed to teams for. $0.000140 Unknown 106 / 53 668 53 Visual Studio Code Website View request 9990":
         - cell "11/29/2026, 4:28:00 PM":
           - time: 11/29/2026, 4:28:00 PM
         - cell "cleanup"
         - cell "gateway openai/gpt-4o-mini"
+        - cell "Design summary results today week update exports that the need before fix who moves support asked real all review with plan notes about from send measure call next please faster after progress still numbers small everyone schedule and customers on thanks because ticket so write meeting answers we then missed to teams for."
         - cell "$0.000140"
         - cell "Unknown"
-        - cell "136 / 68"
+        - cell "106 / 53"
         - cell "668"
-        - cell "68"
+        - cell "53"
         - cell "Visual Studio Code Website"
-      - row "11/29/2026, 4:28:00 PM transcription gateway openai/gpt-4o-mini-transcribe Unknown 58 Unknown / Unknown 668 68 Visual Studio Code Website":
+        - cell "View request 9990":
+          - button "View request 9990": Details
+      - row "11/29/2026, 4:28:00 PM transcription gateway openai/gpt-4o-mini-transcribe design summary results today week update exports that the need before fix who moves support asked real all review with plan notes about from send measure call next please faster after progress still numbers small everyone schedule and customers on thanks because ticket so write meeting answers we then missed to teams for Unknown 58 Unknown / Unknown 668 53 Visual Studio Code Website View request 9989":
         - cell "11/29/2026, 4:28:00 PM":
           - time: 11/29/2026, 4:28:00 PM
         - cell "transcription"
         - cell "gateway openai/gpt-4o-mini-transcribe"
+        - cell "design summary results today week update exports that the need before fix who moves support asked real all review with plan notes about from send measure call next please faster after progress still numbers small everyone schedule and customers on thanks because ticket so write meeting answers we then missed to teams for"
         - cell "Unknown"
         - cell "58"
         - cell "Unknown / Unknown"
         - cell "668"
-        - cell "68"
+        - cell "53"
         - cell "Visual Studio Code Website"
-      - row "11/29/2026, 3:36:00 PM cleanup gateway openai/gpt-4o-mini $0.000080 Unknown 152 / 76 676 76 Not pasted":
+        - cell "View request 9989":
+          - button "View request 9989": Details
+      - row "11/29/2026, 3:36:00 PM cleanup gateway openai/gpt-4o-mini Still numbers small everyone schedule and customers on thanks because ticket so write meeting answers we then missed to teams for data good comments latest a for release design summary results today week update exports that the need before fix. $0.000080 Unknown 80 / 40 676 40 Not pasted View request 9998":
         - cell "11/29/2026, 3:36:00 PM":
           - time: 11/29/2026, 3:36:00 PM
         - cell "cleanup"
         - cell "gateway openai/gpt-4o-mini"
+        - cell "Still numbers small everyone schedule and customers on thanks because ticket so write meeting answers we then missed to teams for data good comments latest a for release design summary results today week update exports that the need before fix."
         - cell "$0.000080"
         - cell "Unknown"
-        - cell "152 / 76"
+        - cell "80 / 40"
         - cell "676"
-        - cell "76"
+        - cell "40"
         - cell "Not pasted"
-      - row "11/29/2026, 3:36:00 PM transcription gateway openai/gpt-4o-mini-transcribe $0.001600 21 Unknown / Unknown 676 76 Not pasted":
+        - cell "View request 9998":
+          - button "View request 9998": Details
+      - row "11/29/2026, 3:36:00 PM transcription gateway openai/gpt-4o-mini-transcribe still numbers small everyone schedule and customers on thanks because ticket so write meeting answers we then missed to teams for data good comments latest a for release design summary results today week update exports that the need before fix $0.001600 21 Unknown / Unknown 676 40 Not pasted View request 9997":
         - cell "11/29/2026, 3:36:00 PM":
           - time: 11/29/2026, 3:36:00 PM
         - cell "transcription"
         - cell "gateway openai/gpt-4o-mini-transcribe"
+        - cell "still numbers small everyone schedule and customers on thanks because ticket so write meeting answers we then missed to teams for data good comments latest a for release design summary results today week update exports that the need before fix"
         - cell "$0.001600"
         - cell "21"
         - cell "Unknown / Unknown"
         - cell "676"
-        - cell "76"
+        - cell "40"
         - cell "Not pasted"
-      - row "11/29/2026, 3:18:00 PM cleanup gateway openai/gpt-4o-mini $0.000110 Unknown 116 / 58 658 58 Notes":
+        - cell "View request 9997":
+          - button "View request 9997": Details
+      - row "11/29/2026, 3:18:00 PM cleanup gateway openai/gpt-4o-mini To teams for data good comments latest a for release design summary results today week update exports that the need before fix who moves support asked real all review with plan notes about from send measure call next please faster after progress still. $0.000110 Unknown 86 / 43 658 43 Notes View request 9980":
         - cell "11/29/2026, 3:18:00 PM":
           - time: 11/29/2026, 3:18:00 PM
         - cell "cleanup"
         - cell "gateway openai/gpt-4o-mini"
+        - cell "To teams for data good comments latest a for release design summary results today week update exports that the need before fix who moves support asked real all review with plan notes about from send measure call next please faster after progress still."
         - cell "$0.000110"
         - cell "Unknown"
-        - cell "116 / 58"
+        - cell "86 / 43"
         - cell "658"
-        - cell "58"
+        - cell "43"
         - cell "Notes"
-      - row "11/29/2026, 3:18:00 PM transcription gateway openai/whisper-1 $0.001600 48 Unknown / Unknown 658 58 Notes":
+        - cell "View request 9980":
+          - button "View request 9980": Details
+      - row "11/29/2026, 3:18:00 PM transcription gateway openai/whisper-1 to teams for data good comments latest a for release design summary results today week update exports that the need before fix who moves support asked real all review with plan notes about from send measure call next please faster after progress still $0.001600 48 Unknown / Unknown 658 43 Notes View request 9979":
         - cell "11/29/2026, 3:18:00 PM":
           - time: 11/29/2026, 3:18:00 PM
         - cell "transcription"
         - cell "gateway openai/whisper-1"
+        - cell "to teams for data good comments latest a for release design summary results today week update exports that the need before fix who moves support asked real all review with plan notes about from send measure call next please faster after progress still"
         - cell "$0.001600"
         - cell "48"
         - cell "Unknown / Unknown"
         - cell "658"
-        - cell "58"
+        - cell "43"
         - cell "Notes"
-      - row "11/29/2026, 2:26:00 PM cleanup gateway openai/gpt-4o-mini $0.000120 Unknown 132 / 66 666 66 Notes":
+        - cell "View request 9979":
+          - button "View request 9979": Details
+      - row "11/29/2026, 2:26:00 PM cleanup gateway openai/gpt-4o-mini About from send measure call next please faster after progress still numbers small everyone schedule and customers on thanks because ticket so write meeting answers we then missed to teams for data good comments latest a for release design summary results today week update exports that the need before fix who. $0.000120 Unknown 102 / 51 666 51 Notes View request 9988":
         - cell "11/29/2026, 2:26:00 PM":
           - time: 11/29/2026, 2:26:00 PM
         - cell "cleanup"
         - cell "gateway openai/gpt-4o-mini"
+        - cell "About from send measure call next please faster after progress still numbers small everyone schedule and customers on thanks because ticket so write meeting answers we then missed to teams for data good comments latest a for release design summary results today week update exports that the need before fix who."
         - cell "$0.000120"
         - cell "Unknown"
-        - cell "132 / 66"
+        - cell "102 / 51"
         - cell "666"
-        - cell "66"
+        - cell "51"
         - cell "Notes"
-      - row "11/29/2026, 2:26:00 PM transcription gateway openai/whisper-1 $0.001500 56 Unknown / Unknown 666 66 Notes":
+        - cell "View request 9988":
+          - button "View request 9988": Details
+      - row "11/29/2026, 2:26:00 PM transcription gateway openai/whisper-1 about from send measure call next please faster after progress still numbers small everyone schedule and customers on thanks because ticket so write meeting answers we then missed to teams for data good comments latest a for release design summary results today week update exports that the need before fix who $0.001500 56 Unknown / Unknown 666 51 Notes View request 9987":
         - cell "11/29/2026, 2:26:00 PM":
           - time: 11/29/2026, 2:26:00 PM
         - cell "transcription"
         - cell "gateway openai/whisper-1"
+        - cell "about from send measure call next please faster after progress still numbers small everyone schedule and customers on thanks because ticket so write meeting answers we then missed to teams for data good comments latest a for release design summary results today week update exports that the need before fix who"
         - cell "$0.001500"
         - cell "56"
         - cell "Unknown / Unknown"
         - cell "666"
-        - cell "66"
+        - cell "51"
         - cell "Notes"
-      - row "11/29/2026, 1:34:00 PM cleanup gateway openai/gpt-4o-mini $0.000130 Unknown 148 / 74 674 74 Notes":
+        - cell "View request 9987":
+          - button "View request 9987": Details
+      - row "11/29/2026, 1:34:00 PM cleanup gateway openai/gpt-4o-mini Good comments latest a for release design summary results today week update exports that the need before fix who moves support asked real all review with plan notes about from send measure call next please faster after progress still numbers small everyone schedule and customers on thanks because ticket so write meeting answers we then missed to teams for. $0.000130 Unknown 118 / 59 674 59 Notes View request 9996":
         - cell "11/29/2026, 1:34:00 PM":
           - time: 11/29/2026, 1:34:00 PM
         - cell "cleanup"
         - cell "gateway openai/gpt-4o-mini"
+        - cell "Good comments latest a for release design summary results today week update exports that the need before fix who moves support asked real all review with plan notes about from send measure call next please faster after progress still numbers small everyone schedule and customers on thanks because ticket so write meeting answers we then missed to teams for."
         - cell "$0.000130"
         - cell "Unknown"
-        - cell "148 / 74"
+        - cell "118 / 59"
         - cell "674"
-        - cell "74"
+        - cell "59"
         - cell "Notes"
-      - row "11/29/2026, 1:34:00 PM transcription gateway openai/whisper-1 $0.001400 19 Unknown / Unknown 674 74 Notes":
+        - cell "View request 9996":
+          - button "View request 9996": Details
+      - row "11/29/2026, 1:34:00 PM transcription gateway openai/whisper-1 good comments latest a for release design summary results today week update exports that the need before fix who moves support asked real all review with plan notes about from send measure call next please faster after progress still numbers small everyone schedule and customers on thanks because ticket so write meeting answers we then missed to teams for $0.001400 19 Unknown / Unknown 674 59 Notes View request 9995":
         - cell "11/29/2026, 1:34:00 PM":
           - time: 11/29/2026, 1:34:00 PM
         - cell "transcription"
         - cell "gateway openai/whisper-1"
+        - cell "good comments latest a for release design summary results today week update exports that the need before fix who moves support asked real all review with plan notes about from send measure call next please faster after progress still numbers small everyone schedule and customers on thanks because ticket so write meeting answers we then missed to teams for"
         - cell "$0.001400"
         - cell "19"
         - cell "Unknown / Unknown"
         - cell "674"
-        - cell "74"
+        - cell "59"
         - cell "Notes"
-      - row "11/29/2026, 1:16:00 PM cleanup gateway openai/gpt-4o-mini Unknown Unknown 112 / 56 656 56 Cursor OpenYap":
+        - cell "View request 9995":
+          - button "View request 9995": Details
+      - row "11/29/2026, 1:16:00 PM cleanup gateway openai/gpt-4o-mini Who moves support asked real all review with plan notes about from send measure call next please faster after progress still numbers small everyone schedule and customers on thanks because ticket so write meeting answers we then missed to teams for. Unknown Unknown 82 / 41 656 41 Cursor OpenYap View request 9978":
         - cell "11/29/2026, 1:16:00 PM":
           - time: 11/29/2026, 1:16:00 PM
         - cell "cleanup"
         - cell "gateway openai/gpt-4o-mini"
+        - cell "Who moves support asked real all review with plan notes about from send measure call next please faster after progress still numbers small everyone schedule and customers on thanks because ticket so write meeting answers we then missed to teams for."
         - cell "Unknown"
         - cell "Unknown"
-        - cell "112 / 56"
+        - cell "82 / 41"
         - cell "656"
-        - cell "56"
+        - cell "41"
         - cell "Cursor OpenYap"
-      - row "11/29/2026, 1:16:00 PM transcription gateway openai/gpt-4o-mini-transcribe $0.001400 46 Unknown / Unknown 656 56 Cursor OpenYap":
+        - cell "View request 9978":
+          - button "View request 9978": Details
+      - row "11/29/2026, 1:16:00 PM transcription gateway openai/gpt-4o-mini-transcribe who moves support asked real all review with plan notes about from send measure call next please faster after progress still numbers small everyone schedule and customers on thanks because ticket so write meeting answers we then missed to teams for $0.001400 46 Unknown / Unknown 656 41 Cursor OpenYap View request 9977":
         - cell "11/29/2026, 1:16:00 PM":
           - time: 11/29/2026, 1:16:00 PM
         - cell "transcription"
         - cell "gateway openai/gpt-4o-mini-transcribe"
+        - cell "who moves support asked real all review with plan notes about from send measure call next please faster after progress still numbers small everyone schedule and customers on thanks because ticket so write meeting answers we then missed to teams for"
         - cell "$0.001400"
         - cell "46"
         - cell "Unknown / Unknown"
         - cell "656"
-        - cell "56"
+        - cell "41"
         - cell "Cursor OpenYap"
-      - row "11/29/2026, 12:24:00 PM cleanup gateway openai/gpt-4o-mini $0.000100 Unknown 128 / 64 664 64 Cursor OpenYap":
+        - cell "View request 9977":
+          - button "View request 9977": Details
+      - row "11/29/2026, 12:24:00 PM cleanup gateway openai/gpt-4o-mini Write meeting answers we then missed to teams for data good comments latest a for release design summary results today week update exports that the need before fix who moves support asked real all review with plan notes about from send measure call next please faster after progress still. $0.000100 Unknown 98 / 49 664 49 Cursor OpenYap View request 9986":
         - cell "11/29/2026, 12:24:00 PM":
           - time: 11/29/2026, 12:24:00 PM
         - cell "cleanup"
         - cell "gateway openai/gpt-4o-mini"
+        - cell "Write meeting answers we then missed to teams for data good comments latest a for release design summary results today week update exports that the need before fix who moves support asked real all review with plan notes about from send measure call next please faster after progress still."
         - cell "$0.000100"
         - cell "Unknown"
-        - cell "128 / 64"
+        - cell "98 / 49"
         - cell "664"
-        - cell "64"
+        - cell "49"
         - cell "Cursor OpenYap"
-      - row "11/29/2026, 12:24:00 PM transcription gateway openai/gpt-4o-mini-transcribe $0.001300 54 Unknown / Unknown 664 64 Cursor OpenYap":
+        - cell "View request 9986":
+          - button "View request 9986": Details
+      - row "11/29/2026, 12:24:00 PM transcription gateway openai/gpt-4o-mini-transcribe write meeting answers we then missed to teams for data good comments latest a for release design summary results today week update exports that the need before fix who moves support asked real all review with plan notes about from send measure call next please faster after progress still $0.001300 54 Unknown / Unknown 664 49 Cursor OpenYap View request 9985":
         - cell "11/29/2026, 12:24:00 PM":
           - time: 11/29/2026, 12:24:00 PM
         - cell "transcription"
         - cell "gateway openai/gpt-4o-mini-transcribe"
+        - cell "write meeting answers we then missed to teams for data good comments latest a for release design summary results today week update exports that the need before fix who moves support asked real all review with plan notes about from send measure call next please faster after progress still"
         - cell "$0.001300"
         - cell "54"
         - cell "Unknown / Unknown"
         - cell "664"
-        - cell "64"
+        - cell "49"
         - cell "Cursor OpenYap"
-      - row "11/29/2026, 11:32:00 AM cleanup gateway openai/gpt-4o-mini $0.000110 Unknown 144 / 72 672 72 Cursor OpenYap":
+        - cell "View request 9985":
+          - button "View request 9985": Details
+      - row "11/29/2026, 11:32:00 AM cleanup gateway openai/gpt-4o-mini Real all review with plan notes about from send measure call next please faster after progress still numbers small everyone schedule and customers on thanks because ticket so write meeting answers we then missed to teams for data good comments latest a for release design summary results today week update exports that the need before fix who. $0.000110 Unknown 114 / 57 672 57 Cursor OpenYap View request 9994":
         - cell "11/29/2026, 11:32:00 AM":
           - time: 11/29/2026, 11:32:00 AM
         - cell "cleanup"
         - cell "gateway openai/gpt-4o-mini"
+        - cell "Real all review with plan notes about from send measure call next please faster after progress still numbers small everyone schedule and customers on thanks because ticket so write meeting answers we then missed to teams for data good comments latest a for release design summary results today week update exports that the need before fix who."
         - cell "$0.000110"
         - cell "Unknown"
-        - cell "144 / 72"
+        - cell "114 / 57"
         - cell "672"
-        - cell "72"
+        - cell "57"
         - cell "Cursor OpenYap"
-      - row "11/29/2026, 11:32:00 AM transcription gateway openai/gpt-4o-mini-transcribe $0.001200 17 Unknown / Unknown 672 72 Cursor OpenYap":
+        - cell "View request 9994":
+          - button "View request 9994": Details
+      - row "11/29/2026, 11:32:00 AM transcription gateway openai/gpt-4o-mini-transcribe real all review with plan notes about from send measure call next please faster after progress still numbers small everyone schedule and customers on thanks because ticket so write meeting answers we then missed to teams for data good comments latest a for release design summary results today week update exports that the need before fix who $0.001200 17 Unknown / Unknown 672 57 Cursor OpenYap View request 9993":
         - cell "11/29/2026, 11:32:00 AM":
           - time: 11/29/2026, 11:32:00 AM
         - cell "transcription"
         - cell "gateway openai/gpt-4o-mini-transcribe"
+        - cell "real all review with plan notes about from send measure call next please faster after progress still numbers small everyone schedule and customers on thanks because ticket so write meeting answers we then missed to teams for data good comments latest a for release design summary results today week update exports that the need before fix who"
         - cell "$0.001200"
         - cell "17"
         - cell "Unknown / Unknown"
         - cell "672"
-        - cell "72"
+        - cell "57"
         - cell "Cursor OpenYap"
-      - row "11/29/2026, 11:14:00 AM cleanup gateway openai/gpt-4o-mini $0.000140 Unknown 108 / 54 654 54 Slack":
+        - cell "View request 9993":
+          - button "View request 9993": Details
+      - row "11/29/2026, 11:14:00 AM cleanup gateway openai/gpt-4o-mini Small everyone schedule and customers on thanks because ticket so write meeting answers we then missed to teams for data good comments latest a for release design summary results today week update exports that the need before fix who moves support asked real all review with plan notes about from send measure call next please faster after progress still numbers. $0.000140 Unknown 120 / 60 654 60 Slack View request 9976":
         - cell "11/29/2026, 11:14:00 AM":
           - time: 11/29/2026, 11:14:00 AM
         - cell "cleanup"
         - cell "gateway openai/gpt-4o-mini"
+        - cell "Small everyone schedule and customers on thanks because ticket so write meeting answers we then missed to teams for data good comments latest a for release design summary results today week update exports that the need before fix who moves support asked real all review with plan notes about from send measure call next please faster after progress still numbers."
         - cell "$0.000140"
         - cell "Unknown"
-        - cell "108 / 54"
+        - cell "120 / 60"
         - cell "654"
-        - cell "54"
+        - cell "60"
         - cell "Slack"
-      - row "11/29/2026, 11:14:00 AM transcription gateway openai/whisper-1 $0.001200 44 Unknown / Unknown 654 54 Slack":
+        - cell "View request 9976":
+          - button "View request 9976": Details
+      - row "11/29/2026, 11:14:00 AM transcription gateway openai/whisper-1 small everyone schedule and customers on thanks because ticket so write meeting answers we then missed to teams for data good comments latest a for release design summary results today week update exports that the need before fix who moves support asked real all review with plan notes about from send measure call next please faster after progress still numbers $0.001200 44 Unknown / Unknown 654 60 Slack View request 9975":
         - cell "11/29/2026, 11:14:00 AM":
           - time: 11/29/2026, 11:14:00 AM
         - cell "transcription"
         - cell "gateway openai/whisper-1"
+        - cell "small everyone schedule and customers on thanks because ticket so write meeting answers we then missed to teams for data good comments latest a for release design summary results today week update exports that the need before fix who moves support asked real all review with plan notes about from send measure call next please faster after progress still numbers"
         - cell "$0.001200"
         - cell "44"
         - cell "Unknown / Unknown"
         - cell "654"
-        - cell "54"
+        - cell "60"
         - cell "Slack"
-      - row "11/29/2026, 10:22:00 AM cleanup gateway openai/gpt-4o-mini $0.000080 Unknown 124 / 62 662 62 Not pasted":
+        - cell "View request 9975":
+          - button "View request 9975": Details
+      - row "11/29/2026, 10:22:00 AM cleanup gateway openai/gpt-4o-mini Exports that the need before fix who moves support asked real all review with plan notes about from send measure call next please faster after progress still numbers small everyone schedule and customers on thanks because ticket so write meeting answers we then missed to teams for. $0.000080 Unknown 94 / 47 662 47 Not pasted View request 9984":
         - cell "11/29/2026, 10:22:00 AM":
           - time: 11/29/2026, 10:22:00 AM
         - cell "cleanup"
         - cell "gateway openai/gpt-4o-mini"
+        - cell "Exports that the need before fix who moves support asked real all review with plan notes about from send measure call next please faster after progress still numbers small everyone schedule and customers on thanks because ticket so write meeting answers we then missed to teams for."
         - cell "$0.000080"
         - cell "Unknown"
-        - cell "124 / 62"
+        - cell "94 / 47"
         - cell "662"
-        - cell "62"
+        - cell "47"
         - cell "Not pasted"
-      - row "11/29/2026, 10:22:00 AM transcription gateway openai/whisper-1 $0.001100 52 Unknown / Unknown 662 62 Not pasted":
+        - cell "View request 9984":
+          - button "View request 9984": Details
+      - row "11/29/2026, 10:22:00 AM transcription gateway openai/whisper-1 exports that the need before fix who moves support asked real all review with plan notes about from send measure call next please faster after progress still numbers small everyone schedule and customers on thanks because ticket so write meeting answers we then missed to teams for $0.001100 52 Unknown / Unknown 662 47 Not pasted View request 9983":
         - cell "11/29/2026, 10:22:00 AM":
           - time: 11/29/2026, 10:22:00 AM
         - cell "transcription"
         - cell "gateway openai/whisper-1"
+        - cell "exports that the need before fix who moves support asked real all review with plan notes about from send measure call next please faster after progress still numbers small everyone schedule and customers on thanks because ticket so write meeting answers we then missed to teams for"
         - cell "$0.001100"
         - cell "52"
         - cell "Unknown / Unknown"
         - cell "662"
-        - cell "62"
+        - cell "47"
         - cell "Not pasted"
-      - row "11/29/2026, 9:30:00 AM cleanup gateway openai/gpt-4o-mini $0.000090 Unknown 140 / 70 670 70 Slack":
+        - cell "View request 9983":
+          - button "View request 9983": Details
+      - row "11/29/2026, 9:30:00 AM cleanup gateway openai/gpt-4o-mini Customers on thanks because ticket so write meeting answers we then missed to teams for data good comments latest a for release design summary results today week update exports that the need before fix who moves support asked real all review with plan notes about from send measure call next please faster after progress still. $0.000090 Unknown 110 / 55 670 55 Slack View request 9992":
         - cell "11/29/2026, 9:30:00 AM":
           - time: 11/29/2026, 9:30:00 AM
         - cell "cleanup"
         - cell "gateway openai/gpt-4o-mini"
+        - cell "Customers on thanks because ticket so write meeting answers we then missed to teams for data good comments latest a for release design summary results today week update exports that the need before fix who moves support asked real all review with plan notes about from send measure call next please faster after progress still."
         - cell "$0.000090"
         - cell "Unknown"
-        - cell "140 / 70"
+        - cell "110 / 55"
         - cell "670"
-        - cell "70"
+        - cell "55"
         - cell "Slack"
-      - row "11/29/2026, 9:30:00 AM transcription gateway openai/whisper-1 $0.001000 15 Unknown / Unknown 670 70 Slack":
+        - cell "View request 9992":
+          - button "View request 9992": Details
+      - row "11/29/2026, 9:30:00 AM transcription gateway openai/whisper-1 customers on thanks because ticket so write meeting answers we then missed to teams for data good comments latest a for release design summary results today week update exports that the need before fix who moves support asked real all review with plan notes about from send measure call next please faster after progress still $0.001000 15 Unknown / Unknown 670 55 Slack View request 9991":
         - cell "11/29/2026, 9:30:00 AM":
           - time: 11/29/2026, 9:30:00 AM
         - cell "transcription"
         - cell "gateway openai/whisper-1"
+        - cell "customers on thanks because ticket so write meeting answers we then missed to teams for data good comments latest a for release design summary results today week update exports that the need before fix who moves support asked real all review with plan notes about from send measure call next please faster after progress still"
         - cell "$0.001000"
         - cell "15"
         - cell "Unknown / Unknown"
         - cell "670"
-        - cell "70"
+        - cell "55"
         - cell "Slack"
-      - row "11/28/2026, 5:02:00 PM cleanup gateway openai/gpt-4o-mini $0.000090 Unknown 84 / 42 642 42 Notes":
+        - cell "View request 9991":
+          - button "View request 9991": Details
+      - row "11/28/2026, 5:02:00 PM cleanup gateway openai/gpt-4o-mini Answers we then missed to teams for data good comments latest a for release design summary results today week update exports that the need before fix who moves support asked real all review with plan notes about from send measure call next please faster after progress still numbers. $0.000090 Unknown 96 / 48 642 48 Notes View request 9964":
         - cell "11/28/2026, 5:02:00 PM":
           - time: 11/28/2026, 5:02:00 PM
         - cell "cleanup"
         - cell "gateway openai/gpt-4o-mini"
+        - cell "Answers we then missed to teams for data good comments latest a for release design summary results today week update exports that the need before fix who moves support asked real all review with plan notes about from send measure call next please faster after progress still numbers."
         - cell "$0.000090"
         - cell "Unknown"
-        - cell "84 / 42"
+        - cell "96 / 48"
         - cell "642"
-        - cell "42"
+        - cell "48"
         - cell "Notes"
-      - row "11/28/2026, 5:02:00 PM transcription gateway openai/whisper-1 $0.001800 32 Unknown / Unknown 642 42 Notes":
+        - cell "View request 9964":
+          - button "View request 9964": Details
+      - row "11/28/2026, 5:02:00 PM transcription gateway openai/whisper-1 answers we then missed to teams for data good comments latest a for release design summary results today week update exports that the need before fix who moves support asked real all review with plan notes about from send measure call next please faster after progress still numbers $0.001800 32 Unknown / Unknown 642 48 Notes View request 9963":
         - cell "11/28/2026, 5:02:00 PM":
           - time: 11/28/2026, 5:02:00 PM
         - cell "transcription"
         - cell "gateway openai/whisper-1"
+        - cell "answers we then missed to teams for data good comments latest a for release design summary results today week update exports that the need before fix who moves support asked real all review with plan notes about from send measure call next please faster after progress still numbers"
         - cell "$0.001800"
         - cell "32"
         - cell "Unknown / Unknown"
         - cell "642"
-        - cell "42"
+        - cell "48"
         - cell "Notes"
-      - row "11/28/2026, 4:52:00 PM cleanup gateway openai/gpt-4o-mini $0.000130 Unknown 304 / 152 632 152 Cursor OpenYap":
+        - cell "View request 9963":
+          - button "View request 9963": Details
+      - row "11/28/2026, 4:52:00 PM cleanup gateway openai/gpt-4o-mini Schedule and customers on thanks because ticket so write meeting answers we then missed to teams for data good comments latest a for release design summary results today week update exports that the need before fix who moves support asked real all review with plan notes about from send measure call next please faster after progress still numbers small. $0.000130 Unknown 118 / 59 632 59 Cursor OpenYap View request 9954":
         - cell "11/28/2026, 4:52:00 PM":
           - time: 11/28/2026, 4:52:00 PM
         - cell "cleanup"
         - cell "gateway openai/gpt-4o-mini"
+        - cell "Schedule and customers on thanks because ticket so write meeting answers we then missed to teams for data good comments latest a for release design summary results today week update exports that the need before fix who moves support asked real all review with plan notes about from send measure call next please faster after progress still numbers small."
         - cell "$0.000130"
         - cell "Unknown"
-        - cell "304 / 152"
+        - cell "118 / 59"
         - cell "632"
-        - cell "152"
+        - cell "59"
         - cell "Cursor OpenYap"
-      - row "11/28/2026, 4:52:00 PM transcription gateway openai/gpt-4o-mini-transcribe $0.001700 22 Unknown / Unknown 632 152 Cursor OpenYap":
+        - cell "View request 9954":
+          - button "View request 9954": Details
+      - row "11/28/2026, 4:52:00 PM transcription gateway openai/gpt-4o-mini-transcribe schedule and customers on thanks because ticket so write meeting answers we then missed to teams for data good comments latest a for release design summary results today week update exports that the need before fix who moves support asked real all review with plan notes about from send measure call next please faster after progress still numbers small $0.001700 22 Unknown / Unknown 632 59 Cursor OpenYap View request 9953":
         - cell "11/28/2026, 4:52:00 PM":
           - time: 11/28/2026, 4:52:00 PM
         - cell "transcription"
         - cell "gateway openai/gpt-4o-mini-transcribe"
+        - cell "schedule and customers on thanks because ticket so write meeting answers we then missed to teams for data good comments latest a for release design summary results today week update exports that the need before fix who moves support asked real all review with plan notes about from send measure call next please faster after progress still numbers small"
         - cell "$0.001700"
         - cell "22"
         - cell "Unknown / Unknown"
         - cell "632"
-        - cell "152"
+        - cell "59"
         - cell "Cursor OpenYap"
-      - row "11/28/2026, 4:10:00 PM cleanup gateway openai/gpt-4o-mini $0.000100 Unknown 100 / 50 650 50 Notes":
+        - cell "View request 9953":
+          - button "View request 9953": Details
+      - row "11/28/2026, 4:10:00 PM cleanup gateway openai/gpt-4o-mini Review with plan notes about from send measure call next please faster after progress still numbers small everyone schedule and customers on thanks because ticket so write meeting answers we then missed to teams for data good comments latest a for release design summary results today week update exports that the need before fix who moves. $0.000100 Unknown 112 / 56 650 56 Notes View request 9972":
         - cell "11/28/2026, 4:10:00 PM":
           - time: 11/28/2026, 4:10:00 PM
         - cell "cleanup"
         - cell "gateway openai/gpt-4o-mini"
+        - cell "Review with plan notes about from send measure call next please faster after progress still numbers small everyone schedule and customers on thanks because ticket so write meeting answers we then missed to teams for data good comments latest a for release design summary results today week update exports that the need before fix who moves."
         - cell "$0.000100"
         - cell "Unknown"
-        - cell "100 / 50"
+        - cell "112 / 56"
         - cell "650"
-        - cell "50"
+        - cell "56"
         - cell "Notes"
-      - row "11/28/2026, 4:10:00 PM transcription gateway openai/whisper-1 $0.001700 40 Unknown / Unknown 650 50 Notes":
+        - cell "View request 9972":
+          - button "View request 9972": Details
+      - row "11/28/2026, 4:10:00 PM transcription gateway openai/whisper-1 review with plan notes about from send measure call next please faster after progress still numbers small everyone schedule and customers on thanks because ticket so write meeting answers we then missed to teams for data good comments latest a for release design summary results today week update exports that the need before fix who moves $0.001700 40 Unknown / Unknown 650 56 Notes View request 9971":
         - cell "11/28/2026, 4:10:00 PM":
           - time: 11/28/2026, 4:10:00 PM
         - cell "transcription"
         - cell "gateway openai/whisper-1"
+        - cell "review with plan notes about from send measure call next please faster after progress still numbers small everyone schedule and customers on thanks because ticket so write meeting answers we then missed to teams for data good comments latest a for release design summary results today week update exports that the need before fix who moves"
         - cell "$0.001700"
         - cell "40"
         - cell "Unknown / Unknown"
         - cell "650"
-        - cell "50"
+        - cell "56"
         - cell "Notes"
-      - row "11/28/2026, 3:00:00 PM cleanup gateway openai/gpt-4o-mini $0.000140 Unknown 80 / 40 640 40 Cursor OpenYap":
+        - cell "View request 9971":
+          - button "View request 9971": Details
+      - row "11/28/2026, 3:00:00 PM cleanup gateway openai/gpt-4o-mini The need before fix who moves support asked real all review with plan notes about from send measure call next please faster after progress still numbers small everyone schedule and customers on thanks because ticket so write meeting answers we then missed to teams for data. $0.000140 Unknown 92 / 46 640 46 Cursor OpenYap View request 9962":
         - cell "11/28/2026, 3:00:00 PM":
           - time: 11/28/2026, 3:00:00 PM
         - cell "cleanup"
         - cell "gateway openai/gpt-4o-mini"
+        - cell "The need before fix who moves support asked real all review with plan notes about from send measure call next please faster after progress still numbers small everyone schedule and customers on thanks because ticket so write meeting answers we then missed to teams for data."
         - cell "$0.000140"
         - cell "Unknown"
-        - cell "80 / 40"
+        - cell "92 / 46"
         - cell "640"
-        - cell "40"
+        - cell "46"
         - cell "Cursor OpenYap"
-      - row "11/28/2026, 3:00:00 PM transcription gateway openai/gpt-4o-mini-transcribe $0.001600 30 Unknown / Unknown 640 40 Cursor OpenYap":
+        - cell "View request 9962":
+          - button "View request 9962": Details
+      - row "11/28/2026, 3:00:00 PM transcription gateway openai/gpt-4o-mini-transcribe the need before fix who moves support asked real all review with plan notes about from send measure call next please faster after progress still numbers small everyone schedule and customers on thanks because ticket so write meeting answers we then missed to teams for data $0.001600 30 Unknown / Unknown 640 46 Cursor OpenYap View request 9961":
         - cell "11/28/2026, 3:00:00 PM":
           - time: 11/28/2026, 3:00:00 PM
         - cell "transcription"
         - cell "gateway openai/gpt-4o-mini-transcribe"
+        - cell "the need before fix who moves support asked real all review with plan notes about from send measure call next please faster after progress still numbers small everyone schedule and customers on thanks because ticket so write meeting answers we then missed to teams for data"
         - cell "$0.001600"
         - cell "30"
         - cell "Unknown / Unknown"
         - cell "640"
-        - cell "40"
+        - cell "46"
         - cell "Cursor OpenYap"
-      - row "11/28/2026, 2:50:00 PM cleanup gateway openai/gpt-4o-mini $0.000110 Unknown 300 / 150 630 150 Slack":
+        - cell "View request 9961":
+          - button "View request 9961": Details
+      - row "11/28/2026, 2:50:00 PM cleanup gateway openai/gpt-4o-mini For release design summary results today week update exports that the need before fix who moves support asked real all review with plan notes about from send measure call next please faster after progress still numbers small everyone schedule and customers on thanks because ticket so write meeting answers we then missed to teams for data good. $0.000110 Unknown 114 / 57 630 57 Slack View request 9952":
         - cell "11/28/2026, 2:50:00 PM":
           - time: 11/28/2026, 2:50:00 PM
         - cell "cleanup"
         - cell "gateway openai/gpt-4o-mini"
+        - cell "For release design summary results today week update exports that the need before fix who moves support asked real all review with plan notes about from send measure call next please faster after progress still numbers small everyone schedule and customers on thanks because ticket so write meeting answers we then missed to teams for data good."
         - cell "$0.000110"
         - cell "Unknown"
-        - cell "300 / 150"
+        - cell "114 / 57"
         - cell "630"
-        - cell "150"
+        - cell "57"
         - cell "Slack"
-      - row "11/28/2026, 2:50:00 PM transcription gateway openai/whisper-1 $0.001500 20 Unknown / Unknown 630 150 Slack":
+        - cell "View request 9952":
+          - button "View request 9952": Details
+      - row "11/28/2026, 2:50:00 PM transcription gateway openai/whisper-1 for release design summary results today week update exports that the need before fix who moves support asked real all review with plan notes about from send measure call next please faster after progress still numbers small everyone schedule and customers on thanks because ticket so write meeting answers we then missed to teams for data good $0.001500 20 Unknown / Unknown 630 57 Slack View request 9951":
         - cell "11/28/2026, 2:50:00 PM":
           - time: 11/28/2026, 2:50:00 PM
         - cell "transcription"
         - cell "gateway openai/whisper-1"
+        - cell "for release design summary results today week update exports that the need before fix who moves support asked real all review with plan notes about from send measure call next please faster after progress still numbers small everyone schedule and customers on thanks because ticket so write meeting answers we then missed to teams for data good"
         - cell "$0.001500"
         - cell "20"
         - cell "Unknown / Unknown"
         - cell "630"
-        - cell "150"
+        - cell "57"
         - cell "Slack"
-      - row "11/28/2026, 2:08:00 PM cleanup gateway openai/gpt-4o-mini $0.000080 Unknown 96 / 48 648 48 Not pasted":
+        - cell "View request 9951":
+          - button "View request 9951": Details
+      - row "11/28/2026, 2:08:00 PM cleanup gateway openai/gpt-4o-mini Thanks because ticket so write meeting answers we then missed to teams for data good comments latest a for release design summary results today week update exports that the need before fix who moves support asked real all review with plan notes about from send measure call next please faster after progress still numbers. $0.000080 Unknown 108 / 54 648 54 Not pasted View request 9970":
         - cell "11/28/2026, 2:08:00 PM":
           - time: 11/28/2026, 2:08:00 PM
         - cell "cleanup"
         - cell "gateway openai/gpt-4o-mini"
+        - cell "Thanks because ticket so write meeting answers we then missed to teams for data good comments latest a for release design summary results today week update exports that the need before fix who moves support asked real all review with plan notes about from send measure call next please faster after progress still numbers."
         - cell "$0.000080"
         - cell "Unknown"
-        - cell "96 / 48"
+        - cell "108 / 54"
         - cell "648"
-        - cell "48"
+        - cell "54"
         - cell "Not pasted"
-      - row "11/28/2026, 2:08:00 PM transcription gateway openai/gpt-4o-mini-transcribe $0.001500 38 Unknown / Unknown 648 48 Not pasted":
+        - cell "View request 9970":
+          - button "View request 9970": Details
+      - row "11/28/2026, 2:08:00 PM transcription gateway openai/gpt-4o-mini-transcribe thanks because ticket so write meeting answers we then missed to teams for data good comments latest a for release design summary results today week update exports that the need before fix who moves support asked real all review with plan notes about from send measure call next please faster after progress still numbers $0.001500 38 Unknown / Unknown 648 54 Not pasted View request 9969":
         - cell "11/28/2026, 2:08:00 PM":
           - time: 11/28/2026, 2:08:00 PM
         - cell "transcription"
         - cell "gateway openai/gpt-4o-mini-transcribe"
+        - cell "thanks because ticket so write meeting answers we then missed to teams for data good comments latest a for release design summary results today week update exports that the need before fix who moves support asked real all review with plan notes about from send measure call next please faster after progress still numbers"
         - cell "$0.001500"
         - cell "38"
         - cell "Unknown / Unknown"
         - cell "648"
-        - cell "48"
+        - cell "54"
         - cell "Not pasted"
-      - row "11/28/2026, 1:58:00 PM cleanup gateway openai/gpt-4o-mini $0.000120 Unknown 316 / 158 638 158 Slack":
+        - cell "View request 9969":
+          - button "View request 9969": Details
+      - row "11/28/2026, 1:58:00 PM cleanup gateway openai/gpt-4o-mini After progress still numbers small everyone schedule and customers on thanks because ticket so write meeting answers we then missed to teams for data good comments latest a for release design summary results today week update exports that the need before fix who moves. $0.000120 Unknown 88 / 44 638 44 Slack View request 9960":
         - cell "11/28/2026, 1:58:00 PM":
           - time: 11/28/2026, 1:58:00 PM
         - cell "cleanup"
         - cell "gateway openai/gpt-4o-mini"
+        - cell "After progress still numbers small everyone schedule and customers on thanks because ticket so write meeting answers we then missed to teams for data good comments latest a for release design summary results today week update exports that the need before fix who moves."
         - cell "$0.000120"
         - cell "Unknown"
-        - cell "316 / 158"
+        - cell "88 / 44"
         - cell "638"
-        - cell "158"
+        - cell "44"
         - cell "Slack"
-      - row "11/28/2026, 1:58:00 PM transcription gateway openai/whisper-1 $0.001400 28 Unknown / Unknown 638 158 Slack":
+        - cell "View request 9960":
+          - button "View request 9960": Details
+      - row "11/28/2026, 1:58:00 PM transcription gateway openai/whisper-1 after progress still numbers small everyone schedule and customers on thanks because ticket so write meeting answers we then missed to teams for data good comments latest a for release design summary results today week update exports that the need before fix who moves $0.001400 28 Unknown / Unknown 638 44 Slack View request 9959":
         - cell "11/28/2026, 1:58:00 PM":
           - time: 11/28/2026, 1:58:00 PM
         - cell "transcription"
         - cell "gateway openai/whisper-1"
+        - cell "after progress still numbers small everyone schedule and customers on thanks because ticket so write meeting answers we then missed to teams for data good comments latest a for release design summary results today week update exports that the need before fix who moves"
         - cell "$0.001400"
         - cell "28"
         - cell "Unknown / Unknown"
         - cell "638"
-        - cell "158"
+        - cell "44"
         - cell "Slack"
-      - row "11/28/2026, 12:48:00 PM cleanup gateway openai/gpt-4o-mini $0.000090 Unknown 296 / 148 628 148 Visual Studio Code Website":
+        - cell "View request 9959":
+          - button "View request 9959": Details
+      - row "11/28/2026, 12:48:00 PM cleanup gateway openai/gpt-4o-mini Plan notes about from send measure call next please faster after progress still numbers small everyone schedule and customers on thanks because ticket so write meeting answers we then missed to teams for data good comments latest a for release design summary results today week update exports that the need before fix who moves support. $0.000090 Unknown 110 / 55 628 55 Visual Studio Code Website View request 9950":
         - cell "11/28/2026, 12:48:00 PM":
           - time: 11/28/2026, 12:48:00 PM
         - cell "cleanup"
         - cell "gateway openai/gpt-4o-mini"
+        - cell "Plan notes about from send measure call next please faster after progress still numbers small everyone schedule and customers on thanks because ticket so write meeting answers we then missed to teams for data good comments latest a for release design summary results today week update exports that the need before fix who moves support."
         - cell "$0.000090"
         - cell "Unknown"
-        - cell "296 / 148"
+        - cell "110 / 55"
         - cell "628"
-        - cell "148"
+        - cell "55"
         - cell "Visual Studio Code Website"
-      - row "11/28/2026, 12:48:00 PM transcription gateway openai/gpt-4o-mini-transcribe $0.001300 18 Unknown / Unknown 628 148 Visual Studio Code Website":
+        - cell "View request 9950":
+          - button "View request 9950": Details
+      - row "11/28/2026, 12:48:00 PM transcription gateway openai/gpt-4o-mini-transcribe plan notes about from send measure call next please faster after progress still numbers small everyone schedule and customers on thanks because ticket so write meeting answers we then missed to teams for data good comments latest a for release design summary results today week update exports that the need before fix who moves support $0.001300 18 Unknown / Unknown 628 55 Visual Studio Code Website View request 9949":
         - cell "11/28/2026, 12:48:00 PM":
           - time: 11/28/2026, 12:48:00 PM
         - cell "transcription"
         - cell "gateway openai/gpt-4o-mini-transcribe"
+        - cell "plan notes about from send measure call next please faster after progress still numbers small everyone schedule and customers on thanks because ticket so write meeting answers we then missed to teams for data good comments latest a for release design summary results today week update exports that the need before fix who moves support"
         - cell "$0.001300"
         - cell "18"
         - cell "Unknown / Unknown"
         - cell "628"
-        - cell "148"
+        - cell "55"
         - cell "Visual Studio Code Website"
-      - row "11/28/2026, 12:06:00 PM cleanup gateway openai/gpt-4o-mini $0.000130 Unknown 92 / 46 646 46 Slack":
+        - cell "View request 9949":
+          - button "View request 9949": Details
+      - row "11/28/2026, 12:06:00 PM cleanup gateway openai/gpt-4o-mini Results today week update exports that the need before fix who moves support asked real all review with plan notes about from send measure call next please faster after progress still numbers small everyone schedule and customers on thanks because ticket so write meeting answers we then missed to teams for data. $0.000130 Unknown 104 / 52 646 52 Slack View request 9968":
         - cell "11/28/2026, 12:06:00 PM":
           - time: 11/28/2026, 12:06:00 PM
         - cell "cleanup"
         - cell "gateway openai/gpt-4o-mini"
+        - cell "Results today week update exports that the need before fix who moves support asked real all review with plan notes about from send measure call next please faster after progress still numbers small everyone schedule and customers on thanks because ticket so write meeting answers we then missed to teams for data."
         - cell "$0.000130"
         - cell "Unknown"
-        - cell "92 / 46"
+        - cell "104 / 52"
         - cell "646"
-        - cell "46"
+        - cell "52"
         - cell "Slack"
-      - row "11/28/2026, 12:06:00 PM transcription gateway openai/whisper-1 Unknown 36 Unknown / Unknown 646 46 Slack":
+        - cell "View request 9968":
+          - button "View request 9968": Details
+      - row "11/28/2026, 12:06:00 PM transcription gateway openai/whisper-1 results today week update exports that the need before fix who moves support asked real all review with plan notes about from send measure call next please faster after progress still numbers small everyone schedule and customers on thanks because ticket so write meeting answers we then missed to teams for data Unknown 36 Unknown / Unknown 646 52 Slack View request 9967":
         - cell "11/28/2026, 12:06:00 PM":
           - time: 11/28/2026, 12:06:00 PM
         - cell "transcription"
         - cell "gateway openai/whisper-1"
+        - cell "results today week update exports that the need before fix who moves support asked real all review with plan notes about from send measure call next please faster after progress still numbers small everyone schedule and customers on thanks because ticket so write meeting answers we then missed to teams for data"
         - cell "Unknown"
         - cell "36"
         - cell "Unknown / Unknown"
         - cell "646"
-        - cell "46"
+        - cell "52"
         - cell "Slack"
-      - row "11/28/2026, 11:56:00 AM cleanup gateway openai/gpt-4o-mini $0.000100 Unknown 312 / 156 636 156 Visual Studio Code Website":
+        - cell "View request 9967":
+          - button "View request 9967": Details
+      - row "11/28/2026, 11:56:00 AM cleanup gateway openai/gpt-4o-mini For data good comments latest a for release design summary results today week update exports that the need before fix who moves support asked real all review with plan notes about from send measure call next please faster after progress still numbers. $0.000100 Unknown 84 / 42 636 42 Visual Studio Code Website View request 9958":
         - cell "11/28/2026, 11:56:00 AM":
           - time: 11/28/2026, 11:56:00 AM
         - cell "cleanup"
         - cell "gateway openai/gpt-4o-mini"
+        - cell "For data good comments latest a for release design summary results today week update exports that the need before fix who moves support asked real all review with plan notes about from send measure call next please faster after progress still numbers."
         - cell "$0.000100"
         - cell "Unknown"
-        - cell "312 / 156"
+        - cell "84 / 42"
         - cell "636"
-        - cell "156"
+        - cell "42"
         - cell "Visual Studio Code Website"
-      - row "11/28/2026, 11:56:00 AM transcription gateway openai/gpt-4o-mini-transcribe $0.001200 26 Unknown / Unknown 636 156 Visual Studio Code Website":
+        - cell "View request 9958":
+          - button "View request 9958": Details
+      - row "11/28/2026, 11:56:00 AM transcription gateway openai/gpt-4o-mini-transcribe for data good comments latest a for release design summary results today week update exports that the need before fix who moves support asked real all review with plan notes about from send measure call next please faster after progress still numbers $0.001200 26 Unknown / Unknown 636 42 Visual Studio Code Website View request 9957":
         - cell "11/28/2026, 11:56:00 AM":
           - time: 11/28/2026, 11:56:00 AM
         - cell "transcription"
         - cell "gateway openai/gpt-4o-mini-transcribe"
+        - cell "for data good comments latest a for release design summary results today week update exports that the need before fix who moves support asked real all review with plan notes about from send measure call next please faster after progress still numbers"
         - cell "$0.001200"
         - cell "26"
         - cell "Unknown / Unknown"
         - cell "636"
-        - cell "156"
+        - cell "42"
         - cell "Visual Studio Code Website"
-      - row "11/28/2026, 10:46:00 AM cleanup gateway openai/gpt-4o-mini $0.000140 Unknown 292 / 146 626 146 Notes":
+        - cell "View request 9957":
+          - button "View request 9957": Details
+      - row "11/28/2026, 10:46:00 AM cleanup gateway openai/gpt-4o-mini Ticket so write meeting answers we then missed to teams for data good comments latest a for release design summary results today week update exports that the need before fix who moves support asked real all review with plan notes about from send measure call next please faster after progress still numbers small. $0.000140 Unknown 106 / 53 626 53 Notes View request 9948":
         - cell "11/28/2026, 10:46:00 AM":
           - time: 11/28/2026, 10:46:00 AM
         - cell "cleanup"
         - cell "gateway openai/gpt-4o-mini"
+        - cell "Ticket so write meeting answers we then missed to teams for data good comments latest a for release design summary results today week update exports that the need before fix who moves support asked real all review with plan notes about from send measure call next please faster after progress still numbers small."
         - cell "$0.000140"
         - cell "Unknown"
-        - cell "292 / 146"
+        - cell "106 / 53"
         - cell "626"
-        - cell "146"
+        - cell "53"
         - cell "Notes"
-      - row "11/28/2026, 10:46:00 AM transcription gateway openai/whisper-1 $0.001100 16 Unknown / Unknown 626 146 Notes":
+        - cell "View request 9948":
+          - button "View request 9948": Details
+      - row "11/28/2026, 10:46:00 AM transcription gateway openai/whisper-1 ticket so write meeting answers we then missed to teams for data good comments latest a for release design summary results today week update exports that the need before fix who moves support asked real all review with plan notes about from send measure call next please faster after progress still numbers small $0.001100 16 Unknown / Unknown 626 53 Notes View request 9947":
         - cell "11/28/2026, 10:46:00 AM":
           - time: 11/28/2026, 10:46:00 AM
         - cell "transcription"
         - cell "gateway openai/whisper-1"
+        - cell "ticket so write meeting answers we then missed to teams for data good comments latest a for release design summary results today week update exports that the need before fix who moves support asked real all review with plan notes about from send measure call next please faster after progress still numbers small"
         - cell "$0.001100"
         - cell "16"
         - cell "Unknown / Unknown"
         - cell "626"
-        - cell "146"
+        - cell "53"
         - cell "Notes"
-      - row "11/28/2026, 10:04:00 AM cleanup gateway openai/gpt-4o-mini $0.000110 Unknown 88 / 44 644 44 Visual Studio Code Website":
+        - cell "View request 9947":
+          - button "View request 9947": Details
+      - row "11/28/2026, 10:04:00 AM cleanup gateway openai/gpt-4o-mini Send measure call next please faster after progress still numbers small everyone schedule and customers on thanks because ticket so write meeting answers we then missed to teams for data good comments latest a for release design summary results today week update exports that the need before fix who moves. $0.000110 Unknown 100 / 50 644 50 Visual Studio Code Website View request 9966":
         - cell "11/28/2026, 10:04:00 AM":
           - time: 11/28/2026, 10:04:00 AM
         - cell "cleanup"
         - cell "gateway openai/gpt-4o-mini"
+        - cell "Send measure call next please faster after progress still numbers small everyone schedule and customers on thanks because ticket so write meeting answers we then missed to teams for data good comments latest a for release design summary results today week update exports that the need before fix who moves."
         - cell "$0.000110"
         - cell "Unknown"
-        - cell "88 / 44"
+        - cell "100 / 50"
         - cell "644"
-        - cell "44"
+        - cell "50"
         - cell "Visual Studio Code Website"
-      - row "11/28/2026, 10:04:00 AM transcription gateway openai/gpt-4o-mini-transcribe $0.001100 34 Unknown / Unknown 644 44 Visual Studio Code Website":
+        - cell "View request 9966":
+          - button "View request 9966": Details
+      - row "11/28/2026, 10:04:00 AM transcription gateway openai/gpt-4o-mini-transcribe send measure call next please faster after progress still numbers small everyone schedule and customers on thanks because ticket so write meeting answers we then missed to teams for data good comments latest a for release design summary results today week update exports that the need before fix who moves $0.001100 34 Unknown / Unknown 644 50 Visual Studio Code Website View request 9965":
         - cell "11/28/2026, 10:04:00 AM":
           - time: 11/28/2026, 10:04:00 AM
         - cell "transcription"
         - cell "gateway openai/gpt-4o-mini-transcribe"
+        - cell "send measure call next please faster after progress still numbers small everyone schedule and customers on thanks because ticket so write meeting answers we then missed to teams for data good comments latest a for release design summary results today week update exports that the need before fix who moves"
         - cell "$0.001100"
         - cell "34"
         - cell "Unknown / Unknown"
         - cell "644"
-        - cell "44"
+        - cell "50"
         - cell "Visual Studio Code Website"
+        - cell "View request 9965":
+          - button "View request 9965": Details
   - paragraph: Showing 50 of 10000 requests. App and project totals count each session once, using its latest transcription.
   - button "Show more"
