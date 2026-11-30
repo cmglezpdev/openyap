@@ -21,6 +21,7 @@ export function createTray({ dictation, toggle, open }: {
     if (serialized === previous) return
     previous = serialized
     tray.setContextMenu(Menu.buildFromTemplate(model.map(item => ({ ...item, click() {
+      if (['open', 'settings', 'history'].includes(item.id)) performance.mark('openyap:main-window:open')
       switch (item.id) {
         case 'toggle': toggle(); break
         case 'history': open('history'); break

@@ -10,7 +10,6 @@ export function createMainWindow(resumeHotkeys: () => void) {
   let quitting = false
   app.on('before-quit', () => { quitting = true })
   function open(page?: AppEventPayload<'navigate'>): void {
-    performance.mark('openyap:main-window:open')
     if (window) {
       if (page) sendApp(window, 'navigate', page)
       showWindow(window)
