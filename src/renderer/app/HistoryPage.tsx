@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import type { HistoryEntry, Reply, RequestOutput } from '../../shared/app-ipc'
+import type { HistoryEntry, Reply, RequestOutput } from '@shared/app-ipc'
 import { Button } from './components/ui/button'
 
 const actionLabels = { retry: 'Retry', clean: 'Clean again', transcribe: 'Transcribe again' }

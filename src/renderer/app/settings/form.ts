@@ -1,6 +1,6 @@
-import { baseUrl, modelConfig } from '../../../shared/settings'
-import type { ModelConfig } from '../../../shared/settings'
-import type { ModelDraft } from '../../../shared/model-draft'
+import { baseUrl, modelConfig } from '@shared/settings'
+import type { ModelConfig } from '@shared/settings'
+import type { ModelDraft } from '@shared/model-draft'
 
 export function draftFromConfig(config: ModelConfig | null): ModelDraft {
   return config ? { ...config, baseUrl: config.baseUrl ?? '' } : { provider: 'gateway', baseUrl: '', keyRef: null, model: '' }

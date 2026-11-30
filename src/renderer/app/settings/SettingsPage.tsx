@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import type { SettingsView } from '../../../shared/app-ipc'
+import type { SettingsView } from '@shared/app-ipc'
 import { HotkeyCard } from './HotkeyCard'
 import { ModelCard } from './ModelCard'
 import { ProjectsCard } from './ProjectsCard'

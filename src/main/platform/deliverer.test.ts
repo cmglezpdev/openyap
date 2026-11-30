@@ -1,7 +1,7 @@
 import { afterEach, expect, test, vi } from 'vitest'
 import { createDeliverer, clipboardRestoreDelayMs } from './deliverer'
 import type { Clipboard } from './deliverer'
-import { intents } from '../../shared/ipc'
+import { intents } from '@shared/ipc'
 
 const sessionId = intents.captureFailed.parse({ id: '00000000-0000-4000-8000-000000000001', error: 'test' }).id
 const target = { bundleId: 'com.apple.TextEdit', appName: 'TextEdit', windowTitle: null, project: null }

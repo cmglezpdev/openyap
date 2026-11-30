@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
-import { requests } from '../../shared/app-ipc'
-import { defaultCleanupPrompt } from '../../shared/settings'
+import { requests } from '@shared/app-ipc'
+import { defaultCleanupPrompt } from '@shared/settings'
 import { Button } from './components/ui/button'
 
 export function PromptPage() {

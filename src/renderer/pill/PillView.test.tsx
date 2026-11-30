@@ -1,9 +1,9 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { expect, test } from 'vitest'
-import { intents } from '../../shared/ipc'
-import type { Session } from '../../shared/session'
+import { intents } from '@shared/ipc'
+import type { Session } from '@shared/session'
 import { PillView } from './PillView'
-import { presentationOf } from '../../shared/pill'
+import { presentationOf } from '@shared/pill'
 
 const id = intents.captureFailed.parse({ id: '00000000-0000-4000-8000-000000000001', error: 'test' }).id
 const base = { id, seq: 1, startedAt: 10, audioPath: 'one.webm', rawText: 'raw', finalText: 'final', cleanupError: null }

@@ -1,11 +1,11 @@
 import { useState } from 'react'
-import type { SettingsView } from '../../../shared/app-ipc'
-import { recordingSound, recordingSoundLabels } from '../../../shared/sounds'
-import type { RecordingSound } from '../../../shared/sounds'
-import { createSoundPlayer } from '../../sounds/player'
-import { Button } from '../components/ui/button'
-import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card'
-import { NativeSelect, NativeSelectOption } from '../components/ui/native-select'
+import type { SettingsView } from '@shared/app-ipc'
+import { recordingSound, recordingSoundLabels } from '@shared/sounds'
+import type { RecordingSound } from '@shared/sounds'
+import { createSoundPlayer } from '@renderer/sounds/player'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 
 export function SoundCard({ sound, pauseMedia, onSaved }: { sound: RecordingSound; pauseMedia: boolean; onSaved(settings: SettingsView): void }) {
   const [mediaEnabled, setMediaEnabled] = useState(pauseMedia)

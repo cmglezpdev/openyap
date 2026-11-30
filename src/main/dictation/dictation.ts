@@ -1,5 +1,5 @@
-import type { DeliveryTarget } from '../../shared/delivery'
-import type { SessionId } from '../../shared/session'
+import type { DeliveryTarget } from '@shared/delivery'
+import type { SessionId } from '@shared/session'
 import { initialState, nextDeliverable, transition } from './reducer'
 import type { DictationState, SessionEvent } from './reducer'
 

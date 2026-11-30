@@ -1,5 +1,5 @@
-import { matchProject } from '../../shared/project-rules'
-import type { ProjectRule } from '../../shared/project-rules'
+import { matchProject } from '@shared/project-rules'
+import type { ProjectRule } from '@shared/project-rules'
 
 type Window = { windowTitle: string | null; documentUrl: string | null }
 

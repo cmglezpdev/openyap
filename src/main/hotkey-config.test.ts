@@ -2,7 +2,7 @@ import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, expect, test, vi } from 'vitest'
-import { defaultHotkeys } from '../shared/hotkeys'
+import { defaultHotkeys } from '@shared/hotkeys'
 import { createHotkeyConfig } from './hotkey-config'
 import { createSettingsStore } from './storage/settings'
 

@@ -1,11 +1,11 @@
 import { useState } from 'react'
-import { requests } from '../../../shared/app-ipc'
-import type { SettingsView } from '../../../shared/app-ipc'
-import type { DictatedApp } from '../../../shared/history'
-import type { ProjectRule } from '../../../shared/project-rules'
-import { Button } from '../components/ui/button'
-import { Input } from '../components/ui/input'
-import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card'
+import { requests } from '@shared/app-ipc'
+import type { SettingsView } from '@shared/app-ipc'
+import type { DictatedApp } from '@shared/history'
+import type { ProjectRule } from '@shared/project-rules'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 
 export function ProjectsCard({ rules, onSaved }: { rules: ProjectRule[]; onSaved(settings: SettingsView): void }) {
   const [draft, setDraft] = useState(rules)

@@ -1,7 +1,7 @@
 import { readFile, rename } from 'node:fs/promises'
 import { join } from 'node:path'
-import { parseSettings, settingsSchema } from '../../shared/settings'
-import type { Settings } from '../../shared/settings'
+import { parseSettings, settingsSchema } from '@shared/settings'
+import type { Settings } from '@shared/settings'
 import { atomicWrite } from './atomic-write'
 
 export type SettingsStore = Awaited<ReturnType<typeof createSettingsStore>>

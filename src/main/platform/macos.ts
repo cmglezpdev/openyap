@@ -1,4 +1,4 @@
-import type { ProjectRule } from '../../shared/project-rules'
+import type { ProjectRule } from '@shared/project-rules'
 import { spawn } from 'node:child_process'
 import { join } from 'node:path'
 import { app, systemPreferences } from 'electron'

@@ -15,7 +15,10 @@
     "jsx": "react-jsx",
     "types": ["node", "vite/client", "electron-vite/node"],
     "paths": {
-      "@/*": ["./src/renderer/app/*"]
+      "@/*": ["./src/renderer/app/*"],
+      "@renderer/*": ["./src/renderer/*"],
+      "@shared/*": ["./src/shared/*"],
+      "@main/*": ["./src/main/*"]
     }
   },
   "include": ["src/**/*.ts", "src/**/*.tsx", "*.config.ts", "tests/**/*.ts"],

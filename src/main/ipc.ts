@@ -1,7 +1,7 @@
 import { ipcMain } from 'electron'
 import type { BrowserWindow } from 'electron'
-import { channel, intents } from '../shared/ipc'
-import type { Intent, Payload, PillEvents } from '../shared/ipc'
+import { channel, intents } from '@shared/ipc'
+import type { Intent, Payload, PillEvents } from '@shared/ipc'
 
 export type IntentHandlers = { [K in Intent]: (payload: Payload<K>) => void | Promise<void> }
 

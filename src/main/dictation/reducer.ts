@@ -1,5 +1,5 @@
-import type { DeliveryTarget } from '../../shared/delivery'
-import type { Session, SessionId } from '../../shared/session'
+import type { DeliveryTarget } from '@shared/delivery'
+import type { Session, SessionId } from '@shared/session'
 
 export type DictationState = {
   readonly sessions: readonly Session[]

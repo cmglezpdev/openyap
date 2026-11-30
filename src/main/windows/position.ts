@@ -1,4 +1,4 @@
-import { pillWindowSize } from '../../shared/pill'
+import { pillWindowSize } from '@shared/pill'
 
 type Rectangle = { x: number; y: number; width: number; height: number }
 export const pillSize = pillWindowSize({ kind: 'idle' })

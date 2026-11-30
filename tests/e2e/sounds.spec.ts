@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { expect, test } from '@playwright/test'
-import { recordingSound } from '../../src/shared/sounds'
+import { recordingSound } from '@shared/sounds'
 import { configuredCapture } from './configured-capture'
 import { audioAudible, cleanup, launch, temporaryUserData, windowByTitle } from './helpers'
 

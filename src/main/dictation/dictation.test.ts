@@ -1,6 +1,6 @@
-import type { DeliveryTarget } from '../../shared/delivery'
+import type { DeliveryTarget } from '@shared/delivery'
 import { expect, test, vi } from 'vitest'
-import type { Session, SessionId } from '../../shared/session'
+import type { Session, SessionId } from '@shared/session'
 import { createDictation } from './dictation'
 import type { CommandResult, Dictation } from './dictation'
 import type { DictationState } from './reducer'

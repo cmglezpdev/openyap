@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { matchProject } from '../../shared/project-rules'
+import { matchProject } from '@shared/project-rules'
 import { projectFor } from './project-rules'
 
 test('Cursor extracts the workspace from the observed S1 title', () => {

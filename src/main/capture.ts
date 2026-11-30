@@ -18,7 +18,7 @@ import { registerPillIpc, sendPill } from './ipc'
 import { shutDown } from './shutdown'
 import { installPermissions } from './permissions'
 import type { SettingsStore } from './storage/settings'
-import { presentationOf, pillWindowSize } from '../shared/pill'
+import { presentationOf, pillWindowSize } from '@shared/pill'
 import { movePill, resizePill, savedPillPosition } from './windows/pill'
 
 export function connectCapture(pill: BrowserWindow, userData: string, settings: SettingsStore, secrets: SecretStore, openSettings: () => void, platform: Platform, history: History, closeDatabase: () => void) {

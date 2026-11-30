@@ -1,11 +1,11 @@
 import type { DatabaseSync } from 'node:sqlite'
 import { z } from 'zod'
-import { deliveryTarget } from '../../shared/delivery'
-import { dictatedApp } from '../../shared/history'
-import type { DictatedApp } from '../../shared/history'
-import { sessionId } from '../../shared/session'
-import type { Session, SessionId } from '../../shared/session'
-import type { Dictation } from '../dictation/dictation'
+import { deliveryTarget } from '@shared/delivery'
+import { dictatedApp } from '@shared/history'
+import type { DictatedApp } from '@shared/history'
+import { sessionId } from '@shared/session'
+import type { Session, SessionId } from '@shared/session'
+import type { Dictation } from '@main/dictation/dictation'
 
 const base = z.object({
   id: sessionId, startedAt: z.number(), audioPath: z.string().nullable(),

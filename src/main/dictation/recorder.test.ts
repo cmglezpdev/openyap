@@ -1,6 +1,6 @@
 import { expect, test, vi } from 'vitest'
-import { intents } from '../../shared/ipc'
-import type { CaptureCommand } from '../../shared/ipc'
+import { intents } from '@shared/ipc'
+import type { CaptureCommand } from '@shared/ipc'
 import { createDictation } from './dictation'
 import { createRecorder } from './recorder'
 

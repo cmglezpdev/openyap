@@ -4,7 +4,7 @@ import { promisify } from 'node:util'
 import { readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { expect, test } from '@playwright/test'
-import { providerServer } from '../../src/main/providers/test-server'
+import { providerServer } from '@main/providers/test-server'
 import { audioAudible, audioStarted, cleanup, launch, observe, temporaryUserData, windowByTitle } from './helpers'
 import { configureCompatible, keyMatches, restoreClipboard, saveClipboard } from './provider-helpers'
 

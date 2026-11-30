@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { requests } from '../../shared/app-ipc'
+import { requests } from '@shared/app-ipc'
 import { Button } from './components/ui/button'
 import { Input } from './components/ui/input'
 

@@ -1,6 +1,6 @@
 import { afterEach, expect, test, vi } from 'vitest'
-import { intents } from '../../shared/ipc'
-import type { RecordingSound } from '../../shared/sounds'
+import { intents } from '@shared/ipc'
+import type { RecordingSound } from '@shared/sounds'
 import { createCapture } from './capture'
 
 const id = intents.captureFailed.parse({ id: crypto.randomUUID(), error: 'fixture' }).id

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { sessionId } from '../../shared/session'
+import { sessionId } from '@shared/session'
 import { trayModel } from './tray-model'
 
 const base = { id: sessionId.parse('11111111-1111-1111-1111-111111111111'), seq: 0, startedAt: 1 }

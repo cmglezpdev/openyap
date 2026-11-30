@@ -1,9 +1,9 @@
 import { useEffect, useEffectEvent, useState } from 'react'
-import type { SettingsView } from '../../../shared/app-ipc'
-import { formatShortcut, shortcutFromKeyboard } from '../../../shared/hotkeys'
-import type { HotkeyAction, Hotkeys, Shortcut } from '../../../shared/hotkeys'
-import { Button } from '../components/ui/button'
-import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card'
+import type { SettingsView } from '@shared/app-ipc'
+import { formatShortcut, shortcutFromKeyboard } from '@shared/hotkeys'
+import type { HotkeyAction, Hotkeys, Shortcut } from '@shared/hotkeys'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 
 const rows: { action: HotkeyAction; title: string; hint: string }[] = [
   { action: 'toggle', title: 'Toggle', hint: 'Press once to start recording and again to stop.' },

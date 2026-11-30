@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { keyRef } from '../../../shared/settings'
+import { keyRef } from '@shared/settings'
 import { configFromDraft, draftFromConfig } from './form'
 
 const ref = keyRef.parse(crypto.randomUUID())

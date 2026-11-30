@@ -1,6 +1,6 @@
 import { readdir, rm } from 'node:fs/promises'
 import { basename, join } from 'node:path'
-import type { SessionId } from '../shared/session'
+import type { SessionId } from '@shared/session'
 import type { History } from './storage/history'
 
 export const removeAudio = (path: string): Promise<void> => rm(path, { force: true })

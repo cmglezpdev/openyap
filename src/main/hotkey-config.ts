@@ -1,4 +1,4 @@
-import type { Hotkeys } from '../shared/hotkeys'
+import type { Hotkeys } from '@shared/hotkeys'
 import type { Platform } from './platform/platform'
 import type { SettingsStore } from './storage/settings'
 

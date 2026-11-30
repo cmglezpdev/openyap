@@ -1,6 +1,6 @@
 import { afterEach, expect, test, vi } from 'vitest'
 import { createDictation } from './dictation/dictation'
-import { settingsSchema } from '../shared/settings'
+import { settingsSchema } from '@shared/settings'
 import { createMediaControl, resumeGraceMs, resumeObservationMs } from './media-control'
 
 function setup() {

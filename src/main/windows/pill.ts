@@ -1,6 +1,6 @@
 import { join } from 'node:path'
 import { BrowserWindow, screen } from 'electron'
-import type { Settings } from '../../shared/settings'
+import type { Settings } from '@shared/settings'
 import { background, showOverlay } from './background'
 import { pillBoundsFromAnchor, pillPosition, pillSize } from './position'
 

@@ -1,8 +1,8 @@
 import { join } from 'node:path'
 import { app, BrowserWindow } from 'electron'
-import { APP_NAME } from '../../shared/app'
-import type { AppEventPayload } from '../../shared/app-ipc'
-import { sendApp } from '../app-ipc'
+import { APP_NAME } from '@shared/app'
+import type { AppEventPayload } from '@shared/app-ipc'
+import { sendApp } from '@main/app-ipc'
 import { background, showWindow } from './background'
 
 export function createMainWindow(resumeHotkeys: () => void) {

@@ -3,8 +3,8 @@ import { createOpenAI } from '@ai-sdk/openai'
 import { createOpenAICompatible } from '@ai-sdk/openai-compatible'
 import { z } from 'zod'
 import type { LanguageModel, TranscriptionModel } from 'ai'
-import type { ProviderKind } from '../../shared/settings'
-import type { ModelInfo } from '../../shared/providers'
+import type { ProviderKind } from '@shared/settings'
+import type { ModelInfo } from '@shared/providers'
 
 export type ProviderClient = {
   transcriptionModel(id: string): TranscriptionModel

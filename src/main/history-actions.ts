@@ -1,5 +1,5 @@
-import type { HistoryAction } from '../shared/history'
-import type { SessionId } from '../shared/session'
+import type { HistoryAction } from '@shared/history'
+import type { SessionId } from '@shared/session'
 import type { createPipeline } from './pipeline'
 import type { History, HistoryRow } from './storage/history'
 import type { SettingsStore } from './storage/settings'

@@ -1,4 +1,4 @@
-import type { RecordingSound, SoundCue } from '../../shared/sounds'
+import type { RecordingSound, SoundCue } from '@shared/sounds'
 import feltStart from './felt-start.wav?inline'
 import feltStop from './felt-stop.wav?inline'
 import feltDuoStart from './felt-duo-start.wav?inline'

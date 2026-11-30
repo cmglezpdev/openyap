@@ -1,6 +1,9 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["typescript", "react"],
+  "plugins": [
+    "typescript",
+    "react"
+  ],
   "ignorePatterns": [
     "spikes/**",
     ".claude/**",
@@ -11,5 +14,96 @@
     "coverage/**",
     "test-results/**",
     "playwright-report/**"
+  ],
+  "overrides": [
+    {
+      "files": [
+        "tests/**/*.ts"
+      ],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^\\.\\./",
+                "message": "Import through @main/, @renderer/ or @shared/ instead of a parent-relative path."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": [
+        "src/main/**/*.ts"
+      ],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^\\.\\./",
+                "message": "Import through @main/ or @shared/ instead of a parent-relative path."
+              },
+              {
+                "regex": "^@(renderer)?/",
+                "message": "Only the renderer imports @/ and @renderer/. Share code through @shared/."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": [
+        "src/preload/**/*.ts",
+        "src/shared/**/*.ts"
+      ],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^\\.\\./",
+                "message": "Import through @shared/ instead of a parent-relative path."
+              },
+              {
+                "regex": "^@(renderer|main)?/",
+                "message": "Preload and shared code import only @shared/."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": [
+        "src/renderer/**/*.{ts,tsx}"
+      ],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^\\.\\./",
+                "message": "Import through @/ (the app window), @renderer/ (pill and sounds) or @shared/ instead of a parent-relative path."
+              },
+              {
+                "regex": "^@main/",
+                "message": "Only main and the tests import @main/. Share code through @shared/."
+              },
+              {
+                "regex": "^@renderer/app/",
+                "message": "Import the app window through @/."
+              }
+            ]
+          }
+        ]
+      }
+    }
   ]
 }

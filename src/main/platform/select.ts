@@ -1,4 +1,4 @@
-import type { ProjectRule } from '../../shared/project-rules'
+import type { ProjectRule } from '@shared/project-rules'
 import { app, clipboard } from 'electron'
 import { z } from 'zod'
 import { createMacosPlatform } from './macos'

@@ -1,6 +1,6 @@
 import { createServer } from 'node:http'
 import type { IncomingHttpHeaders } from 'node:http'
-import type { ProviderKind } from '../../shared/settings'
+import type { ProviderKind } from '@shared/settings'
 
 export type ProviderRequest = { path: string; method: string | undefined; headers: IncomingHttpHeaders; body: string }
 export async function providerServer(kind: ProviderKind, options: { error?: string; transcriptionError?: string; cleanupError?: string; delay?: number; rawText?: string; finalText?: string; transcriptions?: { text: string; delayMs: number }[] } = {}) {

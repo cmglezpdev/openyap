@@ -1,5 +1,5 @@
 import { expect } from '@playwright/test'
-import { providerServer } from '../../src/main/providers/test-server'
+import { providerServer } from '@main/providers/test-server'
 import { cleanup, launch, windowByTitle } from './helpers'
 import { configureCompatible, restoreClipboard, saveClipboard } from './provider-helpers'
 

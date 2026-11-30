@@ -1,5 +1,5 @@
-import type { Session } from '../../shared/session'
-import { presentationOf } from '../../shared/pill'
+import type { Session } from '@shared/session'
+import { presentationOf } from '@shared/pill'
 
 export function trayModel(sessions: readonly Session[]) {
   const presentation = presentationOf(sessions)

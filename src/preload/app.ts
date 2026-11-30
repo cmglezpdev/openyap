@@ -1,7 +1,7 @@
 import { contextBridge, ipcRenderer } from 'electron'
-import { appChannel } from '../shared/app-channel'
+import { appChannel } from '@shared/app-channel'
 import { bufferLatest } from './latest'
-import type { AppEvent, AppEventPayload, OpenYapApp, Reply, Request, RequestInput, RequestOutput } from '../shared/app-ipc'
+import type { AppEvent, AppEventPayload, OpenYapApp, Reply, Request, RequestInput, RequestOutput } from '@shared/app-ipc'
 
 function request<K extends Request>(name: K) {
   return (input?: RequestInput<K>): Promise<Reply<RequestOutput<K>>> => ipcRenderer.invoke(appChannel(name), input)

@@ -1,12 +1,12 @@
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { z } from 'zod'
-import { keyBinding, bindingFor, keyMatches } from '../../shared/key-binding'
-import type { KeyBinding, KeySource } from '../../shared/key-binding'
-import type { Settings } from '../../shared/settings'
-import { keyRef } from '../../shared/settings'
-import type { KeyRef } from '../../shared/settings'
-import { atomicWrite } from '../storage/atomic-write'
+import { keyBinding, bindingFor, keyMatches } from '@shared/key-binding'
+import type { KeyBinding, KeySource } from '@shared/key-binding'
+import type { Settings } from '@shared/settings'
+import { keyRef } from '@shared/settings'
+import type { KeyRef } from '@shared/settings'
+import { atomicWrite } from '@main/storage/atomic-write'
 
 export type Cipher = { isAvailable(): boolean; encrypt(plain: string): Buffer; decrypt(data: Buffer): string }
 export type SecretStore = ReturnType<typeof createSecretStore>

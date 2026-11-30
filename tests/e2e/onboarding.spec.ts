@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { cleanup, launch, temporaryUserData, windowByTitle } from './helpers'
 import { captureEvidence } from './evidence'
-import { providerServer } from '../../src/main/providers/test-server'
+import { providerServer } from '@main/providers/test-server'
 import { navigate } from './p8-helpers'
 import { configureCompatible } from './provider-helpers'
 

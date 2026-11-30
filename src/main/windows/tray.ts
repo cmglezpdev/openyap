@@ -1,7 +1,7 @@
 import { join } from 'node:path'
 import { app, Menu, nativeImage, Tray } from 'electron'
-import type { Dictation } from '../dictation/dictation'
-import type { AppEventPayload } from '../../shared/app-ipc'
+import type { Dictation } from '@main/dictation/dictation'
+import type { AppEventPayload } from '@shared/app-ipc'
 import { background } from './background'
 import { trayModel } from './tray-model'
 

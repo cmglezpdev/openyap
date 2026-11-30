@@ -1,6 +1,6 @@
 import { contextBridge, ipcRenderer } from 'electron'
-import { channel } from '../shared/ipc'
-import type { Intent, OpenYap, Payload, PillEvents } from '../shared/ipc'
+import { channel } from '@shared/ipc'
+import type { Intent, OpenYap, Payload, PillEvents } from '@shared/ipc'
 
 function send<K extends Intent>(name: K) {
   return (payload?: Payload<K>): void => { ipcRenderer.send(channel(name), payload) }

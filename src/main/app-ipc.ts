@@ -1,8 +1,8 @@
 import { ipcMain } from 'electron'
 import type { BrowserWindow } from 'electron'
-import { appEvents, requestNames } from '../shared/app-ipc'
-import type { AppEvent, AppEventPayload } from '../shared/app-ipc'
-import { appChannel } from '../shared/app-channel'
+import { appEvents, requestNames } from '@shared/app-ipc'
+import type { AppEvent, AppEventPayload } from '@shared/app-ipc'
+import { appChannel } from '@shared/app-channel'
 import { handleAppRequest } from './app-handlers'
 import type { AppHandlers } from './app-handlers'
 

@@ -1,6 +1,6 @@
-import { holdCancelMs } from '../shared/hotkeys'
-import type { HotkeyEvent } from '../shared/hotkeys'
-import type { SessionId } from '../shared/session'
+import { holdCancelMs } from '@shared/hotkeys'
+import type { HotkeyEvent } from '@shared/hotkeys'
+import type { SessionId } from '@shared/session'
 
 type Hold =
   | { kind: 'idle' }

@@ -1,11 +1,11 @@
-import { maxAudioBytes } from '../../shared/ipc'
-import type { CaptureCommand, OpenYap } from '../../shared/ipc'
-import type { SessionId } from '../../shared/session'
+import { maxAudioBytes } from '@shared/ipc'
+import type { CaptureCommand, OpenYap } from '@shared/ipc'
+import type { SessionId } from '@shared/session'
 import { hasAudibleSignal } from './audio-level'
 import peakMeterUrl from './peak-meter.ts?worker&url'
-import type { RecordingSound, SoundCue } from '../../shared/sounds'
-import { barCount } from '../../shared/pill'
-import { holdCancelMs } from '../../shared/hotkeys'
+import type { RecordingSound, SoundCue } from '@shared/sounds'
+import { barCount } from '@shared/pill'
+import { holdCancelMs } from '@shared/hotkeys'
 
 type Recording = {
   type: 'recording'

@@ -1,6 +1,6 @@
 import { EventEmitter } from 'node:events'
 import { expect, test, vi } from 'vitest'
-import type { OpenYapApp } from '../shared/app-ipc'
+import type { OpenYapApp } from '@shared/app-ipc'
 
 const state = vi.hoisted((): { bridge: OpenYapApp | undefined } => ({ bridge: undefined }))
 const emitter = new EventEmitter()

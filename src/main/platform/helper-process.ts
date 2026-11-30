@@ -1,8 +1,8 @@
 import { createInterface } from 'node:readline'
 import type { Readable, Writable } from 'node:stream'
 import { z } from 'zod'
-import { hotkeyEventSchema } from '../../shared/hotkeys'
-import type { HotkeyAction, HotkeyEvent, Hotkeys } from '../../shared/hotkeys'
+import { hotkeyEventSchema } from '@shared/hotkeys'
+import type { HotkeyAction, HotkeyEvent, Hotkeys } from '@shared/hotkeys'
 
 export const pasteResult = z.object({
   bundleId: z.string(), appName: z.string(), windowTitle: z.string().nullable(), documentUrl: z.string().nullable(),

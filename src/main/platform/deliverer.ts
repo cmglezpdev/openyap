@@ -1,4 +1,4 @@
-import type { Deliverer } from '../dictation/dictation'
+import type { Deliverer } from '@main/dictation/dictation'
 import type { Platform } from './platform'
 
 export const clipboardRestoreDelayMs = 80

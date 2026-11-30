@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import type { ElectronApplication } from '@playwright/test'
-import { providerServer } from '../../src/main/providers/test-server'
+import { providerServer } from '@main/providers/test-server'
 import { cleanup, launch, temporaryUserData, windowByTitle } from './helpers'
 import { configureCompatible } from './provider-helpers'
 

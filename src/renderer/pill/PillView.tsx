@@ -1,8 +1,8 @@
 import { useRef } from 'react'
 import type { PointerEvent, Ref } from 'react'
-import { barCount, capsuleSizes, indicators, noticeMaxHeight, noticeWidth, presentationOf } from '../../shared/pill'
-import type { PillNotice, Presentation } from '../../shared/pill'
-import type { Session } from '../../shared/session'
+import { barCount, capsuleSizes, indicators, noticeMaxHeight, noticeWidth, presentationOf } from '@shared/pill'
+import type { PillNotice, Presentation } from '@shared/pill'
+import type { Session } from '@shared/session'
 
 type Props = {
   sessions: readonly Session[]

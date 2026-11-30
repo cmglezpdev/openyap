@@ -1,4 +1,4 @@
-import type { ModelRole } from '../shared/settings'
+import type { ModelRole } from '@shared/settings'
 import type { Cleaner, Transcriber } from './dictation/dictation'
 import type { Providers, ProviderClient } from './providers'
 import { withProviderKey } from './providers/errors'

@@ -1,5 +1,5 @@
-import type { CaptureCommand, CaptureFailed, CaptureFinished, StartCue } from '../../shared/ipc'
-import type { SessionId } from '../../shared/session'
+import type { CaptureCommand, CaptureFailed, CaptureFinished, StartCue } from '@shared/ipc'
+import type { SessionId } from '@shared/session'
 import type { Dictation } from './dictation'
 
 type Phase =

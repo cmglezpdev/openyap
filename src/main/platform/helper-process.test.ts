@@ -1,7 +1,7 @@
 import { EventEmitter } from 'node:events'
 import { PassThrough } from 'node:stream'
 import { expect, test, vi } from 'vitest'
-import { defaultHotkeys } from '../../shared/hotkeys'
+import { defaultHotkeys } from '@shared/hotkeys'
 import { crashBudgetResetMs, createHelperProcess } from './helper-process'
 
 const target = { bundleId: 'com.apple.TextEdit', appName: 'TextEdit', windowTitle: 'Untitled', documentUrl: null }
