@@ -46,7 +46,27 @@ const pillBounds = (app: ElectronApplication) =>
   )
 
 // The size transition and the deferred window shrink have both finished.
+// The window has stopped changing size, which includes a deferred shrink.
+async function stableBounds(app: ElectronApplication) {
+  let last = await pillBounds(app)
+
+  for (let attempt = 0; attempt < 20; attempt++) {
+    await new Promise((resolve) => setTimeout(resolve, 700))
+
+    const next = await pillBounds(app)
+
+    if (JSON.stringify(next) === JSON.stringify(last)) return next
+
+    last = next
+  }
+
+  throw new Error('The pill window never settled')
+}
+
 const settled = (pill: Page) => pill.waitForTimeout(900)
+
+// Outside the viewport, so the pointer leaves the pill surface as well as the capsule.
+const leave = (pill: Page) => pill.mouse.move(-20, -20)
 
 test('every pill state draws in black and gray with the capsule fully inside its window', async () => {
   test.setTimeout(90_000)
@@ -136,7 +156,7 @@ test('an idle pill runs no animation until the pointer is over it, and reduced m
     await expect.poll(() => running(pill)).toContain('ripple')
     await expect(capsule).toHaveCSS('transform', /matrix\(1\.07/)
 
-    await pill.mouse.move(0, 0)
+    await leave(pill)
     await expect.poll(() => running(pill)).toEqual([])
 
     await pill.emulateMedia({ reducedMotion: 'reduce' })
@@ -182,6 +202,215 @@ test('the audio bars follow the level with transform only and never change their
     expect(new Set(samples.flat().map((sample) => sample.transform)).size).toBeGreaterThan(1)
 
     await pill.getByRole('button', { name: 'Cancel recording' }).click()
+  } finally {
+    await h.close()
+  }
+})
+
+test('the disabled pill and the setup notice use the same black and gray', async () => {
+  const h = await scenario({}, false)
+
+  try {
+    const { pill } = h
+    const evidence = { animations: 'disabled' as const }
+
+    await settled(pill)
+    await captureEvidence(pill, 'p10-pill-disabled.png', evidence)
+    await pill.locator('.capsule').hover()
+
+    await expect(pill.getByRole('status')).toHaveText(
+      'Set up a transcription API key in Settings first.',
+    )
+
+    await settled(pill)
+    await captureEvidence(pill, 'p10-pill-setup-notice.png', evidence)
+  } finally {
+    await h.close()
+  }
+})
+
+const reason = (length: number) =>
+  Array.from({ length }, (_, index) => `word${index + 1}`)
+    .join(' ')
+    .slice(0, length)
+
+// A capture failure carries the message as written, where a provider error is cut at 200 characters.
+async function failedRecording(h: Awaited<ReturnType<typeof scenario>>, message: string) {
+  const { pill } = h
+
+  await pill.getByRole('button', { name: 'Start recording', exact: true }).click()
+  await audioStarted(pill)
+
+  const id = await pill.locator('[data-session-id]').getAttribute('data-session-id')
+
+  await pill.evaluate(
+    ({ id, error }) => {
+      window.openyap.captureFailed({ id: id as never, error })
+    },
+    { id, error: message },
+  )
+
+  await expect(pill.getByRole('alert')).toBeVisible()
+  await leave(pill)
+  await settled(pill)
+}
+
+// Records the notice, the capsule and the viewport on every frame until stopped.
+const watchFrames = (pill: Page) =>
+  pill.evaluate(() => {
+    const frames: {
+      noticeTop: number
+      noticeBottom: number
+      capsuleBottom: number
+      viewport: number
+      expanded: string | null
+      cut: boolean
+    }[] = []
+
+    let stop = false
+
+    function sample(): void {
+      const notice = document.querySelector('.pill-notice')
+      const text = notice?.querySelector('p')
+      const capsule = document.querySelector('.capsule')?.getBoundingClientRect()
+
+      if (notice && text && capsule) {
+        const box = notice.getBoundingClientRect()
+
+        frames.push({
+          noticeTop: box.top,
+          noticeBottom: box.bottom,
+          capsuleBottom: capsule.bottom,
+          viewport: window.innerHeight,
+          expanded: notice.getAttribute('data-expanded'),
+          cut:
+            notice.getAttribute('data-expanded') === 'true' &&
+            text.scrollHeight > text.clientHeight,
+        })
+      }
+
+      if (!stop) requestAnimationFrame(sample)
+    }
+
+    requestAnimationFrame(sample)
+
+    Object.assign(window, {
+      stopFrames: () => {
+        stop = true
+
+        return frames
+      },
+    })
+  })
+
+const stopFrames = (pill: Page) =>
+  pill.evaluate(() =>
+    (
+      window as unknown as {
+        stopFrames(): {
+          noticeTop: number
+          noticeBottom: number
+          capsuleBottom: number
+          viewport: number
+          expanded: string | null
+          cut: boolean
+        }[]
+      }
+    ).stopFrames(),
+  )
+
+test('a long error shows one line with a more hint, expands while hovered, and no frame is clipped', async () => {
+  test.setTimeout(60_000)
+
+  const h = await scenario()
+
+  try {
+    const { app, pill } = h
+    const evidence = { animations: 'disabled' as const }
+    const notice = pill.locator('.pill-notice')
+    const text = notice.locator('p')
+
+    await failedRecording(h, reason(240))
+    await expect(notice).toHaveAttribute('data-expanded', 'false')
+    await expect(notice.locator('.notice-more')).toBeVisible()
+    expect(await text.evaluate((p) => p.getBoundingClientRect().height)).toBe(16)
+    expect(await text.evaluate((p) => p.scrollWidth > p.clientWidth)).toBe(true)
+
+    const collapsed = await stableBounds(app)
+
+    await captureEvidence(pill, 'p10-pill-error-collapsed.png', evidence)
+
+    await watchFrames(pill)
+    await pill.locator('.capsule').hover()
+    await expect(notice).toHaveAttribute('data-expanded', 'true')
+    await expect(notice.locator('.notice-more')).toHaveCount(0)
+    await settled(pill)
+    await captureEvidence(pill, 'p10-pill-error-expanded.png', evidence)
+
+    const expanded = await pillBounds(app)
+
+    expect(expanded?.height).toBeGreaterThan(collapsed?.height ?? 0)
+
+    // The window grows upward and the capsule stays where it was.
+    expect((expanded?.y ?? 0) + (expanded?.height ?? 0)).toBe(
+      (collapsed?.y ?? 0) + (collapsed?.height ?? 0),
+    )
+
+    await leave(pill)
+    await expect(notice).toHaveAttribute('data-expanded', 'false')
+
+    await expect
+      .poll(() => pillBounds(app).then((bounds) => bounds?.height))
+      .toBe(collapsed?.height)
+
+    const frames = await stopFrames(pill)
+
+    expect(frames.some((frame) => frame.expanded === 'true')).toBe(true)
+
+    for (const frame of frames) {
+      expect(frame.noticeTop).toBeGreaterThanOrEqual(0)
+      expect(frame.noticeBottom).toBeLessThanOrEqual(frame.viewport)
+      expect(frame.capsuleBottom).toBeLessThanOrEqual(frame.viewport)
+      expect(frame.cut).toBe(false)
+    }
+
+    console.log(
+      `Expand and collapse: ${frames.length} frames sampled, window ${collapsed?.height} px collapsed and ${expanded?.height} px expanded, no frame clipped`,
+    )
+  } finally {
+    await h.close()
+  }
+})
+
+test('an error past ten lines scrolls inside its box and the box stays in the window', async () => {
+  const h = await scenario()
+
+  try {
+    const { pill } = h
+    const notice = pill.locator('.pill-notice')
+    const text = notice.locator('p')
+
+    await failedRecording(h, reason(900))
+    await pill.locator('.capsule').hover()
+    await expect(notice).toHaveAttribute('data-expanded', 'true')
+    await settled(pill)
+
+    const box = await text.evaluate((p) => ({
+      client: p.clientHeight,
+      scroll: p.scrollHeight,
+      bottom: p.getBoundingClientRect().bottom,
+      top: p.getBoundingClientRect().top,
+      viewport: window.innerHeight,
+    }))
+
+    expect(box.client).toBeLessThanOrEqual(160)
+    expect(box.scroll).toBeGreaterThan(box.client)
+    expect(box.top).toBeGreaterThanOrEqual(0)
+    expect(box.bottom).toBeLessThanOrEqual(box.viewport)
+
+    await text.hover()
+    await pill.mouse.wheel(0, 200)
+    await expect.poll(() => text.evaluate((p) => p.scrollTop)).toBeGreaterThan(0)
   } finally {
     await h.close()
   }

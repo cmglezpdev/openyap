@@ -168,3 +168,17 @@ test('the error popup marks the reason as an error', () => {
   expect(html).toContain('<p>Provider unavailable</p>')
   expect(html).not.toContain('blocked-content')
 })
+
+test('an error notice starts collapsed and a setup hint shows in full', () => {
+  const error = renderToStaticMarkup(
+    <PillView sessions={[]} notice={{ kind: 'error', message: 'a long reason' }} {...actions} />,
+  )
+
+  const setup = renderToStaticMarkup(
+    <PillView sessions={[]} notice={{ kind: 'setup', message: 'Set up a key.' }} {...actions} />,
+  )
+
+  expect(error).toContain('data-expanded="false"')
+  expect(error).not.toContain('notice-more')
+  expect(setup).toContain('data-expanded="true"')
+})

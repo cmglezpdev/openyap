@@ -9,13 +9,30 @@ export const pillNotice = z.discriminatedUnion('kind', [
 export type PillNotice = z.infer<typeof pillNotice>
 export const noticeWidth = 320
 
-const noticeCharsPerLine = 36
-const noticeMaxLines = 4
+const noticeLineHeight = 16
+const noticeChrome = 18
+const noticeExpandedLines = 10
 
-export const noticeMaxHeight = (notice: PillNotice): number =>
-  Math.min(noticeMaxLines, Math.max(1, Math.ceil(notice.message.length / noticeCharsPerLine))) *
-    16 +
-  18
+// A conservative estimate: 28 characters fit on a line even in wide capitals, so the window is
+// never shorter than the text. Real text takes fewer lines and the extra room stays transparent.
+const noticeCharsPerLine = 28
+
+const noticeLines = (message: string): number =>
+  message
+    .split('\n')
+    .reduce((lines, line) => lines + Math.max(1, Math.ceil(line.length / noticeCharsPerLine)), 0)
+
+// A setup hint is short and always shows in full. An error shows one line until the pointer is over
+// the pill, then up to ten lines, and scrolls past that.
+export const noticeExpanded = (notice: PillNotice, hovered: boolean): boolean =>
+  notice.kind === 'setup' || hovered
+
+// The tallest the text may grow. The notice scrolls past it, so it never outgrows the window.
+export const noticeTextHeight = (notice: PillNotice, expanded: boolean): number =>
+  (expanded ? Math.min(noticeExpandedLines, noticeLines(notice.message)) : 1) * noticeLineHeight
+
+export const noticeHeight = (notice: PillNotice, expanded: boolean): number =>
+  noticeTextHeight(notice, expanded) + noticeChrome
 
 type Indicator = {
   label: string
@@ -75,7 +92,11 @@ export const sizeTransitionMs = 520
 
 const sessionDotsRow = 8
 
-export function pillWindowSize(presentation: Presentation, notice: PillNotice | null = null) {
+export function pillWindowSize(
+  presentation: Presentation,
+  notice: PillNotice | null = null,
+  hovered = false,
+) {
   const capsule = capsuleSizes[presentation.kind]
 
   return {
@@ -84,7 +105,7 @@ export function pillWindowSize(presentation: Presentation, notice: PillNotice | 
       capsule.height +
       2 * windowMargin +
       (presentation.kind === 'idle' ? 0 : sessionDotsRow) +
-      (notice ? noticeMaxHeight(notice) + 4 : 0),
+      (notice ? noticeHeight(notice, noticeExpanded(notice, hovered)) + 4 : 0),
   }
 }
 

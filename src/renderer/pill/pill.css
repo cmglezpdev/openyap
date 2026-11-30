@@ -313,7 +313,6 @@ body,
   align-items: flex-start;
   gap: 7px;
   padding: 8px 12px 8px 10px;
-  overflow: auto;
   border: 1px solid #ffffff24;
   border-radius: 14px;
   background: #0b0b0b;
@@ -342,8 +341,27 @@ body,
   stroke-linecap: round;
 }
 .pill-notice p {
+  flex: 1;
+  min-width: 0;
   margin: 0;
   overflow-wrap: anywhere;
+}
+.pill-notice[data-expanded='false'] p {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pill-notice[data-expanded='true'] p {
+  /* The room the window reserves for the text, at most ten lines. */
+  max-height: var(--text-height);
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #4a4a4a transparent;
+}
+.notice-more {
+  flex-shrink: 0;
+  color: #8a8a8a;
+  font-size: 11px;
 }
 @keyframes ripple {
   0%,
