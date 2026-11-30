@@ -13,46 +13,81 @@ const migrations = [
 
 function initialize(path: string): DatabaseSync {
   const db = new DatabaseSync(path)
+
   try {
     db.exec('PRAGMA journal_mode = WAL')
     if (path !== ':memory:') chmodSync(path, 0o600)
+
     const version = db.prepare('PRAGMA user_version').get()?.user_version
+
     if (typeof version !== 'number') throw new Error('The history file has no version')
-    if (version > migrations.length) throw new Error('A newer version of OpenYap wrote the history file')
+    if (version > migrations.length)
+      throw new Error('A newer version of OpenYap wrote the history file')
+
     for (let index = version; index < migrations.length; index++) {
       db.exec('BEGIN')
+
       try {
         db.exec(migrations[index] ?? '')
         db.exec(`PRAGMA user_version = ${index + 1}`)
         db.exec('COMMIT')
-      } catch (error) { db.exec('ROLLBACK'); throw error }
+      } catch (error) {
+        db.exec('ROLLBACK')
+        throw error
+      }
     }
+
     recoverInterrupted(db)
+
     return db
-  } catch (error) { db.close(); throw error }
+  } catch (error) {
+    db.close()
+    throw error
+  }
 }
 
 function corrupt(error: unknown): boolean {
   if (!(error instanceof Error)) return false
-  return ('code' in error && (error.code === 'SQLITE_CORRUPT' || error.code === 'SQLITE_NOTADB')) ||
-    ('errcode' in error && typeof error.errcode === 'number' && [11, 26].includes(error.errcode & 255))
+
+  return (
+    ('code' in error && (error.code === 'SQLITE_CORRUPT' || error.code === 'SQLITE_NOTADB')) ||
+    ('errcode' in error &&
+      typeof error.errcode === 'number' &&
+      [11, 26].includes(error.errcode & 255))
+  )
 }
 
 export type OpenDatabase = { db: DatabaseSync; warning: string | null }
 
 export function openDatabase(directory: string): OpenDatabase {
   const path = join(directory, 'openyap.db')
+
   try {
     mkdirSync(directory, { recursive: true })
-    try { return { db: initialize(path), warning: null } } catch (error) {
+
+    try {
+      return { db: initialize(path), warning: null }
+    } catch (error) {
       if (!corrupt(error)) throw error
+
       const backup = join(directory, `openyap.invalid-${Date.now()}-${crypto.randomUUID()}.db`)
-      for (const suffix of ['', '-wal', '-shm']) if (existsSync(`${path}${suffix}`)) renameSync(`${path}${suffix}`, `${backup}${suffix}`)
-      return { db: initialize(path), warning: `The history file was damaged. OpenYap kept it as ${basename(backup)} and started a new one.` }
+
+      for (const suffix of ['', '-wal', '-shm'])
+        if (existsSync(`${path}${suffix}`)) renameSync(`${path}${suffix}`, `${backup}${suffix}`)
+
+      return {
+        db: initialize(path),
+        warning: `The history file was damaged. OpenYap kept it as ${basename(backup)} and started a new one.`,
+      }
     }
   } catch (error) {
     console.error('Opening history database failed; using memory', error)
+
     const reason = error instanceof Error ? error.message : String(error)
-    return { db: initialize(':memory:'), warning: `OpenYap could not open the history file, so new dictations stay here only until you quit. ${reason}` }
+
+    return {
+      db: initialize(':memory:'),
+      warning: `OpenYap could not open the history file, so new dictations stay here only until you quit. ${reason}`,
+    }
   }
 }

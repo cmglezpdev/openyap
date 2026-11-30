@@ -7,20 +7,28 @@ import { createHotkeyConfig } from './hotkey-config'
 import { createSettingsStore } from './storage/settings'
 
 const directories: string[] = []
+
 afterEach(async () => {
-  for (const directory of directories.splice(0)) await rm(directory, { recursive: true, force: true })
+  for (const directory of directories.splice(0))
+    await rm(directory, { recursive: true, force: true })
 })
+
 async function setup() {
   const directory = await mkdtemp(join(tmpdir(), 'openyap-hotkeys-'))
+
   directories.push(directory)
+
   const settings = await createSettingsStore(directory)
   const platform = { setHotkeys: vi.fn() }
+
   return { settings, platform, config: createHotkeyConfig({ settings, platform }) }
 }
+
 const modifierOnly = { toggle: null, hold: { kind: 'modifier', keyCode: 54 } } as const
 
 test('the helper gets the saved hotkeys at start and each time they change, and nothing for unrelated settings', async () => {
   const h = await setup()
+
   expect(h.platform.setHotkeys.mock.calls).toEqual([[defaultHotkeys]])
   await h.settings.update({ pillPosition: { x: 1, y: 2 } })
   expect(h.platform.setHotkeys).toHaveBeenCalledTimes(1)
@@ -30,11 +38,17 @@ test('the helper gets the saved hotkeys at start and each time they change, and 
 
 test('suspending sends null while the recorder listens, and resuming sends the saved hotkeys', async () => {
   const h = await setup()
+
   h.config.suspend(true)
   expect(h.platform.setHotkeys).toHaveBeenLastCalledWith(null)
   await h.settings.update({ hotkeys: modifierOnly })
   expect(h.platform.setHotkeys).toHaveBeenCalledTimes(2)
   h.config.suspend(true)
   h.config.suspend(false)
-  expect(h.platform.setHotkeys.mock.calls.map(call => call[0])).toEqual([defaultHotkeys, null, modifierOnly])
+
+  expect(h.platform.setHotkeys.mock.calls.map((call) => call[0])).toEqual([
+    defaultHotkeys,
+    null,
+    modifierOnly,
+  ])
 })

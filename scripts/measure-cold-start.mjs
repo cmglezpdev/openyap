@@ -7,12 +7,14 @@ import { fileURLToPath } from 'node:url'
 import electron from 'electron'
 
 const count = Number(process.argv[2] ?? 10)
+
 if (!Number.isSafeInteger(count) || count < 1 || process.argv.length > 3) {
   console.error('Usage: pnpm perf:cold-start [positive run count]')
   process.exit(1)
 }
 
 const root = fileURLToPath(new URL('..', import.meta.url))
+
 try {
   await access(join(root, 'out/main/index.js'))
   await access(join(root, 'out/renderer/app/index.html'))
@@ -25,11 +27,13 @@ const timeoutMs = 10_000
 const limitMs = 1500
 const marker = 'OPENYAP_READY_TO_SHOW '
 const env = { ...process.env, OPENYAP_PERF: '1' }
+
 delete env.ELECTRON_RUN_AS_NODE
 delete env.ELECTRON_RENDERER_URL
 
 async function measure() {
   const userData = await mkdtemp(join(tmpdir(), 'openyap-cold-start-'))
+
   const result = await new Promise((resolve) => {
     let readyAt
     let invalidMarker = false
@@ -37,52 +41,76 @@ async function measure() {
     let spawnError
     let stderr = ''
     const startedAt = Date.now()
-    const child = spawn(electron, ['.', `--user-data-dir=${userData}`], { cwd: root, env, stdio: ['ignore', 'pipe', 'pipe'] })
+
+    const child = spawn(electron, ['.', `--user-data-dir=${userData}`], {
+      cwd: root,
+      env,
+      stdio: ['ignore', 'pipe', 'pipe'],
+    })
+
     const timer = setTimeout(() => {
       timedOut = true
       child.kill('SIGKILL')
     }, timeoutMs)
 
     const lines = createInterface({ input: child.stdout })
+
     lines.on('line', (line) => {
       if (!line.startsWith(marker)) return
+
       const timestamp = Number(line.slice(marker.length))
+
       if (readyAt !== undefined || !Number.isSafeInteger(timestamp) || timestamp < startedAt) {
         invalidMarker = true
       } else {
         readyAt = timestamp
       }
     })
+
     child.stderr.on('data', (chunk) => {
       stderr = (stderr + chunk).slice(-2000)
     })
+
     child.on('error', (error) => {
       spawnError = error.message
     })
+
     child.on('close', (code, signal) => {
       clearTimeout(timer)
       lines.close()
-      const reason = timedOut ? `timeout after ${timeoutMs} ms`
-        : spawnError ? spawnError
-        : code !== 0 ? `exit ${code}, signal ${signal}`
-        : invalidMarker ? 'invalid or duplicate ready-to-show marker'
-        : readyAt === undefined ? 'no ready-to-show marker'
-        : readyAt - startedAt > timeoutMs ? 'ready-to-show timestamp outside timeout'
-        : undefined
+
+      const reason = timedOut
+        ? `timeout after ${timeoutMs} ms`
+        : spawnError
+          ? spawnError
+          : code !== 0
+            ? `exit ${code}, signal ${signal}`
+            : invalidMarker
+              ? 'invalid or duplicate ready-to-show marker'
+              : readyAt === undefined
+                ? 'no ready-to-show marker'
+                : readyAt - startedAt > timeoutMs
+                  ? 'ready-to-show timestamp outside timeout'
+                  : undefined
 
       if (reason) resolve({ ok: false, reason, stderr: stderr.trim() })
       else resolve({ ok: true, elapsedMs: readyAt - startedAt })
     })
   })
+
   await rm(userData, { recursive: true, force: true })
+
   return result
 }
 
 console.log(`Process spawn to ready-to-show, built app, ${count} runs, limit ${limitMs} ms`)
+
 const times = []
 let failures = 0
+
 for (let run = 1; run <= count; run++) {
   const result = await measure()
+
   if (result.ok) {
     times.push(result.elapsedMs)
     console.log(`Run ${run}/${count}: ${result.elapsedMs} ms`)
@@ -94,10 +122,15 @@ for (let run = 1; run <= count; run++) {
 }
 
 times.sort((a, b) => a - b)
+
 const middle = Math.floor(times.length / 2)
-const median = times.length === 0 ? undefined
-  : times.length % 2 === 0 ? (times[middle - 1] + times[middle]) / 2
-  : times[middle]
+
+const median =
+  times.length === 0
+    ? undefined
+    : times.length % 2 === 0
+      ? (times[middle - 1] + times[middle]) / 2
+      : times[middle]
 
 console.log(`Median: ${median ?? 'n/a'} ms`)
 console.log(`Min: ${times[0] ?? 'n/a'} ms`)

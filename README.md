@@ -33,6 +33,15 @@ pnpm perf:cold-start
 pnpm perf:main-window
 ```
 
+## Code style
+
+`pnpm lint` checks these rules and `pnpm format` applies them.
+
+- Import through aliases: `@/` is the app window (`src/renderer/app`), `@renderer/` is the rest of the renderer (the pill and the sounds), `@shared/` is `src/shared`, and `@main/` is `src/main`. Same-folder `./x` imports are fine. The linter rejects `../` imports in `src` and `tests`, `@/` and `@renderer/` outside the renderer, and `@main/` outside main and the tests.
+- Prettier owns line wrapping (`.prettierrc.json`, width 100).
+- The linter requires a blank line after the imports, after declarations and `if` statements, before `return`, and around functions, multi-line blocks, multi-line expression statements and exports. Consecutive one-line declarations, and consecutive `if` guards, may stay together.
+- `components/ui` and Markdown files are outside Prettier and the blank-line rules.
+
 `pnpm test:e2e` runs the app in the background: no Dock icon, no focus change, and both windows invisible and click-through. Set `OPENYAP_E2E_VISIBLE=1` to watch the windows. CI sets it, so the focus check runs there.
 
 The Electron test saves a screenshot under `test-results/`. It uses the installed Electron binary and needs no separate Playwright browser download.

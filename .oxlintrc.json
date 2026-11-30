@@ -1,9 +1,7 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": [
-    "typescript",
-    "react"
-  ],
+  "plugins": ["typescript", "react"],
+  "jsPlugins": ["@stylistic/eslint-plugin"],
   "ignorePatterns": [
     "spikes/**",
     ".claude/**",
@@ -15,11 +13,93 @@
     "test-results/**",
     "playwright-report/**"
   ],
+  "rules": {
+    "@stylistic/padding-line-between-statements": [
+      "error",
+      {
+        "blankLine": "always",
+        "prev": "import",
+        "next": "*"
+      },
+      {
+        "blankLine": "any",
+        "prev": "import",
+        "next": "import"
+      },
+      {
+        "blankLine": "always",
+        "prev": ["const", "let", "var", "type", "interface"],
+        "next": "*"
+      },
+      {
+        "blankLine": "any",
+        "prev": ["singleline-const", "singleline-let", "singleline-var", "singleline-type"],
+        "next": ["singleline-const", "singleline-let", "singleline-var", "singleline-type"]
+      },
+      {
+        "blankLine": "always",
+        "prev": "expression",
+        "next": ["const", "let", "var"]
+      },
+      {
+        "blankLine": "always",
+        "prev": "*",
+        "next": ["function", "class", "multiline-block-like", "multiline-expression"]
+      },
+      {
+        "blankLine": "always",
+        "prev": ["function", "class", "multiline-block-like", "multiline-expression"],
+        "next": "*"
+      },
+      {
+        "blankLine": "always",
+        "prev": "*",
+        "next": "export"
+      },
+      {
+        "blankLine": "always",
+        "prev": "export",
+        "next": "*"
+      },
+      {
+        "blankLine": "any",
+        "prev": "singleline-export",
+        "next": "singleline-export"
+      },
+      {
+        "blankLine": "always",
+        "prev": "if",
+        "next": "*"
+      },
+      {
+        "blankLine": "any",
+        "prev": "if",
+        "next": "if"
+      },
+      {
+        "blankLine": "always",
+        "prev": "*",
+        "next": "return"
+      }
+    ],
+    "@stylistic/lines-between-class-members": [
+      "error",
+      "always",
+      {
+        "exceptAfterSingleLine": true
+      }
+    ]
+  },
   "overrides": [
     {
-      "files": [
-        "tests/**/*.ts"
-      ],
+      "files": ["src/renderer/app/components/ui/**"],
+      "rules": {
+        "@stylistic/padding-line-between-statements": "off",
+        "@stylistic/lines-between-class-members": "off"
+      }
+    },
+    {
+      "files": ["tests/**/*.ts"],
       "rules": {
         "no-restricted-imports": [
           "error",
@@ -35,9 +115,7 @@
       }
     },
     {
-      "files": [
-        "src/main/**/*.ts"
-      ],
+      "files": ["src/main/**/*.ts"],
       "rules": {
         "no-restricted-imports": [
           "error",
@@ -57,10 +135,7 @@
       }
     },
     {
-      "files": [
-        "src/preload/**/*.ts",
-        "src/shared/**/*.ts"
-      ],
+      "files": ["src/preload/**/*.ts", "src/shared/**/*.ts"],
       "rules": {
         "no-restricted-imports": [
           "error",
@@ -80,9 +155,7 @@
       }
     },
     {
-      "files": [
-        "src/renderer/**/*.{ts,tsx}"
-      ],
+      "files": ["src/renderer/**/*.{ts,tsx}"],
       "rules": {
         "no-restricted-imports": [
           "error",

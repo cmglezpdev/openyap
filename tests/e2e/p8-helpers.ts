@@ -9,6 +9,10 @@ export async function dictate(pill: Page): Promise<void> {
 }
 
 export async function navigate(page: Page, name: string): Promise<void> {
-  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name, exact: true }).click()
+  await page
+    .getByRole('navigation', { name: 'Main' })
+    .getByRole('link', { name, exact: true })
+    .click()
+
   await expect(page.getByRole('heading', { name, exact: true })).toBeVisible()
 }

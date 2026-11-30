@@ -4,14 +4,25 @@ import { cleanup, launch, temporaryUserData, windowByTitle } from './helpers'
 test('the built app opens a dark OpenYap window', async () => {
   const userData = await temporaryUserData()
   const app = await launch(userData)
+
   try {
     const window = await windowByTitle(app, 'OpenYap')
+
     await expect(window.locator('main')).toBeVisible()
     await expect(window.locator('body')).toHaveCSS('background-color', 'rgb(10, 10, 10)')
-    await expect.poll(() => app.evaluate(({ BrowserWindow }) =>
-      BrowserWindow.getAllWindows().find(window => window.getTitle() === 'OpenYap')?.isVisible(),
-    )).toBe(true)
+
+    await expect
+      .poll(() =>
+        app.evaluate(({ BrowserWindow }) =>
+          BrowserWindow.getAllWindows()
+            .find((window) => window.getTitle() === 'OpenYap')
+            ?.isVisible(),
+        ),
+      )
+      .toBe(true)
+
     const screenshot = test.info().outputPath('openyap.png')
+
     await window.screenshot({ path: screenshot })
     await test.info().attach('OpenYap window', { path: screenshot, contentType: 'image/png' })
   } finally {
@@ -22,19 +33,60 @@ test('the built app opens a dark OpenYap window', async () => {
 test('closing hides the main window and activating shows the same page while the pill stays open', async () => {
   const userData = await temporaryUserData()
   const app = await launch(userData)
+
   try {
     const window = await windowByTitle(app, 'OpenYap')
+
     await window.getByRole('link', { name: 'Prompt', exact: true }).click()
-    await app.evaluate(({ BrowserWindow }) => { BrowserWindow.getAllWindows().find(window => window.getTitle() === 'OpenYap')?.close() })
-    const titles = () => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().map(window => window.getTitle()).sort())
+
+    await app.evaluate(({ BrowserWindow }) => {
+      BrowserWindow.getAllWindows()
+        .find((window) => window.getTitle() === 'OpenYap')
+        ?.close()
+    })
+
+    const titles = () =>
+      app.evaluate(({ BrowserWindow }) =>
+        BrowserWindow.getAllWindows()
+          .map((window) => window.getTitle())
+          .sort(),
+      )
+
     await expect.poll(titles).toEqual(['OpenYap', 'OpenYap Pill'])
-    await expect.poll(() => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find(window => window.getTitle() === 'OpenYap')?.isVisible())).toBe(false)
-    await app.evaluate(({ app }) => { app.emit('activate') })
+
+    await expect
+      .poll(() =>
+        app.evaluate(({ BrowserWindow }) =>
+          BrowserWindow.getAllWindows()
+            .find((window) => window.getTitle() === 'OpenYap')
+            ?.isVisible(),
+        ),
+      )
+      .toBe(false)
+
+    await app.evaluate(({ app }) => {
+      app.emit('activate')
+    })
+
     await expect.poll(titles).toEqual(['OpenYap', 'OpenYap Pill'])
+
     const reopened = await windowByTitle(app, 'OpenYap')
+
     await expect(reopened.getByRole('heading', { name: 'Prompt', exact: true })).toBeVisible()
-    await expect.poll(() => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find(window => window.getTitle() === 'OpenYap')?.isVisible())).toBe(true)
-    expect(await reopened.evaluate(() => globalThis.window.openyapApp.getSettings())).toMatchObject({ ok: true, value: { models: { transcription: null, cleanup: null }, keys: [] } })
+
+    await expect
+      .poll(() =>
+        app.evaluate(({ BrowserWindow }) =>
+          BrowserWindow.getAllWindows()
+            .find((window) => window.getTitle() === 'OpenYap')
+            ?.isVisible(),
+        ),
+      )
+      .toBe(true)
+
+    expect(await reopened.evaluate(() => globalThis.window.openyapApp.getSettings())).toMatchObject(
+      { ok: true, value: { models: { transcription: null, cleanup: null }, keys: [] } },
+    )
   } finally {
     await cleanup(app, userData)
   }
@@ -43,19 +95,34 @@ test('closing hides the main window and activating shows the same page while the
 test('the packaged Settings CSP blocks inline scripts and renderer network access', async () => {
   const userData = await temporaryUserData()
   const app = await launch(userData)
+
   try {
     const page = await windowByTitle(app, 'OpenYap')
-    const policy = await page.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute('content')
+
+    const policy = await page
+      .locator('meta[http-equiv="Content-Security-Policy"]')
+      .getAttribute('content')
+
     expect(policy).toContain("script-src 'self'")
     expect(policy).toContain("connect-src 'self';")
     expect(policy).not.toContain('ws:')
+
     const blocked = await page.evaluate(async () => {
       const script = document.createElement('script')
+
       script.textContent = 'window.inlineScriptRan = true'
       document.body.append(script)
-      const networkBlocked = await fetch('http://127.0.0.1:1/private').then(() => false, () => true)
+
+      const networkBlocked = await fetch('http://127.0.0.1:1/private').then(
+        () => false,
+        () => true,
+      )
+
       return { inlineBlocked: !Reflect.get(window, 'inlineScriptRan'), networkBlocked }
     })
+
     expect(blocked).toEqual({ inlineBlocked: true, networkBlocked: true })
-  } finally { await cleanup(app, userData) }
+  } finally {
+    await cleanup(app, userData)
+  }
 })

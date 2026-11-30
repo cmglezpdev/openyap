@@ -10,8 +10,11 @@ class PeakMeter extends AudioWorkletProcessor {
 
   process(inputs: Float32Array[][]): boolean {
     const previous = this.peak
-    for (const channels of inputs) for (const samples of channels) this.peak = Math.max(this.peak, peakLevel(samples))
+
+    for (const channels of inputs)
+      for (const samples of channels) this.peak = Math.max(this.peak, peakLevel(samples))
     if (this.peak > previous) this.port.postMessage(this.peak)
+
     return true
   }
 }

@@ -21,33 +21,75 @@ import type { SettingsStore } from './storage/settings'
 import { presentationOf, pillWindowSize } from '@shared/pill'
 import { movePill, resizePill, savedPillPosition } from './windows/pill'
 
-export function connectCapture(pill: BrowserWindow, userData: string, settings: SettingsStore, secrets: SecretStore, openSettings: () => void, platform: Platform, history: History, closeDatabase: () => void) {
+export function connectCapture(
+  pill: BrowserWindow,
+  userData: string,
+  settings: SettingsStore,
+  secrets: SecretStore,
+  openSettings: () => void,
+  platform: Platform,
+  history: History,
+  closeDatabase: () => void,
+) {
   const pipeline = createPipeline({ settings, secrets, readFile, providers })
+
   const dictation = createDictation({
     ...pipeline,
-    deliver: createDeliverer({ platform, clipboard: {
-      ...clipboard,
-      async read() {
-        return Promise.all((await clipboard.read()).map(async item => new ClipboardItem(Object.fromEntries(
-          await Promise.all(item.types.map(async type => [type, await item.getType(type)])),
-        ))))
+    deliver: createDeliverer({
+      platform,
+      clipboard: {
+        ...clipboard,
+        async read() {
+          return Promise.all(
+            (await clipboard.read()).map(
+              async (item) =>
+                new ClipboardItem(
+                  Object.fromEntries(
+                    await Promise.all(
+                      item.types.map(async (type) => [type, await item.getType(type)]),
+                    ),
+                  ),
+                ),
+            ),
+          )
+        },
       },
-    } }),
+    }),
   })
+
   const offHistory = recordHistory(dictation, history)
   const recordings = join(userData, 'recordings')
-  const actions = createHistoryActions({ history, pipeline, settings, recordingPath: id => recordingPath(recordings, id), removeAudio })
+
+  const actions = createHistoryActions({
+    history,
+    pipeline,
+    settings,
+    recordingPath: (id) => recordingPath(recordings, id),
+    removeAudio,
+  })
+
   const media = createMediaControl({ dictation, settings, platform })
+
   const controller = createCaptureController({
-    dictation, settings, removeAudio,
-    sendCommand: command => { sendPill(pill, 'captureCommand', command) },
+    dictation,
+    settings,
+    removeAudio,
+    sendCommand: (command) => {
+      sendPill(pill, 'captureCommand', command)
+    },
     publish({ sessions, notice, configured, recordingSound }) {
       for (const session of sessions) {
         const name = `openyap:ready:${session.id}`
-        if (session.state === 'ready' && performance.getEntriesByName(name).length === 0) performance.mark(name)
+
+        if (session.state === 'ready' && performance.getEntriesByName(name).length === 0)
+          performance.mark(name)
+
         const recording = `openyap:recording:${session.id}`
-        if (session.state === 'recording' && performance.getEntriesByName(recording).length === 0) performance.mark(recording)
+
+        if (session.state === 'recording' && performance.getEntriesByName(recording).length === 0)
+          performance.mark(recording)
       }
+
       resizePill(pill, pillWindowSize(presentationOf(sessions), notice))
       sendPill(pill, 'sessions', sessions)
       sendPill(pill, 'notice', notice)
@@ -56,49 +98,85 @@ export function connectCapture(pill: BrowserWindow, userData: string, settings: 
     },
     saveAudio: async ({ id, audio }) => {
       await mkdir(recordings, { recursive: true })
+
       const path = recordingPath(recordings, id)
+
       await writeFile(path, audio, { mode: 0o600 })
+
       return path
     },
   })
+
   let drag: { x: number; y: number } | null = null
+
   installPermissions(pill)
+
   registerPillIpc(pill, {
-    toggle() { if (!controller.toggle()) openSettings() },
+    toggle() {
+      if (!controller.toggle()) openSettings()
+    },
     hover: controller.hover,
     cancel: controller.cancel,
     captureFinished: controller.captureFinished,
     captureFailed: controller.captureFailed,
     loaded: controller.loaded,
-    dragStart() { drag = savedPillPosition(pill) },
+    dragStart() {
+      drag = savedPillPosition(pill)
+    },
     dragMove({ dx, dy }) {
       if (!drag) return
+
       movePill(pill, { x: drag.x + dx, y: drag.y + dy })
     },
     dragEnd() {
       if (!drag) return
+
       drag = null
+
       const { x, y } = savedPillPosition(pill)
-      void settings.update({ pillPosition: { x, y } }).catch(error => { console.error('Saving pill position failed', error) })
+
+      void settings.update({ pillPosition: { x, y } }).catch((error) => {
+        console.error('Saving pill position failed', error)
+      })
     },
   })
+
   pill.webContents.on('render-process-gone', () => {
-    const recording = dictation.getState().sessions.find(session => session.state === 'recording')
+    const recording = dictation.getState().sessions.find((session) => session.state === 'recording')
+
     if (recording) controller.captureFailed({ id: recording.id, error: 'Capture process closed' })
   })
-  app.once('before-quit', event => {
+
+  app.once('before-quit', (event) => {
     event.preventDefault()
+
     void shutDown({
       drain: [media.dispose, dictation.close],
-      steps: [offHistory, closeDatabase, settings.flush, () => { app.quit() }],
+      steps: [
+        offHistory,
+        closeDatabase,
+        settings.flush,
+        () => {
+          app.quit()
+        },
+      ],
       timeout: 3_000,
     })
   })
+
   const offHotkey = platform.onHotkey(controller.hotkey)
+
   pill.once('closed', () => {
     offHotkey()
     void media.dispose()
     controller.dispose()
   })
-  return { dictation, actions, toggle() { if (!controller.toggle()) openSettings() } }
+
+  return {
+    dictation,
+    actions,
+    toggle() {
+      if (!controller.toggle()) openSettings()
+    },
+  }
 }

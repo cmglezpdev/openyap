@@ -12,8 +12,10 @@ export function startInBackground(): void {
 export function showWindow(window: BrowserWindow): void {
   if (background) {
     showOverlay(window)
+
     return
   }
+
   window.show()
   window.focus()
 }
@@ -24,5 +26,6 @@ export function showOverlay(window: BrowserWindow): void {
     window.setOpacity(0)
     window.setIgnoreMouseEvents(true)
   }
+
   window.showInactive()
 }

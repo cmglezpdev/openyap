@@ -8,24 +8,57 @@ import { SoundCard } from './SoundCard'
 export function SettingsPage() {
   const [settings, setSettings] = useState<SettingsView | null>(null)
   const [error, setError] = useState('')
+
   useEffect(() => {
-    void window.openyapApp.getSettings().then(reply => {
-      if (reply.ok) setSettings(reply.value)
-      else setError(reply.error)
-    }).catch(() => { setError('Could not load settings') })
+    void window.openyapApp
+      .getSettings()
+      .then((reply) => {
+        if (reply.ok) setSettings(reply.value)
+        else setError(reply.error)
+      })
+      .catch(() => {
+        setError('Could not load settings')
+      })
   }, [])
-  return <main className="min-h-screen bg-background px-8 py-8">
-    <h1 className="text-2xl font-semibold tracking-tight">Settings</h1>
-    <p className="mt-2 mb-6 text-sm text-muted-foreground">Choose a model for transcription and a model to clean up your words.</p>
-    {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-    {settings && <div className="grid gap-5 md:grid-cols-2">
-      {(['transcription', 'cleanup'] as const).map(role => <ModelCard key={role} role={role} config={settings.models[role]} keys={settings.keys} onSaved={setSettings} onKeyAdded={key => {
-        setSettings(current => current && { ...current, keys: [...current.keys, key] })
-      }} />)}
-      <ProjectsCard rules={settings.projectRules} onSaved={setSettings} />
-      <HotkeyCard hotkeys={settings.hotkeys} onSaved={setSettings} />
-      <SoundCard sound={settings.recordingSound} pauseMedia={settings.pauseMedia} onSaved={setSettings} />
-    </div>}
-    <p className="mt-5 text-xs text-muted-foreground">API keys are encrypted with macOS Keychain. Dictated text is pasted into the focused app. Your clipboard is restored afterward.</p>
-  </main>
+
+  return (
+    <main className="min-h-screen bg-background px-8 py-8">
+      <h1 className="text-2xl font-semibold tracking-tight">Settings</h1>
+      <p className="mt-2 mb-6 text-sm text-muted-foreground">
+        Choose a model for transcription and a model to clean up your words.
+      </p>
+      {error && (
+        <p role="alert" className="text-sm text-destructive">
+          {error}
+        </p>
+      )}
+      {settings && (
+        <div className="grid gap-5 md:grid-cols-2">
+          {(['transcription', 'cleanup'] as const).map((role) => (
+            <ModelCard
+              key={role}
+              role={role}
+              config={settings.models[role]}
+              keys={settings.keys}
+              onSaved={setSettings}
+              onKeyAdded={(key) => {
+                setSettings((current) => current && { ...current, keys: [...current.keys, key] })
+              }}
+            />
+          ))}
+          <ProjectsCard rules={settings.projectRules} onSaved={setSettings} />
+          <HotkeyCard hotkeys={settings.hotkeys} onSaved={setSettings} />
+          <SoundCard
+            sound={settings.recordingSound}
+            pauseMedia={settings.pauseMedia}
+            onSaved={setSettings}
+          />
+        </div>
+      )}
+      <p className="mt-5 text-xs text-muted-foreground">
+        API keys are encrypted with macOS Keychain. Dictated text is pasted into the focused app.
+        Your clipboard is restored afterward.
+      </p>
+    </main>
+  )
 }

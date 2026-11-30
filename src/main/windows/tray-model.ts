@@ -3,9 +3,22 @@ import { presentationOf } from '@shared/pill'
 
 export function trayModel(sessions: readonly Session[]) {
   const presentation = presentationOf(sessions)
+
   return [
-    { id: 'toggle', label: presentation.kind === 'recording' ? 'Stop Dictation' : 'Start Dictation', enabled: true },
-    ...(presentation.kind === 'idle' ? [] : [{ id: 'status', label: presentation.kind === 'recording' ? 'Recording…' : presentation.label, enabled: false }]),
+    {
+      id: 'toggle',
+      label: presentation.kind === 'recording' ? 'Stop Dictation' : 'Start Dictation',
+      enabled: true,
+    },
+    ...(presentation.kind === 'idle'
+      ? []
+      : [
+          {
+            id: 'status',
+            label: presentation.kind === 'recording' ? 'Recording…' : presentation.label,
+            enabled: false,
+          },
+        ]),
     { id: 'history', label: 'History', enabled: true },
     { id: 'settings', label: 'Settings…', enabled: true },
     { id: 'open', label: 'Open OpenYap', enabled: true },

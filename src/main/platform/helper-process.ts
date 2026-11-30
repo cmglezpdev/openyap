@@ -4,39 +4,78 @@ import { z } from 'zod'
 import { hotkeyEventSchema } from '@shared/hotkeys'
 import type { HotkeyAction, HotkeyEvent, Hotkeys } from '@shared/hotkeys'
 
-export const pasteResult = z.object({
-  bundleId: z.string(), appName: z.string(), windowTitle: z.string().nullable(), documentUrl: z.string().nullable(),
-}).strict()
+export const pasteResult = z
+  .object({
+    bundleId: z.string(),
+    appName: z.string(),
+    windowTitle: z.string().nullable(),
+    documentUrl: z.string().nullable(),
+  })
+  .strict()
+
 const reply = z.union([
-  z.object({ id: z.number().int(), ok: z.literal(true), read: z.boolean(), result: pasteResult }).strict(),
+  z
+    .object({ id: z.number().int(), ok: z.literal(true), read: z.boolean(), result: pasteResult })
+    .strict(),
   z.object({ id: z.number().int(), ok: z.literal(true) }).strict(),
-  z.object({ id: z.number().int().nullable(), ok: z.literal(false), error: z.object({
-    code: z.enum(['accessibility-denied', 'no-focused-app', 'unknown-command', 'bad-request', 'media-unavailable', 'media-failed']), message: z.string(),
-  }).strict() }).strict(),
+  z
+    .object({
+      id: z.number().int().nullable(),
+      ok: z.literal(false),
+      error: z
+        .object({
+          code: z.enum([
+            'accessibility-denied',
+            'no-focused-app',
+            'unknown-command',
+            'bad-request',
+            'media-unavailable',
+            'media-failed',
+          ]),
+          message: z.string(),
+        })
+        .strict(),
+    })
+    .strict(),
 ])
+
 const hotkeyLine = hotkeyEventSchema.extend({ event: z.literal('hotkey') }).strict()
 const message = z.union([reply, hotkeyLine])
+
 export const crashBudgetResetMs = 10_000
+
 type HelperChild = {
   stdin: Writable
   stdout: Readable
   stderr: Readable
   kill(): unknown
   once(event: 'error', listener: (error: Error) => void): unknown
-  once(event: 'exit', listener: (code: number | null, signal: NodeJS.Signals | null) => void): unknown
+  once(
+    event: 'exit',
+    listener: (code: number | null, signal: NodeJS.Signals | null) => void,
+  ): unknown
 }
+
 type Pasted = { result: z.infer<typeof pasteResult>; read: boolean }
+
 type Pending = { id: number; reject(error: Error): void } & (
   | { command: 'paste'; text: string; resolve(value: Pasted): void }
   | { command: 'settle'; resolve(): void }
   | { command: 'media'; action: 'pause' | 'play'; resolve(): void }
 )
+
 type State =
   | { kind: 'stopped' }
   | { kind: 'running'; child: HelperChild; startedAt: number }
   | { kind: 'failed'; error: Error }
 
-export function createHelperProcess({ spawn, now = Date.now }: { spawn(): HelperChild; now?(): number }) {
+export function createHelperProcess({
+  spawn,
+  now = Date.now,
+}: {
+  spawn(): HelperChild
+  now?(): number
+}) {
   let state: State = { kind: 'stopped' }
   const currentState = (): State => state
   let nextId = 1
@@ -46,19 +85,29 @@ export function createHelperProcess({ spawn, now = Date.now }: { spawn(): Helper
   const acks = new Set<number>()
   const listeners = new Set<(event: HotkeyEvent) => void>()
   const down = new Set<HotkeyAction>()
+
   function notify(event: HotkeyEvent): void {
     if (event.phase === 'down') down.add(event.action)
     else down.delete(event.action)
+
     for (const listener of [...listeners]) {
-      try { listener(event) } catch { continue }
+      try {
+        listener(event)
+      } catch {
+        continue
+      }
     }
   }
+
   // A new helper starts with no key held, so a shortcut held when the old one died would never see its up.
   function releaseHeld(): void {
-    for (const action of [...down]) notify({ action, phase: 'cancel', at: Number(process.hrtime.bigint()) / 1e6 })
+    for (const action of [...down])
+      notify({ action, phase: 'cancel', at: Number(process.hrtime.bigint()) / 1e6 })
   }
+
   function fail(error: Error): void {
     const before = state
+
     state = { kind: 'failed', error }
     restarts = 0
     releaseHeld()
@@ -67,89 +116,156 @@ export function createHelperProcess({ spawn, now = Date.now }: { spawn(): Helper
     acks.clear()
     if (before.kind === 'running') before.child.kill()
   }
+
   function write(child: HelperChild, request: object): void {
     child.stdin.write(`${JSON.stringify(request)}\n`)
   }
+
   function send(request: Pending): void {
     if (state.kind !== 'running') return
+
     const { id, command } = request
+
     switch (request.command) {
-      case 'paste': write(state.child, { id, command, text: request.text }); break
-      case 'media': write(state.child, { id, command, action: request.action }); break
-      case 'settle': write(state.child, { id, command }); break
+      case 'paste':
+        write(state.child, { id, command, text: request.text })
+        break
+      case 'media':
+        write(state.child, { id, command, action: request.action })
+        break
+      case 'settle':
+        write(state.child, { id, command })
+        break
     }
   }
+
   function sendHotkeys(): void {
     if (state.kind !== 'running') return
+
     const id = nextId++
+
     acks.add(id)
     write(state.child, { id, command: 'hotkeys', hotkeys })
   }
+
   function start(): void {
     let child: HelperChild
-    try { child = spawn() } catch (error) { fail(error instanceof Error ? error : new Error(String(error))); return }
+
+    try {
+      child = spawn()
+    } catch (error) {
+      fail(error instanceof Error ? error : new Error(String(error)))
+
+      return
+    }
+
     state = { kind: 'running', child, startedAt: now() }
     child.stderr.resume()
     // A broken stdin is followed by exit, which owns restart and exit reporting.
     child.stdin.on('error', () => {})
     if (hotkeys) sendHotkeys()
+
     const lines = createInterface({ input: child.stdout })
-    lines.on('line', line => {
+
+    lines.on('line', (line) => {
       if (state.kind !== 'running' || state.child !== child) return
+
       try {
         const value = message.parse(JSON.parse(line))
+
         if ('event' in value) {
           notify({ action: value.action, phase: value.phase, at: value.at })
+
           return
         }
         if (value.id !== null && acks.delete(value.id)) {
-          if (!value.ok) throw new Error(`Hotkeys rejected: ${value.error.code}: ${value.error.message}`)
+          if (!value.ok)
+            throw new Error(`Hotkeys rejected: ${value.error.code}: ${value.error.message}`)
+
           return
         }
+
         const request = value.id === null ? undefined : pending.get(value.id)
+
         if (!request) throw new Error(`Unexpected helper reply id ${value.id}`)
-        if (value.ok && 'result' in value !== (request.command === 'paste')) throw new Error(`Reply ${value.id} does not match its ${request.command} request`)
+        if (value.ok && 'result' in value !== (request.command === 'paste'))
+          throw new Error(`Reply ${value.id} does not match its ${request.command} request`)
+
         pending.delete(request.id)
+
         if (!value.ok) request.reject(new Error(`${value.error.code}: ${value.error.message}`))
         else {
           restarts = 0
           if (request.command !== 'paste') request.resolve()
           else if ('result' in value) request.resolve({ result: value.result, read: value.read })
         }
-      } catch (error) { fail(new Error(`Malformed helper reply: ${error instanceof Error ? error.message : String(error)}`)) }
+      } catch (error) {
+        fail(
+          new Error(
+            `Malformed helper reply: ${error instanceof Error ? error.message : String(error)}`,
+          ),
+        )
+      }
     })
-    child.once('error', error => { if (state.kind === 'running' && state.child === child) fail(error) })
+
+    child.once('error', (error) => {
+      if (state.kind === 'running' && state.child === child) fail(error)
+    })
+
     child.once('exit', (code, signal) => {
       lines.close()
       if (state.kind !== 'running' || state.child !== child) return
+
       const error = new Error(`Helper exited with ${signal ? `signal ${signal}` : `code ${code}`}`)
+
       releaseHeld()
       if (now() - state.startedAt >= crashBudgetResetMs) restarts = 0
-      if (restarts >= 1) { fail(error); return }
+      if (restarts >= 1) {
+        fail(error)
+
+        return
+      }
+
       state = { kind: 'stopped' }
       acks.clear()
       if (pending.size === 0 && !hotkeys) return
+
       restarts++
       start()
       for (const request of pending.values()) send(request)
     })
   }
+
   start()
-  function request<Value>(build: (handlers: { id: number; resolve(value: Value): void; reject(error: Error): void }) => Pending): Promise<Value> {
+
+  function request<Value>(
+    build: (handlers: {
+      id: number
+      resolve(value: Value): void
+      reject(error: Error): void
+    }) => Pending,
+  ): Promise<Value> {
     if (state.kind !== 'running') start()
+
     const current = currentState()
+
     if (current.kind === 'failed') return Promise.reject(current.error)
+
     return new Promise((resolve, reject) => {
       const created = build({ id: nextId++, resolve, reject })
+
       pending.set(created.id, created)
       send(created)
     })
   }
+
   return {
-    paste: (text: string) => request<Pasted>(handlers => ({ ...handlers, command: 'paste', text })),
+    paste: (text: string) =>
+      request<Pasted>((handlers) => ({ ...handlers, command: 'paste', text })),
     // Resolves once the target read the last paste, or the helper stopped waiting for it.
-    settle: () => request<void>(handlers => ({ ...handlers, command: 'settle' })),
-    media: (action: 'pause' | 'play') => request<void>(handlers => ({ ...handlers, command: 'media', action })),
+    settle: () => request<void>((handlers) => ({ ...handlers, command: 'settle' })),
+    media: (action: 'pause' | 'play') =>
+      request<void>((handlers) => ({ ...handlers, command: 'media', action })),
     setHotkeys(next: Hotkeys | null): void {
       hotkeys = next
       if (state.kind === 'running') sendHotkeys()
@@ -157,8 +273,13 @@ export function createHelperProcess({ spawn, now = Date.now }: { spawn(): Helper
     },
     onHotkey(listener: (event: HotkeyEvent) => void): () => void {
       listeners.add(listener)
-      return () => { listeners.delete(listener) }
+
+      return () => {
+        listeners.delete(listener)
+      }
     },
-    dispose(): void { fail(new Error('Helper disposed')) },
+    dispose(): void {
+      fail(new Error('Helper disposed'))
+    },
   }
 }

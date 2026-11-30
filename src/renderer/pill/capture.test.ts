@@ -5,6 +5,7 @@ import { createCapture } from './capture'
 
 const id = intents.captureFailed.parse({ id: crypto.randomUUID(), error: 'fixture' }).id
 const otherId = intents.captureFailed.parse({ id: crypto.randomUUID(), error: 'fixture' }).id
+
 afterEach(() => {
   vi.unstubAllGlobals()
   vi.useRealTimers()
@@ -13,30 +14,46 @@ afterEach(() => {
 function harness(sound: RecordingSound = 'felt') {
   const play = vi.fn(async () => {})
   const getUserMedia = vi.fn(() => new Promise<MediaStream>(() => {}))
+
   vi.stubGlobal('navigator', { mediaDevices: { getUserMedia } })
-  const capture = createCapture({ captureFinished: vi.fn(), captureFailed: vi.fn() }, vi.fn(), { selected: () => sound, play })
+
+  const capture = createCapture({ captureFinished: vi.fn(), captureFailed: vi.fn() }, vi.fn(), {
+    selected: () => sound,
+    play,
+  })
+
   return { capture, play, getUserMedia }
 }
 
 test('start plays the selected cue before microphone acquisition', () => {
   const h = harness('thock')
+
   h.capture.command({ type: 'start', id, cue: 'now' })
   expect(h.play).toHaveBeenCalledExactlyOnceWith('thock', 'start')
-  expect(h.play.mock.invocationCallOrder[0]).toBeLessThan(h.getUserMedia.mock.invocationCallOrder[0] ?? 0)
+
+  expect(h.play.mock.invocationCallOrder[0]).toBeLessThan(
+    h.getUserMedia.mock.invocationCallOrder[0] ?? 0,
+  )
 })
 
 test('stop plays once for the recording in progress, including pending microphone access', () => {
   const h = harness('pop')
+
   h.capture.command({ type: 'stop', id })
   h.capture.command({ type: 'start', id, cue: 'now' })
   h.capture.command({ type: 'stop', id: otherId })
   h.capture.command({ type: 'stop', id })
   h.capture.command({ type: 'stop', id })
-  expect(h.play.mock.calls).toEqual([['pop', 'start'], ['pop', 'stop']])
+
+  expect(h.play.mock.calls).toEqual([
+    ['pop', 'start'],
+    ['pop', 'stop'],
+  ])
 })
 
 test('cancel plays no cue and later stop commands for that recording are ignored', () => {
   const h = harness()
+
   h.capture.command({ type: 'start', id, cue: 'now' })
   h.play.mockClear()
   h.capture.command({ type: 'cancel', id })
@@ -46,6 +63,7 @@ test('cancel plays no cue and later stop commands for that recording are ignored
 
 test('Off plays nothing for start, stop, or cancel', () => {
   const h = harness('off')
+
   h.capture.command({ type: 'start', id, cue: 'now' })
   h.capture.command({ type: 'stop', id })
   h.capture.command({ type: 'cancel', id })
@@ -55,7 +73,9 @@ test('Off plays nothing for start, stop, or cancel', () => {
 
 test('a hold start cue waits out the 200 ms tap window', () => {
   vi.useFakeTimers()
+
   const h = harness('tick')
+
   h.capture.command({ type: 'start', id, cue: 'after-hold' })
   vi.advanceTimersByTime(199)
   expect(h.play).not.toHaveBeenCalled()
@@ -65,7 +85,9 @@ test('a hold start cue waits out the 200 ms tap window', () => {
 
 test('a hold cancelled inside the tap window never plays a cue', () => {
   vi.useFakeTimers()
+
   const h = harness()
+
   h.capture.command({ type: 'start', id, cue: 'after-hold' })
   vi.advanceTimersByTime(150)
   h.capture.command({ type: 'cancel', id })
@@ -78,34 +100,85 @@ function recordingHarness() {
   const failed = vi.fn()
   let started = false
   let message: ((event: { data: unknown }) => void) | null = null
+
   class FakeRecorder {
     state = 'inactive'
     mimeType = 'audio/webm;codecs=opus'
     ondataavailable: ((event: { data: Blob }) => void) | null = null
     onstop: (() => void) | null = null
     onstart: (() => void) | null = null
-    start() { started = true; this.state = 'recording'; this.onstart?.() }
-    stop() { this.state = 'inactive'; this.ondataavailable?.({ data: new Blob(['recorded']) }); this.onstop?.() }
+    start() {
+      started = true
+      this.state = 'recording'
+      this.onstart?.()
+    }
+
+    stop() {
+      this.state = 'inactive'
+      this.ondataavailable?.({ data: new Blob(['recorded']) })
+      this.onstop?.()
+    }
   }
+
   vi.stubGlobal('MediaRecorder', FakeRecorder)
-  vi.stubGlobal('navigator', { mediaDevices: { getUserMedia: async () => ({ getTracks: () => [{ stop() {} }] }) } })
-  vi.stubGlobal('AudioContext', class {
-    audioWorklet = { addModule: async () => {} }
-    destination = {}
-    sampleRate = 48000
-    createAnalyser() { return { frequencyBinCount: 512, getByteFrequencyData() {} } }
-    createMediaStreamSource() { return { connect() { return { connect() {} } } } }
-    async close() {}
+
+  vi.stubGlobal('navigator', {
+    mediaDevices: { getUserMedia: async () => ({ getTracks: () => [{ stop() {} }] }) },
   })
-  vi.stubGlobal('AudioWorkletNode', class { port = { set onmessage(value: typeof message) { message = value } } })
+
+  vi.stubGlobal(
+    'AudioContext',
+    class {
+      audioWorklet = { addModule: async () => {} }
+      destination = {}
+      sampleRate = 48000
+      createAnalyser() {
+        return { frequencyBinCount: 512, getByteFrequencyData() {} }
+      }
+
+      createMediaStreamSource() {
+        return {
+          connect() {
+            return { connect() {} }
+          },
+        }
+      }
+
+      async close() {}
+    },
+  )
+
+  vi.stubGlobal(
+    'AudioWorkletNode',
+    class {
+      port = {
+        set onmessage(value: typeof message) {
+          message = value
+        },
+      }
+    },
+  )
+
   vi.stubGlobal('requestAnimationFrame', () => 1)
   vi.stubGlobal('cancelAnimationFrame', () => {})
-  const capture = createCapture({ captureFinished: finished, captureFailed: failed }, () => {}, { selected: () => 'off', play: async () => {} })
-  return { capture, finished, failed, report: (peak: number) => message?.({ data: peak }), ready: () => started }
+
+  const capture = createCapture({ captureFinished: finished, captureFailed: failed }, () => {}, {
+    selected: () => 'off',
+    play: async () => {},
+  })
+
+  return {
+    capture,
+    finished,
+    failed,
+    report: (peak: number) => message?.({ data: peak }),
+    ready: () => started,
+  }
 }
 
 test('a recording whose meter never reports is submitted instead of rejected as silence', async () => {
   const h = recordingHarness()
+
   h.capture.command({ type: 'start', id, cue: 'now' })
   await vi.waitFor(() => expect(h.ready()).toBe(true))
   h.capture.command({ type: 'stop', id })
@@ -115,6 +188,7 @@ test('a recording whose meter never reports is submitted instead of rejected as 
 
 test('a recording with a measured silent peak is rejected', async () => {
   const h = recordingHarness()
+
   h.capture.command({ type: 'start', id, cue: 'now' })
   await vi.waitFor(() => expect(h.ready()).toBe(true))
   h.report(0)

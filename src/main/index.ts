@@ -21,32 +21,85 @@ startInBackground()
 
 void app.whenReady().then(async () => {
   if (!app.isPackaged) app.dock?.setIcon(join(app.getAppPath(), 'resources/icon.png'))
+
   nativeTheme.themeSource = 'dark'
+
   const userData = app.getPath('userData')
   const settings = await createSettingsStore(userData)
   const platform = createPlatform(() => settings.get().projectRules)
+
   app.once('will-quit', platform.dispose)
+
   const { db: database, warning: historyWarning } = openDatabase(userData)
   const history = createHistory(database)
-  void removeReleasedAudio(join(userData, 'recordings'), history).catch(error => { console.error('Removing released recordings failed', error) })
+
+  void removeReleasedAudio(join(userData, 'recordings'), history).catch((error) => {
+    console.error('Removing released recordings failed', error)
+  })
+
   const pill = createPill(settings.get())
   const secrets = createSecretStore({ directory: userData, cipher: safeStorageCipher })
-  await secrets.migrateBindings(settings.get().models).catch(error => { console.error('Migrating key bindings failed', error) })
-  await pruneUnusedKeys(settings, secrets).catch(error => { console.error('Pruning unused keys failed', error) })
+
+  await secrets.migrateBindings(settings.get().models).catch((error) => {
+    console.error('Migrating key bindings failed', error)
+  })
+
+  await pruneUnusedKeys(settings, secrets).catch((error) => {
+    console.error('Pruning unused keys failed', error)
+  })
+
   const hotkeys = createHotkeyConfig({ settings, platform })
-  const resumeHotkeys = (): void => { hotkeys.suspend(false) }
+
+  const resumeHotkeys = (): void => {
+    hotkeys.suspend(false)
+  }
+
   const main = createMainWindow(resumeHotkeys)
-  const { dictation, actions, toggle } = connectCapture(pill, userData, settings, secrets, () => {
-    main.open('settings')
-  }, platform, history, () => { database.close() })
+
+  const { dictation, actions, toggle } = connectCapture(
+    pill,
+    userData,
+    settings,
+    secrets,
+    () => {
+      main.open('settings')
+    },
+    platform,
+    history,
+    () => {
+      database.close()
+    },
+  )
+
   createTray({ dictation, toggle, open: main.open })
   loadPill(pill)
-  registerAppIpc(main.get, createAppHandlers({ settings, secrets, providers, platform, hotkeys, history, historyWarning, actions, copyText: text => clipboard.writeText(text) }))
-  const historyChanged = (): void => { sendApp(main.get(), 'historyChanged', undefined) }
+
+  registerAppIpc(
+    main.get,
+    createAppHandlers({
+      settings,
+      secrets,
+      providers,
+      platform,
+      hotkeys,
+      history,
+      historyWarning,
+      actions,
+      copyText: (text) => clipboard.writeText(text),
+    }),
+  )
+
+  const historyChanged = (): void => {
+    sendApp(main.get(), 'historyChanged', undefined)
+  }
+
   history.subscribe(historyChanged)
   actions.subscribe(historyChanged)
   main.open()
-  app.on('activate', () => { main.open() })
+
+  app.on('activate', () => {
+    main.open()
+  })
 })
 
 app.on('window-all-closed', () => {
