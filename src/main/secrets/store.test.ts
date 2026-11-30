@@ -122,10 +122,10 @@ test.each([
 })
 
 test.each([
-  ['a bare ciphertext', (ciphertext: string) => ciphertext],
-  ['an entry without a binding', (ciphertext: string) => ({ ciphertext, lastFour: '1234' })],
-  ['an entry with a plain binding', (ciphertext: string) => ({ ciphertext, lastFour: '1234', binding: { provider: 'openai-compatible', origin: 'https://api.example.com' } })],
-])('startup seals %s once, and the key stays readable for its provider after a restart', async (_name, legacy) => {
+  ['a bare ciphertext', (ciphertext: string) => ciphertext, 'This key was added for an unknown provider'],
+  ['an entry without a binding', (ciphertext: string) => ({ ciphertext, lastFour: '1234' }), 'This key was added for an unknown provider'],
+  ['an entry with a plain binding', (ciphertext: string) => ({ ciphertext, lastFour: '1234', binding: { provider: 'openai-compatible', origin: 'https://api.example.com' } }), 'Restart OpenYap'],
+])('startup seals %s once, and the key stays readable for its provider after a restart', async (_name, legacy, refusal) => {
   const directory = await mkdtemp(join(tmpdir(), 'openyap-sealed-'))
   const cipher = testCipher()
   const file = join(directory, 'secrets.json')
@@ -133,7 +133,7 @@ test.each([
   try {
     await writeFile(file, JSON.stringify({ [ref]: legacy(cipher.encrypt('legacy-1234').toString('base64')) }))
     const before = createSecretStore({ directory, cipher })
-    await expect(before.read(ref, custom)).rejects.toThrow('This key was added for an unknown provider')
+    await expect(before.read(ref, custom)).rejects.toThrow(refusal)
     await before.migrateBindings(models(ref, custom))
     const sealed = await readFile(file, 'utf8')
     const store = createSecretStore({ directory, cipher })

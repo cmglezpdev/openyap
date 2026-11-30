@@ -68,6 +68,8 @@ export function createSecretStore({ directory, cipher }: { directory: string; ci
         } catch {
           throw new Error('Stored key cannot be read. Add it again.')
         }
+        // Startup could not seal this key, so nothing proves its binding yet.
+        if (!opened.binding) throw new Error('OpenYap could not protect this key at startup. Restart OpenYap, or add the key again.')
         if (!keyMatches(opened.binding, source)) refuse(opened.binding)
         return opened.key
       })
