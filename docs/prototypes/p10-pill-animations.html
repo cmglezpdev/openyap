@@ -1,0 +1,1002 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>OpenYap P10 pill prototype (throwaway)</title>
+    <style>
+      :root {
+        --spring: linear(
+          0,
+          0.009,
+          0.035 2.1%,
+          0.141 4.4%,
+          0.723 12.9%,
+          0.938 16.7%,
+          1.017,
+          1.077,
+          1.121,
+          1.149 24.3%,
+          1.159,
+          1.163,
+          1.161,
+          1.154 29.9%,
+          1.129 32.8%,
+          1.051 39.6%,
+          1.017 43.1%,
+          0.991,
+          0.977 51%,
+          0.974 53.8%,
+          0.975 57.1%,
+          0.997 69.8%,
+          1.003 76.9%,
+          1.004 83.8%,
+          1
+        );
+        --quiet: cubic-bezier(0.2, 0, 0, 1);
+        --out: cubic-bezier(0.16, 1, 0.3, 1);
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        font: 13px/1.45 var(--font-sans, -apple-system, BlinkMacSystemFont, sans-serif);
+        color: var(--foreground, #111);
+        margin: 0;
+      }
+      .row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        align-items: center;
+        margin: 0 0 10px;
+      }
+      .row > span.k {
+        width: 62px;
+        color: var(--muted-foreground, #777);
+        font-size: 12px;
+      }
+      button.t {
+        font: inherit;
+        font-size: 12px;
+        padding: 4px 10px;
+        border-radius: 999px;
+        cursor: pointer;
+        border: 1px solid var(--border, #ccc);
+        background: transparent;
+        color: var(--muted-foreground, #666);
+      }
+      button.t[aria-pressed='true'] {
+        background: var(--foreground, #111);
+        color: var(--background, #fff);
+        border-color: transparent;
+      }
+      .desc {
+        color: var(--muted-foreground, #777);
+        font-size: 12px;
+        margin: 0 0 10px 68px;
+        min-height: 34px;
+      }
+      .fps {
+        margin-left: auto;
+        font: 11px var(--font-mono, ui-monospace, monospace);
+        color: var(--muted-foreground, #777);
+      }
+      h3 {
+        font-size: 12px;
+        font-weight: 600;
+        margin: 18px 0 8px;
+        color: var(--muted-foreground, #777);
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+      }
+
+      /* ---------- stage ---------- */
+      .stage {
+        height: 190px;
+        border-radius: var(--radius, 10px);
+        padding: 16px;
+        position: relative;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 4px;
+        background: #0a0a0a;
+        border: 1px solid #ffffff14;
+      }
+      .stage[data-backdrop='light'] {
+        background: #e9e9e7;
+      }
+      .stage[data-backdrop='photo'] {
+        background: radial-gradient(120% 140% at 20% 0%, #8a8a86 0%, #3b3b39 45%, #121212 100%);
+      }
+      .zoom {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 4px;
+        transform-origin: 50% 100%;
+      }
+      .stage[data-zoom='2'] .zoom {
+        transform: scale(2);
+      }
+      .stage[data-zoom='3'] .zoom {
+        transform: scale(3);
+      }
+
+      /* ---------- pill, shared ---------- */
+      .capsule {
+        position: relative;
+        flex-shrink: 0;
+        overflow: hidden;
+        cursor: pointer;
+        user-select: none;
+        width: 104px;
+        height: 26px;
+        border-radius: 40px;
+        background: #0b0b0b;
+        border: 1px solid #ffffff24;
+        color: #ededed;
+        box-shadow:
+          0 6px 20px #00000059,
+          inset 0 1px 0 #ffffff12;
+        font:
+          500 12px -apple-system,
+          BlinkMacSystemFont,
+          sans-serif;
+      }
+      [data-state='recording'] .capsule {
+        width: 128px;
+        height: 32px;
+      }
+      [data-state='transcribing'] .capsule,
+      [data-state='cleaning'] .capsule,
+      [data-state='pasting'] .capsule {
+        width: 156px;
+        height: 28px;
+      }
+      [data-state='disabled'] .capsule {
+        opacity: 0.45;
+        border-style: dashed;
+        cursor: default;
+      }
+      .layer {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        padding: 0 4px;
+        opacity: 0;
+        pointer-events: none;
+      }
+      [data-state='idle'] .l-idle,
+      [data-state='disabled'] .l-idle,
+      [data-state='recording'] .l-rec,
+      [data-state='transcribing'] .l-proc,
+      [data-state='cleaning'] .l-proc,
+      [data-state='pasting'] .l-proc {
+        opacity: 1;
+        pointer-events: auto;
+      }
+      .l-rec {
+        justify-content: space-between;
+      }
+      .dots {
+        display: flex;
+        gap: 4px;
+        align-items: center;
+      }
+      .dots i {
+        width: 3px;
+        height: 3px;
+        border-radius: 50%;
+        background: #6f6f6f;
+      }
+      .ctl {
+        width: 22px;
+        height: 22px;
+        padding: 5px;
+        border: 0;
+        border-radius: 50%;
+        background: #2a2a2a;
+        color: #ededed;
+        display: grid;
+        place-items: center;
+        cursor: pointer;
+        flex-shrink: 0;
+      }
+      .ctl:hover {
+        background: #3d3d3d;
+      }
+      .ctl svg {
+        width: 100%;
+        height: 100%;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 3;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      .bars {
+        height: 20px;
+        display: flex;
+        align-items: center;
+        gap: 3px;
+      }
+      .bars i {
+        display: block;
+        width: 3px;
+        height: 18px;
+        border-radius: 3px;
+        background: #f2f2f2;
+        transform: scaleY(calc(0.16 + var(--v, 0) * 0.84));
+        will-change: transform;
+      }
+      canvas.wave {
+        display: none;
+        width: 60px;
+        height: 20px;
+      }
+      .label {
+        color: #a8a8a8;
+        white-space: nowrap;
+      }
+      .work {
+        display: flex;
+        gap: 3px;
+      }
+      .work i {
+        width: 3px;
+        height: 3px;
+        border-radius: 50%;
+        background: #a8a8a8;
+      }
+
+      .notice {
+        width: 240px;
+        display: none;
+        gap: 7px;
+        align-items: flex-start;
+        padding: 7px 10px;
+        cursor: default;
+        border-radius: 12px;
+        background: #0b0b0b;
+        border: 1px solid #ffffff24;
+        color: #e6e6e6;
+        box-shadow: 0 6px 20px #00000059;
+        font:
+          500 12px/16px -apple-system,
+          BlinkMacSystemFont,
+          sans-serif;
+      }
+      .stage[data-notice='on'] .notice {
+        display: flex;
+      }
+      .notice svg {
+        width: 14px;
+        height: 14px;
+        flex-shrink: 0;
+        margin-top: 1px;
+        fill: none;
+        stroke: #d0d0d0;
+        stroke-width: 2.2;
+        stroke-linecap: round;
+      }
+      .notice p {
+        margin: 0;
+        flex: 1;
+        min-width: 0;
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 1;
+        overflow: hidden;
+        overflow-wrap: anywhere;
+      }
+      .notice:hover p,
+      .notice[data-open='true'] p {
+        -webkit-line-clamp: 12;
+      }
+      .notice .more {
+        color: #8a8a8a;
+        flex-shrink: 0;
+        font-size: 11px;
+      }
+      .notice:hover .more,
+      .notice[data-open='true'] .more {
+        display: none;
+      }
+
+      /* ---------- A: Spring ---------- */
+      [data-variant='a'] .capsule {
+        transition:
+          width 520ms var(--spring),
+          height 520ms var(--spring),
+          transform 160ms var(--out),
+          border-color 200ms;
+      }
+      [data-variant='a'][data-state='idle'] .capsule:hover {
+        transform: scale(1.07);
+        border-color: #ffffff47;
+      }
+      [data-variant='a'] .capsule:active {
+        transform: scale(0.95);
+      }
+      [data-variant='a'] .layer {
+        transform: scale(0.82);
+        transition:
+          opacity 110ms ease,
+          transform 110ms ease;
+      }
+      [data-variant='a'][data-state='idle'] .l-idle,
+      [data-variant='a'][data-state='disabled'] .l-idle,
+      [data-variant='a'][data-state='recording'] .l-rec,
+      [data-variant='a'][data-state='transcribing'] .l-proc,
+      [data-variant='a'][data-state='cleaning'] .l-proc,
+      [data-variant='a'][data-state='pasting'] .l-proc {
+        transform: none;
+        transition:
+          opacity 160ms ease 90ms,
+          transform 480ms var(--spring) 90ms;
+      }
+      [data-variant='a'] .ctl {
+        transform: scale(0.3);
+        transition: transform 200ms ease;
+      }
+      [data-variant='a'][data-state='recording'] .ctl {
+        transform: none;
+        transition: transform 520ms var(--spring) 140ms;
+      }
+      [data-variant='a'][data-state='recording'] .ctl:last-child {
+        transition-delay: 200ms;
+      }
+      [data-variant='a'] .ctl:active {
+        transform: scale(0.86) !important;
+        transition: transform 80ms !important;
+      }
+      [data-variant='a'][data-state='idle'] .capsule:hover .dots i {
+        animation: a-ripple 900ms ease-in-out infinite;
+        animation-delay: calc(var(--i) * 60ms);
+      }
+      [data-variant='a'] .label {
+        background: linear-gradient(
+            90deg,
+            #7d7d7d 0%,
+            #7d7d7d 35%,
+            #fff 50%,
+            #7d7d7d 65%,
+            #7d7d7d 100%
+          )
+          0 0 / 250% 100%;
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+        animation: a-shimmer 1.6s linear infinite;
+      }
+      [data-variant='a'] .work i {
+        animation: a-bounce 900ms var(--out) infinite alternate;
+        animation-delay: calc(var(--i) * 120ms);
+      }
+      [data-variant='a'] .notice {
+        animation: a-notice 520ms var(--spring);
+        transform-origin: 50% 100%;
+      }
+      @keyframes a-ripple {
+        0%,
+        100% {
+          transform: none;
+          background: #6f6f6f;
+        }
+        40% {
+          transform: translateY(-2px) scale(1.25);
+          background: #e6e6e6;
+        }
+      }
+      @keyframes a-shimmer {
+        from {
+          background-position: 100% 0;
+        }
+        to {
+          background-position: -50% 0;
+        }
+      }
+      @keyframes a-bounce {
+        from {
+          transform: translateY(1.5px);
+          opacity: 0.4;
+        }
+        to {
+          transform: translateY(-1.5px);
+          opacity: 1;
+        }
+      }
+      @keyframes a-notice {
+        from {
+          opacity: 0;
+          transform: translateY(8px) scale(0.9);
+        }
+      }
+
+      /* ---------- B: Quiet ---------- */
+      [data-variant='b'] .capsule {
+        transition:
+          width 260ms var(--quiet),
+          height 260ms var(--quiet),
+          border-color 260ms,
+          box-shadow 120ms linear;
+      }
+      [data-variant='b'][data-state='idle'] .capsule:hover {
+        border-color: #ffffff3d;
+      }
+      [data-variant='b'] .layer {
+        filter: blur(4px);
+        transition:
+          opacity 140ms linear,
+          filter 140ms linear;
+      }
+      [data-variant='b'][data-state='idle'] .l-idle,
+      [data-variant='b'][data-state='disabled'] .l-idle,
+      [data-variant='b'][data-state='recording'] .l-rec,
+      [data-variant='b'][data-state='transcribing'] .l-proc,
+      [data-variant='b'][data-state='cleaning'] .l-proc,
+      [data-variant='b'][data-state='pasting'] .l-proc {
+        filter: none;
+        transition:
+          opacity 200ms linear 100ms,
+          filter 200ms linear 100ms;
+      }
+      [data-variant='b'] .bars {
+        gap: 3.5px;
+      }
+      [data-variant='b'] .bars i {
+        width: 2px;
+        background: #d9d9d9;
+        opacity: calc(0.35 + var(--v, 0) * 0.65);
+      }
+      [data-variant='b'][data-state='recording'] .capsule {
+        box-shadow:
+          0 6px 20px #00000059,
+          0 0 0 calc(var(--level, 0) * 4px) #ffffff1f;
+      }
+      [data-variant='b'] .ctl {
+        background: transparent;
+        color: #9a9a9a;
+      }
+      [data-variant='b'] .ctl:hover {
+        background: #262626;
+        color: #fff;
+      }
+      [data-variant='b'] .work {
+        display: none;
+      }
+      [data-variant='b'] .l-proc::after {
+        content: '';
+        position: absolute;
+        left: 14px;
+        right: 14px;
+        bottom: 3px;
+        height: 1px;
+        background: linear-gradient(90deg, transparent, #cfcfcf, transparent) 0 0 / 40% 100%
+          no-repeat;
+        animation: b-slide 1.4s var(--quiet) infinite;
+      }
+      [data-variant='b'] .label {
+        margin-top: -2px;
+      }
+      [data-variant='b'] .notice {
+        animation: b-notice 220ms var(--quiet);
+      }
+      @keyframes b-slide {
+        from {
+          background-position: -70% 0;
+        }
+        to {
+          background-position: 170% 0;
+        }
+      }
+      @keyframes b-notice {
+        from {
+          opacity: 0;
+          filter: blur(4px);
+        }
+      }
+
+      /* ---------- C: Wave ---------- */
+      [data-variant='c'] .capsule {
+        transition:
+          width 340ms var(--out),
+          height 340ms var(--out),
+          border-color 200ms;
+      }
+      [data-variant='c'] .layer {
+        clip-path: inset(0 50% round 40px);
+        transition:
+          opacity 120ms linear,
+          clip-path 0s linear 120ms;
+      }
+      [data-variant='c'][data-state='idle'] .l-idle,
+      [data-variant='c'][data-state='disabled'] .l-idle,
+      [data-variant='c'][data-state='recording'] .l-rec,
+      [data-variant='c'][data-state='transcribing'] .l-proc,
+      [data-variant='c'][data-state='cleaning'] .l-proc,
+      [data-variant='c'][data-state='pasting'] .l-proc {
+        clip-path: inset(0 0 round 40px);
+        transition:
+          opacity 120ms linear 80ms,
+          clip-path 360ms var(--out) 80ms;
+      }
+      [data-variant='c'] .bars {
+        display: none;
+      }
+      [data-variant='c'] canvas.wave {
+        display: block;
+      }
+      [data-variant='c'] .dots {
+        gap: 0;
+      }
+      [data-variant='c'] .dots i {
+        width: 6px;
+        height: 1.5px;
+        border-radius: 0;
+        background: #7a7a7a;
+        transition:
+          transform 300ms var(--out),
+          background 300ms;
+      }
+      [data-variant='c'][data-state='idle'] .capsule:hover .dots i {
+        background: #e6e6e6;
+        animation: c-breathe 1.1s ease-in-out infinite;
+        animation-delay: calc(var(--i) * 70ms);
+      }
+      [data-variant='c'] .work {
+        display: none;
+      }
+      [data-variant='c'] .capsule::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        padding: 1.5px;
+        opacity: 0;
+        transition: opacity 300ms;
+        background: conic-gradient(
+          from var(--a, 0deg),
+          transparent 0 62%,
+          #ffffffd9 80%,
+          transparent 100%
+        );
+        -webkit-mask:
+          linear-gradient(#000 0 0) content-box exclude,
+          linear-gradient(#000 0 0);
+        mask:
+          linear-gradient(#000 0 0) content-box exclude,
+          linear-gradient(#000 0 0);
+        animation: c-orbit 1.5s linear infinite;
+        pointer-events: none;
+      }
+      [data-variant='c'][data-state='transcribing'] .capsule::before,
+      [data-variant='c'][data-state='cleaning'] .capsule::before,
+      [data-variant='c'][data-state='pasting'] .capsule::before {
+        opacity: 1;
+      }
+      [data-variant='c'] .label {
+        animation: c-label 300ms var(--out);
+      }
+      [data-variant='c'] .notice {
+        animation: c-notice 340ms var(--out);
+      }
+      @property --a {
+        syntax: '<angle>';
+        inherits: false;
+        initial-value: 0deg;
+      }
+      @keyframes c-orbit {
+        to {
+          --a: 360deg;
+        }
+      }
+      @keyframes c-breathe {
+        50% {
+          transform: scaleY(3.2);
+        }
+      }
+      @keyframes c-label {
+        from {
+          opacity: 0;
+          transform: translateY(5px);
+        }
+      }
+      @keyframes c-notice {
+        from {
+          opacity: 0;
+          clip-path: inset(0 45% round 12px);
+        }
+        to {
+          clip-path: inset(0 0 round 12px);
+        }
+      }
+
+      /* ---------- page transitions ---------- */
+      .app {
+        height: 210px;
+        display: flex;
+        border-radius: var(--radius, 10px);
+        overflow: hidden;
+        background: #0a0a0a;
+        border: 1px solid #ffffff14;
+        color: #fafafa;
+      }
+      .app nav {
+        width: 124px;
+        padding: 14px 10px;
+        border-right: 1px solid #ffffff1a;
+        position: relative;
+        flex-shrink: 0;
+      }
+      .app nav a {
+        display: block;
+        padding: 6px 10px;
+        margin-bottom: 2px;
+        border-radius: 6px;
+        color: #9a9a9a;
+        cursor: pointer;
+        position: relative;
+        z-index: 1;
+        font-size: 13px;
+      }
+      .app nav a[aria-current] {
+        color: #fafafa;
+        font-weight: 500;
+      }
+      .app nav .ind {
+        position: absolute;
+        left: 10px;
+        right: 10px;
+        top: 14px;
+        height: 31.85px;
+        border-radius: 6px;
+        background: #262626;
+        transform: translateY(calc(var(--n, 0) * 33.85px));
+      }
+      .app .page {
+        flex: 1;
+        padding: 16px 18px;
+        min-width: 0;
+      }
+      .app .page h4 {
+        margin: 0 0 12px;
+        font-size: 15px;
+        font-weight: 600;
+      }
+      .app .line {
+        height: 26px;
+        border-radius: 6px;
+        background: #171717;
+        border: 1px solid #ffffff12;
+        margin-bottom: 8px;
+      }
+      [data-variant='a'] ~ .app .ind,
+      .app[data-variant='a'] .ind {
+        transition: transform 480ms var(--spring);
+      }
+      .app[data-variant='b'] .ind {
+        transition: none;
+      }
+      .app[data-variant='c'] .ind {
+        transition: transform 300ms var(--out);
+      }
+      .app[data-variant='a'] .page.in > * {
+        animation: pa 520ms var(--spring) backwards;
+        animation-delay: calc(var(--i) * 28ms);
+      }
+      .app[data-variant='b'] .page.in {
+        animation: pb 160ms linear;
+      }
+      .app[data-variant='c'] .page.in {
+        animation: pc 300ms var(--out);
+      }
+      @keyframes pa {
+        from {
+          opacity: 0;
+          transform: translateY(10px);
+        }
+      }
+      @keyframes pb {
+        from {
+          opacity: 0;
+        }
+      }
+      @keyframes pc {
+        from {
+          opacity: 0;
+          filter: blur(6px);
+          transform: scale(0.985);
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .capsule,
+        .layer,
+        .ctl,
+        .ind {
+          transition: none !important;
+        }
+        .capsule *,
+        .notice,
+        .page,
+        .page * {
+          animation: none !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="row">
+      <span class="k">Variant</span>
+      <button class="t" data-set="variant" data-v="a">A · Spring</button>
+      <button class="t" data-set="variant" data-v="b">B · Quiet</button>
+      <button class="t" data-set="variant" data-v="c">C · Wave</button>
+      <span class="fps" id="fps">– fps</span>
+    </div>
+    <p class="desc" id="desc"></p>
+    <div class="row">
+      <span class="k">State</span>
+      <button class="t" data-set="state" data-v="idle">Idle</button>
+      <button class="t" data-set="state" data-v="disabled">Disabled</button>
+      <button class="t" data-set="state" data-v="recording">Recording</button>
+      <button class="t" data-set="state" data-v="transcribing">Transcribing</button>
+      <button class="t" data-set="state" data-v="cleaning">Cleaning</button>
+      <button class="t" data-set="state" data-v="pasting">Pasting</button>
+      <button class="t" id="play">▶ Play a dictation</button>
+    </div>
+    <div class="row">
+      <span class="k">View</span>
+      <button class="t" data-set="zoom" data-v="1">1×</button>
+      <button class="t" data-set="zoom" data-v="2">2×</button>
+      <button class="t" data-set="zoom" data-v="3">3×</button>
+      <button class="t" data-set="backdrop" data-v="dark">Dark</button>
+      <button class="t" data-set="backdrop" data-v="photo">Gradient</button>
+      <button class="t" data-set="backdrop" data-v="light">Light</button>
+      <button class="t" data-set="notice" data-v="on" data-toggle>Error notice</button>
+    </div>
+
+    <div
+      class="stage"
+      id="stage"
+      data-variant="a"
+      data-state="idle"
+      data-zoom="2"
+      data-backdrop="dark"
+      data-notice="off"
+    >
+      <div class="zoom">
+        <div class="notice" id="notice">
+          <svg viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="9" />
+            <path d="M12 7.5v5M12 16.5v.01" />
+          </svg>
+          <p>
+            Transcription failed: the provider returned 429 Too Many Requests. Your audio was kept,
+            retry it from History when the rate limit resets.
+          </p>
+          <span class="more">more</span>
+        </div>
+        <div class="capsule" id="capsule">
+          <div class="layer l-idle"><span class="dots" id="dots"></span></div>
+          <div class="layer l-rec">
+            <button class="ctl" id="cancel" aria-label="Cancel">
+              <svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18" /></svg>
+            </button>
+            <div class="bars" id="bars"></div>
+            <canvas class="wave" id="wave" width="180" height="60"></canvas>
+            <button class="ctl" id="confirm" aria-label="Confirm">
+              <svg viewBox="0 0 24 24"><path d="m5 12 5 5L20 7" /></svg>
+            </button>
+          </div>
+          <div class="layer l-proc">
+            <span class="label" id="label">Transcribing…</span
+            ><span class="work"
+              ><i style="--i: 0"></i><i style="--i: 1"></i><i style="--i: 2"></i
+            ></span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <h3>Page transition for the same variant (click the sidebar)</h3>
+    <div class="app" id="app" data-variant="a">
+      <nav id="nav">
+        <span class="ind"></span><a aria-current="page">History</a><a>Dictionary</a><a>Prompt</a
+        ><a>Settings</a>
+      </nav>
+      <div class="page" id="page"></div>
+    </div>
+
+    <script>
+      const stage = document.getElementById('stage'),
+        app = document.getElementById('app')
+      const descs = {
+        a: 'Physical. The capsule overshoots as it changes size, the controls pop in one after the other, the bars stretch with the voice, and the status label shimmers. Most personality, most motion.',
+        b: 'Restrained. Slow ease with no overshoot, content blurs across, thin bars that fade with level, a soft halo that follows your voice, and one sliding hairline while it works. Least distracting.',
+        c: 'Instrument. A scrolling waveform replaces the bars, content wipes open from the center, and a light orbits the border while it works. Reads most clearly as "recording", costs a canvas.',
+      }
+      const labels = {
+        transcribing: 'Transcribing…',
+        cleaning: 'Cleaning up…',
+        pasting: 'Pasting…',
+      }
+      const dots = document.getElementById('dots'),
+        bars = document.getElementById('bars')
+      for (let i = 0; i < 10; i++) {
+        dots.insertAdjacentHTML('beforeend', `<i style="--i:${i}"></i>`)
+        bars.insertAdjacentHTML('beforeend', `<i style="--v:var(--bar-${i},0)"></i>`)
+      }
+
+      function set(key, value) {
+        stage.dataset[key] = value
+        if (key === 'variant') {
+          app.dataset.variant = value
+          document.getElementById('desc').textContent = descs[value]
+        }
+        if (key === 'state' && labels[value]) {
+          const label = document.getElementById('label')
+          label.textContent = labels[value]
+          label.style.animationName = 'none'
+          void label.offsetWidth
+          label.style.animationName = ''
+        }
+        if (key === 'notice' && value === 'on') {
+          const n = document.getElementById('notice')
+          n.style.animationName = 'none'
+          void n.offsetWidth
+          n.style.animationName = ''
+        }
+        document
+          .querySelectorAll(`[data-set="${key}"]`)
+          .forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === value)))
+        if (key === 'state') value === 'recording' ? start() : stop()
+      }
+      document.querySelectorAll('[data-set]').forEach((b) =>
+        b.addEventListener('click', () => {
+          clearTimeout(playing)
+          const key = b.dataset.set
+          set(
+            key,
+            'toggle' in b.dataset && stage.dataset[key] === b.dataset.v ? 'off' : b.dataset.v,
+          )
+        }),
+      )
+
+      // Simulated speech: a syllable envelope times ten drifting bands.
+      let raf = 0,
+        t0 = 0
+      const wave = document.getElementById('wave'),
+        ctx = wave.getContext('2d'),
+        history = []
+      const smooth = new Array(10).fill(0)
+      function envelope(t) {
+        const phrase = Math.sin(t * 0.9) > -0.55 ? 1 : 0.04
+        const syllable = 0.5 + 0.5 * Math.sin(t * 9 + Math.sin(t * 2.3) * 2)
+        return phrase * (0.25 + 0.75 * syllable ** 1.5)
+      }
+      function frame(now) {
+        const t = (now - t0) / 1000,
+          e = envelope(t)
+        for (let i = 0; i < 10; i++) {
+          const shape = 0.45 + 0.55 * Math.sin((i / 9) * Math.PI)
+          const target = Math.min(
+            1,
+            e * shape * (0.55 + 0.45 * Math.sin(t * (5 + i * 1.7) + i * 2.1)) * 1.25,
+          )
+          smooth[i] += (target - smooth[i]) * (target > smooth[i] ? 0.5 : 0.18)
+          bars.style.setProperty(`--bar-${i}`, smooth[i].toFixed(3))
+        }
+        stage.style.setProperty('--level', e.toFixed(3))
+        if (stage.dataset.variant === 'c') {
+          history.push(e * (0.6 + 0.4 * Math.sin(t * 47)))
+          if (history.length > 45) history.shift()
+          ctx.clearRect(0, 0, 180, 60)
+          history.forEach((v, i) => {
+            const h = Math.max(3, v * 52),
+              age = i / 45
+            ctx.fillStyle = `rgba(242,242,242,${0.25 + 0.75 * age})`
+            ctx.fillRect(180 - (history.length - i) * 4, 30 - h / 2, 2.2, h)
+          })
+        }
+        raf = requestAnimationFrame(frame)
+      }
+      function start() {
+        if (!raf) {
+          t0 = performance.now()
+          raf = requestAnimationFrame(frame)
+        }
+      }
+      function stop() {
+        cancelAnimationFrame(raf)
+        raf = 0
+        history.length = 0
+      }
+
+      // Click behavior that matches the app.
+      let playing = 0
+      document.getElementById('capsule').addEventListener('click', (e) => {
+        if (e.target.closest('.ctl')) return
+        if (stage.dataset.state === 'idle') set('state', 'recording')
+      })
+      document.getElementById('cancel').addEventListener('click', () => set('state', 'idle'))
+      document.getElementById('confirm').addEventListener('click', () => finish())
+      function finish() {
+        set('state', 'transcribing')
+        playing = setTimeout(() => {
+          set('state', 'cleaning')
+          playing = setTimeout(() => {
+            set('state', 'pasting')
+            playing = setTimeout(() => set('state', 'idle'), 700)
+          }, 1300)
+        }, 1300)
+      }
+      document.getElementById('play').addEventListener('click', () => {
+        clearTimeout(playing)
+        set('state', 'recording')
+        playing = setTimeout(finish, 3200)
+      })
+      document.getElementById('notice').addEventListener('click', (e) => {
+        const n = e.currentTarget
+        n.dataset.open = String(n.dataset.open !== 'true')
+      })
+
+      // Page transitions.
+      const page = document.getElementById('page'),
+        nav = document.getElementById('nav')
+      function show(name, index) {
+        nav.style.setProperty('--n', index)
+        nav
+          .querySelectorAll('a')
+          .forEach((a, i) =>
+            i === index
+              ? a.setAttribute('aria-current', 'page')
+              : a.removeAttribute('aria-current'),
+          )
+        page.classList.remove('in')
+        page.innerHTML =
+          `<h4 style="--i:0">${name}</h4>` +
+          [1, 2, 3, 4]
+            .map(
+              (i) =>
+                `<div class="line" style="--i:${i};width:${100 - ((index * 13 + i * 9) % 35)}%"></div>`,
+            )
+            .join('')
+        void page.offsetWidth
+        page.classList.add('in')
+      }
+      nav
+        .querySelectorAll('a')
+        .forEach((a, i) => a.addEventListener('click', () => show(a.textContent, i)))
+      show('History', 0)
+
+      // Frame meter: average fps and the worst frame of the last second.
+      let last = performance.now(),
+        frames = [],
+        shown = 0
+      ;(function meter(now) {
+        frames.push(now - last)
+        last = now
+        if (now - shown > 1000) {
+          const avg = frames.reduce((a, b) => a + b, 0) / frames.length
+          document.getElementById('fps').textContent =
+            `${(1000 / avg).toFixed(0)} fps · worst frame ${Math.max(...frames).toFixed(1)} ms`
+          frames = []
+          shown = now
+        }
+        requestAnimationFrame(meter)
+      })(last)
+
+      window.proto = { set }
+      ;['variant:a', 'state:idle', 'zoom:2', 'backdrop:dark'].forEach((p) => set(...p.split(':')))
+    </script>
+  </body>
+</html>
