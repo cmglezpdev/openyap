@@ -11,7 +11,17 @@ import { atomicWrite } from '../storage/atomic-write'
 export type Cipher = { isAvailable(): boolean; encrypt(plain: string): Buffer; decrypt(data: Buffer): string }
 export type SecretStore = ReturnType<typeof createSecretStore>
 const ciphertext = z.string().regex(/^[A-Za-z0-9+/]+={0,2}$/)
-const entries = z.record(keyRef, z.union([ciphertext, z.object({ ciphertext, lastFour: z.string().length(4).nullable(), binding: keyBinding.nullable().default(null) }).strict()]))
+const lastFour = z.string().length(4).nullable()
+// Only `sealed` proves where a key may go. The binding beside it is for display.
+const sealedEntry = z.object({ sealed: ciphertext, lastFour, binding: keyBinding }).strict()
+const legacyEntry = z.object({ ciphertext, lastFour, binding: keyBinding.nullable().default(null) }).strict()
+const entries = z.record(keyRef, z.union([ciphertext, sealedEntry, legacyEntry]))
+const payload = z.object({ key: z.string(), binding: keyBinding }).strict()
+
+function refuse(binding: KeyBinding | null): never {
+  const owner = binding === null ? 'an unknown provider' : binding.provider === 'gateway' ? 'gateway' : binding.origin
+  throw new Error(`This key was added for ${owner}. Add it again for this provider.`)
+}
 
 export function createSecretStore({ directory, cipher }: { directory: string; cipher: Cipher }) {
   const loaded = readFile(join(directory, 'secrets.json'), 'utf8').then(contents => entries.parse(JSON.parse(contents))).catch((error: unknown) => {
@@ -24,18 +34,23 @@ export function createSecretStore({ directory, cipher }: { directory: string; ci
     pending = result
     return result
   }
+  const seal = (key: string, binding: KeyBinding) => ({ sealed: cipher.encrypt(JSON.stringify({ key, binding })).toString('base64'), lastFour: key.slice(-4), binding })
+  function unseal(data: string): { key: string; binding: KeyBinding | null } {
+    const plain = cipher.decrypt(Buffer.from(data, 'base64'))
+    try { return payload.parse(JSON.parse(plain)) } catch { return { key: plain, binding: null } }
+  }
   return {
     add(key: string, binding: KeyBinding): Promise<KeyRef> {
       return serialize(async current => {
         if (!cipher.isAvailable()) throw new Error('Secure key storage is unavailable')
         const ref = keyRef.parse(crypto.randomUUID())
-        let encrypted: string
+        let entry: z.infer<typeof sealedEntry>
         try {
-          encrypted = cipher.encrypt(key).toString('base64')
+          entry = seal(key, binding)
         } catch {
           throw new Error('Could not encrypt key')
         }
-        const next = { ...current, [ref]: { ciphertext: encrypted, lastFour: key.slice(-4), binding } }
+        const next = { ...current, [ref]: entry }
         await atomicWrite(directory, 'secrets.json', JSON.stringify(next))
         Object.assign(current, next)
         return ref
@@ -43,38 +58,42 @@ export function createSecretStore({ directory, cipher }: { directory: string; ci
     },
     read(ref: KeyRef, source: KeySource): Promise<string> {
       return serialize(async current => {
-        const encrypted = current[ref]
-        if (!encrypted) throw new Error('Stored key is missing')
-        const binding = typeof encrypted === 'string' ? null : encrypted.binding
-        if (!keyMatches(binding, source)) {
-          const owner = binding === null ? 'an unknown provider' : binding.provider === 'gateway' ? 'gateway' : binding.origin
-          throw new Error(`This key was added for ${owner}. Add it again for this provider.`)
-        }
+        const entry = current[ref]
+        if (!entry) throw new Error('Stored key is missing')
+        const shown = typeof entry === 'string' ? null : entry.binding
+        if (!keyMatches(shown, source)) refuse(shown)
+        let opened: ReturnType<typeof unseal>
         try {
-          return cipher.decrypt(Buffer.from(typeof encrypted === 'string' ? encrypted : encrypted.ciphertext, 'base64'))
+          opened = unseal(typeof entry === 'string' ? entry : 'sealed' in entry ? entry.sealed : entry.ciphertext)
         } catch {
           throw new Error('Stored key cannot be read. Add it again.')
         }
+        if (!keyMatches(opened.binding, source)) refuse(opened.binding)
+        return opened.key
       })
     },
     migrateBindings(models: Settings['models']): Promise<void> {
       return serialize(async current => {
-        const next = structuredClone(current)
         let migrated = false
-        for (const config of [models.transcription, models.cleanup]) {
-          if (!config) continue
-          const entry = next[config.keyRef]
-          if (!entry || (typeof entry !== 'string' && entry.binding)) continue
+        for (const [name, entry] of Object.entries(current)) {
+          if (typeof entry !== 'string' && 'sealed' in entry) continue
+          const ref = keyRef.parse(name)
+          const legacy = typeof entry === 'string' ? { ciphertext: entry, lastFour: null, binding: null } : entry
+          const config = [models.transcription, models.cleanup].find(config => config?.keyRef === ref)
+          const binding = legacy.binding ?? (config ? bindingFor(config) : null)
+          if (!binding) continue
+          try {
+            const opened = unseal(legacy.ciphertext)
+            // An entry sealed before keeps its own binding, so a file edited to look legacy cannot move the key.
+            current[ref] = seal(opened.key, opened.binding ?? binding)
+          } catch {
+            // Unreadable keys remain replaceable.
+            if (legacy.binding) continue
+            current[ref] = { ...legacy, binding }
+          }
           migrated = true
-          if (typeof entry === 'string') {
-            let lastFour: string | null = null
-            try { lastFour = cipher.decrypt(Buffer.from(entry, 'base64')).slice(-4) } catch { /* Unreadable keys remain replaceable. */ }
-            next[config.keyRef] = { ciphertext: entry, lastFour, binding: bindingFor(config) }
-          } else entry.binding = bindingFor(config)
         }
-        if (!migrated) return
-        await atomicWrite(directory, 'secrets.json', JSON.stringify(next))
-        Object.assign(current, next)
+        if (migrated) await atomicWrite(directory, 'secrets.json', JSON.stringify(current))
       })
     },
     list(): Promise<{ ref: KeyRef; lastFour: string | null; binding: KeyBinding | null }[]> {

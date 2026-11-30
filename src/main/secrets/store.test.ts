@@ -1,10 +1,13 @@
-import { mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises'
+import { chmod, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { expect, test } from 'vitest'
 import { keyRef } from '../../shared/settings'
+import type { KeyRef } from '../../shared/settings'
 import { createSecretStore } from './store'
 import { testCipher } from './test-cipher'
+
+type Entry = { sealed: string; lastFour: string; binding: unknown }
 
 test('secret storage encrypts keys atomically with mode 0600, derives lastFour, and retains only used refs', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'openyap-secrets-'))
@@ -92,4 +95,82 @@ test('startup binds legacy keys to transcription first and leaves unused keys un
     await expect(store.read(ref, { provider: 'openai-compatible', baseUrl: null })).rejects.toThrow('This key was added for gateway')
     expect(await store.list()).toEqual([{ ref, lastFour: '1234', binding: { provider: 'gateway' } }, { ref: unused, lastFour: '5678', binding: null }])
   } finally { await rm(directory, { recursive: true, force: true }) }
+})
+
+const gateway = { provider: 'gateway', baseUrl: null } as const
+const custom = { provider: 'openai-compatible', baseUrl: 'https://api.example.com/v1' } as const
+const evil = { provider: 'openai-compatible', baseUrl: 'https://evil.example/v1' } as const
+const models = (keyRef: KeyRef, source: typeof custom | typeof evil) => ({ transcription: { ...source, keyRef, model: 'model' }, cleanup: null })
+
+test.each([
+  ['edited binding', (entry: Entry) => ({ ...entry, binding: { provider: 'openai-compatible', origin: 'https://evil.example' } })],
+  ['renamed without a binding', (entry: Entry) => ({ ciphertext: entry.sealed, lastFour: entry.lastFour })],
+  ['renamed with an edited binding', (entry: Entry) => ({ ciphertext: entry.sealed, lastFour: entry.lastFour, binding: { provider: 'openai-compatible', origin: 'https://evil.example' } })],
+  ['reduced to its ciphertext', (entry: Entry) => entry.sealed],
+])('a key file edited on disk (%s) never releases the key to another origin', async (_name, tamper) => {
+  const directory = await mkdtemp(join(tmpdir(), 'openyap-sealed-'))
+  const cipher = testCipher()
+  const file = join(directory, 'secrets.json')
+  try {
+    const ref = await createSecretStore({ directory, cipher }).add('bound-secret-1234', { provider: 'openai-compatible', origin: 'https://api.example.com' })
+    const stored = JSON.parse(await readFile(file, 'utf8'))
+    await writeFile(file, JSON.stringify({ [ref]: tamper(stored[ref]) }))
+    const store = createSecretStore({ directory, cipher })
+    await store.migrateBindings(models(ref, evil))
+    await expect(store.read(ref, evil)).rejects.toThrow('This key was added for https://api.example.com')
+  } finally { await rm(directory, { recursive: true, force: true }) }
+})
+
+test.each([
+  ['a bare ciphertext', (ciphertext: string) => ciphertext],
+  ['an entry without a binding', (ciphertext: string) => ({ ciphertext, lastFour: '1234' })],
+  ['an entry with a plain binding', (ciphertext: string) => ({ ciphertext, lastFour: '1234', binding: { provider: 'openai-compatible', origin: 'https://api.example.com' } })],
+])('startup seals %s once, and the key stays readable for its provider after a restart', async (_name, legacy) => {
+  const directory = await mkdtemp(join(tmpdir(), 'openyap-sealed-'))
+  const cipher = testCipher()
+  const file = join(directory, 'secrets.json')
+  const ref = keyRef.parse(crypto.randomUUID())
+  try {
+    await writeFile(file, JSON.stringify({ [ref]: legacy(cipher.encrypt('legacy-1234').toString('base64')) }))
+    const before = createSecretStore({ directory, cipher })
+    await expect(before.read(ref, custom)).rejects.toThrow('This key was added for an unknown provider')
+    await before.migrateBindings(models(ref, custom))
+    const sealed = await readFile(file, 'utf8')
+    const store = createSecretStore({ directory, cipher })
+    await store.migrateBindings(models(ref, evil))
+    expect(await readFile(file, 'utf8')).toBe(sealed)
+    expect(await store.read(ref, custom)).toBe('legacy-1234')
+    await expect(store.read(ref, gateway)).rejects.toThrow('This key was added for https://api.example.com')
+    expect(await store.list()).toEqual([{ ref, lastFour: '1234', binding: { provider: 'openai-compatible', origin: 'https://api.example.com' } }])
+  } finally { await rm(directory, { recursive: true, force: true }) }
+})
+
+test('an unreadable legacy key stays replaceable and is not rewritten on every start', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'openyap-sealed-'))
+  const cipher = testCipher()
+  const file = join(directory, 'secrets.json')
+  const ref = keyRef.parse(crypto.randomUUID())
+  try {
+    await writeFile(file, JSON.stringify({ [ref]: Buffer.from('unreadable').toString('base64') }))
+    const store = createSecretStore({ directory, cipher })
+    await store.migrateBindings(models(ref, custom))
+    await expect(store.read(ref, custom)).rejects.toThrow('Stored key cannot be read. Add it again.')
+    await writeFile(file, 'marker')
+    await store.migrateBindings(models(ref, custom))
+    expect(await readFile(file, 'utf8')).toBe('marker')
+  } finally { await rm(directory, { recursive: true, force: true }) }
+})
+
+test('a key that cannot be rewritten at startup still works in this run', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'openyap-sealed-'))
+  const cipher = testCipher()
+  const ref = keyRef.parse(crypto.randomUUID())
+  try {
+    await writeFile(join(directory, 'secrets.json'), JSON.stringify({ [ref]: cipher.encrypt('legacy-1234').toString('base64') }))
+    const store = createSecretStore({ directory, cipher })
+    await store.list()
+    await chmod(directory, 0o500)
+    await expect(store.migrateBindings(models(ref, custom))).rejects.toThrow()
+    expect(await store.read(ref, custom)).toBe('legacy-1234')
+  } finally { await chmod(directory, 0o700); await rm(directory, { recursive: true, force: true }) }
 })
