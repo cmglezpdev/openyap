@@ -25,7 +25,7 @@ The check covers these files. `coverage.json` holds the same list and the sync c
 | `src/main/dictation/dictation.ts` | `createDictation`: `start`, `stop`, `cancel`, `retry`, `close`, `dispatch`, `process`, `deliver` |
 | `src/main/dictation/recorder.ts` | `createRecorder`: `toggle`, `cancel`, `captureFinished`, `captureFailed` and the capture phase |
 
-Sync commit: `b295242`. At that commit the check was confirmed to describe these files.
+Sync commit: `9049e55`. At that commit the check was confirmed to describe these files.
 
 Run the check when your diff touches any of the three files. Also run it when you change `Session` in `src/shared/session.ts`, because the reducer builds those states. The first output line tells you whether a covered file differs from the sync commit.
 
