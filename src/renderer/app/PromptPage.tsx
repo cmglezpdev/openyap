@@ -26,7 +26,7 @@ export function PromptPage() {
   return <main className="space-y-5 p-8">
     <h1 className="text-2xl font-semibold">Prompt</h1>
     <p className="text-sm text-muted-foreground">Tell the cleanup model how to edit your dictation.</p>
-    <label className="grid gap-2 text-sm">Cleanup prompt<textarea className="min-h-64 w-full rounded-md border bg-transparent p-3 outline-none focus-visible:ring-2 focus-visible:ring-ring" value={draft} disabled={saved === null || busy} onChange={event => { setDraft(event.target.value) }} /></label>
+    <div className="grid gap-2 text-sm"><label htmlFor="cleanup-prompt">Cleanup prompt</label><textarea id="cleanup-prompt" className="min-h-64 w-full rounded-md border bg-transparent p-3 outline-none focus-visible:ring-2 focus-visible:ring-ring" value={draft} disabled={saved === null || busy} onChange={event => { setDraft(event.target.value) }} /></div>
     <div className="flex items-center gap-3">
       <Button disabled={saved === null || busy || !draft.trim() || draft === saved} onClick={() => { void save() }}>{busy ? 'Saving…' : 'Save'}</Button>
       <Button variant="secondary" disabled={saved === null || busy || draft === defaultCleanupPrompt} onClick={() => { setDraft(defaultCleanupPrompt) }}>Reset to default</Button>

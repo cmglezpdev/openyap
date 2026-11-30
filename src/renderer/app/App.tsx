@@ -26,7 +26,7 @@ export function App() {
     window.addEventListener('hashchange', refresh)
     const parsed = appPage.safeParse(location.hash.slice(1))
     if (parsed.success) navigate(parsed.data)
-    else void window.openyapApp.getSettings().then(reply => { if (active) navigate(reply.ok && reply.value.models.transcription ? 'history' : 'settings') })
+    else void window.openyapApp.getSettings().then(reply => { if (active) navigate(reply.ok && reply.value.models.transcription ? 'history' : 'settings') }).catch(() => { if (active) navigate('settings') })
     return () => { active = false; off(); window.removeEventListener('hashchange', refresh) }
   }, [])
   const [error, setError] = useState('')
@@ -46,7 +46,7 @@ export function App() {
   }, [])
   if (accessibility === 'granted') return <div className="flex h-screen bg-background">
     <nav aria-label="Main" className="w-40 shrink-0 border-r p-4 pt-9">
-      {(['history', 'dictionary', 'prompt', 'settings'] as const).map(value => <a key={value} href={`#${value}`} aria-current={page === value ? 'page' : undefined} className={`mb-1 block rounded-md px-3 py-2 text-sm capitalize ${page === value ? 'bg-muted font-medium' : 'text-muted-foreground hover:text-foreground'}`}>{value}</a>)}
+      {(['history', 'dictionary', 'prompt', 'settings'] as const).map(value => <a key={value} href={`#${value}`} aria-current={page === value ? 'page' : undefined} className={`mb-1 block rounded-md px-3 py-2 text-sm capitalize ${page === value ? 'bg-muted font-medium' : 'text-muted-foreground hover:text-foreground'}`}>{value.charAt(0).toUpperCase() + value.slice(1)}</a>)}
     </nav>
     <div className="min-w-0 flex-1 overflow-y-auto">
       {visited.has('settings') && <div hidden={page !== 'settings'}><SettingsPage /></div>}

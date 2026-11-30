@@ -1,6 +1,9 @@
 import { readdir } from 'node:fs/promises'
 import { join } from 'node:path'
 import { expect, test } from '@playwright/test'
+import { openDatabase } from '../../src/main/storage/database'
+import { createHistory } from '../../src/main/storage/history'
+import { sessionId } from '../../src/shared/session'
 import { providerServer } from '../../src/main/providers/test-server'
 import { cleanup, launch, temporaryUserData, windowByTitle } from './helpers'
 import { configureCompatible, restoreClipboard, saveClipboard } from './provider-helpers'
@@ -34,8 +37,8 @@ for (const restart of [false, true]) test(`failed transcription retries once fro
     await expect(row.getByRole('status')).toHaveText('Delivered')
     await expect(row).toHaveCount(1)
     await expect(row).toContainText('Hello OpenYap.')
-    await expect(row).toContainText('Clipboard-only')
-    await expect(row).toContainText('openyap.clipboard-only')
+    await expect(row).toContainText('Clipboard test')
+    await expect(row).toContainText('test.clipboard')
     await expect.poll(() => readdir(join(userData, 'recordings'))).toEqual([])
     expect(server.requests.filter(request => request.path.endsWith('/audio/transcriptions'))).toHaveLength(2)
     await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readText())).toBe('OpenYap E2E clipboard sentinel')
@@ -84,4 +87,47 @@ for (const action of ['Clean again', 'Transcribe again']) test(`cleanup failure 
     await row.getByRole('button', { name: 'Copy', exact: true }).click()
     await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readText())).toBe('Clean replacement.')
   } finally { await restoreClipboard(app, clipboard); await cleanup(app, userData); await server.close() }
+})
+
+test('history paginates newest first, expands text and preserves focus and scroll during live refresh', async () => {
+  const userData = await temporaryUserData()
+  const db = openDatabase(userData)
+  const history = createHistory(db)
+  for (let index = 0; index < 51; index++) history.record({
+    id: sessionId.parse(crypto.randomUUID()), seq: index, startedAt: 1000 + index, state: 'delivered', audioPath: 'removed.webm',
+    rawText: `Dictation ${index}`, finalText: `Dictation ${index} ${'long text '.repeat(80)}`, cleanupError: null,
+    target: { bundleId: 'com.example.editor', appName: 'Example Editor', project: 'OpenYap', windowTitle: 'OpenYap - Example Editor' },
+  })
+  db.close()
+  const app = await launch(userData)
+  try {
+    const page = await windowByTitle(app, 'OpenYap')
+    await navigate(page, 'History')
+    const rows = page.locator('[data-history-id]')
+    await expect(rows).toHaveCount(50)
+    await expect(rows.first()).toContainText('Dictation 50')
+    await expect(rows.first()).toContainText('Example Editor · OpenYap')
+    await rows.first().getByRole('button', { name: 'Expand text', exact: true }).click()
+    await expect(rows.first().getByRole('button', { name: 'Show less', exact: true })).toHaveAttribute('aria-expanded', 'true')
+    await page.getByRole('button', { name: 'Show more', exact: true }).click()
+    await expect(rows).toHaveCount(51)
+    const copy = rows.last().getByRole('button', { name: 'Copy', exact: true })
+    await copy.scrollIntoViewIfNeeded()
+    await copy.focus()
+    const before = await copy.boundingBox()
+    const changed = openDatabase(userData)
+    changed.prepare("UPDATE history SET final_text = 'Updated after refresh ' || final_text WHERE started_at = 1000").run()
+    changed.close()
+    await app.evaluate(({ BrowserWindow }) => {
+      const window = BrowserWindow.getAllWindows().find(window => window.getTitle() === 'OpenYap')
+      for (let index = 0; index < 20; index++) window?.webContents.send('openyap:app:historyChanged', undefined)
+    })
+    await expect(rows.last()).toContainText('Updated after refresh')
+    await expect(copy).toBeFocused()
+    await expect.poll(async () => (await copy.boundingBox())?.y).toBe(before?.y)
+    await expect(rows).toHaveCount(51)
+    await navigate(page, 'Settings')
+    await page.getByLabel('Projects', { exact: true }).getByRole('button', { name: 'Add rule', exact: true }).click()
+    await expect(page.locator('#project-apps option')).toHaveAttribute('value', 'com.example.editor')
+  } finally { await cleanup(app, userData) }
 })

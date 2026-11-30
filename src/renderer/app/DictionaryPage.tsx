@@ -29,7 +29,7 @@ export function DictionaryPage() {
   }
   return <main className="space-y-5 p-8">
     <h1 className="text-2xl font-semibold">Dictionary</h1>
-    <p className="text-sm text-muted-foreground">Add names and words you use often to help transcription and cleanup spell them correctly.</p>
+    <p className="text-sm text-muted-foreground">Add names and words you use often to help the cleanup model spell them correctly.</p>
     <form className="flex max-w-lg items-end gap-2" onSubmit={event => {
       event.preventDefault()
       if (busy || !ready || !word.trim()) return
