@@ -61,58 +61,46 @@ test('recording sounds preview in order, save on change, and survive a reload', 
   }
 })
 
-for (const sound of recordingSound.options) {
-  test(`built file pages play recording cues for ${sound}`, async () => {
-    const userData = await temporaryUserData()
-    const fixture = await configuredCapture(userData)
-    const app = fixture.app
+test('built file pages play recording cues for every sound', async () => {
+  const userData = await temporaryUserData()
+  const fixture = await configuredCapture(userData)
+  const app = fixture.app
 
-    try {
-      const page = await windowByTitle(app, 'OpenYap')
-      const pill = await windowByTitle(app, 'OpenYap Pill')
+  try {
+    const page = await windowByTitle(app, 'OpenYap')
+    const pill = await windowByTitle(app, 'OpenYap Pill')
 
-      expect(new URL(pill.url()).protocol).toBe('file:')
+    expect(new URL(pill.url()).protocol).toBe('file:')
 
-      const select = page.getByRole('combobox', { name: 'Recording sound' })
+    const select = page.getByRole('combobox', { name: 'Recording sound' })
 
+    for (const sound of recordingSound.options) {
       await select.selectOption(sound)
       await expect(select).toBeEnabled()
       await pill.getByRole('button', { name: 'Start recording', exact: true }).click()
       await audioAudible(pill)
-      if (sound !== 'off')
-        await expect
-          .poll(() =>
-            pill.evaluate(
-              (name) => performance.getEntriesByName(name).length,
-              `openyap:sound:start:${sound}`,
-            ),
-          )
-          .toBe(1)
-
       await pill.getByRole('button', { name: 'Confirm recording' }).click()
-      await expect(pill.locator('[data-state="recording"]')).toHaveCount(0)
-      if (sound !== 'off')
-        await expect
-          .poll(() =>
-            pill.evaluate(
-              (name) => performance.getEntriesByName(name).length,
-              `openyap:sound:stop:${sound}`,
-            ),
-          )
-          .toBe(1)
+      await expect(pill.locator('[data-session-id]')).toHaveCount(0)
 
-      const marks = await pill.evaluate(() =>
-        performance
-          .getEntriesByType('mark')
-          .filter((entry) => entry.name.startsWith('openyap:sound:'))
-          .map((entry) => entry.name),
-      )
+      await expect
+        .poll(() =>
+          pill.evaluate(() =>
+            performance
+              .getEntriesByType('mark')
+              .filter((entry) => entry.name.startsWith('openyap:sound:'))
+              .map((entry) => entry.name),
+          ),
+        )
+        .toEqual(
+          sound === 'off' ? [] : [`openyap:sound:start:${sound}`, `openyap:sound:stop:${sound}`],
+        )
 
-      expect(marks).toEqual(
-        sound === 'off' ? [] : [`openyap:sound:start:${sound}`, `openyap:sound:stop:${sound}`],
-      )
-    } finally {
-      await fixture.close()
+      await pill.evaluate(() => {
+        for (const entry of performance.getEntriesByType('mark'))
+          if (entry.name.startsWith('openyap:')) performance.clearMarks(entry.name)
+      })
     }
-  })
-}
+  } finally {
+    await fixture.close()
+  }
+})
