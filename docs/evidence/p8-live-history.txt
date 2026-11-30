@@ -133,3 +133,18 @@ After Retry: {"OpenYap":{"visible":false,"focused":false},"OpenYap Pill":{"visib
 Clipboard restored: true
 PASS: Chromium fake microphone, local fake transcription provider, real helper, real paste
 Original clipboard restored; temporary target document closed.
+=== textedit, after the review fixes
+Native permissions: {"accessibility":true,"postEvents":true}
+Focused editor: {"control":"AXTextArea","focused":83236}
+Isolated target: {"bundleId":"com.apple.TextEdit","documentUrl":"file:///private/tmp/openyap-p5-j6nbXV/p5-paste-workspace/p5-openyap-p5-j6nbXV.txt","pid":83236,"title":"p5-openyap-p5-j6nbXV.txt"}
+Before Retry: {"OpenYap":{"visible":true,"focused":true},"OpenYap Pill":{"visible":true,"focused":false}}
+History rows: [{"id":"f98c3384-c26b-4ef6-b63a-6d724f583405","startedAt":1796002983579,"state":"delivered","text":"Dictated for the history row.","error":null,"cleanupError":null,"target":{"bundleId":"com.apple.TextEdit","appName":"TextEdit","windowTitle":"p5-openyap-p5-j6nbXV.txt","project":null},"actions":[],"busy":false}]
+Document read through Accessibility: {"text":"Dictated for the history row.","title":"p5-openyap-p5-j6nbXV.txt"}
+After Retry: {"OpenYap":{"visible":true,"focused":false},"OpenYap Pill":{"visible":true,"focused":false}}
+Clipboard restored: true
+PASS: Chromium fake microphone, local fake transcription provider, real helper, real paste
+Original clipboard restored; temporary target document closed.
+
+=== textedit-closed and textedit-fullscreen, after the review fixes
+FAIL 1 of 1 each: T3 Code was in front when the retry finished, so the text went there. The runs did not record which app was in front before the paste.
+Follow-up without a paste (front app sampled, then app.hide): textedit-closed 3 of 3 and textedit-fullscreen 2 of 2 kept OpenYap in front during the wait and put TextEdit in front after the hide.

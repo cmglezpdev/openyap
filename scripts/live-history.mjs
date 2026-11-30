@@ -22,7 +22,7 @@ try {
   const state = () => h.app.evaluate(({ BrowserWindow }) => Object.fromEntries(BrowserWindow.getAllWindows().map(window => [window.getTitle(), { visible: window.isVisible(), focused: window.isFocused() }])))
   await h.record()
   if (kind === 'textedit') {
-    await expect.poll(async () => (await list()).value[0]?.state).toBe('failed')
+    await expect.poll(async () => (await list()).value.entries[0]?.state).toBe('failed')
     assert.equal((await h.read()).text, '')
     options.transcriptionError = undefined
     if (closes) options.delay = 4000
@@ -46,12 +46,12 @@ try {
     if (closes) {
       await h.app.evaluate(({ BrowserWindow }) => { BrowserWindow.getAllWindows().find(window => window.getTitle() === 'OpenYap').close() })
       await expect.poll(async () => (await state()).OpenYap.visible).toBe(false)
-      console.log(`Window closed, OpenYap still active: ${await h.app.evaluate(({ app }) => app.isActive())}, full screen: ${await h.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().some(window => window.isFullScreen()))}, row: ${(await list()).value[0].state}`)
+      console.log(`Window closed, OpenYap still active: ${await h.app.evaluate(({ app }) => app.isActive())}, full screen: ${await h.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().some(window => window.isFullScreen()))}, row: ${(await list()).value.entries[0].state}`)
     }
   }
-  await expect.poll(async () => (await list()).value[0]?.state, { timeout: 15_000 }).toBe('delivered')
+  await expect.poll(async () => (await list()).value.entries[0]?.state, { timeout: 15_000 }).toBe('delivered')
   await wait(300)
-  const { value: rows } = await list()
+  const { value: { entries: rows } } = await list()
   const document = await h.read()
   console.log(`History rows: ${JSON.stringify(rows)}`)
   console.log(`Document read through Accessibility: ${JSON.stringify(document)}`)

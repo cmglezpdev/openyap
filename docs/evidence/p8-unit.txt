@@ -4,86 +4,12 @@ Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
 
  RUN  v5.1.2 /Users/cmglezpdev/.t3/worktrees/openyap/t3-ba6cd0cc-4188bca7115a2227
 
- ✓ src/main/platform/helper-process.test.ts > a warm helper pastes the text and matches replies by id in either order 4ms
- ✓ src/main/platform/helper-process.test.ts > settle resolves on its own reply and a mismatched reply fails the helper 1ms
- ✓ src/main/platform/helper-process.test.ts > one crash restarts and resends the request and a successful reply resets the budget 1ms
- ✓ src/main/platform/helper-process.test.ts > a second crash rejects with the exit and the next paste starts a fresh helper 1ms
- ✓ src/main/platform/helper-process.test.ts > a malformed reply rejects pending requests: not-json 1ms
- ✓ src/main/platform/helper-process.test.ts > a malformed reply rejects pending requests: {"id":1,"ok":true,"read":true,"result":{}} 1ms
- ✓ src/main/platform/helper-process.test.ts > a malformed reply rejects pending requests: {"id":1,"ok":true,"result":{"bundleId":"com.apple.TextEdit","appName":"TextEdit","windowTitle":"Untitled","documentUrl":null}} 0ms
- ✓ src/main/platform/helper-process.test.ts > a denied paste rejects without restarting the helper 1ms
- ✓ src/main/platform/helper-process.test.ts > hotkey events reach every listener, and an unsubscribed listener hears nothing 1ms
- ✓ src/main/platform/helper-process.test.ts > a hotkey event is not a reply and does not disturb a pending paste 0ms
- ✓ src/main/platform/helper-process.test.ts > a malformed hotkey event fails the helper like a malformed reply 0ms
- ✓ src/main/platform/helper-process.test.ts > the desired hotkeys are sent to a running helper, replaced, and turned off with null 0ms
- ✓ src/main/platform/helper-process.test.ts > a crash with nothing pending restarts the helper and restores the hotkeys 0ms
- ✓ src/main/platform/helper-process.test.ts > without hotkeys an idle crash does not restart the helper 0ms
- ✓ src/main/platform/helper-process.test.ts > a helper that dies right after acknowledging the hotkeys is not restarted in a loop 0ms
- ✓ src/main/platform/helper-process.test.ts > a helper that ran for ten seconds before it died earns another restart 0ms
- ✓ src/main/platform/helper-process.test.ts > a rejected hotkeys config fails the helper 0ms
- ✓ src/main/platform/helper-process.test.ts > a helper that dies during a hold cancels the hold before it restarts 0ms
- ✓ src/main/platform/helper-process.test.ts > media requests send discrete actions and resolve only their matching replies 0ms
- ✓ src/main/platform/helper-process.test.ts > a media-unavailable reply rejects media without breaking paste 0ms
- ✓ src/main/platform/helper-process.test.ts > a media-failed reply rejects media without breaking paste 0ms
- ✓ src/main/platform/helper-process.test.ts > a media request cannot accept a paste reply 0ms
- ✓ src/main/media-control.test.ts > two chained recordings produce one pause and one resume 5ms
- ✓ src/main/media-control.test.ts > nothing resumes if OpenYap paused nothing 1ms
- ✓ src/main/media-control.test.ts > a read after recording ended and an older read during a newer recording pause nothing 1ms
- ✓ src/main/media-control.test.ts > setting off pauses nothing but a held pause still resumes 0ms
- ✓ src/main/media-control.test.ts > turning the setting off during a read prevents a new pause 0ms
- ✓ src/main/media-control.test.ts > dispose resumes a held pause during recording and is idempotent 1ms
- ✓ src/main/media-control.test.ts > dispose resumes a held pause during grace and is idempotent 0ms
- ✓ src/main/media-control.test.ts > dispose ignores an in-flight read and waits for a previously sent play 1ms
- ✓ src/main/media-control.test.ts > a failed send logs and never interrupts dictation or disposal 1ms
- ✓ src/main/media-control.test.ts > a rejected pause never plays when its reply arrives during recording 1ms
- ✓ src/main/media-control.test.ts > a rejected pause never plays when its reply arrives during grace 1ms
- ✓ src/main/media-control.test.ts > a rejected pause never plays when its reply arrives during timer 0ms
- ✓ src/main/media-control.test.ts > a rejected pause never plays when its reply arrives during dispose 0ms
- ✓ src/main/media-control.test.ts > dispose waits for pause ownership before sending play 0ms
- ✓ src/main/media-control.test.ts > a new recording pauses without a read after an in-flight resume 0ms
- ✓ src/main/media-control.test.ts > a new recording pauses without a read after an acknowledged resume 0ms
- ✓ src/main/media-control.test.ts > a recent resume still honors the disabled pause setting 0ms
- ✓ src/main/media-control.test.ts > the resume observation window expires and detects manually paused media again 0ms
- ✓ src/main/media-control.test.ts > a recording cancels a grace resume still waiting for its pause reply 1ms
- ✓ src/renderer/pill/PillView.test.tsx > pill renders recording with the required indicator 5ms
- ✓ src/renderer/pill/PillView.test.tsx > pill renders transcribing with the required indicator 1ms
- ✓ src/renderer/pill/PillView.test.tsx > pill renders cleaning with the required indicator 1ms
- ✓ src/renderer/pill/PillView.test.tsx > pill renders ready with the required indicator 1ms
- ✓ src/renderer/pill/PillView.test.tsx > pill renders delivering with the required indicator 1ms
- ✓ src/renderer/pill/PillView.test.tsx > pill renders delivered with the required indicator 1ms
- ✓ src/renderer/pill/PillView.test.tsx > pill renders cancelled with the required indicator 1ms
- ✓ src/renderer/pill/PillView.test.tsx > pill renders failed with the required indicator 1ms
- ✓ src/renderer/pill/PillView.test.tsx > pill shows one indicator per session in flight and a visible permission failure 2ms
- ✓ src/renderer/pill/PillView.test.tsx > presentation is idle for terminal sessions and gives recording priority over older processing 1ms
- ✓ src/renderer/pill/PillView.test.tsx > presentation labels the oldest processing session by sequence rather than array order 0ms
- ✓ src/renderer/pill/PillView.test.tsx > an unconfigured pill has a disabled look 1ms
- ✓ src/renderer/pill/PillView.test.tsx > the setup popup shows the setup hint without an Error title 1ms
- ✓ src/renderer/pill/PillView.test.tsx > the error popup marks the reason as an error 1ms
- ✓ src/main/storage/settings.test.ts > existing settings with only pillPosition keep their position and receive new defaults 2ms
- ✓ src/main/storage/settings.test.ts > invalid settings fall back to defaults:  0ms
- ✓ src/main/storage/settings.test.ts > invalid settings fall back to defaults: null 0ms
- ✓ src/main/storage/settings.test.ts > invalid settings fall back to defaults: { 0ms
- ✓ src/main/storage/settings.test.ts > invalid settings fall back to defaults: {"pillPosition":{"x":"3","y":4}} 0ms
- ✓ src/main/storage/settings.test.ts > invalid settings fall back to defaults: {"pillPosition":{"x":3}} 0ms
- ✓ src/main/storage/settings.test.ts > invalid settings fall back to defaults: {"pillPosition":{"x":1.5,"y":3}} 0ms
- ✓ src/main/storage/settings.test.ts > invalid settings fall back to defaults: {"pillPosition":null,"extra":true} 0ms
- ✓ src/main/storage/settings.test.ts > serialized position and model updates preserve every settings field and survive restart 12ms
- ✓ src/main/storage/settings.test.ts > settings subscribers see saved model changes immediately and can unsubscribe 7ms
- ✓ src/main/storage/settings.test.ts > a failed settings write leaves memory and subscribers unchanged and later writes recover 8ms
- ✓ src/main/storage/settings.test.ts > invalid project rules reject the settings file and fall back to defaults: {"bundleId":"","pattern":"{project}"} 0ms
- ✓ src/main/storage/settings.test.ts > invalid project rules reject the settings file and fall back to defaults: {"bundleId":"app","pattern":"*"} 0ms
- ✓ src/main/storage/settings.test.ts > invalid project rules reject the settings file and fall back to defaults: {"bundleId":"app","pattern":"{project} {project}"} 0ms
- ✓ src/main/storage/settings.test.ts > a hand-edited prompt or dictionary beyond the editor limits keeps every other setting 0ms
- ✓ src/main/secrets/store.test.ts > secret storage encrypts keys atomically with mode 0600, derives lastFour, and retains only used refs 15ms
- ✓ src/main/secrets/store.test.ts > unavailable encryption refuses to add a key with no plaintext fallback 1ms
- ✓ src/main/secrets/store.test.ts > listing new keys never decrypts and legacy unreadable keys do not hide healthy keys 5ms
- ✓ src/main/secrets/store.test.ts > a stored key refuses another provider or origin before decrypting 4ms
- ✓ src/main/secrets/store.test.ts > startup binds legacy keys to transcription first and leaves unused keys unbound 4ms
- ✓ src/main/dictation/dictation.test.ts > three sessions whose pipelines finish in the order 3, 1, 2 are delivered in the order 1, 2, 3 4ms
- ✓ src/main/dictation/dictation.test.ts > a failed session 1 does not block the delivery of session 2 1ms
+ ✓ src/main/shutdown.test.ts > a paste in flight at quit is recorded as delivered before the database closes and the app quits 70ms
+ ✓ src/main/dictation/dictation.test.ts > three sessions whose pipelines finish in the order 3, 1, 2 are delivered in the order 1, 2, 3 5ms
+ ✓ src/main/dictation/dictation.test.ts > a failed session 1 does not block the delivery of session 2 0ms
  ✓ src/main/dictation/dictation.test.ts > a cancelled recording never reaches the transcriber 0ms
- ✓ src/main/dictation/dictation.test.ts > a second start while a session records is rejected 0ms
- ✓ src/main/dictation/dictation.test.ts > a failed cleanup delivers the raw transcript and records the cleanup error 1ms
+ ✓ src/main/dictation/dictation.test.ts > a second start while a session records is rejected 1ms
+ ✓ src/main/dictation/dictation.test.ts > a failed cleanup delivers the raw transcript and records the cleanup error 0ms
  ✓ src/main/dictation/dictation.test.ts > a deliverer rejection keeps both texts and releases the next session 0ms
  ✓ src/main/dictation/dictation.test.ts > a delivery in flight holds back a ready later session until it settles 0ms
  ✓ src/main/dictation/dictation.test.ts > close waits for an in-flight delivery to become delivered and prevents later deliveries 0ms
@@ -99,141 +25,203 @@ Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
  ✓ src/main/dictation/dictation.test.ts > an empty transcript fails the session with No speech detected and calls no cleanup 0ms
  ✓ src/main/dictation/dictation.test.ts > an empty cleanup result delivers the raw transcript and reports a cleanup error 0ms
  ✓ src/main/dictation/dictation.test.ts > retry joins the end of the queue while another paste is in flight and refuses duplicate clicks 0ms
- ✓ src/main/dictation/dictation.test.ts > retry after restart delivers saved text without another provider call, yields focus first, and refuses after close 52ms
- ✓ src/main/dictation/dictation.test.ts > quitting during retry focus hand-back prevents its paste and settles close 0ms
- ✓ src/main/history-actions.test.ts > redo clean updates history and removes audio after the row is saved without another paste 17ms
- ✓ src/main/history-actions.test.ts > redo transcribe updates history and removes audio after the row is saved without another paste 8ms
- ✓ src/main/history-actions.test.ts > redo clean retains audio on a cleanup failure and retains a newly paid transcript 7ms
- ✓ src/main/history-actions.test.ts > redo transcribe retains audio on a cleanup failure and retains a newly paid transcript 6ms
- ✓ src/main/history-actions.test.ts > a redo transcription failure preserves the previous text and does not call cleanup 6ms
- ✓ src/main/history-actions.test.ts > empty redo output keeps the audio: No speech detected 5ms
- ✓ src/main/history-actions.test.ts > empty redo output keeps the audio: Cleanup returned no text 5ms
- ✓ src/main/history-actions.test.ts > redo with no cleanup model refuses without changing history or starting providers 5ms
- ✓ src/main/history-actions.test.ts > double clicking redo runs once and busy subscribers see its start and finish 4ms
- ✓ src/main/history-actions.test.ts > actions refuse missing rows, unavailable actions, delivered success, and retry after close 5ms
+ ✓ src/main/dictation/dictation.test.ts > retry after restart delivers saved text without another provider call, yields focus first, and refuses after close 53ms
+ ✓ src/renderer/pill/PillView.test.tsx > pill renders recording with the required indicator 8ms
+ ✓ src/renderer/pill/PillView.test.tsx > pill renders transcribing with the required indicator 1ms
+ ✓ src/renderer/pill/PillView.test.tsx > pill renders cleaning with the required indicator 3ms
+ ✓ src/renderer/pill/PillView.test.tsx > pill renders ready with the required indicator 1ms
+ ✓ src/renderer/pill/PillView.test.tsx > pill renders delivering with the required indicator 1ms
+ ✓ src/renderer/pill/PillView.test.tsx > pill renders delivered with the required indicator 1ms
+ ✓ src/renderer/pill/PillView.test.tsx > pill renders cancelled with the required indicator 2ms
+ ✓ src/renderer/pill/PillView.test.tsx > pill renders failed with the required indicator 1ms
+ ✓ src/renderer/pill/PillView.test.tsx > pill shows one indicator per session in flight and a visible permission failure 3ms
+ ✓ src/renderer/pill/PillView.test.tsx > presentation is idle for terminal sessions and gives recording priority over older processing 1ms
+ ✓ src/renderer/pill/PillView.test.tsx > presentation labels the oldest processing session by sequence rather than array order 2ms
+ ✓ src/renderer/pill/PillView.test.tsx > an unconfigured pill has a disabled look 1ms
+ ✓ src/renderer/pill/PillView.test.tsx > the setup popup shows the setup hint without an Error title 1ms
+ ✓ src/renderer/pill/PillView.test.tsx > the error popup marks the reason as an error 1ms
+ ✓ src/main/windows/main.test.ts > pages requested while the window loads stay hidden, and the last one is sent once it has loaded 3ms
+ ✓ src/main/windows/main.test.ts > a window closed after its first paint but before it loaded opens again 0ms
+ ✓ src/main/windows/main.test.ts > a window that fails to load is replaced on the next open 53ms
+ ✓ src/main/windows/main.test.ts > closing hides the window, and closing from full screen hides it only after full screen ends 0ms
+ ✓ src/main/windows/main.test.ts > opening the window while full screen is ending keeps it open 0ms
+ ✓ src/main/windows/main.test.ts > closing again while full screen is still ending hides the window, and leaving full screen by hand does not 0ms
+ ✓ src/main/history-actions.test.ts > redo clean updates history and removes audio after the row is saved without another paste 15ms
+ ✓ src/main/history-actions.test.ts > redo transcribe updates history and removes audio after the row is saved without another paste 16ms
+ ✓ src/main/history-actions.test.ts > redo clean retains audio on a cleanup failure and retains a newly paid transcript 12ms
+ ✓ src/main/history-actions.test.ts > redo transcribe retains audio on a cleanup failure and retains a newly paid transcript 24ms
+ ✓ src/main/history-actions.test.ts > a redo that fails to transcribe reports "transcription unavailable" and leaves the row unchanged 12ms
+ ✓ src/main/history-actions.test.ts > a redo that fails to transcribe reports "No speech detected" and leaves the row unchanged 12ms
  ✓ src/renderer/pill/capture.test.ts > start plays the selected cue before microphone acquisition 2ms
  ✓ src/renderer/pill/capture.test.ts > stop plays once for the recording in progress, including pending microphone access 0ms
  ✓ src/renderer/pill/capture.test.ts > cancel plays no cue and later stop commands for that recording are ignored 0ms
  ✓ src/renderer/pill/capture.test.ts > Off plays nothing for start, stop, or cancel 0ms
  ✓ src/renderer/pill/capture.test.ts > a hold start cue waits out the 200 ms tap window 1ms
  ✓ src/renderer/pill/capture.test.ts > a hold cancelled inside the tap window never plays a cue 0ms
- ✓ src/main/storage/history.test.ts > history lists newest spoken time first, uses insertion order to break ties, and preserves delivered target and raw text 10ms
- ✓ src/main/storage/history.test.ts > interrupted pipeline rows become failed after restart and an interrupted paste warns that text may have arrived 10ms
- ✓ src/main/storage/history.test.ts > a corrupt database is moved aside and recreated while unrelated open errors use memory 6ms
- ✓ src/main/storage/history.test.ts > a damaged table behind an intact header is moved aside instead of failing startup 8ms
- ✓ src/main/storage/history.test.ts > a retry that fails to transcribe keeps the transcript history already had 4ms
- ✓ src/main/storage/history.test.ts > history records a delivery before its audio is removed and ignores recording and cancelled sessions 56ms
- ✓ src/main/dictation/reducer.test.ts > only valid events are accepted in every session state 2ms
- ✓ src/main/dictation/reducer.test.ts > unknown session ids are rejected for every targeted event 0ms
- ✓ src/main/dictation/reducer.test.ts > recordings receive increasing sequence numbers and cannot overlap or reuse ids 0ms
- ✓ src/main/dictation/reducer.test.ts > the full lifecycle preserves paid text until delivery and retains audio and both texts for history 0ms
- ✓ src/main/dictation/reducer.test.ts > only the earliest unfinished session can start delivery 1ms
- ✓ src/main/dictation/reducer.test.ts > failures preserve the audio and every completed text 0ms
- ✓ src/main/dictation/reducer.test.ts > transitions never mutate their input, for accepted or rejected events 1ms
- ✓ src/preload/app.test.ts > app preload subscribes to history and navigation events and each unsubscribe removes its own listener 6ms
- ✓ src/main/platform/deliverer.test.ts > paste the text through the platform and restore the whole clipboard after it is read: {"initial":[{"type":"text/plain","data":"Marker"}]} 3ms
- ✓ src/main/platform/deliverer.test.ts > paste the text through the platform and restore the whole clipboard after it is read: {"initial":[{"type":"image/png","data":"image bytes"},{"type":"text/html","data":"<b>Formatted</b>"}]} 1ms
- ✓ src/main/platform/deliverer.test.ts > restore waits for the paste reply, however late the target reads 1ms
- ✓ src/main/platform/deliverer.test.ts > a target that never read the dictation keeps it on the clipboard 0ms
- ✓ src/main/platform/deliverer.test.ts > an unread dictation holds the next delivery off the clipboard until the platform settles 0ms
- ✓ src/main/platform/deliverer.test.ts > a clipboard changed after paste is left alone 0ms
- ✓ src/main/platform/deliverer.test.ts > a paste that fails before the helper writes leaves the text for manual paste and explains it 1ms
- ✓ src/main/platform/deliverer.test.ts > an initially empty clipboard is cleared after successful paste 0ms
- ✓ src/main/capture-controller.test.ts > an unconfigured transcription rejects toggle, starts no session, and shows the setup notice 12ms
- ✓ src/main/capture-controller.test.ts > a failed cleanup delivers the raw transcript, reports the cleanup error, and keeps the audio 56ms
- ✓ src/main/capture-controller.test.ts > a failed transcription shows an error notice and keeps the audio 3ms
- ✓ src/main/hotkey-config.test.ts > the helper gets the saved hotkeys at start and each time they change, and nothing for unrelated settings 8ms
- ✓ src/main/hotkey-config.test.ts > suspending sends null while the recorder listens, and resuming sends the saved hotkeys 2ms
- ✓ src/main/app-history.test.ts > app settings save a trimmed prompt, exact deduplicated dictionary and project rules durably 15ms
- ✓ src/main/app-history.test.ts > history IPC exposes text, target and actions without audio paths, and copies final text in main 6ms
- ✓ src/main/app-history.test.ts > history IPC retries a failed row after restart and refuses copying missing text 57ms
- ✓ src/shared/hotkeys.test.ts > the key table maps every code to one key code and back 2ms
- ✓ src/shared/hotkeys.test.ts > the recorder turns a key with modifiers into a sorted chord and ignores the side of the modifier 0ms
- ✓ src/shared/hotkeys.test.ts > the recorder rejects a chord with no modifier and a key outside the table 0ms
- ✓ src/shared/hotkeys.test.ts > a modifier pressed and released alone records that side of the key 0ms
- ✓ src/shared/hotkeys.test.ts > a modifier used with another key never records alone 0ms
- ✓ src/shared/hotkeys.test.ts > identical shortcuts conflict and a modifier alone does not conflict with a chord that uses it 0ms
- ✓ src/shared/hotkeys.test.ts > shortcuts display the letter of the current layout and fall back to the ANSI label 0ms
- ✓ src/shared/hotkeys.test.ts > the shortcut schema rejects an invalid shortcut: {"kind":"chord","keyCode":2,"modifiers":[]} 1ms
- ✓ src/shared/hotkeys.test.ts > the shortcut schema rejects an invalid shortcut: {"kind":"chord","keyCode":2,"modifiers":["shift","option"]} 0ms
- ✓ src/shared/hotkeys.test.ts > the shortcut schema rejects an invalid shortcut: {"kind":"chord","keyCode":2,"modifiers":["option","option"]} 0ms
- ✓ src/shared/hotkeys.test.ts > the shortcut schema rejects an invalid shortcut: {"kind":"chord","keyCode":61,"modifiers":["option"]} 0ms
- ✓ src/shared/hotkeys.test.ts > the shortcut schema rejects an invalid shortcut: {"kind":"chord","keyCode":999,"modifiers":["option"]} 0ms
- ✓ src/shared/hotkeys.test.ts > the shortcut schema rejects an invalid shortcut: {"kind":"modifier","keyCode":2} 0ms
- ✓ src/shared/hotkeys.test.ts > the shortcut schema rejects an invalid shortcut: {"kind":"modifier","keyCode":61,"extra":true} 0ms
- ✓ src/shared/hotkeys.test.ts > settings default to Option+D and Right Option, and keep a saved binding 0ms
- ✓ src/main/providers/providers.test.ts > each adapter against a local HTTP server: gateway 36ms
- ✓ src/main/providers/providers.test.ts > each adapter against a local HTTP server: openai-compatible 16ms
- ✓ src/main/providers/providers.test.ts > the dictionary words appear in the cleanup request 4ms
- ✓ src/main/providers/providers.test.ts > provider errors redact an echoed API key: gateway 9ms
- ✓ src/main/providers/providers.test.ts > provider errors redact an echoed API key: openai-compatible 8ms
+ ✓ src/main/dictation/dictation.test.ts > a retry from the transcript cleans it without transcribing again, and a cleanup failure pastes the transcript 61ms
+ ✓ src/main/dictation/dictation.test.ts > quitting during retry focus hand-back prevents its paste and settles close 0ms
+ ✓ src/main/secrets/store.test.ts > secret storage encrypts keys atomically with mode 0600, derives lastFour, and retains only used refs 22ms
+ ✓ src/main/secrets/store.test.ts > unavailable encryption refuses to add a key with no plaintext fallback 2ms
+ ✓ src/main/secrets/store.test.ts > listing new keys never decrypts and legacy unreadable keys do not hide healthy keys 13ms
+ ✓ src/main/secrets/store.test.ts > a stored key refuses another provider or origin before decrypting 5ms
+ ✓ src/main/secrets/store.test.ts > startup binds legacy keys to transcription first and leaves unused keys unbound 22ms
+ ✓ src/main/secrets/store.test.ts > a key file edited on disk (edited binding) never releases the key to another origin 6ms
+ ✓ src/main/secrets/store.test.ts > a key file edited on disk (renamed without a binding) never releases the key to another origin 22ms
+ ✓ src/main/secrets/store.test.ts > a key file edited on disk (renamed with an edited binding) never releases the key to another origin 23ms
+ ✓ src/main/capture-controller.test.ts > an unconfigured transcription rejects toggle, starts no session, and shows the setup notice 17ms
+ ✓ src/main/capture-controller.test.ts > a failed cleanup delivers the raw transcript, reports the cleanup error, and keeps the audio 73ms
+ ✓ src/main/storage/history.test.ts > history lists newest spoken time first, uses insertion order to break ties, and preserves delivered target and raw text 21ms
+ ✓ src/main/storage/history.test.ts > interrupted pipeline rows become failed after restart and an interrupted paste warns that text may have arrived 14ms
+ ✓ src/main/storage/history.test.ts > a corrupt database is moved aside and recreated while unrelated open errors use memory 26ms
+ ✓ src/main/storage/history.test.ts > a damaged table behind an intact header is moved aside instead of failing startup 20ms
+ ✓ src/main/storage/history.test.ts > a file from a newer version is left untouched and the warning says why history is empty 7ms
+ ✓ src/main/storage/history.test.ts > an unreadable row is skipped and the readable rows and the next page stay 5ms
+ ✓ src/main/storage/history.test.ts > dictated apps list each app once, with its latest name 5ms
+ ✓ src/main/shutdown.test.ts > a paste that hangs stops holding the quit after the timeout and is reported as interrupted next time 63ms
+ ✓ src/main/shutdown.test.ts > a step that fails never skips the paste in flight, the settings flush or the quit 60ms
+ ✓ src/renderer/pill/capture.test.ts > a recording whose meter never reports is submitted instead of rejected as silence 107ms
+ ✓ src/renderer/pill/capture.test.ts > a recording with a measured silent peak is rejected 53ms
+ ✓ src/main/providers/providers.test.ts > each adapter against a local HTTP server: gateway 71ms
+ ✓ src/main/app-history.test.ts > app settings save a trimmed prompt, exact deduplicated dictionary and project rules durably 65ms
+ ✓ src/main/app-history.test.ts > history IPC exposes text, target and actions without audio paths, and copies final text in main 17ms
+ ✓ src/main/history-actions.test.ts > empty redo cleanup output is a cleanup failure that keeps the audio 13ms
+ ✓ src/main/history-actions.test.ts > retrying a row interrupted during cleanup starts from the transcript it already paid for 65ms
+ ✓ src/main/history-actions.test.ts > a path stored in the database never decides which file is uploaded or deleted 23ms
+ ✓ src/main/secrets/store.test.ts > a key file edited on disk (reduced to its ciphertext) never releases the key to another origin 13ms
+ ✓ src/main/secrets/store.test.ts > startup seals a bare ciphertext once, and the key stays readable for its provider after a restart 15ms
+ ✓ src/main/secrets/store.test.ts > startup seals an entry without a binding once, and the key stays readable for its provider after a restart 21ms
+ ✓ src/main/secrets/store.test.ts > startup seals an entry with a plain binding once, and the key stays readable for its provider after a restart 25ms
+ ✓ src/main/secrets/store.test.ts > an unreadable legacy key stays replaceable and is not rewritten on every start 20ms
+ ✓ src/main/secrets/store.test.ts > a key that cannot be rewritten at startup still works in this run 13ms
+ ✓ src/main/capture-controller.test.ts > a failed transcription shows an error notice and keeps the audio 13ms
+ ✓ src/main/capture-controller.test.ts > a failed delivery shows an error notice and keeps the audio 62ms
+ ✓ src/main/app-history.test.ts > history IPC retries a failed row after restart and refuses copying missing text 71ms
+ ✓ src/main/storage/history.test.ts > startup removes only recordings whose own row released them 26ms
+ ✓ src/main/storage/history.test.ts > recordings named only by a history file that was moved aside are never removed 23ms
+ ✓ src/main/storage/history.test.ts > a retry that fails to transcribe keeps the transcript history already had 12ms
+ ✓ src/preload/app.test.ts > app preload subscribes to history and navigation events and each unsubscribe removes its own listener 44ms
+ ✓ src/main/history-actions.test.ts > redo with no cleanup model refuses without changing history or starting providers 11ms
+ ✓ src/main/history-actions.test.ts > double clicking redo runs once and busy subscribers see its start and finish 7ms
+ ✓ src/main/history-actions.test.ts > actions refuse missing rows, unavailable actions, delivered success, and retry after close 11ms
+ ✓ src/main/history-actions.test.ts > a failed transcribing row retries after restart, yields focus, and is delivered through the queue 64ms
+ ✓ src/main/providers/providers.test.ts > each adapter against a local HTTP server: openai-compatible 70ms
+ ✓ src/main/providers/providers.test.ts > the dictionary words appear in the cleanup request 15ms
+ ✓ src/main/providers/providers.test.ts > provider errors redact an echoed API key: gateway 12ms
+ ✓ src/main/providers/providers.test.ts > provider errors redact an echoed API key: openai-compatible 9ms
  ✓ src/main/providers/providers.test.ts > the transcript reaches the cleanup model as delimited text and not as a message to answer 0ms
  ✓ src/main/providers/providers.test.ts > provider errors redact raw, base64, and URL encoded keys before bounding single-line messages 0ms
  ✓ src/main/providers/providers.test.ts > model listing hides response bodies and retains HTTP status: gateway 2ms
- ✓ src/main/providers/providers.test.ts > model listing hides response bodies and retains HTTP status: openai-compatible 1ms
- ✓ src/main/dictation/recorder.test.ts > main starts capture and repeated stops wait for exactly one saved audio result 3ms
+ ✓ src/main/providers/providers.test.ts > model listing hides response bodies and retains HTTP status: openai-compatible 2ms
+ ✓ src/main/providers/providers.test.ts > stalled model listing aborts after ten seconds: gateway 52ms
+ ✓ src/main/platform/helper-process.test.ts > a warm helper pastes the text and matches replies by id in either order 4ms
+ ✓ src/main/platform/helper-process.test.ts > settle resolves on its own reply and a mismatched reply fails the helper 1ms
+ ✓ src/main/platform/helper-process.test.ts > one crash restarts and resends the request and a successful reply resets the budget 1ms
+ ✓ src/main/platform/helper-process.test.ts > a second crash rejects with the exit and the next paste starts a fresh helper 1ms
+ ✓ src/main/platform/helper-process.test.ts > a malformed reply rejects pending requests: not-json 0ms
+ ✓ src/main/platform/helper-process.test.ts > a malformed reply rejects pending requests: {"id":1,"ok":true,"read":true,"result":{}} 1ms
+ ✓ src/main/platform/helper-process.test.ts > a malformed reply rejects pending requests: {"id":1,"ok":true,"result":{"bundleId":"com.apple.TextEdit","appName":"TextEdit","windowTitle":"Untitled","documentUrl":null}} 0ms
+ ✓ src/main/platform/helper-process.test.ts > a denied paste rejects without restarting the helper 0ms
+ ✓ src/main/platform/helper-process.test.ts > hotkey events reach every listener, and an unsubscribed listener hears nothing 1ms
+ ✓ src/main/platform/helper-process.test.ts > a hotkey event is not a reply and does not disturb a pending paste 0ms
+ ✓ src/main/platform/helper-process.test.ts > a malformed hotkey event fails the helper like a malformed reply 0ms
+ ✓ src/main/platform/helper-process.test.ts > the desired hotkeys are sent to a running helper, replaced, and turned off with null 0ms
+ ✓ src/main/platform/helper-process.test.ts > a crash with nothing pending restarts the helper and restores the hotkeys 0ms
+ ✓ src/main/platform/helper-process.test.ts > without hotkeys an idle crash does not restart the helper 0ms
+ ✓ src/main/platform/helper-process.test.ts > a helper that dies right after acknowledging the hotkeys is not restarted in a loop 0ms
+ ✓ src/main/platform/helper-process.test.ts > a helper that ran for ten seconds before it died earns another restart 0ms
+ ✓ src/main/platform/helper-process.test.ts > a rejected hotkeys config fails the helper 0ms
+ ✓ src/main/platform/helper-process.test.ts > a helper that dies during a hold cancels the hold before it restarts 1ms
+ ✓ src/main/platform/helper-process.test.ts > media requests send discrete actions and resolve only their matching replies 1ms
+ ✓ src/main/platform/helper-process.test.ts > a media-unavailable reply rejects media without breaking paste 1ms
+ ✓ src/main/platform/helper-process.test.ts > a media-failed reply rejects media without breaking paste 0ms
+ ✓ src/main/platform/helper-process.test.ts > a media request cannot accept a paste reply 0ms
+ ✓ src/main/providers/providers.test.ts > stalled model listing aborts after ten seconds: openai-compatible 0ms
+ ✓ src/main/providers/providers.test.ts > cleanup framing preserves dictated closing tags and chooses an unused tag 0ms
+ ✓ src/main/storage/history.test.ts > history records a delivery before its audio is removed and ignores recording and cancelled sessions 63ms
+ ✓ src/main/storage/history.test.ts > a history write error is reported without interrupting dictation 56ms
+ ✓ src/main/storage/settings.test.ts > existing settings with only pillPosition keep their position and receive new defaults 1ms
+ ✓ src/main/storage/settings.test.ts > invalid settings fall back to defaults:  0ms
+ ✓ src/main/storage/settings.test.ts > invalid settings fall back to defaults: null 0ms
+ ✓ src/main/storage/settings.test.ts > invalid settings fall back to defaults: { 0ms
+ ✓ src/main/storage/settings.test.ts > invalid settings fall back to defaults: {"pillPosition":{"x":"3","y":4}} 0ms
+ ✓ src/main/storage/settings.test.ts > invalid settings fall back to defaults: {"pillPosition":{"x":3}} 0ms
+ ✓ src/main/storage/settings.test.ts > invalid settings fall back to defaults: {"pillPosition":{"x":1.5,"y":3}} 0ms
+ ✓ src/main/storage/settings.test.ts > invalid settings fall back to defaults: {"pillPosition":null,"extra":true} 0ms
+ ✓ src/main/storage/settings.test.ts > serialized position and model updates preserve every settings field and survive restart 20ms
+ ✓ src/main/storage/settings.test.ts > settings subscribers see saved model changes immediately and can unsubscribe 6ms
+ ✓ src/main/storage/settings.test.ts > a failed settings write leaves memory and subscribers unchanged and later writes recover 24ms
+ ✓ src/main/storage/settings.test.ts > invalid project rules reject the settings file and fall back to defaults: {"bundleId":"","pattern":"{project}"} 1ms
+ ✓ src/main/storage/settings.test.ts > invalid project rules reject the settings file and fall back to defaults: {"bundleId":"app","pattern":"*"} 0ms
+ ✓ src/main/storage/settings.test.ts > invalid project rules reject the settings file and fall back to defaults: {"bundleId":"app","pattern":"{project} {project}"} 0ms
+ ✓ src/main/storage/settings.test.ts > a hand-edited prompt or dictionary beyond the editor limits keeps every other setting 0ms
+ ✓ src/main/history-actions.test.ts > a failed delivering row retries after restart, yields focus, and is delivered through the queue 57ms
+ ✓ src/main/history-actions.test.ts > focus hand-back hides while OpenYap is active even without a focused window, shows after it resigns, and skips external focus and background mode 0ms
+ ✓ src/main/history-actions.test.ts > focus hand-back shows the windows again and refuses the paste when OpenYap stays active for one second 2ms
+ ✓ src/main/history-actions.test.ts > an empty cleanup failure message still keeps audio and offers redo 5ms
+ ✓ src/renderer/pill/peak-meter.test.ts > the peak worklet reports its first silent measurement, then only growing peaks 8ms
+ ✓ src/main/hotkey-config.test.ts > the helper gets the saved hotkeys at start and each time they change, and nothing for unrelated settings 8ms
+ ✓ src/main/hotkey-config.test.ts > suspending sends null while the recorder listens, and resuming sends the saved hotkeys 3ms
+ ✓ src/main/capture-controller.test.ts > a delivered session with no error deletes its audio 76ms
+ ✓ src/main/capture-controller.test.ts > capture errors use the error popup and dismiss on timeout or the next toggle 5ms
+ ✓ src/main/capture-controller.test.ts > Option+D down toggles a recording on and off, and never opens settings 14ms
+ ✓ src/main/capture-controller.test.ts > with no transcription model either shortcut records nothing and shows the setup notice 2ms
+ ✓ src/main/media-control.test.ts > two chained recordings produce one pause and one resume 6ms
+ ✓ src/main/media-control.test.ts > nothing resumes if OpenYap paused nothing 1ms
+ ✓ src/main/media-control.test.ts > a read after recording ended and an older read during a newer recording pause nothing 0ms
+ ✓ src/main/media-control.test.ts > setting off pauses nothing but a held pause still resumes 1ms
+ ✓ src/main/media-control.test.ts > turning the setting off during a read prevents a new pause 0ms
+ ✓ src/main/media-control.test.ts > dispose resumes a held pause during recording and is idempotent 0ms
+ ✓ src/main/media-control.test.ts > dispose resumes a held pause during grace and is idempotent 0ms
+ ✓ src/main/media-control.test.ts > dispose ignores an in-flight read and waits for a previously sent play 1ms
+ ✓ src/main/media-control.test.ts > a failed send logs and never interrupts dictation or disposal 1ms
+ ✓ src/main/media-control.test.ts > a rejected pause never plays when its reply arrives during recording 1ms
+ ✓ src/main/media-control.test.ts > a rejected pause never plays when its reply arrives during grace 1ms
+ ✓ src/main/media-control.test.ts > a rejected pause never plays when its reply arrives during timer 1ms
+ ✓ src/main/media-control.test.ts > a rejected pause never plays when its reply arrives during dispose 0ms
+ ✓ src/main/media-control.test.ts > dispose waits for pause ownership before sending play 0ms
+ ✓ src/main/media-control.test.ts > a new recording pauses without a read after an in-flight resume 1ms
+ ✓ src/main/media-control.test.ts > a new recording pauses without a read after an acknowledged resume 0ms
+ ✓ src/main/media-control.test.ts > a recent resume still honors the disabled pause setting 0ms
+ ✓ src/main/media-control.test.ts > the resume observation window expires and detects manually paused media again 1ms
+ ✓ src/main/media-control.test.ts > a recording cancels a grace resume still waiting for its pause reply 2ms
+ ✓ src/main/pipeline.test.ts > transcription on Gateway and cleanup on a custom base URL work in the same session, each with its own key 190ms
+ ✓ src/main/pipeline.test.ts > an unconfigured cleanup delivers the raw transcript with no error 57ms
+ ✓ src/main/capture-controller.test.ts > the hold shortcut records while it is held and delivers on release 63ms
+ ✓ src/main/capture-controller.test.ts > a hold shorter than 200 ms cancels the session 4ms
+ ✓ src/main/capture-controller.test.ts > a hold cancel event cancels the session and its release changes nothing 4ms
+ ✓ src/main/capture-controller.test.ts > a hold pressed during a toggle recording is ignored, and so is its release 3ms
+ ✓ src/main/capture-controller.test.ts > a toggle that ends a hold recording leaves the release with nothing to stop 6ms
+ ✓ src/main/pipeline.test.ts > a recording that is gone is reported without its path 6ms
+ ✓ src/main/dictation/reducer.test.ts > only valid events are accepted in every session state 15ms
+ ✓ src/main/dictation/reducer.test.ts > unknown session ids are rejected for every targeted event 2ms
+ ✓ src/main/dictation/reducer.test.ts > recordings receive increasing sequence numbers and cannot overlap or reuse ids 0ms
+ ✓ src/main/dictation/reducer.test.ts > the full lifecycle preserves paid text until delivery and retains audio and both texts for history 0ms
+ ✓ src/main/dictation/reducer.test.ts > only the earliest unfinished session can start delivery 0ms
+ ✓ src/main/dictation/reducer.test.ts > failures preserve the audio and every completed text 1ms
+ ✓ src/main/dictation/reducer.test.ts > transitions never mutate their input, for accepted or rejected events 2ms
+ ✓ src/preload/latest.test.ts > the latest value sent before anyone listens reaches the first listener once 1ms
+ ✓ src/preload/latest.test.ts > a value sent between two subscriptions waits for the next one 0ms
+ ✓ src/main/platform/media-playing.test.ts > the osascript read parses true
+ with error null as true 2ms
+ ✓ src/main/platform/media-playing.test.ts > the osascript read parses false
+ with error null as false 1ms
+ ✓ src/main/platform/media-playing.test.ts > the osascript read parses unexpected with error null as false 0ms
+ ✓ src/main/platform/media-playing.test.ts > the osascript read parses true with error [Error: timeout] as false 0ms
+ ✓ src/main/dictation/recorder.test.ts > main starts capture and repeated stops wait for exactly one saved audio result 5ms
  ✓ src/main/dictation/recorder.test.ts > unexpected audio and stale failures cannot stop the recording 1ms
  ✓ src/main/dictation/recorder.test.ts > capture failure cancels, releases capture, and allows another recording 0ms
  ✓ src/main/dictation/recorder.test.ts > save failure reports an error, cancels, and a late save after cancellation cannot stop the next session 0ms
  ✓ src/main/dictation/recorder.test.ts > cancel discards capture without saving or transcribing and allows a new recording 0ms
  ✓ src/main/dictation/recorder.test.ts > cancel while stop is pending preserves the confirmed audio 0ms
- ✓ src/main/storage/history.test.ts > a history write error is reported without interrupting dictation 54ms
- ✓ src/renderer/pill/capture.test.ts > a recording whose meter never reports is submitted instead of rejected as silence 103ms
- ✓ src/renderer/pill/capture.test.ts > a recording with a measured silent peak is rejected 52ms
- ✓ src/main/providers/providers.test.ts > stalled model listing aborts after ten seconds: gateway 54ms
- ✓ src/main/providers/providers.test.ts > stalled model listing aborts after ten seconds: openai-compatible 0ms
- ✓ src/main/providers/providers.test.ts > cleanup framing preserves dictated closing tags and chooses an unused tag 0ms
- ✓ src/main/app-handlers.test.ts > no IPC channel returns a stored key 95ms
- ✓ src/renderer/pill/peak-meter.test.ts > the peak worklet reports its first silent measurement, then only growing peaks 4ms
- ✓ src/main/history-actions.test.ts > a failed transcribing row retries after restart, yields focus, and is delivered through the queue 57ms
- ✓ src/main/history-actions.test.ts > a failed delivering row retries after restart, yields focus, and is delivered through the queue 56ms
- ✓ src/main/history-actions.test.ts > focus hand-back hides while OpenYap is active even without a focused window, shows after it resigns, and skips external focus and background mode 0ms
- ✓ src/main/history-actions.test.ts > focus hand-back shows the windows again and refuses the paste when OpenYap stays active for one second 2ms
- ✓ src/main/history-actions.test.ts > an empty cleanup failure message still keeps audio and offers redo 5ms
- ✓ src/main/platform/media-playing.test.ts > the osascript read parses true
- with error null as true 1ms
- ✓ src/main/platform/media-playing.test.ts > the osascript read parses false
- with error null as false 0ms
- ✓ src/main/platform/media-playing.test.ts > the osascript read parses unexpected with error null as false 0ms
- ✓ src/main/platform/media-playing.test.ts > the osascript read parses true with error [Error: timeout] as false 0ms
- ✓ src/renderer/app/settings/form.test.ts > a model draft becomes a config only when provider, URL, key, and model are complete 2ms
- ✓ src/renderer/app/settings/form.test.ts > compatible model drafts use the default URL or preserve a custom URL 0ms
- ✓ src/renderer/app/settings/form.test.ts > changing provider or base URL clears the selected stored key until explicitly reselected 0ms
- ✓ src/renderer/app/settings/form.test.ts > base URL draft errors use shared validation and explain a missing scheme 0ms
+ ✓ src/main/app-handlers.test.ts > no IPC channel returns a stored key 179ms
+ ✓ src/main/app-handlers.test.ts > a key added for one role survives saving the other role, and unused keys are pruned at startup 16ms
+ ✓ src/main/app-handlers.test.ts > startup pruning keeps every key when the settings file is missing or invalid 6ms
+ ✓ src/main/app-handlers.test.ts > app requests validate inputs and outputs before replying 4ms
  ✓ src/shared/ipc.test.ts > capture IPC accepts WebM bytes and rejects paths, empty audio, wrong MIME, and extra fields 2ms
  ✓ src/shared/ipc.test.ts > capture IPC caps audio at 100 MiB 0ms
- ✓ src/shared/ipc.test.ts > drag IPC rejects non-finite and excessive movement 3ms
- ✓ src/main/app-handlers.test.ts > a key added for one role survives saving the other role, and unused keys are pruned at startup 11ms
- ✓ src/main/app-handlers.test.ts > startup pruning keeps every key when the settings file is missing or invalid 6ms
- ✓ src/main/app-handlers.test.ts > app requests validate inputs and outputs before replying 3ms
- ✓ src/main/app-handlers.test.ts > invalid settings survive launch, pill drag, quit, and relaunch without losing keys: { not json 4ms
- ✓ src/main/app-handlers.test.ts > invalid settings survive launch, pill drag, quit, and relaunch without losing keys: {"unknown":true} 4ms
- ✓ src/main/app-handlers.test.ts > an unreadable legacy key stays visible while Add, Save, and Clear reply ok after persisting 7ms
- ✓ src/main/app-handlers.test.ts > Gateway IPC rejects a custom base URL for listing and saving before provider access 4ms
- ✓ src/main/app-handlers.test.ts > saving hotkeys stores them, rejects a conflict with its message, and suspending reaches the platform 4ms
- ✓ src/main/app-handlers.test.ts > pause media defaults on and its IPC saves a boolean durably 4ms
- ✓ src/main/capture-controller.test.ts > a failed delivery shows an error notice and keeps the audio 54ms
- ✓ src/main/capture-controller.test.ts > a delivered session with no error deletes its audio 54ms
- ✓ src/main/capture-controller.test.ts > capture errors use the error popup and dismiss on timeout or the next toggle 4ms
- ✓ src/main/capture-controller.test.ts > Option+D down toggles a recording on and off, and never opens settings 4ms
- ✓ src/main/capture-controller.test.ts > with no transcription model either shortcut records nothing and shows the setup notice 1ms
- ✓ src/main/platform/project-rules.test.ts > Cursor extracts the workspace from the observed S1 title 1ms
- ✓ src/main/platform/project-rules.test.ts > Cursor extracts the temporary workspace seen in the P5 live check 0ms
- ✓ src/main/platform/project-rules.test.ts > unrecognized app com.mitchellh.ghostty has no inferred project 0ms
- ✓ src/main/platform/project-rules.test.ts > unrecognized app unknown.app has no inferred project 0ms
- ✓ src/main/platform/project-rules.test.ts > unrecognized app toString has no inferred project 0ms
- ✓ src/main/platform/project-rules.test.ts > unrecognized app __proto__ has no inferred project 0ms
- ✓ src/main/platform/project-rules.test.ts > an editor without a workspace separator has no project 0ms
- ✓ src/main/platform/project-rules.test.ts > an editor product suffix and remote workspace label are excluded 0ms
- ✓ src/main/platform/project-rules.test.ts > VS Code extracts the workspace from the real installed app title 0ms
- ✓ src/main/platform/project-rules.test.ts > the installed Terminal uses tmux and reports no usable directory 0ms
- ✓ src/main/platform/project-rules.test.ts > Terminal prefers its document directory when available 0ms
- ✓ src/main/platform/project-rules.test.ts > a directory in the Terminal title can identify its project 0ms
- ✓ src/main/platform/project-rules.test.ts > an invalid AX document URL does not turn a paste into a failure 0ms
- ✓ src/main/platform/project-rules.test.ts > user project rules match the whole title, escape literals, trim captures, and run in order before built-ins 0ms
- ✓ src/main/platform/project-rules.test.ts > a user rule with no match or an empty capture falls back to the built-in rule 0ms
- ✓ src/shared/settings.test.ts > new and legacy settings default to Felt while saved sound choices survive parsing 1ms
- ✓ src/shared/settings.test.ts > the recording sound request rejects unknown sounds and extra fields 0ms
+ ✓ src/shared/ipc.test.ts > drag IPC rejects non-finite and excessive movement 1ms
+ ✓ src/shared/settings.test.ts > new and legacy settings default to Felt while saved sound choices survive parsing 2ms
+ ✓ src/shared/settings.test.ts > the recording sound request rejects unknown sounds and extra fields 1ms
  ✓ src/shared/settings.test.ts > base URLs accept HTTPS and loopback HTTP: https://example.com/v1 0ms
  ✓ src/shared/settings.test.ts > base URLs accept HTTPS and loopback HTTP: https://192.168.1.2/v1 0ms
  ✓ src/shared/settings.test.ts > base URLs accept HTTPS and loopback HTTP: http://localhost:11434/v1 0ms
@@ -249,12 +237,14 @@ Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
  ✓ src/shared/settings.test.ts > base URLs reject unsafe or incomplete URLs: https://example.com/v1? 0ms
  ✓ src/shared/settings.test.ts > base URLs reject unsafe or incomplete URLs: https://example.com/v1# 0ms
  ✓ src/shared/settings.test.ts > base URLs reject unsafe or incomplete URLs: file:///tmp/models 0ms
- ✓ src/main/pipeline.test.ts > transcription on Gateway and cleanup on a custom base URL work in the same session, each with its own key 120ms
- ✓ src/main/pipeline.test.ts > an unconfigured cleanup delivers the raw transcript with no error 56ms
- ✓ src/renderer/pill/audio-level.test.ts > only digital or near digital silence falls below the silence threshold 1ms
- ✓ src/renderer/pill/audio-level.test.ts > the peak level includes negative samples and the loudest sample in the capture 0ms
- ✓ src/main/windows/tray-model.test.ts > tray menu > offers stable navigation and quit items at rest 1ms
- ✓ src/main/windows/tray-model.test.ts > tray menu > shows recording and processing from the pill presentation 0ms
+ ✓ src/main/platform/deliverer.test.ts > paste the text through the platform and restore the whole clipboard after it is read: {"initial":[{"type":"text/plain","data":"Marker"}]} 4ms
+ ✓ src/main/platform/deliverer.test.ts > paste the text through the platform and restore the whole clipboard after it is read: {"initial":[{"type":"image/png","data":"image bytes"},{"type":"text/html","data":"<b>Formatted</b>"}]} 12ms
+ ✓ src/main/platform/deliverer.test.ts > restore waits for the paste reply, however late the target reads 4ms
+ ✓ src/main/platform/deliverer.test.ts > a target that never read the dictation keeps it on the clipboard 1ms
+ ✓ src/main/platform/deliverer.test.ts > an unread dictation holds the next delivery off the clipboard until the platform settles 3ms
+ ✓ src/main/platform/deliverer.test.ts > a clipboard changed after paste is left alone 1ms
+ ✓ src/main/platform/deliverer.test.ts > a paste that fails before the helper writes leaves the text for manual paste and explains it 1ms
+ ✓ src/main/platform/deliverer.test.ts > an initially empty clipboard is cleared after successful paste 1ms
  ✓ src/main/windows/position.test.ts > default pill position is bottom center of the primary work area 1ms
  ✓ src/main/windows/position.test.ts > saved position stays on its connected display and clamps fully inside it 0ms
  ✓ src/main/windows/position.test.ts > a removed display restores to the nearest connected work area 0ms
@@ -264,15 +254,56 @@ Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
  ✓ src/main/windows/position.test.ts > a notice resize returns the pill to its exact anchor at screen edges: {"x":0,"y":866} 0ms
  ✓ src/main/windows/position.test.ts > a notice resize returns the pill to its exact anchor at screen edges: {"x":1328,"y":866} 0ms
  ✓ src/main/windows/position.test.ts > a drag moves the window even when the size comes from its current bounds 0ms
+ ✓ src/renderer/app/settings/form.test.ts > a model draft becomes a config only when provider, URL, key, and model are complete 2ms
+ ✓ src/renderer/app/settings/form.test.ts > compatible model drafts use the default URL or preserve a custom URL 0ms
+ ✓ src/renderer/app/settings/form.test.ts > changing provider or base URL clears the selected stored key until explicitly reselected 0ms
+ ✓ src/renderer/app/settings/form.test.ts > base URL draft errors use shared validation and explain a missing scheme 0ms
  ✓ src/shared/app.test.ts > the app identifies itself as OpenYap 1ms
- ✓ src/main/capture-controller.test.ts > the hold shortcut records while it is held and delivers on release 53ms
- ✓ src/main/capture-controller.test.ts > a hold shorter than 200 ms cancels the session 2ms
- ✓ src/main/capture-controller.test.ts > a hold cancel event cancels the session and its release changes nothing 1ms
- ✓ src/main/capture-controller.test.ts > a hold pressed during a toggle recording is ignored, and so is its release 2ms
- ✓ src/main/capture-controller.test.ts > a toggle that ends a hold recording leaves the release with nothing to stop 2ms
+ ✓ src/shared/hotkeys.test.ts > the key table maps every code to one key code and back 1ms
+ ✓ src/shared/hotkeys.test.ts > the recorder turns a key with modifiers into a sorted chord and ignores the side of the modifier 0ms
+ ✓ src/shared/hotkeys.test.ts > the recorder rejects a chord with no modifier and a key outside the table 0ms
+ ✓ src/shared/hotkeys.test.ts > a modifier pressed and released alone records that side of the key 0ms
+ ✓ src/shared/hotkeys.test.ts > a modifier used with another key never records alone 0ms
+ ✓ src/shared/hotkeys.test.ts > identical shortcuts conflict and a modifier alone does not conflict with a chord that uses it 0ms
+ ✓ src/shared/hotkeys.test.ts > shortcuts display the letter of the current layout and fall back to the ANSI label 0ms
+ ✓ src/shared/hotkeys.test.ts > the shortcut schema rejects an invalid shortcut: {"kind":"chord","keyCode":2,"modifiers":[]} 1ms
+ ✓ src/shared/hotkeys.test.ts > the shortcut schema rejects an invalid shortcut: {"kind":"chord","keyCode":2,"modifiers":["shift","option"]} 0ms
+ ✓ src/shared/hotkeys.test.ts > the shortcut schema rejects an invalid shortcut: {"kind":"chord","keyCode":2,"modifiers":["option","option"]} 0ms
+ ✓ src/shared/hotkeys.test.ts > the shortcut schema rejects an invalid shortcut: {"kind":"chord","keyCode":61,"modifiers":["option"]} 0ms
+ ✓ src/shared/hotkeys.test.ts > the shortcut schema rejects an invalid shortcut: {"kind":"chord","keyCode":999,"modifiers":["option"]} 0ms
+ ✓ src/shared/hotkeys.test.ts > the shortcut schema rejects an invalid shortcut: {"kind":"modifier","keyCode":2} 0ms
+ ✓ src/shared/hotkeys.test.ts > the shortcut schema rejects an invalid shortcut: {"kind":"modifier","keyCode":61,"extra":true} 0ms
+ ✓ src/shared/hotkeys.test.ts > settings default to Option+D and Right Option, and keep a saved binding 4ms
+ ✓ src/renderer/pill/audio-level.test.ts > only digital or near digital silence falls below the silence threshold 1ms
+ ✓ src/renderer/pill/audio-level.test.ts > the peak level includes negative samples and the loudest sample in the capture 0ms
+ ✓ src/main/app-handlers.test.ts > invalid settings survive launch, pill drag, quit, and relaunch without losing keys: { not json 74ms
+ ✓ src/main/app-handlers.test.ts > invalid settings survive launch, pill drag, quit, and relaunch without losing keys: {"unknown":true} 17ms
+ ✓ src/main/app-handlers.test.ts > an unreadable legacy key stays visible while Add, Save, and Clear reply ok after persisting 10ms
+ ✓ src/main/app-handlers.test.ts > Gateway IPC rejects a custom base URL for listing and saving before provider access 4ms
+ ✓ src/main/app-handlers.test.ts > saving hotkeys stores them, rejects a conflict with its message, and suspending reaches the platform 4ms
+ ✓ src/main/app-handlers.test.ts > pause media defaults on and its IPC saves a boolean durably 3ms
+ ✓ src/main/windows/tray-model.test.ts > tray menu > offers stable navigation and quit items at rest 1ms
+ ✓ src/main/windows/tray-model.test.ts > tray menu > shows recording and processing from the pill presentation 0ms
+ ✓ src/main/platform/project-rules.test.ts > Cursor extracts the workspace from the observed S1 title 1ms
+ ✓ src/main/platform/project-rules.test.ts > Cursor extracts the temporary workspace seen in the P5 live check 0ms
+ ✓ src/main/platform/project-rules.test.ts > unrecognized app com.mitchellh.ghostty has no inferred project 0ms
+ ✓ src/main/platform/project-rules.test.ts > unrecognized app unknown.app has no inferred project 0ms
+ ✓ src/main/platform/project-rules.test.ts > unrecognized app toString has no inferred project 0ms
+ ✓ src/main/platform/project-rules.test.ts > unrecognized app __proto__ has no inferred project 0ms
+ ✓ src/main/platform/project-rules.test.ts > an editor without a workspace separator has no project 0ms
+ ✓ src/main/platform/project-rules.test.ts > an editor product suffix and remote workspace label are excluded 0ms
+ ✓ src/main/platform/project-rules.test.ts > VS Code extracts the workspace from the real installed app title 0ms
+ ✓ src/main/platform/project-rules.test.ts > the installed Terminal uses tmux and reports no usable directory 0ms
+ ✓ src/main/platform/project-rules.test.ts > Terminal prefers its document directory when available 0ms
+ ✓ src/main/platform/project-rules.test.ts > a directory in the Terminal title can identify its project 0ms
+ ✓ src/main/platform/project-rules.test.ts > an invalid AX document URL does not turn a paste into a failure 0ms
+ ✓ src/main/platform/project-rules.test.ts > user project rules match the whole title, escape literals, trim captures, and run in order before built-ins 0ms
+ ✓ src/main/platform/project-rules.test.ts > a user rule with no match or an empty capture falls back to the built-in rule 0ms
+ ✓ src/main/platform/project-rules.test.ts > the matcher agrees with the template as a regular expression on every short pattern and title 598ms
+ ✓ src/main/platform/project-rules.test.ts > a repeated separator cannot freeze the app 3ms
 
- Test Files  30 passed (30)
-      Tests  264 passed (264)
-   Start at  18:35:50
-   Duration  385ms (tests 52%, import 37%, transform 8%, worker 2%)
+ Test Files  33 passed (33)
+      Tests  295 passed (295)
+   Start at  19:40:54
+   Duration  819ms (tests 59%, import 29%, transform 11%, worker 2%)
 

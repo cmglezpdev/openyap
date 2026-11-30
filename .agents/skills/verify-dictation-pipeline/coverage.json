@@ -1,5 +1,5 @@
 {
-  "syncCommit": "9049e55",
+  "syncCommit": "b295242",
   "covered": [
     "src/main/dictation/reducer.ts",
     "src/main/dictation/dictation.ts",
