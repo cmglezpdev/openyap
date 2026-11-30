@@ -44,6 +44,15 @@ async function buildIcons() {
       }
     }
 
+    const traySvg = await readFile(join(resources, 'tray.svg'), 'utf8')
+    await window.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(`<style>html,body{margin:0;width:100%;height:100%}svg{display:block;width:100%;height:100%}</style>${traySvg}`)}`)
+    for (const size of [16, 32]) {
+      window.setContentSize(size, size)
+      await window.webContents.executeJavaScript('new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))')
+      const capture = await window.webContents.capturePage(undefined, { stayHidden: true })
+      await writeFile(join(resources, `trayTemplate${size === 32 ? '@2x' : ''}.png`), capture.resize({ width: size, height: size }).toPNG())
+    }
+
     execFileSync('iconutil', ['-c', 'icns', iconset, '-o', join(temporary, 'icon.icns')])
     for (const file of ['icon.png', 'icon.icns']) {
       await copyFile(join(temporary, file), join(resources, file))

@@ -14,6 +14,7 @@ import { createSettingsStore } from './storage/settings'
 import { startInBackground } from './windows/background'
 import { createPill, loadPill } from './windows/pill'
 import { createMainWindow } from './windows/main'
+import { createTray } from './windows/tray'
 
 startInBackground()
 
@@ -33,9 +34,10 @@ void app.whenReady().then(async () => {
   const hotkeys = createHotkeyConfig({ settings, platform })
   const resumeHotkeys = (): void => { hotkeys.suspend(false) }
   const main = createMainWindow(resumeHotkeys)
-  const { actions } = connectCapture(pill, userData, settings, secrets, () => {
+  const { dictation, actions, toggle } = connectCapture(pill, userData, settings, secrets, () => {
     main.open('settings')
   }, platform, history, () => { database.close() })
+  createTray({ dictation, toggle, open: main.open })
   loadPill(pill)
   registerAppIpc(main.get, createAppHandlers({ settings, secrets, providers, platform, hotkeys, history, actions, copyText: text => clipboard.writeText(text) }))
   const historyChanged = (): void => { sendApp(main.get(), 'historyChanged', undefined) }

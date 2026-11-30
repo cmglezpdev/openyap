@@ -112,5 +112,5 @@ export function connectCapture(pill: BrowserWindow, userData: string, settings: 
     void media.dispose()
     controller.dispose()
   })
-  return { dictation, actions }
+  return { dictation, actions, toggle() { if (!controller.toggle()) openSettings() } }
 }
