@@ -39,12 +39,15 @@ export function createTray({
         model.map((item) => ({
           ...item,
           click() {
-            if (['open', 'settings', 'history'].includes(item.id))
+            if (['open', 'settings', 'history', 'analytics'].includes(item.id))
               performance.mark('openyap:main-window:open')
 
             switch (item.id) {
               case 'toggle':
                 toggle()
+                break
+              case 'analytics':
+                open('analytics')
                 break
               case 'history':
                 open('history')

@@ -87,6 +87,7 @@ void app.whenReady().then(async () => {
       hotkeys,
       history,
       historyWarning,
+      usage,
       actions,
       copyText: (text) => clipboard.writeText(text),
     }),
@@ -96,6 +97,12 @@ void app.whenReady().then(async () => {
     sendApp(main.get(), 'historyChanged', undefined)
   }
 
+  const usageChanged = (): void => {
+    sendApp(main.get(), 'usageChanged', undefined)
+  }
+
+  usage.subscribe(usageChanged)
+  history.subscribe(usageChanged)
   history.subscribe(historyChanged)
   actions.subscribe(historyChanged)
   main.open()

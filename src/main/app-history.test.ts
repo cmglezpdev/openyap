@@ -11,6 +11,7 @@ import { createSecretStore } from './secrets/store'
 import { testCipher } from './secrets/test-cipher'
 import { openDatabase } from './storage/database'
 import { createHistory, recordHistory } from './storage/history'
+import { createUsage } from './storage/usage'
 import { createSettingsStore } from './storage/settings'
 
 const disposals: (() => void | Promise<void>)[] = []
@@ -60,6 +61,7 @@ async function harness() {
     providers,
     history,
     historyWarning,
+    usage: createUsage(database),
     actions,
     copyText,
     platform: { accessibility: () => 'granted', requestAccessibility() {} },

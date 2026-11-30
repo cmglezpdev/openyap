@@ -3,6 +3,7 @@ import { Button } from './components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from './components/ui/card'
 import { appPage } from '@shared/app-ipc'
 import type { AppEventPayload } from '@shared/app-ipc'
+import { AnalyticsPage } from '@/analytics/AnalyticsPage'
 import { HistoryPage } from './HistoryPage'
 import { DictionaryPage } from './DictionaryPage'
 import { PromptPage } from './PromptPage'
@@ -117,7 +118,7 @@ export function App() {
     return (
       <div className="flex h-screen bg-background">
         <nav aria-label="Main" className="w-40 shrink-0 border-r p-4 pt-9">
-          {(['history', 'dictionary', 'prompt', 'settings'] as const).map((value) => (
+          {(['history', 'analytics', 'dictionary', 'prompt', 'settings'] as const).map((value) => (
             <a
               key={value}
               href={`#${value}`}
@@ -158,6 +159,11 @@ export function App() {
           {visited.has('prompt') && (
             <div hidden={page !== 'prompt'} className="min-h-0 flex-1 overflow-y-auto">
               <PromptPage />
+            </div>
+          )}
+          {visited.has('analytics') && (
+            <div hidden={page !== 'analytics'} className="min-h-0 flex-1 overflow-y-auto">
+              <AnalyticsPage />
             </div>
           )}
           {visited.has('history') && (

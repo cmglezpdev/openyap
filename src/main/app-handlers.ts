@@ -1,3 +1,4 @@
+import type { Usage } from './storage/usage'
 import { availableActions } from './history-actions'
 import type { HistoryActions } from './history-actions'
 import type { History } from './storage/history'
@@ -22,6 +23,7 @@ export function createAppHandlers({
   hotkeys,
   history,
   historyWarning,
+  usage,
   actions,
   copyText,
 }: {
@@ -30,6 +32,7 @@ export function createAppHandlers({
   settings: SettingsStore
   secrets: SecretStore
   providers: Providers
+  usage: Usage
   history: History
   historyWarning: string | null
   actions: HistoryActions
@@ -112,6 +115,9 @@ export function createAppHandlers({
       await settings.update({ projectRules })
 
       return getSettings()
+    },
+    async listUsage() {
+      return usage.list()
     },
     async listHistory({ limit }) {
       const { rows, more } = history.list(limit)

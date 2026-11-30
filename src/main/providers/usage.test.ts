@@ -62,6 +62,7 @@ test('SDK metadata supplies cost for both operations; duration prefers the provi
     cleanupCost: 0.002,
     audioSeconds: 5 as number | null,
   }
+
   const server = await providerServer('gateway', options)
 
   try {
@@ -73,11 +74,14 @@ test('SDK metadata supplies cost for both operations; duration prefers the provi
       inputTokens: 12,
       outputTokens: 3,
     })
+
     expect(
       await clean(client, 'cleanup', { rawText: 'hi', prompt: 'Clean', dictionary: [] }),
     ).toMatchObject({ costUsd: 0.002, inputTokens: 10, outputTokens: 3, audioSeconds: null })
+
     options.audioSeconds = null
     expect((await transcribe(client, 'whisper', wav())).audioSeconds).toBe(1)
+
     expect(
       (await transcribe(client, 'whisper', new Uint8Array([0x1a, 0x45, 0xdf, 0xa3]))).audioSeconds,
     ).toBeNull()

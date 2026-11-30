@@ -63,10 +63,12 @@ test('app and project totals count each session once using its latest transcript
 
   expect(targetBreakdown(entries, 'app')).toEqual(apps)
   expect(targetBreakdown(entries.toReversed(), 'app')).toEqual(apps)
+
   expect(targetBreakdown(entries, 'project')).toEqual([
     { label: 'OpenYap', words: 27, dictations: 2 },
     apps[1],
   ])
+
   expect(targetBreakdown([], 'app')).toEqual([])
 })
 
@@ -85,6 +87,7 @@ test('latest timestamp wins before id, groups apps by bundle id, and distinguish
     { label: 'Editor', words: 20, dictations: 1 },
     { label: 'Editor', words: 0, dictations: 1 },
   ])
+
   expect(targetBreakdown(entries, 'project')).toEqual([
     { label: 'OpenYap', words: 20, dictations: 1 },
     { label: 'No project', words: 0, dictations: 1 },

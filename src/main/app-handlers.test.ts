@@ -1,6 +1,7 @@
 import type { DatabaseSync } from 'node:sqlite'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { openDatabase } from './storage/database'
+import { createUsage } from './storage/usage'
 import { createHistory } from './storage/history'
 import { createHistoryActions } from './history-actions'
 import { mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises'
@@ -38,7 +39,7 @@ afterEach(() => {
 function createAppHandlers(
   deps: Omit<
     Parameters<typeof buildAppHandlers>[0],
-    'history' | 'historyWarning' | 'actions' | 'copyText'
+    'history' | 'historyWarning' | 'actions' | 'copyText' | 'usage'
   >,
 ) {
   const directory = mkdtempSync(join(tmpdir(), 'openyap-handler-'))
@@ -58,6 +59,7 @@ function createAppHandlers(
     ...deps,
     history,
     historyWarning,
+    usage: createUsage(database),
     actions: createHistoryActions({
       ...deps,
       history,
