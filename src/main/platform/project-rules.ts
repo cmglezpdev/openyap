@@ -1,4 +1,4 @@
-import { compileProjectPattern } from '../../shared/project-rules'
+import { matchProject } from '../../shared/project-rules'
 import type { ProjectRule } from '../../shared/project-rules'
 
 type Window = { windowTitle: string | null; documentUrl: string | null }
@@ -29,7 +29,7 @@ export function projectFor(bundleId: string, window: Window, custom: readonly Pr
   if (window.windowTitle !== null) {
     for (const rule of custom) {
       if (rule.bundleId !== bundleId) continue
-      const project = compileProjectPattern(rule.pattern).exec(window.windowTitle)?.[1]?.trim()
+      const project = matchProject(rule.pattern, window.windowTitle)?.trim()
       if (project) return project
     }
   }

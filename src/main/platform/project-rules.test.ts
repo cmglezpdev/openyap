@@ -1,4 +1,5 @@
 import { expect, test } from 'vitest'
+import { matchProject } from '../../shared/project-rules'
 import { projectFor } from './project-rules'
 
 test('Cursor extracts the workspace from the observed S1 title', () => {
@@ -49,4 +50,34 @@ test('a user rule with no match or an empty capture falls back to the built-in r
   expect(projectFor('com.microsoft.VSCode', window, [{ bundleId: 'com.microsoft.VSCode', pattern: 'missing {project}' }])).toBe('builtin')
   expect(projectFor('com.apple.Terminal', { windowTitle: '   — zsh', documentUrl: 'file:///tmp/fallback' }, [{ bundleId: 'com.apple.Terminal', pattern: '{project} — zsh' }])).toBe('fallback')
   expect(projectFor('custom.app', { windowTitle: 'file — custom — Editor', documentUrl: null }, [{ bundleId: 'custom.app', pattern: '* — {project} — Editor' }])).toBe('custom')
+})
+
+function reference(pattern: string): RegExp {
+  const expression = pattern.split(/(\{project\}|\*)/).map(part =>
+    part === '{project}' ? '(.+?)' : part === '*' ? '.*' : part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('')
+  return new RegExp(`^${expression}$`, 's')
+}
+
+test('the matcher agrees with the template as a regular expression on every short pattern and title', () => {
+  const words = (alphabet: readonly string[], length: number): string[] => length === 0 ? [''] : words(alphabet, length - 1).flatMap(word => ['', ...alphabet].map(letter => word + letter))
+  const parts = [...new Set(words(['*', '-', 'a'], 3))]
+  const titles = [...new Set(words(['-', 'a', '\n'], 5))]
+  let matches = 0
+  for (const before of parts) for (const after of parts) {
+    const pattern = `${before}{project}${after}`
+    const expression = reference(pattern)
+    for (const title of titles) {
+      const expected = expression.exec(title)?.[1] ?? null
+      if (expected !== null) matches++
+      if (matchProject(pattern, title) !== expected) expect.fail(`${JSON.stringify(pattern)} on ${JSON.stringify(title)}: ${matchProject(pattern, title)} instead of ${expected}`)
+    }
+  }
+  expect(matches).toBeGreaterThan(10_000)
+})
+
+test('a repeated separator cannot freeze the app', () => {
+  const started = performance.now()
+  expect(matchProject('*-*-*-*-*-{project}-X', '-'.repeat(20_000))).toBeNull()
+  expect(matchProject('*-*-*-*-*-{project}-X', `${'-'.repeat(20_000)}name-X`)).toBe('name')
+  expect(performance.now() - started).toBeLessThan(1000)
 })
