@@ -464,7 +464,7 @@ test('frequency bars follow fake microphone audio and idle has no bars or animat
 
 test('the capsule body drags in recording and processing while the controls stay clickable', async () => {
   const userData = await temporaryUserData()
-  const fixture = await configuredCapture(userData)
+  const fixture = await configuredCapture(userData, true, true, 1000)
   const app = fixture.app
 
   try {
