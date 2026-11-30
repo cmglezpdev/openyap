@@ -47,7 +47,12 @@ function createAppHandlers(
   databases.push({ database, directory })
 
   const history = createHistory(database)
-  const pipeline = createPipeline({ ...deps, readFile: async () => new Uint8Array([1]) })
+
+  const pipeline = createPipeline({
+    ...deps,
+    recordUsage: () => {},
+    readFile: async () => new Uint8Array([1]),
+  })
 
   return buildAppHandlers({
     ...deps,
@@ -137,6 +142,7 @@ test('no IPC channel returns a stored key', async () => {
         secrets,
         readFile: async () => new Uint8Array([0x1a, 0x45, 0xdf, 0xa3]),
         providers,
+        recordUsage: () => {},
       }),
       deliver: async () => ({
         bundleId: 'test.app',

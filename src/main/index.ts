@@ -10,6 +10,7 @@ import { createHotkeyConfig } from './hotkey-config'
 import { createSecretStore } from './secrets/store'
 import { safeStorageCipher } from './secrets/safe-storage'
 import { openDatabase } from './storage/database'
+import { createUsage } from './storage/usage'
 import { createHistory } from './storage/history'
 import { createSettingsStore } from './storage/settings'
 import { startInBackground } from './windows/background'
@@ -32,6 +33,7 @@ void app.whenReady().then(async () => {
 
   const { db: database, warning: historyWarning } = openDatabase(userData)
   const history = createHistory(database)
+  const usage = createUsage(database)
 
   void removeReleasedAudio(join(userData, 'recordings'), history).catch((error) => {
     console.error('Removing released recordings failed', error)
@@ -66,6 +68,7 @@ void app.whenReady().then(async () => {
     },
     platform,
     history,
+    usage,
     () => {
       database.close()
     },

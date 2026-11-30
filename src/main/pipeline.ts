@@ -1,3 +1,6 @@
+import type { NewUsageRecord } from '@shared/usage'
+import type { SessionId } from '@shared/session'
+import type { OperationResult } from './providers/operations'
 import type { ModelRole } from '@shared/settings'
 import type { Cleaner, Transcriber } from './dictation/dictation'
 import type { Providers, ProviderClient } from './providers'
@@ -11,16 +14,21 @@ export function createPipeline({
   secrets,
   readFile,
   providers,
+  recordUsage,
 }: {
   settings: SettingsStore
   secrets: SecretStore
   readFile(path: string): Promise<Uint8Array>
   providers: Providers
+  recordUsage(record: NewUsageRecord): void | Promise<void>
 }): { transcribe: Transcriber; clean: Cleaner } {
-  async function run<T>(
+  const segmenter = new Intl.Segmenter(undefined, { granularity: 'word' })
+
+  async function run(
     role: ModelRole,
-    operation: (client: ProviderClient, model: string) => Promise<T>,
-  ): Promise<T> {
+    sessionId: SessionId,
+    operation: (client: ProviderClient, model: string) => Promise<OperationResult>,
+  ): Promise<string> {
     const config = settings.get().models[role]
 
     if (!config)
@@ -32,9 +40,34 @@ export function createPipeline({
 
     const apiKey = await secrets.read(config.keyRef, config)
 
-    return withProviderKey(apiKey, () =>
+    const createdAt = new Date().toISOString()
+    const started = performance.now()
+
+    const result = await withProviderKey(apiKey, () =>
       operation(providers[config.provider]({ apiKey, baseUrl: config.baseUrl }), config.model),
     )
+
+    const latencyMs = performance.now() - started
+
+    try {
+      const { text, ...facts } = result
+      const words = Array.from(segmenter.segment(text)).filter((part) => part.isWordLike).length
+
+      await recordUsage({
+        sessionId,
+        kind: role,
+        createdAt,
+        provider: config.provider,
+        model: config.model,
+        latencyMs,
+        ...facts,
+        words,
+      })
+    } catch (error) {
+      console.error('Recording provider usage failed', { sessionId, kind: role, error })
+    }
+
+    return result.text
   }
 
   async function readRecording(path: string): Promise<Uint8Array> {
@@ -49,16 +82,16 @@ export function createPipeline({
   }
 
   return {
-    transcribe: ({ audioPath }) =>
-      run('transcription', async (client, model) =>
+    transcribe: ({ sessionId, audioPath }) =>
+      run('transcription', sessionId, async (client, model) =>
         transcribe(client, model, await readRecording(audioPath)),
       ),
-    clean: ({ rawText }) => {
+    clean: ({ sessionId, rawText }) => {
       const { cleanupPrompt: prompt, dictionary, models } = settings.get()
 
       if (!models.cleanup) return Promise.resolve(rawText)
 
-      return run('cleanup', (client, model) =>
+      return run('cleanup', sessionId, (client, model) =>
         clean(client, model, { rawText, prompt, dictionary }),
       )
     },

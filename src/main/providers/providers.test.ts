@@ -20,7 +20,7 @@ test.each(['gateway', 'openai-compatible'] as const)(
         kind === 'gateway' ? ['transcription', 'cleanup', 'unknown'] : ['unknown', 'unknown'],
       )
 
-      expect(await transcribe(client, 'whisper-1', audio)).toBe('hello open yap')
+      expect((await transcribe(client, 'whisper-1', audio)).text).toBe('hello open yap')
 
       expect(
         await clean(client, 'cleanup-model', {
@@ -28,7 +28,7 @@ test.each(['gateway', 'openai-compatible'] as const)(
           prompt: 'Clean punctuation.',
           dictionary: ['OpenYap'],
         }),
-      ).toBe('Hello OpenYap.')
+      ).toMatchObject({ text: 'Hello OpenYap.' })
 
       expect(server.requests.map((request) => request.path)).toEqual(
         kind === 'gateway'
