@@ -1,8 +1,7 @@
 {
-  "syncCommit": "9049e55",
-  "covered": [
-    "src/main/dictation/reducer.ts",
-    "src/main/dictation/dictation.ts",
-    "src/main/dictation/recorder.ts"
-  ]
+  "covered": {
+    "src/main/dictation/reducer.ts": "f1a79bb84a0278ff0cfa909d3a84f9c297aa5ea0",
+    "src/main/dictation/dictation.ts": "de6ff3fda222c18b8a17f5690fd37c34ea65798a",
+    "src/main/dictation/recorder.ts": "454e28237cb8a1cb8a4800d6b7661e2696b381a6"
+  }
 }
