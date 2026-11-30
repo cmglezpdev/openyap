@@ -1,5 +1,6 @@
 import { contextBridge, ipcRenderer } from 'electron'
 import { appChannel } from '../shared/app-channel'
+import { bufferLatest } from './latest'
 import type { AppEvent, AppEventPayload, OpenYapApp, Reply, Request, RequestInput, RequestOutput } from '../shared/app-ipc'
 
 function request<K extends Request>(name: K) {
@@ -33,5 +34,5 @@ contextBridge.exposeInMainWorld('openyapApp', {
   runHistoryAction: request('runHistoryAction'),
   copyHistoryText: request('copyHistoryText'),
   onHistoryChanged: subscribe('historyChanged'),
-  onNavigate: subscribe('navigate'),
+  onNavigate: bufferLatest(subscribe('navigate')),
 } satisfies OpenYapApp)

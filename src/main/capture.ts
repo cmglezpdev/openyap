@@ -17,6 +17,7 @@ import { createMediaControl } from './media-control'
 import { createCaptureController } from './capture-controller'
 import { recordingPath, removeAudio } from './audio-files'
 import { registerPillIpc, sendPill } from './ipc'
+import { shutDown } from './shutdown'
 import { installPermissions } from './permissions'
 import type { SettingsStore } from './storage/settings'
 import { presentationOf, pillWindowSize } from '../shared/pill'
@@ -100,12 +101,11 @@ export function connectCapture(pill: BrowserWindow, userData: string, settings: 
   })
   app.once('before-quit', event => {
     event.preventDefault()
-    const timeout = Promise.withResolvers<void>()
-    const timer = setTimeout(timeout.resolve, 3_000)
-    void Promise.race([Promise.all([media.dispose(), dictation.close()]), timeout.promise])
-      .finally(() => { clearTimeout(timer) })
-      .then(() => { offHistory(); closeDatabase() })
-      .then(() => settings.flush()).catch(() => {}).then(() => { app.quit() })
+    void shutDown({
+      drain: [media.dispose, dictation.close],
+      steps: [offHistory, closeDatabase, settings.flush, () => { app.quit() }],
+      timeout: 3_000,
+    })
   })
   const offHotkey = platform.onHotkey(controller.hotkey)
   pill.once('closed', () => {
