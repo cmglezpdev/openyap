@@ -381,3 +381,15 @@ describe('rows without a session, elapsed time or tokens', () => {
     expect(targetBreakdown(entries, 'project')).toEqual([])
   })
 })
+
+it('erased transcripts still summarize and filter while preserving cost, word and duration totals', () => {
+  const erased = row({ text: '' })
+
+  expect(filterRequests([erased], emptyFilters())).toEqual([erased])
+  expect(filterRequests([erased], { ...emptyFilters(), query: 'Complete' })).toEqual([])
+  expect(summarize([erased])).toEqual(summarize([row()]))
+
+  expect(wordsSeries([erased], emptyFilters(), 'day')).toEqual(
+    wordsSeries([row()], emptyFilters(), 'day'),
+  )
+})
