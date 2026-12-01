@@ -50,6 +50,11 @@ export function Shell({
     timer.current = setTimeout(() => setPeek(value), delay)
   }
 
+  // A focused link must stay visible. A link that only a pointer clicked must not hold the peek open.
+  function leave() {
+    if (!nav.current?.querySelector(':focus-visible')) later(false, 220)
+  }
+
   function pin(value: boolean) {
     clearTimeout(timer.current)
     setPeek(false)
@@ -111,7 +116,7 @@ export function Shell({
           className="sidebar-edge"
           data-testid="sidebar-edge"
           onPointerEnter={() => later(true, 60)}
-          onPointerLeave={() => later(false, 220)}
+          onPointerLeave={leave}
         />
         <Sidebar
           variant="inset"
@@ -121,7 +126,7 @@ export function Shell({
             clearTimeout(timer.current)
             if (!open) setPeek(true)
           }}
-          onPointerLeave={() => later(false, 220)}
+          onPointerLeave={leave}
           onFocusCapture={() => {
             clearTimeout(timer.current)
             if (!open) setPeek(true)

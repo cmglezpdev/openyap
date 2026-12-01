@@ -151,25 +151,29 @@ export function createAppHandlers({
         more,
         total,
         warning: historyWarning,
-        entries: rows.map((row) => ({
-          id: row.id,
-          startedAt: row.startedAt,
-          state: row.state,
-          text: row.finalText ?? row.rawText,
-          rawText: row.finalText !== null && row.rawText !== row.finalText ? row.rawText : null,
-          words:
-            (row.finalText ?? row.rawText) === null
-              ? null
-              : countWords(row.finalText ?? row.rawText ?? ''),
-          costUsd: row.costUsd,
-          audioSeconds: row.audioSeconds,
-          hasAudio: historyManagement.hasAudio(row),
-          error: row.error,
-          cleanupError: row.cleanupError,
-          target: row.target,
-          actions: availableActions(row),
-          busy: actions.isBusy(row.id),
-        })),
+        entries: rows.map((row) => {
+          const hasAudio = historyManagement.hasAudio(row)
+
+          return {
+            id: row.id,
+            startedAt: row.startedAt,
+            state: row.state,
+            text: row.finalText ?? row.rawText,
+            rawText: row.finalText !== null && row.rawText !== row.finalText ? row.rawText : null,
+            words:
+              (row.finalText ?? row.rawText) === null
+                ? null
+                : countWords(row.finalText ?? row.rawText ?? ''),
+            costUsd: row.costUsd,
+            audioSeconds: row.audioSeconds,
+            hasAudio,
+            error: row.error,
+            cleanupError: row.cleanupError,
+            target: row.target,
+            actions: availableActions(row).filter((action) => hasAudio || action !== 'transcribe'),
+            busy: actions.isBusy(row.id),
+          }
+        }),
       }
     },
     async listHistoryFilters() {

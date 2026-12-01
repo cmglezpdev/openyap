@@ -113,6 +113,10 @@ export function HistoryCard({
     setAction({ kind: 'deleting' })
     if (!matchMedia('(prefers-reduced-motion: reduce)').matches)
       await new Promise((resolve) => setTimeout(resolve, 220))
+
+    // Main starts its own 5 seconds later than this, so Undo never outlives the commit.
+    const undoUntil = performance.now() + 5000
+
     if (!(await historyAction(() => window.openyapApp.deleteHistoryEntry({ id: entry.id })))) {
       setAction({ kind: 'idle' })
 
@@ -121,8 +125,8 @@ export function HistoryCard({
 
     onDeleted()
 
-    toast('Dictation deleted', {
-      duration: 5000,
+    const undo = toast('Dictation deleted', {
+      duration: Infinity,
       action: {
         label: 'Undo',
         onClick: () => {
@@ -134,6 +138,8 @@ export function HistoryCard({
         },
       },
     })
+
+    setTimeout(() => toast.dismiss(undo), undoUntil - performance.now())
   }
 
   return (

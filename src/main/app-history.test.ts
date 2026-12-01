@@ -194,7 +194,7 @@ test('history IPC exposes text, target and actions without audio paths, and copi
           error: null,
           cleanupError: 'offline',
           target: h.target,
-          actions: ['clean', 'transcribe'],
+          actions: ['clean'],
           busy: false,
         },
       ],
@@ -257,7 +257,7 @@ test('history IPC turns a failed row into text to copy and refuses copying missi
   ).toMatchObject({
     ok: true,
     value: {
-      entries: [{ id, state: 'recovered', text: 'raw', target: null, actions: ['transcribe'] }],
+      entries: [{ id, state: 'recovered', text: 'raw', target: null, actions: [] }],
     },
   })
 
@@ -685,13 +685,13 @@ test('re-transcription errors reach IPC and preserve text, and hasAudio reflects
 
   expect(await handleAppRequest(h.handlers, 'listHistory', query)).toMatchObject({
     ok: true,
-    value: { entries: [{ hasAudio: true }] },
+    value: { entries: [{ hasAudio: true, actions: ['transcribe'] }] },
   })
 
   await rm(path)
 
   expect(await handleAppRequest(h.handlers, 'listHistory', query)).toMatchObject({
     ok: true,
-    value: { entries: [{ hasAudio: false }] },
+    value: { entries: [{ hasAudio: false, actions: [] }] },
   })
 })

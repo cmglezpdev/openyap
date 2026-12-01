@@ -138,7 +138,7 @@ export function FiltersPanel({
             multiple
             aria-label="Models"
             value={filters.models}
-            className="h-20 rounded-lg border bg-background px-3 py-2 text-sm text-foreground"
+            className="text-foreground [&>select]:h-20 [&>select]:pr-2.5 [&>svg]:hidden"
             onChange={(event) => {
               update(
                 'models',
