@@ -24,7 +24,7 @@ function audioSize(path: string): number | null {
 
 export function createHistoryManagement(deps: {
   history: History
-  usage: Pick<Usage, 'eraseText'>
+  usage: Pick<Usage, 'eraseText' | 'batch'>
   actions: Pick<HistoryActions, 'isBusy'>
   recordingPath(id: SessionId): string
   showItemInFolder(path: string): void
@@ -44,6 +44,10 @@ export function createHistoryManagement(deps: {
     deps.history.delete(id)
     pending.get(id)?.()
     pending.delete(id)
+  }
+
+  function batch(work: () => void): void {
+    deps.history.batch(() => deps.usage.batch(work))
   }
 
   function hasAudio(row: HistoryRow): boolean {
@@ -85,19 +89,29 @@ export function createHistoryManagement(deps: {
       deps.history.restore(id)
     },
     flush(): void {
-      for (const id of pending.keys()) commit(id)
+      for (const id of pending.keys()) {
+        try {
+          commit(id)
+        } catch (error) {
+          console.error('Deleting history failed', error)
+        }
+      }
     },
     clear(): void {
-      for (const id of pending.keys()) commit(id)
-      for (const row of deps.history.settled()) if (removable(row)) commit(row.id)
+      batch(() => {
+        for (const id of pending.keys()) commit(id)
+        for (const row of deps.history.settled()) if (removable(row)) commit(row.id)
+      })
     },
     deleteAudio(): void {
-      for (const row of deps.history.settled()) {
-        if (!removable(row)) continue
+      batch(() => {
+        for (const row of deps.history.settled()) {
+          if (!removable(row)) continue
 
-        removeAudio(deps.recordingPath(row.id))
-        deps.history.deleteAudio(row.id)
-      }
+          removeAudio(deps.recordingPath(row.id))
+          deps.history.deleteAudio(row.id)
+        }
+      })
     },
     revealAudio(id: SessionId): void {
       const row = deps.history.get(id)

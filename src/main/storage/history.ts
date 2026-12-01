@@ -113,7 +113,16 @@ export function createHistory(db: DatabaseSync) {
   const visible = 'id NOT IN (SELECT id FROM history_pending_delete)'
   const settled = "state IN ('delivered', 'recovered', 'failed')"
 
+  let batching = false
+  let batchChanged = false
+
   function changed(): void {
+    if (batching) {
+      batchChanged = true
+
+      return
+    }
+
     for (const listener of [...listeners]) {
       try {
         listener()
@@ -268,6 +277,17 @@ export function createHistory(db: DatabaseSync) {
       ).run(result.rawText, result.finalText, result.cleanupError, id)
 
       changed()
+    },
+    batch(work: () => void): void {
+      batching = true
+      batchChanged = false
+
+      try {
+        work()
+      } finally {
+        batching = false
+        if (batchChanged) changed()
+      }
     },
     subscribe(listener: () => void): () => void {
       listeners.add(listener)

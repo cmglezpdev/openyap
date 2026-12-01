@@ -9,7 +9,16 @@ export type Usage = ReturnType<typeof createUsage>
 export function createUsage(db: DatabaseSync) {
   const listeners = new Set<() => void>()
 
+  let batching = false
+  let batchChanged = false
+
   function changed(): void {
+    if (batching) {
+      batchChanged = true
+
+      return
+    }
+
     for (const listener of [...listeners]) {
       try {
         listener()
@@ -66,6 +75,17 @@ export function createUsage(db: DatabaseSync) {
             target: bundleId === null ? null : { bundleId, appName, project },
           })),
       )
+    },
+    batch(work: () => void): void {
+      batching = true
+      batchChanged = false
+
+      try {
+        work()
+      } finally {
+        batching = false
+        if (batchChanged) changed()
+      }
     },
     subscribe(listener: () => void): () => void {
       listeners.add(listener)

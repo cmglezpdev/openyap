@@ -561,6 +561,37 @@ test('clear and delete audio skip in-progress and busy rows, and storage ignores
   expect(await readFile(join(h.directory, 'orphan.webm'), 'utf8')).toBe('orphan')
 })
 
+test('clearing many dictations notifies history and usage once, and flush deletes the rest after one failure', async () => {
+  const failing = new Set<string>()
+
+  const h = await harness({
+    removeAudio(path) {
+      if (failing.has(path)) throw new Error('Permission denied')
+    },
+  })
+
+  const rows = [delivered(h), delivered(h), delivered(h)]
+  let historyChanges = 0
+  let usageChanges = 0
+
+  h.history.subscribe(() => historyChanges++)
+  h.usage.subscribe(() => usageChanges++)
+  h.historyManagement.clear()
+  expect([historyChanges, usageChanges]).toEqual([1, 1])
+  expect(rows.map((row) => h.history.get(row.id))).toEqual([null, null, null])
+
+  const [first, second] = [delivered(h), delivered(h)]
+
+  failing.add(recordingPath(h.directory, first.id))
+  h.historyManagement.deleteEntry(first.id)
+  h.historyManagement.deleteEntry(second.id)
+  expect(() => h.historyManagement.flush()).not.toThrow()
+  h.history.restore(first.id)
+  expect(h.history.get(first.id)).not.toBeNull()
+  h.history.restore(second.id)
+  expect(h.history.get(second.id)).toBeNull()
+})
+
 test('reveal uses the canonical recording path, refuses missing files, and strict IPC rejects renderer paths', async () => {
   const h = await harness()
   const row = delivered(h)
