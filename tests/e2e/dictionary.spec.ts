@@ -276,3 +276,37 @@ test('1000 words stay inside the board, enforce the limit, and support keyboard 
     await cleanup(app, userData)
   }
 })
+
+test('the chip menu edits, copies and deletes a word or the selection', async () => {
+  const userData = await temporaryUserData()
+  const app = await launch(userData)
+  const saved = await saveClipboard(app)
+
+  try {
+    const page = await windowByTitle(app, 'OpenYap')
+
+    const item = (name: RegExp) => page.getByRole('menuitem', { name })
+
+    await navigate(page, 'Dictionary')
+    await paste(page, 'Zod, Vercel, Linear')
+    await chip(page, 'Zod').click({ button: 'right' })
+    await item(/^Copy/).click()
+    await expect(page.getByText('Copied Zod')).toBeVisible()
+    expect(await app.evaluate(({ clipboard }) => clipboard.readText())).toBe('Zod')
+
+    await chip(page, 'Zod').click({ button: 'right' })
+    await item(/^Edit/).click()
+    await page.getByRole('textbox', { name: 'Edit Zod' }).fill('Zod 4')
+    await page.keyboard.press('Enter')
+    await expect(chip(page, 'Zod 4')).toBeFocused()
+
+    await chip(page, 'Vercel').click({ modifiers: ['Meta'] })
+    await chip(page, 'Linear').click({ modifiers: ['Meta'] })
+    await chip(page, 'Linear').click({ button: 'right' })
+    await item(/^Delete 2 words/).click()
+    await expect(page.getByRole('option')).toHaveCount(1)
+  } finally {
+    await restoreClipboard(app, saved)
+    await cleanup(app, userData)
+  }
+})

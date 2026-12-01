@@ -234,10 +234,10 @@ function DictionaryBoard({ initial }: { initial: string[] }) {
     return best?.word
   }
 
-  async function copy() {
+  async function copy(list: string[]) {
     try {
-      await navigator.clipboard.writeText(selection.join('\n'))
-      toast.success(`Copied ${selection.length} words`)
+      await navigator.clipboard.writeText(list.join('\n'))
+      toast.success(list.length === 1 ? `Copied ${list[0]}` : `Copied ${list.length} words`)
     } catch {
       toast.error('Could not copy words')
     }
@@ -266,9 +266,7 @@ function DictionaryBoard({ initial }: { initial: string[] }) {
     } else if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'a')
       setSelected(shown)
     else if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'c') {
-      void navigator.clipboard
-        .writeText((selection.length ? selection : [word]).join('\n'))
-        .catch(() => toast.error('Could not copy words'))
+      void copy(selection.length ? selection : [word])
     } else return
 
     event.preventDefault()
@@ -400,6 +398,7 @@ function DictionaryBoard({ initial }: { initial: string[] }) {
                   query={needle}
                   roomy={words.length <= 40}
                   selected={selection.includes(word)}
+                  targets={selection.length > 1 && selection.includes(word) ? selection : [word]}
                   tabIndex={-1}
                   register={(node) => {
                     if (node) {
@@ -423,6 +422,8 @@ function DictionaryBoard({ initial }: { initial: string[] }) {
                     else anchor.current = word
                   }}
                   onKeyDown={(event) => keydown(event, word)}
+                  onCopy={(list) => void copy(list)}
+                  onDelete={remove}
                   onRemove={() => remove([word])}
                   onRename={(to) => rename(word, to)}
                 />
@@ -447,7 +448,7 @@ function DictionaryBoard({ initial }: { initial: string[] }) {
                   Select all
                 </Button>
                 <span className="flex-1" />
-                <Button variant="outline" size="sm" onClick={() => void copy()}>
+                <Button variant="outline" size="sm" onClick={() => void copy(selection)}>
                   Copy
                 </Button>
                 <Button variant="destructive" size="sm" onClick={() => remove(selection)}>
