@@ -220,7 +220,7 @@ async function daemon(name, options) {
   function locate(root, a) {
     let scope = root
 
-    if (a.card) scope = scope.locator(`[data-slot="card"][aria-label="${a.card}"]`)
+    if (a.section) scope = scope.locator(`section[aria-label="${a.section}"]`)
     if (a.group) scope = scope.getByRole('group', { name: a.group, exact: true })
     if (a.role)
       return scope.getByRole(a.role, a.name === undefined ? {} : { name: a.name, exact: !a.loose })
@@ -230,7 +230,7 @@ async function daemon(name, options) {
     if (a.css) return scope.locator(a.css)
     if (scope === root)
       throw new Error(
-        'Give a target: --role [--name], --label, --testid, --text, --css, --card or --group',
+        'Give a target: --role [--name], --label, --testid, --text, --css, --section or --group',
       )
 
     return scope
@@ -343,7 +343,11 @@ async function daemon(name, options) {
       }
     },
     async click(a) {
-      await locate(await page(a.window), a).click({ timeout: timeout(a), force: Boolean(a.force) })
+      await locate(await page(a.window), a).click({
+        timeout: timeout(a),
+        force: Boolean(a.force),
+        button: a.button ?? 'left',
+      })
 
       return {}
     },
@@ -487,7 +491,7 @@ async function daemon(name, options) {
       return {}
     },
     async snapshot(a) {
-      const targeted = ['card', 'group', 'role', 'label', 'testid', 'text', 'css'].some(
+      const targeted = ['section', 'group', 'role', 'label', 'testid', 'text', 'css'].some(
         (key) => a[key] !== undefined,
       )
 
@@ -952,6 +956,7 @@ async function daemon(name, options) {
       args: [
         '.',
         `--user-data-dir=${userData}`,
+        '--mute-audio',
         '--use-fake-device-for-media-stream',
         '--use-fake-ui-for-media-stream',
       ],
@@ -1044,9 +1049,9 @@ const usage = `control-openyap <command> [--instance default] [flags]
   doctor   read-only health report, exit 1 when the instance is not worth driving
   stop     close the app, delete the user-data directory, keep the artifacts
 
-  Target flags: --window main|settings|pill (default settings), --card <aria-label>, --group <name>,
+  Target flags: --window main|settings|pill (default settings), --section <aria-label>, --group <name>,
                 then one of --role <role> [--name <name>] | --label <label> | --testid <id> | --text <text> | --css <selector>
-  click | hover   [--force]
+  click | hover   [--force]   click also takes [--button left|right]
   fill            --value <text>
   select          --value <option value> | --option-label <label>
   press | keydown | keyup   --key <Playwright key>, sent to --window

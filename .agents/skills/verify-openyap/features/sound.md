@@ -1,32 +1,32 @@
 # Recording sound and media
 
-The Recording sound card lets a user pick the sound that plays when a recording starts and stops, preview it, and choose whether OpenYap pauses playing media while it records.
+The Sound section lets a user pick the sound that plays when a recording starts and stops, preview it, and choose whether OpenYap pauses playing media while it records.
 
 ## Sub-features
 
-- `sound-select` saves the chosen sound as soon as it is selected. The choices are `Felt` (default), `Felt duo`, `Thock`, `Pop`, `Tick`, `Chime`, and `Off`.
-- `sound-preview` plays the start and stop sounds with `Play`. `Play` is disabled when the sound is `Off`.
-- `sound-pause-media` saves the `Pause media while recording` checkbox as soon as it changes. It is on by default.
+- `sound-select` saves the chosen radio as soon as it is selected, then previews it. The choices are `Felt` (default), `Felt duo`, `Thock`, `Pop`, `Tick`, `Chime`, and `Off`.
+- `sound-preview` plays the start and stop sounds with `Play <sound>`, which turns into `Stop <sound>` while it plays. `Off` has no `Play` button.
+- `sound-pause-media` saves the `Pause media while recording` switch as soon as it changes. It is on by default.
 
 ## How to get to it (user POV)
 
-- Choose Settings in the sidebar and find the `Recording sound` card at the bottom of the page.
+- Choose Settings in the sidebar and find the `Sound` section between `Hotkeys` and `Projects`.
 
 ## Driving it with control-openyap
 
 Preconditions: Build, `$C launch`, and `$C doctor`.
 
-- **Defaults.** Run `$C click --role link --name Settings` and `$C snapshot --card "Recording sound" --path sound/initial.aria.txt`. The snapshot shows `Felt` selected and the checkbox checked. `$C settings` shows `recordingSound` as `felt` and `pauseMedia` as `true`.
-- **Select.** Run `$C select --card "Recording sound" --role combobox --option-label Chime` and `$C wait --card "Recording sound" --role combobox --value-is chime`. `$C settings` shows `recordingSound` as `chime`.
-- **Preview.** Run `$C click --card "Recording sound" --role button --name Play`, then `$C wait --card "Recording sound" --role button --name Play --enabled`. `$C count --card "Recording sound" --role alert` returns `0`.
-- **Pause media.** Run `$C click --card "Recording sound" --label "Pause media while recording"`. `$C settings` shows `pauseMedia` as `false`.
-- **Persist.** Run `$C reload`, then `$C wait --card "Recording sound" --role combobox --value-is chime`. Capture `$C screenshot --path sound/saved.png --full-page` and a second snapshot, which shows the checkbox unchecked.
-- **Off.** Run `$C select --card "Recording sound" --role combobox --value off`. `$C wait --card "Recording sound" --role button --name Play --disabled` passes.
+- **Defaults.** Run `$C click --role link --name Settings` and `$C snapshot --section Sound --path sound/initial.aria.txt`. The snapshot shows radio `Felt` checked and the switch checked. `$C settings` reports `settings: null` until the first save, which means these defaults.
+- **Select.** Run `$C click --section Sound --role radio --name Chime` and `$C wait --section Sound --role radio --name Chime --attr-is aria-checked=true`. `$C settings` shows `recordingSound` as `chime`.
+- **Preview.** Run `$C click --section Sound --role button --name "Play Tick"`, The button reads `Stop Tick` while the cue plays, and `$C wait --section Sound --role button --name "Play Tick"` passes once it ends. `$C settings` still shows `chime`, and `$C count --role alert` returns `0`.
+- **Pause media.** Run `$C click --section Sound --role switch --name "Pause media while recording"`. `$C wait --section Sound --role switch --name "Pause media while recording" --attr-is aria-checked=false` passes and `$C settings` shows `pauseMedia` as `false`.
+- **Persist.** Run `$C reload`, then `$C wait --section Sound --role radio --name Chime --attr-is aria-checked=true`. Capture `$C screenshot --path sound/saved.png --full-page` and a second snapshot, which shows the switch unchecked.
+- **Off.** Run `$C click --section Sound --role radio --name Off`. `$C wait --section Sound --role radio --name Off --attr-is aria-checked=true` passes, `$C settings` shows `off`, and `$C count --section Sound --role button --name "Play Off"` returns `0`.
 
 ## Gotchas
 
-- Proven through `control-openyap` on commit `eecb84a`: every bullet above.
+- Proven through `control-openyap` on commit `2677182`: every bullet above.
 - This recipe proves the controls and what they save. It does not prove that a sound is heard or that media pauses: the driver cannot listen, and the clipboard-only platform never pauses media. `node scripts/live-media.mjs` covers real media, and only when the user asks.
-- Nothing in this instance mutes audio. `Play`, and every recording while a sound is selected, can be heard on the user's Mac. Select `Off` before a long run of dictations.
-- The card and its select share the name `Recording sound`. Use `--card "Recording sound" --role combobox` for the select.
-- `$C attr ... --attr checked` returns `null` for the checkbox in both states. Read the checked state from `$C snapshot` or from `pauseMedia` in `$C settings`.
+- The instance launches with `--mute-audio`, so nothing is heard. Selecting a radio and `Play` still run the preview, which is why `Play Chime` shows `Stop Chime` for a moment.
+- Clicking the already selected radio previews it again without saving.
+- Read the switch with `--attr aria-checked`, or `pauseMedia` in `$C settings`. The saved state shows a `Saved` status beside the row for a moment.

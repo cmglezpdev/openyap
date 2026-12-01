@@ -1,33 +1,43 @@
 # Projects
 
-Projects matches an app's window title against ordered templates to record a project name with each delivery.
+Projects matches an app's window title against ordered templates to record a project name with each delivery. Each rule saves as soon as it is valid.
 
 ## Sub-features
 
-- `projects-edit` adds, edits, and removes rules as drafts. Nothing is stored until `Save projects`.
-- `projects-validate` requires a bundle ID and exactly one {project} capture per pattern.
-- `projects-apps` suggests bundle IDs seen in delivery history.
+- `projects-edit` adds, edits, and deletes rules. A valid edit saves at once, shows `Saved`, and a deleted rule offers `Undo`.
+- `projects-validate` requires an app and exactly one {project} capture per pattern, and keeps an invalid draft out of storage.
+- `projects-try` shows the project a pasted window title gives, or `No match`.
+- `projects-apps` suggests apps seen in delivery history in the `App` picker.
+- `projects-order` reorders the rules of one app with the grip, by keyboard or drag.
 
 ## How to get to it (user POV)
 
-- Choose Settings in the sidebar and find the Projects card.
+- Choose Settings in the sidebar and find the Projects section at the bottom.
 
 ## Driving it with control-openyap
 
 Preconditions: Build, `$C launch`, and `$C doctor`. For `projects-apps`, also `$C configure-models` and one delivered dictation (see [dictation.md](./dictation.md)).
 
-- **Add.** Run `$C click --role link --name Settings` and `$C click --card Projects --role button --name "Add rule"`. `$C wait --card Projects --role status --text-is "Unsaved changes"` passes.
-- **Validate the bundle ID.** Run `$C click --card Projects --role button --name "Save projects"`. `$C wait --card Projects --role alert --text-is "Rule 1: Enter a bundle ID"` passes.
-- **Save.** Run `$C fill --group "Project rule 1" --label "Bundle ID" --value com.example.editor`, `$C fill --group "Project rule 1" --label "Window title pattern" --value "* — {project} — Editor"`, `$C click --card Projects --role button --name "Save projects"`, and `$C wait --card Projects --role status --text-is Saved`. `$C settings` shows `projectRules` with that one `bundleId` and `pattern`.
-- **Validate the pattern.** Run `$C fill --group "Project rule 1" --label "Window title pattern" --value "missing capture"` and click `Save projects` again. `$C wait --card Projects --role alert --text-is "Rule 1: Include {project} exactly once"` passes, and `$C settings` still shows the old pattern.
-- **Proof.** While the rule and the alert are visible, capture `$C screenshot --path projects/rules.png --full-page` and `$C snapshot --card Projects --path projects/rules.aria.txt`.
-- **Remove.** Run `$C click --card Projects --role button --name "Remove project rule 1"`, click `Save projects`, and wait for `Saved`. `$C settings` shows `projectRules` as `[]`.
-- **Suggestions.** After a delivered dictation, add a rule and run `$C click --card Projects --group "Project rule 1" --label "Bundle ID"`. `$C wait --card Projects --css "datalist option" --count 1` passes, and `$C attr --card Projects --css "datalist option" --attr value` returns `test.clipboard`. Remove the draft rule afterward.
+- **Add.** Run `$C click --role link --name Settings` and `$C click --section Projects --role button --name "Add rule"`. `$C wait --group "Project rule 1" --label "Window title pattern"` passes: the new rule opens.
+- **Validate the app.** Run `$C fill --group "Project rule 1" --label "Window title pattern" --value "{project}"`. `$C wait --group "Project rule 1" --role alert --text-is "Enter a bundle ID"` passes and `$C settings` still has no rule.
+- **Pick the app.** Run `$C click --group "Project rule 1" --role button --name "App: none"`, `$C fill --role combobox --name "App or bundle ID" --value com.example.editor`, and `$C click --role option --name "Use com.example.editor"`.
+- **Validate the pattern.** Run `$C fill --group "Project rule 1" --label "Window title pattern" --value "missing capture"`. `$C wait --group "Project rule 1" --role alert --text-is "Include {project} exactly once"` passes, and `$C settings` still shows the saved pattern `{project}`: the rule saved when the app was picked.
+- **Save.** Run `$C fill --group "Project rule 1" --label "Window title pattern" --value "* — {project} — Editor"`. `$C wait --group "Project rule 1" --role alert --count 0` passes. `$C settings` shows `projectRules` with that one `bundleId` and `pattern`.
+- **Try a title.** Run `$C fill --group "Project rule 1" --label "Try a window title" --value "file.ts — OpenYap — Editor"` and `$C wait --text "Project OpenYap"`. Fill `unrelated title`, then `$C wait --text "No match"` passes.
+- **Keep a draft.** Run `$C fill --group "Project rule 1" --label "Window title pattern" --value "invalid draft"`, `$C click --role link --name Cleanup`, and `$C click --role link --name Settings`. `$C wait --group "Project rule 1" --label "Window title pattern" --value-is "invalid draft"` passes, and `$C settings` keeps the old pattern. Capture `$C screenshot --path projects/rules.png --full-page` and `$C snapshot --section Projects --path projects/rules.aria.txt`.
+- **Done.** Run `$C click --group "Project rule 1" --role button --name Done`. The rule closes and shows its saved pattern; the draft is gone.
+- **Edit and reload.** Run `$C click --section Projects --role button --name com.example.editor --loose` and fill the pattern with `{project} - Editor`. `$C settings` shows it. Run `$C reload`, open the rule again, and `$C wait --group "Project rule 1" --label "Window title pattern" --value-is "{project} - Editor"` passes.
+- **Delete and undo.** Run `$C click --group "Project rule 1" --role button --name "Delete rule"`. `$C settings` shows `projectRules` as `[]`. Run `$C click --role button --name Undo`; the rule is back in `$C settings`.
+- **Suggestions.** After a delivered dictation, add a rule and run `$C click --section Projects --role button --name "App: none"`. `$C wait --role option --name "Clipboard test" --loose` passes: the apps seen in history are listed with their bundle ID `test.clipboard`. Run `$C press --key Escape`, then `Delete rule` on the empty rule.
 
 ## Gotchas
 
-- Every alert starts with `Rule <n>: `. `--text-is` needs the full text.
-- A successful save clears the alert. Capture validation proof before the next save.
-- Suggestions load only when a `Bundle ID` field gets focus. In this instance the only delivery target is `test.clipboard` (`Clipboard test`).
+- Proven through `control-openyap` on commit `2677182`: every bullet above except `projects-order`.
+- Alerts carry no rule number: `Enter a bundle ID` and `Include {project} exactly once`. A rule that is not valid never reaches `settings.json`, so a failed edit leaves the old value stored.
+- `Delete rule` and `Done` are disabled while a save is pending. Wait for the `Saved` status first.
+- The `App: none` picker and its options open in a popup outside the section. Do not scope those commands with `--section`.
+- A name filter on the row button needs `--loose`: its name is the app followed by the pattern. The row button is named by the bundle ID until the app appears in history.
+- Suggestions load when the picker opens. In this instance the only delivery target is `test.clipboard` (`Clipboard test`).
 - {project} captures a trimmed project name; * matches any text. Other characters are literal, and the pattern covers the entire title.
+- The grip `Reorder rule <n>. Use Up and Down arrows` shows only when two rules share an app. Order matters only inside one app. `tests/e2e/projects.spec.ts` covers the keyboard and drag reorder.
 - User rules are tried in order before built-in app rules. Clipboard-only delivery does not capture real app titles, so it cannot prove matching in a user's app.
