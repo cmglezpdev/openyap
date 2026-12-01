@@ -36,6 +36,7 @@
     "ai": "7.0.183",
     "class-variance-authority": "0.7.1",
     "cn": "0.5.2",
+    "date-fns": "4.1.0",
     "lucide-react": "1.82.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
