@@ -316,7 +316,13 @@ export function createSecretStore({ directory, cipher }: { directory: string; ci
         if (!cipher.isAvailable()) throw new Error('Secure key storage is unavailable')
 
         // Read the sealed binding, never trust the editable display binding for replacement.
-        const binding = unseal('sealed' in entry ? entry.sealed : entry.ciphertext).binding
+        let binding: KeyBinding | null
+
+        try {
+          binding = unseal('sealed' in entry ? entry.sealed : entry.ciphertext).binding
+        } catch {
+          throw new Error('Stored key cannot be read. Delete it and add it again.')
+        }
 
         if (!binding) refuse(null)
 

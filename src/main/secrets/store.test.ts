@@ -549,3 +549,24 @@ test('replacement uses the encrypted binding even after display metadata is edit
 function bindingForCustom() {
   return { provider: 'openai-compatible', origin: 'https://api.example.com' } as const
 }
+
+test('a key that cannot be decrypted is not replaced, because nothing proves its provider', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'openyap-replace-unreadable-'))
+
+  try {
+    const ref = await createSecretStore({ directory, cipher: testCipher() }).add(
+      'lost-secret-1234',
+      { provider: 'gateway' },
+    )
+
+    const store = createSecretStore({ directory, cipher: testCipher() })
+
+    await expect(store.replace(ref, 'next-secret-5678')).rejects.toThrow(
+      'Stored key cannot be read. Delete it and add it again.',
+    )
+
+    expect((await store.list()).map(({ lastFour }) => lastFour)).toEqual(['1234'])
+  } finally {
+    await rm(directory, { recursive: true, force: true })
+  }
+})
