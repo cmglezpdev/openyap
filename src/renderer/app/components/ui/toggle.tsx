@@ -1,5 +1,6 @@
 import { Toggle as TogglePrimitive } from "@base-ui/react/toggle"
 import { cva, type VariantProps } from "class-variance-authority"
+import { CheckIcon } from "lucide-react"
 import { cn } from "cn"
 
 const toggleVariants = cva(
@@ -10,6 +11,9 @@ const toggleVariants = cva(
         default: "bg-transparent",
         outline:
           "border border-border bg-transparent hover:bg-input/30 aria-pressed:border-ring aria-pressed:bg-accent",
+        // One choice of a vertical list, with a ToggleCheck after its label.
+        option:
+          "rounded-md font-normal text-muted-foreground hover:bg-foreground/6 aria-pressed:bg-foreground/6 aria-pressed:text-foreground",
         segmented:
           "bg-transparent text-muted-foreground hover:bg-transparent aria-pressed:bg-transparent aria-pressed:text-foreground aria-pressed:marker-anchor aria-pressed:data-[tone=raw]:text-raw",
       },
@@ -29,6 +33,11 @@ const toggleVariants = cva(
         className: "h-7 min-w-7 rounded-sm",
       },
       { variant: "segmented", size: "sm", className: "h-6.5 rounded-sm text-xs" },
+      {
+        variant: "option",
+        size: "default",
+        className: "justify-between gap-2 px-2",
+      },
     ],
     defaultVariants: {
       variant: "default",
@@ -52,4 +61,13 @@ function Toggle({
   )
 }
 
-export { Toggle, toggleVariants }
+function ToggleCheck() {
+  return (
+    <CheckIcon
+      aria-hidden="true"
+      className="size-4 scale-40 opacity-0 transition-[scale,opacity] duration-[420ms,120ms] ease-pop group-aria-pressed/toggle:scale-100 group-aria-pressed/toggle:opacity-100"
+    />
+  )
+}
+
+export { Toggle, ToggleCheck, toggleVariants }

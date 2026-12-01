@@ -11,7 +11,7 @@ function Table({
     <div
       data-slot="table-container"
       className={cn(
-        'w-full overflow-auto rounded-xl border bg-surface [scrollbar-color:var(--input)_transparent] [scrollbar-width:thin]',
+        '@container/table w-full overflow-auto rounded-xl border bg-surface [scrollbar-color:var(--input)_transparent] [scrollbar-width:thin]',
         containerClassName
       )}
     >
@@ -70,12 +70,19 @@ function TableHead({
   numeric = false,
   sort = false,
   onSort,
+  dragOffset,
+  drop,
+  style,
   children,
   ...props
 }: React.ComponentProps<'th'> & {
   numeric?: boolean
   sort?: 'asc' | 'desc' | false
   onSort?: () => void
+  /** How far the pointer dragged the header, in pixels. */
+  dragOffset?: number
+  /** The edge where a dragged header would land. */
+  drop?: 'before' | 'after'
 }) {
   return (
     <th
@@ -86,8 +93,17 @@ function TableHead({
       className={cn(
         'sticky top-0 z-1 h-9 border-b bg-surface px-3 text-left text-xs font-medium whitespace-nowrap text-muted-foreground',
         numeric && 'text-right',
+        dragOffset !== undefined &&
+          '*:translate-x-(--drag) *:opacity-70 *:transition-none',
+        drop === 'before' && 'shadow-[inset_2px_0_var(--foreground)]',
+        drop === 'after' && 'shadow-[inset_-2px_0_var(--foreground)]',
         className
       )}
+      style={
+        dragOffset === undefined
+          ? style
+          : ({ '--drag': `${dragOffset}px`, ...style } as React.CSSProperties)
+      }
       {...props}
     >
       {onSort ? (
@@ -103,7 +119,7 @@ function TableHead({
           {!numeric && <TableSortIcon />}
         </button>
       ) : (
-        children
+        <span className="inline-block">{children}</span>
       )}
     </th>
   )
@@ -136,4 +152,30 @@ function TableCell({
   )
 }
 
-export { Table, TableHeader, TableBody, TableHead, TableRow, TableCell }
+// The details of the row above it. They keep the width of the box when the table scrolls sideways.
+function TableDetail({
+  colSpan,
+  className,
+  ...props
+}: React.ComponentProps<'div'> & { colSpan: number }) {
+  return (
+    <tr data-slot="table-detail">
+      <td colSpan={colSpan} className="bg-foreground/2 p-0">
+        <div
+          className={cn('sticky left-0 w-[100cqw] overflow-clip', className)}
+          {...props}
+        />
+      </td>
+    </tr>
+  )
+}
+
+export {
+  Table,
+  TableHeader,
+  TableBody,
+  TableHead,
+  TableRow,
+  TableCell,
+  TableDetail,
+}

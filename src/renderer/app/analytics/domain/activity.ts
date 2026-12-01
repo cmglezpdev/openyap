@@ -1,193 +1,112 @@
-import { summarize, timeline } from '@/analytics/domain/analytics'
-import type { TimelineBucket, DailyStreak } from '@/analytics/domain/analytics.types'
-import { dateInput, localDate, nextDay } from '@/analytics/domain/dates'
-import type { UsageFilters, UsageRecord } from '@/analytics/domain/types'
+import { format } from 'date-fns'
+import { addDay, dateInput, localDate, startOfPeriod } from '@/analytics/domain/dates'
+import type { UsageRow } from '@/analytics/domain/rows'
+import { totals } from '@/analytics/domain/totals'
+import type { Totals } from '@/analytics/domain/totals'
 
-export function dailyActivity(requests: UsageRecord[], filters: UsageFilters) {
-  if (requests.length) return timeline(requests, filters, 'day')
-  if (!filters.from || !filters.to) return []
-
-  const buckets: TimelineBucket[] = []
-
-  for (let day = localDate(filters.from); day <= localDate(filters.to); day = nextDay(day)) {
-    const date = dateInput(day)
-
-    buckets.push({
-      date,
-      end: date,
-      requests: 0,
-      cost: 0,
-      minutes: 0,
-      missingCosts: 0,
-      missingDurations: 0,
-    })
-  }
-
-  return buckets
-}
-
-function compactPeriods(requests: UsageRecord[], filters: UsageFilters) {
-  const days = dailyActivity(requests, filters)
-
-  const first = days.at(0)
-  const last = days.at(-1)
-
-  if (!first || !last) return []
-
-  const start = localDate(first.date)
-  const until = nextDay(localDate(last.date))
-  const boundaries: Date[] = [start]
-
-  if (days.length === 1) {
-    for (let time = start.getTime() + 3_600_000; time < until.getTime(); time += 3_600_000) {
-      boundaries.push(new Date(time))
-    }
-  } else {
-    const step = Math.ceil(days.length / 30)
-
-    for (let index = step; index < days.length; index += step) {
-      const day = days[index]
-
-      if (day) boundaries.push(localDate(day.date))
-    }
-  }
-
-  boundaries.push(until)
-
-  const groups = boundaries.flatMap((start, index) => {
-    const end = boundaries[index + 1]
-
-    return end
-      ? [{ start: start.getTime(), until: end.getTime(), rows: new Array<UsageRecord>() }]
-      : []
-  })
-
-  for (const row of requests) {
-    const time = new Date(row.createdAt).getTime()
-
-    groups.find((group) => time >= group.start && time < group.until)?.rows.push(row)
-  }
-
-  return groups.map((group) => ({
-    date: new Date(group.start).toISOString(),
-    end: new Date(group.until - 1).toISOString(),
-    rows: group.rows,
-  }))
-}
-
-export function compactActivity(requests: UsageRecord[], filters: UsageFilters) {
-  return compactPeriods(requests, filters).map(({ rows, date, end }): TimelineBucket => {
-    const summary = summarize(rows)
-
-    return {
-      date,
-      end,
-      requests: summary.count,
-      cost: rows.length ? summary.cost : 0,
-      minutes: summary.audioCount ? summary.minutes : 0,
-      missingCosts: summary.missingCosts,
-      missingDurations: summary.missingDurations,
-    }
-  })
-}
-
-export function compactSpeakingActivity(requests: UsageRecord[], filters: UsageFilters) {
-  return compactPeriods(requests, filters).map(({ rows, date, end }) => {
-    const summary = speakingSummary(rows)
-
-    return {
-      date,
-      end,
-      words: summary.audioCount ? summary.words : 0,
-      wordsPerMinute: summary.wordsPerMinute,
-    }
-  })
-}
-
-export function speakingSummary(requests: UsageRecord[]) {
-  const audio = requests.filter((row) => row.kind === 'transcription')
-  let words = 0
-  let eligibleWords = 0
-  let eligibleSeconds = 0
-  let withWords = 0
-  let measured = 0
-
-  for (const row of audio) {
-    const count = row.words ?? 0
-
-    if (!count) continue
-
-    withWords++
-    words += count
-
-    if (row.audioSeconds !== null && row.audioSeconds > 0 && Number.isFinite(row.audioSeconds)) {
-      measured++
-      eligibleWords += count
-      eligibleSeconds += row.audioSeconds
-    }
-  }
-
-  return {
-    words: withWords ? words : null,
-    wordsPerMinute: eligibleSeconds ? eligibleWords / (eligibleSeconds / 60) : null,
-    audioCount: audio.length,
-    withWords,
-    measured,
-  }
-}
-
-function dailyStreaks(requests: UsageRecord[], now: Date) {
-  const today = dateInput(now)
-
-  const days = Array.from(
-    new Set(
-      requests
-        .filter((row) => row.kind === 'transcription')
-        .map((row) => dateInput(new Date(row.createdAt)))
-        .filter((date) => date <= today),
+/** Runs of local days with a transcription, over all history. The current run must end today. */
+export function activityStreaks(rows: UsageRow[], today: string) {
+  const days = [
+    ...new Set(
+      rows.filter((row) => row.kind === 'transcription' && row.day <= today).map((row) => row.day),
     ),
-  ).sort()
+  ].sort()
 
-  const first = days.at(0)
-
-  if (!first) return []
-
-  const active = new Set(days)
-  const result: DailyStreak[] = []
   let longest = 0
   let run = 0
-  let previous: string | undefined
+  let last: string | undefined
 
-  for (let day = localDate(first); dateInput(day) <= today; day = nextDay(day)) {
-    const date = dateInput(day)
-
-    const yesterday = dateInput(new Date(day.getFullYear(), day.getMonth(), day.getDate() - 1))
-
-    if (active.has(date)) {
-      run = previous === yesterday ? run + 1 : 1
-      longest = Math.max(longest, run)
-      previous = date
-    }
-
-    result.push({
-      date,
-      current: previous === date ? run : 0,
-      longest,
-    })
+  for (const day of days) {
+    run = last !== undefined && addDay(last, 1) === day ? run + 1 : 1
+    longest = Math.max(longest, run)
+    last = day
   }
 
-  return result
+  return { current: last === today ? run : 0, longest }
 }
 
-export function activityStreaks(requests: UsageRecord[], now = new Date()) {
-  const last = dailyStreaks(requests, now).at(-1)
+export type CalendarMetric = 'words' | 'dictations' | 'minutes'
 
-  return { current: last?.current ?? 0, longest: last?.longest ?? 0 }
+const weekCount = 53
+
+export type CalendarWeeks = {
+  weeks: string[][]
+  /** The weeks that carry the name of a month. */
+  months: { week: number; label: string }[]
 }
 
-export function streakActivity(requests: UsageRecord[], now = new Date()) {
-  const days = dailyStreaks(requests, now)
-  const step = Math.ceil(days.length / 30)
+/** 53 weeks from Monday to Sunday, up to the week of today. */
+export function calendarWeeks(today: string): CalendarWeeks {
+  const start = addDay(dateInput(startOfPeriod(localDate(today), 'week')), -7 * (weekCount - 1))
 
-  return days.filter((_, index) => (index + 1) % step === 0 || index === days.length - 1)
+  const weeks = Array.from({ length: weekCount }, (_, week) =>
+    Array.from({ length: 7 }, (_, day) => addDay(start, week * 7 + day)),
+  )
+
+  const months: CalendarWeeks['months'] = []
+  let shown = ''
+  let column = -9
+
+  for (const [week, [monday = '']] of weeks.entries()) {
+    if (monday.slice(0, 7) === shown) continue
+
+    shown = monday.slice(0, 7)
+    // A label needs 3 columns, and one at the edge would be cut.
+    if (week - column < 3 || week > weekCount - 2) continue
+    // The first column often holds the end of a month.
+    if (week === 0 && Number(monday.slice(8)) > 14) continue
+
+    column = week
+    months.push({ week, label: format(localDate(monday), 'MMM') })
+  }
+
+  return { weeks, months }
+}
+
+export type DayTotals = Map<string, Totals>
+
+/** The totals of every day with a transcription, from `first` on. */
+export function dailyTotals(rows: UsageRow[], first: string): DayTotals {
+  const groups = new Map<string, UsageRow[]>()
+
+  for (const row of rows) {
+    if (row.kind !== 'transcription' || row.day < first) continue
+
+    const group = groups.get(row.day)
+
+    if (group) group.push(row)
+    else groups.set(row.day, [row])
+  }
+
+  return new Map(Array.from(groups, ([day, group]) => [day, totals(group)]))
+}
+
+/**
+ * The shade of a value, from 0 for nothing to 4. Quartiles, so that one long day does not make a
+ * whole year pale. With few days, plain shares of the best one.
+ */
+export function levels(days: DayTotals, metric: CalendarMetric): (value: number) => number {
+  const values = [...days.values()].flatMap((day) => day[metric] || []).sort((a, b) => a - b)
+  const max = values.at(-1) ?? 1
+
+  const limits = [0.25, 0.5, 0.75].map((share) =>
+    values.length > 8 ? (values[Math.floor(share * (values.length - 1))] ?? 0) : share * max,
+  )
+
+  return (value) => (value ? 1 + limits.filter((limit) => value > limit).length : 0)
+}
+
+export function calendarSummary(days: DayTotals, metric: CalendarMetric) {
+  let total = 0
+  let best: { day: string; value: number } | null = null
+
+  for (const [day, value] of days) {
+    const amount = value[metric] ?? 0
+
+    total += amount
+    if (amount && (!best || amount > best.value || (amount === best.value && day > best.day)))
+      best = { day, value: amount }
+  }
+
+  return { total, best, active: days.size }
 }

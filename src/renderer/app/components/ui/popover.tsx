@@ -33,6 +33,8 @@ function PopoverContent({
         alignOffset={alignOffset}
         side={side}
         sideOffset={sideOffset}
+        // A popup that is too tall scrolls. It never goes to the left or the right of its button.
+        collisionAvoidance={{ fallbackAxisSide: "none" }}
         className="isolate z-50"
       >
         <PopoverPrimitive.Popup

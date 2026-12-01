@@ -451,12 +451,6 @@ textarea,
     transform: translateX(-28px) scale(0.98);
   }
 }
-.analytics-chart .recharts-bar-rectangle {
-  transition: opacity 180ms var(--out);
-}
-.analytics-chart:has(.recharts-bar-rectangle:hover) .recharts-bar-rectangle:not(:hover) {
-  opacity: 0.28;
-}
 .tab-icon {
   transform-box: fill-box;
   transform-origin: center;

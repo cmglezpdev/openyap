@@ -123,7 +123,7 @@ export function CountUp({
   className,
 }: {
   value: number
-  format?: (value: number) => string
+  format?: (value: number) => ReactNode
   duration?: number
   className?: string
 }) {

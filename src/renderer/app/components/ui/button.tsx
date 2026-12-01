@@ -10,6 +10,9 @@ const buttonVariants = cva(
         default: "bg-primary text-primary-foreground hover:bg-primary/80",
         outline:
           "border-border text-muted-foreground hover:bg-input/30 hover:text-foreground aria-expanded:bg-input/30 aria-expanded:text-foreground",
+        // An outline button whose label is its value, such as a date range.
+        value:
+          "border-border text-foreground hover:bg-input/30 aria-expanded:bg-input/30 [&_svg]:text-muted-foreground",
         "outline-destructive":
           "border-border text-muted-foreground hover:border-destructive/35 hover:bg-destructive/10 hover:text-destructive focus-visible:border-destructive/40 focus-visible:ring-destructive/20",
         secondary:
@@ -19,6 +22,8 @@ const buttonVariants = cva(
         destructive:
           "bg-destructive/10 text-destructive hover:bg-destructive/20 focus-visible:border-destructive/40 focus-visible:ring-destructive/20 dark:bg-destructive/20 dark:hover:bg-destructive/30 dark:focus-visible:ring-destructive/40",
         "board-remove": "rounded-full! bg-[var(--dictionary-remove)] text-foreground shadow-[0_0_0_2px_var(--card),0_2px_5px_var(--floating-shadow)] hover:bg-destructive hover:text-primary-foreground opacity-0 scale-40 group-hover/word:opacity-100 group-hover/word:scale-100 group-focus-within/word:opacity-100 group-focus-within/word:scale-100 motion-reduce:transition-none",
+        // Opens a part of the page under it, such as more filters.
+        text: "text-foreground hover:text-foreground/80",
         link: "text-primary underline-offset-4 hover:underline",
       },
       size: {

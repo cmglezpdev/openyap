@@ -1,173 +1,230 @@
-import { useEffect, useMemo, useState } from 'react'
-import { Breakdown } from '@/analytics/components/Breakdown'
-import { ComparisonPanel } from '@/analytics/components/ComparisonPanel'
-import type { ComparisonBy } from '@/analytics/components/ComparisonPanel'
-import { FiltersPanel } from '@/analytics/components/FiltersPanel'
-import { Panel } from '@/analytics/components/Panel'
+import { useCallback, useDeferredValue, useEffect, useMemo, useState } from 'react'
+import { ActivityPanel } from '@/analytics/components/ActivityPanel'
+import { AnalyticsSkeleton } from '@/analytics/components/AnalyticsSkeleton'
+import { NoMatch, NothingRecorded } from '@/analytics/components/EmptyStates'
+import { FilterChips } from '@/analytics/components/FilterChips'
+import { FilterPopover } from '@/analytics/components/FilterPopover'
+import { MetricStrip } from '@/analytics/components/MetricStrip'
+import { ModelsPanel } from '@/analytics/components/ModelsPanel'
+import { PlacesPanel } from '@/analytics/components/PlacesPanel'
+import { RangePicker } from '@/analytics/components/RangePicker'
 import { RequestsTable } from '@/analytics/components/RequestsTable'
-import { SpeakingStats } from '@/analytics/components/SpeakingStats'
-import { SummaryCards } from '@/analytics/components/SummaryCards'
-import { TimelinePanel } from '@/analytics/components/TimelinePanel'
-import type { TimelineMetric } from '@/analytics/components/TimelinePanel'
-import {
-  activityStreaks,
-  compactActivity,
-  compactSpeakingActivity,
-  dailyActivity,
-  speakingSummary,
-  streakActivity,
-} from '@/analytics/domain/activity'
-import { comparison, summarize, timeline, timelineSeries } from '@/analytics/domain/analytics'
-import { emptyFilters, filterRequests } from '@/analytics/domain/filters'
-import type { Granularity, Metric, UsageFilters } from '@/analytics/domain/types'
-import { targetBreakdown, wordsSeries } from '@/analytics/domain/words'
+import { TimelineChart } from '@/analytics/components/TimelineChart'
+import { currentDay, resolveRange, shortDay } from '@/analytics/domain/dates'
+import type { DateRange } from '@/analytics/domain/dates'
+import { emptyFilters, filterCount, toggleFilter } from '@/analytics/domain/filters'
+import type { ListFilter, UsageFilters } from '@/analytics/domain/filters'
+import { prepare } from '@/analytics/domain/rows'
+import type { PlaceKind } from '@/analytics/domain/rows'
+import type { TimelineBucket, Unit } from '@/analytics/domain/timeline'
+import type { Metric } from '@/analytics/domain/totals'
+import { analyticsView } from '@/analytics/domain/view'
+import { metricFormat } from '@/analytics/format'
 import { measureComputation } from '@/analytics/performance'
+import { PageActions } from '@/components/page'
+import { Alert, AlertDescription } from '@/components/ui/alert'
+import { Card, CardTitle } from '@/components/ui/card'
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { useUsage } from '@/lib/use-usage'
+
+type Query = {
+  range: DateRange
+  /** The range to go back to after a click on a day or a bar. */
+  before: DateRange | null
+  filters: UsageFilters
+  unit: Unit | null
+}
+
+const unitLabel: Record<Unit, string> = { hour: 'Hour', day: 'Day', week: 'Week', month: 'Month' }
 
 export function AnalyticsPage() {
   const { entries, loaded, error } = useUsage()
-  const [filters, setFilters] = useState<UsageFilters>(emptyFilters)
-  const [metric, setMetric] = useState<TimelineMetric>('requests')
-  const [granularity, setGranularity] = useState<Granularity>('day')
-  const [cumulative, setCumulative] = useState(false)
-  const [compareBy, setCompareBy] = useState<ComparisonBy>('model')
-  const [compareMetric, setCompareMetric] = useState<Metric>('requests')
-  const [limit, setLimit] = useState(50)
+  const [metric, setMetric] = useState<Metric>('words')
 
-  const data = useMemo(
-    () =>
-      measureComputation(() => {
-        const selected = filterRequests(entries, filters)
-        const buckets = timeline(selected, filters, granularity)
+  const [query, setQuery] = useState<Query>({
+    range: { preset: '30d' },
+    before: null,
+    filters: emptyFilters(),
+    unit: null,
+  })
 
-        const points =
-          metric === 'words'
-            ? wordsSeries(selected, filters, granularity)
-            : timelineSeries(buckets, metric, cumulative)
+  const today = currentDay()
+  const rows = useMemo(() => prepare(entries), [entries])
 
-        return {
-          selected,
-          summary: summarize(selected),
-          speaking: speakingSummary(selected),
-          streaks: activityStreaks(entries),
-          streakSeries: streakActivity(entries),
-          summaryBuckets: compactActivity(selected, filters),
-          speakingBuckets: compactSpeakingActivity(selected, filters),
-          points,
-          missing: buckets.reduce(
-            (sum, bucket) =>
-              sum +
-              (metric === 'cost'
-                ? bucket.missingCosts
-                : metric === 'minutes'
-                  ? bucket.missingDurations
-                  : 0),
-            0,
-          ),
-          daily: dailyActivity(selected, filters),
-          groups: comparison(selected, compareBy, compareMetric),
-          apps: targetBreakdown(selected, 'app'),
-          projects: targetBreakdown(selected, 'project'),
-        }
-      }),
-    [entries, filters, metric, granularity, cumulative, compareBy, compareMetric],
+  // The controls answer at once, and the charts follow when they are ready.
+  const drawn = useDeferredValue(query)
+
+  const view = useMemo(
+    () => measureComputation(() => analyticsView(rows, drawn, today)),
+    [rows, drawn, today],
   )
 
   useEffect(() => {
     if (loaded) performance.mark('openyap:analytics:committed')
-  }, [data, loaded])
+  }, [view, loaded])
 
-  const models = useMemo(
-    () => Array.from(new Set(entries.map((entry) => entry.model))).sort(),
-    [entries],
+  const setRange = useCallback(
+    (range: DateRange) => setQuery((last) => ({ ...last, range, before: null, unit: null })),
+    [],
   )
 
+  const setFilters = useCallback(
+    (filters: UsageFilters) => setQuery((last) => ({ ...last, filters })),
+    [],
+  )
+
+  const toggle = useCallback(
+    (key: ListFilter, value: string) =>
+      setQuery((last) => ({ ...last, filters: toggleFilter(last.filters, key, value) })),
+    [],
+  )
+
+  // Its chip goes back to the range before.
+  const zoom = useCallback(
+    (from: string, to: string) =>
+      setQuery((last) => ({
+        ...last,
+        range: { preset: 'custom', from, to: to > today ? today : to },
+        before: last.before ?? last.range,
+        unit: null,
+      })),
+    [today],
+  )
+
+  const unzoom = useCallback(
+    () =>
+      setQuery((last) => ({
+        ...last,
+        range: last.before ?? last.range,
+        before: null,
+        unit: null,
+      })),
+    [],
+  )
+
+  const pickBucket = useCallback((bucket: TimelineBucket) => zoom(bucket.from, bucket.to), [zoom])
+  const pickDay = useCallback((day: string) => zoom(day, day), [zoom])
+  const pickModel = useCallback((id: string) => toggle('models', id), [toggle])
+
+  const pickPlace = useCallback(
+    (kind: PlaceKind, id: string) => toggle(kind === 'app' ? 'apps' : 'projects', id),
+    [toggle],
+  )
+
+  const { filters } = query
+
+  const chosenPlaces = useMemo(
+    () => ({ app: filters.apps, project: filters.projects }),
+    [filters.apps, filters.projects],
+  )
+
+  if (!loaded)
+    return error ? (
+      <Alert variant="destructive">
+        <AlertDescription>{error}</AlertDescription>
+      </Alert>
+    ) : (
+      <AnalyticsSkeleton />
+    )
+
+  const hasRows = view.rows.length > 0
+
   return (
-    <div className="space-y-5" data-analytics-ready={loaded}>
-      <p className="text-sm text-muted-foreground">
-        Elapsed is the whole provider call, from request to full text.
-      </p>
-      <FiltersPanel
-        filters={filters}
-        models={models}
-        count={data.selected.length}
-        total={entries.length}
-        onChange={(next) => {
-          setFilters(next)
-          setLimit(50)
-        }}
-      />
+    <div data-analytics-ready="true">
+      <PageActions>
+        <RangePicker
+          range={query.range}
+          days={resolveRange(query.range, view.first, today)}
+          today={today}
+          onChange={setRange}
+        />
+        <FilterPopover view={view} filters={filters} onChange={setFilters} />
+      </PageActions>
       {error && (
-        <p role="alert" className="text-sm text-destructive">
-          {error}
-        </p>
+        <Alert variant="destructive" className="mb-3">
+          <AlertDescription>{error}</AlertDescription>
+        </Alert>
       )}
-      {!loaded && !error && <p role="status">Loading usage…</p>}
-      {loaded && !entries.length && (
-        <p className="text-sm text-muted-foreground">
-          No usage yet. Start a dictation to record your first request.
-        </p>
-      )}
-      <SummaryCards
-        summary={data.summary}
-        speaking={data.speaking}
-        buckets={data.summaryBuckets}
-        speakingBuckets={data.speakingBuckets}
-      />
-      <div className="grid gap-4 xl:grid-cols-2">
-        <TimelinePanel
-          points={data.points}
-          metric={metric}
-          granularity={granularity}
-          cumulative={cumulative}
-          missing={data.missing}
-          hasRequests={data.selected.length > 0}
-          onMetric={setMetric}
-          onGranularity={setGranularity}
-          onCumulative={setCumulative}
-        />
-        <ComparisonPanel
-          groups={data.groups}
-          by={compareBy}
-          metric={compareMetric}
-          onBy={setCompareBy}
-          onMetric={setCompareMetric}
-        />
-      </div>
-      <Panel title="Activity calendar">
-        <div
-          className="grid h-28 grid-flow-col grid-rows-7 auto-cols-3 gap-1 overflow-x-auto"
-          aria-label="Daily activity"
-        >
-          {data.daily.map((day) => (
-            <span
-              key={day.date}
-              title={`${day.date}: ${day.requests} requests`}
-              aria-label={`${day.date}: ${day.requests} requests`}
-              className={`size-3 rounded-sm ${day.requests ? 'bg-foreground' : 'bg-muted'}`}
-              style={{ opacity: day.requests ? Math.min(1, 0.3 + day.requests / 50) : 1 }}
-            />
-          ))}
-        </div>
-      </Panel>
-      <SpeakingStats
-        summary={data.summary}
-        speaking={data.speaking}
-        speakingBuckets={data.speakingBuckets}
-        streaks={data.streaks}
-        streakSeries={data.streakSeries}
-      />
-      <div className="grid gap-4 xl:grid-cols-2">
-        <Breakdown title="By app" rows={data.apps} />
-        <Breakdown title="By project" rows={data.projects} />
-      </div>
-      <RequestsTable
-        entries={data.selected}
-        limit={limit}
-        onShowMore={() => {
-          setLimit(limit + 50)
+      <FilterChips
+        view={view}
+        filters={filters}
+        zoomed={query.before !== null}
+        onChange={setFilters}
+        onUnzoom={unzoom}
+        onClear={() => {
+          setFilters(emptyFilters())
+          if (query.before) unzoom()
         }}
       />
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-3.5">
+        <Card size="flush" role="region" aria-label="Overview">
+          <MetricStrip view={view} metric={metric} onMetric={setMetric} />
+          {hasRows ? (
+            <div className="px-4 pt-3 pb-3.5">
+              <div className="mb-3 flex min-h-7 items-center justify-between gap-3">
+                <div className="flex min-w-0 flex-wrap items-baseline gap-x-2.5">
+                  <CardTitle
+                    key={`${metric} ${view.unit}`}
+                    role="heading"
+                    aria-level={2}
+                    className="animate-crossfade"
+                  >
+                    {metricFormat[metric].label} by {view.unit}
+                  </CardTitle>
+                  {view.trimmed && view.first && (
+                    <span className="text-xs text-muted-foreground">
+                      First request {shortDay(view.first)}
+                    </span>
+                  )}
+                </div>
+                {view.units.length > 1 && (
+                  <ToggleGroup
+                    variant="segmented"
+                    size="xs"
+                    aria-label="Group by"
+                    value={[view.unit]}
+                    onValueChange={([unit]) =>
+                      unit && setQuery((last) => ({ ...last, unit: unit as Unit }))
+                    }
+                  >
+                    {view.units.map((unit) => (
+                      <ToggleGroupItem key={unit} value={unit}>
+                        {unitLabel[unit]}
+                      </ToggleGroupItem>
+                    ))}
+                  </ToggleGroup>
+                )}
+              </div>
+              <TimelineChart
+                buckets={view.buckets}
+                metric={metric}
+                unit={view.unit}
+                onPick={pickBucket}
+              />
+            </div>
+          ) : rows.length ? (
+            <NoMatch
+              view={view}
+              filtered={filterCount(drawn.filters) > 0}
+              onReset={() => setFilters(emptyFilters())}
+              onUnzoom={query.before && unzoom}
+              onShowAll={() => setRange({ preset: 'all' })}
+            />
+          ) : (
+            <NothingRecorded />
+          )}
+        </Card>
+        <ActivityPanel view={view} onPick={pickDay} />
+        {hasRows && (
+          <>
+            <div className="grid grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)] gap-3.5 @max-[760px]/page:grid-cols-1">
+              <ModelsPanel view={view} metric={metric} chosen={filters.models} onPick={pickModel} />
+              <PlacesPanel view={view} chosen={chosenPlaces} onPick={pickPlace} />
+            </div>
+            <RequestsTable rows={view.rows} all={view.all} />
+          </>
+        )}
+      </div>
     </div>
   )
 }

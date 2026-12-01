@@ -3,7 +3,7 @@ import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "cn"
 
 const cardVariants = cva(
-  "group/card relative flex flex-col gap-(--card-spacing) overflow-hidden rounded-xl border bg-surface py-(--card-spacing) text-sm text-card-foreground transition-[translate,border-color,box-shadow,background-color] duration-300 ease-smooth [--card-spacing:--spacing(4)] has-data-[slot=card-footer]:pb-0 data-[size=sm]:[--card-spacing:--spacing(3.5)] data-[size=sm]:has-data-[slot=card-footer]:pb-0",
+  "group/card relative flex flex-col gap-(--card-spacing) overflow-hidden rounded-xl border bg-surface py-(--card-spacing) text-sm text-card-foreground transition-[translate,border-color,box-shadow,background-color] duration-300 ease-smooth [--card-spacing:--spacing(4)] has-data-[slot=card-footer]:pb-0 data-[size=flush]:[--card-spacing:0px] data-[size=sm]:[--card-spacing:--spacing(3.5)] data-[size=sm]:has-data-[slot=card-footer]:pb-0",
   {
     variants: {
       variant: {
@@ -55,7 +55,7 @@ function Card({
   interactive,
   ...props
 }: React.ComponentProps<"div"> &
-  VariantProps<typeof cardVariants> & { size?: "default" | "sm" }) {
+  VariantProps<typeof cardVariants> & { size?: "default" | "sm" | "flush" }) {
   return (
     <div
       data-slot="card"
@@ -85,7 +85,7 @@ function CardTitle({ className, ...props }: React.ComponentProps<"div">) {
     <div
       data-slot="card-title"
       className={cn(
-        "text-base leading-snug font-medium group-data-[size=sm]/card:text-sm",
+        "text-base leading-snug font-medium group-data-[size=flush]/card:text-sm group-data-[size=sm]/card:text-sm",
         className
       )}
       {...props}

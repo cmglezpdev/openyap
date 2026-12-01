@@ -7,11 +7,15 @@ function Slider({
   defaultValue,
   value,
   min = 0,
+  quiet = false,
   getAriaLabel,
   getAriaValueText,
   ...props
 }: SliderPrimitive.Root.Props &
-  Pick<SliderPrimitive.Thumb.Props, 'getAriaLabel' | 'getAriaValueText'>) {
+  Pick<SliderPrimitive.Thumb.Props, 'getAriaLabel' | 'getAriaValueText'> & {
+    /** Dims the range while it limits nothing. */
+    quiet?: boolean
+  }) {
   const values = value ?? defaultValue ?? min
 
   return (
@@ -31,7 +35,10 @@ function Slider({
         >
           <SliderPrimitive.Indicator
             data-slot="slider-range"
-            className="h-full rounded-full bg-primary"
+            className={cn(
+              'h-full rounded-full transition-colors duration-160',
+              quiet ? 'bg-chart-4' : 'bg-primary'
+            )}
           />
           {Array.from(
             { length: Array.isArray(values) ? values.length : 1 },

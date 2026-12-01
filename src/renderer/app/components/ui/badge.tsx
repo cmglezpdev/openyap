@@ -19,6 +19,8 @@ const badgeVariants = cva(
           "hover:bg-muted hover:text-muted-foreground dark:hover:bg-muted/50",
         raw: "bg-raw/16 text-raw",
         chip: "h-6.5 animate-popup bg-secondary pr-0.75 pl-2.5 text-secondary-foreground",
+        count:
+          "h-4.5 min-w-4.5 animate-popup bg-primary px-1.25 py-0 text-[11px] leading-none text-primary-foreground tabular-nums",
         link: "text-primary underline-offset-4 hover:underline",
       },
     },

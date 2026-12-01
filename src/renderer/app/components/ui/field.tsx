@@ -41,8 +41,18 @@ function FieldContent({ className, ...props }: React.ComponentProps<'div'>) {
   )
 }
 
-function FieldLabel({ ...props }: React.ComponentProps<typeof Label>) {
-  return <Label data-slot="field-label" {...props} />
+function FieldLabel({
+  className,
+  size = 'default',
+  ...props
+}: React.ComponentProps<typeof Label> & { size?: 'sm' | 'default' }) {
+  return (
+    <Label
+      data-slot="field-label"
+      className={cn(size === 'sm' && 'text-xs text-muted-foreground', className)}
+      {...props}
+    />
+  )
 }
 
 function FieldDescription({ className, ...props }: React.ComponentProps<'p'>) {
