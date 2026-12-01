@@ -44,13 +44,13 @@ Keep implementation details out of the map. Name only user paths, stable handles
 - [Main window shell](./shell.md) covers themes, sidebar pinning, edge and keyboard peek, page headers, and chart hover.
 
 - [Dictation](./dictation.md) covers record, confirm, transcription, cleanup, delivery, cancel, and overlapping recordings.
-- [Model settings](./model-settings.md) covers provider, base URL, API keys, model listing, save, and clear for Transcription and Cleanup.
+- [Models and API keys](./model-settings.md) covers named keys, the key of a role, the model list, choosing, typing and removing a model.
 - [Hotkeys](./hotkeys.md) covers recording, rejecting, clearing, and persisting the Toggle and Hold shortcuts.
 - [Accessibility onboarding](./onboarding.md) covers the permission screen, its handoff to the app, and the banner after a revoke.
 - [Pill states and position](./pill.md) covers the disabled pill, setup and error notices, and dragging the pill.
 - [History](./history.md) covers failed dictation retry, redo, copy, expand, live updates, and audio retention.
 - [Dictionary](./dictionary.md) covers add, duplicate rejection, immediate save, and remove.
-- [Prompt](./prompt.md) covers draft retention, save, and reset to the shared default.
+- [Prompt and test](./prompt.md) covers draft retention, save, reset, prompt tests and the test dictation.
 - [Projects](./projects.md) covers title templates, validation, edits, and removals.
 - [Tray](./tray.md) covers menu status, dictation toggle, page navigation, and hidden-window reopening.
 - [Recording sound and media](./sound.md) covers the sound choice, its preview, and the pause-media setting.
@@ -59,7 +59,7 @@ Keep implementation details out of the map. Name only user paths, stable handles
 
 Only recipes run end to end through `control-openyap` are listed here. Add a line when you prove another.
 
-- All eleven features: every recipe bullet, on commit `eecb84a`, run `default-20261130-041118`. Each file's first Gotcha names what was not run: `Show more` in History, Quit OpenYap in the tray, and the History handoff in onboarding.
+- All eleven features, except the model and prompt recipes, which changed later: every recipe bullet, on commit `eecb84a`, run `default-20261130-041118`. Each file's first Gotcha names what was not run: `Show more` in History, Quit OpenYap in the tray, and the History handoff in onboarding.
 - `dictation`: `Record` through `Proof`, on commit `9049e55`.
 - `history`: Configure through Proof, run `default-20261130-031023`; one failed row became Ready to copy, clipboard fingerprint unchanged, no new session. That historical run removed audio; the current contract retains it.
 - `shell`: all three themes pinned, hidden, and peeking; keyboard peek, Escape, persistence after reload, retained Prompt draft, chart hover, Advanced filters, and request dialog. Verified on `4ed72e2`, run `shell-smoke-20261201-033430`. The pure chrome test checked the Windows and Linux caption options. No native Windows or Linux window was opened.

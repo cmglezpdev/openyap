@@ -1,22 +1,24 @@
-# Model settings
+# Models and API keys
 
-Model settings let a user choose a provider, base URL, API key, and model for Transcription and for Cleanup, save them, and clear them. Saving a Transcription model enables the pill. Clearing Cleanup leaves it enabled.
+Speech to text and Cleanup each show the model in use, its key, and a list of the models of that key. Choosing a model saves it at once. API keys names, renames, replaces and deletes keys. Saving a Speech to text model enables the pill. Turning Cleanup off leaves it enabled.
 
 ## Sub-features
 
-- `models-key-add` stores a new API key and shows it as `••••` plus its last four characters.
-- `models-list` loads the provider's model IDs as suggestions for the Model field.
-- `models-save` saves a role's configuration and shows `Saved`.
-- `models-clear` removes a role's configuration and shows `Cleared`.
-- `models-url-validation` rejects a base URL without a scheme and disables Save and Add key.
-- `models-key-reuse` selects an already stored key in the other card.
+- `models-key-add` stores a named key for a server, in place or in API keys, and shows it as `••••` plus its last four characters.
+- `models-list` lists the models of the key, with search, sort and lab filters. It loads once per server and key.
+- `models-choose` saves the chosen row and offers Undo.
+- `models-typed` uses a typed id that the list does not have.
+- `models-remove` removes the model of a role and offers Undo.
+- `models-url-validation` refuses a base URL without a scheme.
+- `models-key-reuse` starts Cleanup with the key that Speech to text uses.
+- `models-key-manage` renames, replaces and deletes a key, and Undo restores a deleted key with its models.
 - `models-key-encrypted` keeps the key bytes out of every file in the app's data directory.
 
 ## How to get to it (user POV)
 
-- Choose Settings in the sidebar. The page shows the `Transcription`, `Cleanup`, `Projects`, `Hotkeys`, and `Recording sound` cards once Accessibility is granted. A first launch opens on Settings.
-- Click the disabled pill. The Settings window comes forward.
-- Click the Dock icon after closing the window. The main window reappears on its last page.
+- Choose Speech to text, Cleanup or API keys in the sidebar. A first launch opens on Speech to text.
+- Click the disabled pill. The main window comes forward.
+- Choose Manage keys in the key menu of a model page.
 
 ## Driving it with control-openyap
 
@@ -25,25 +27,24 @@ Preconditions:
 - `$C launch` and `$C doctor` reports `ok: true` with `configured: false`.
 - Take `providerUrl` from the `launch` or `doctor` output. Below it is `$URL`.
 
-- **Choose provider.** Pick OpenAI-compatible. Run `$C select --card Transcription --label Provider --value openai-compatible`. The `Base URL` field appears.
-- **Enter base URL.** Run `$C fill --card Transcription --label "Base URL" --value "$URL"`. `$C attr --card Transcription --label "Base URL" --attr aria-invalid` returns `false`.
-- **Add key.** Type a key and store it. Run `$C fill --card Transcription --label "New API key" --value "verify-fixture-key-4321"` and `$C click --card Transcription --role button --name "Add key"`. `$C wait --card Transcription --label "New API key" --value-is ""` passes and `Stored key` shows `••••4321`.
-- **Load models.** Run `$C click --card Transcription --role button --name "Load models"`, then `$C wait --card Transcription --css "datalist option" --count 2`. `$C requests` shows a `GET /models` with authorization `…4321`.
-- **Save.** Run `$C fill --card Transcription --label Model --value whisper-1`, `$C click --card Transcription --role button --name Save`, and `$C wait --card Transcription --role status --text-is Saved`. `$C wait --window pill --css .capsule --attr-is data-configured=true` passes.
-- **Reuse key in Cleanup.** Run `$C select --card Cleanup --label Provider --value openai-compatible`, `$C fill --card Cleanup --label "Base URL" --value "$URL"`, and `$C select --card Cleanup --label "Stored key" --option-label "••••4321"`. Load models, fill `Model` with `cleanup-model`, click `Save`, and wait for `Saved` as above with `--card Cleanup`.
-- **Confirm persistence.** Run `$C settings`. `models.transcription` and `models.cleanup` hold the provider, base URL, model, and a key reference. Run `$C reload`, then `$C wait --card Transcription --label Model --value-is whisper-1`.
+- **Guided start.** `$C wait --text "Add a key, then choose a model below."` passes. Run `$C click --role button --name "Add a key to start"` and `$C click --role button --name "OpenAI-compatible"`.
+- **Reject a bad URL.** Run `$C fill --label Name --value Fixture`, `$C fill --label "API key" --value "verify-fixture-key-4321"`, `$C fill --label "Base URL" --value "localhost:11434/v1"` and `$C click --role button --name "Add key"`. `$C wait --role alert --has-text "Enter a full URL starting with https://"` passes.
+- **Add key.** Run `$C fill --label "Base URL" --value "$URL"` and `$C click --role button --name "Add key"`. `$C wait --role button --name "Key: Fixture, ${URL#http://}"` passes. `$C requests` shows a `GET /models` with authorization `…4321`.
+- **Choose a model.** Run `$C click --role radio --name "whisper-1, OpenAI, No price listed"`. `$C wait --window pill --css .capsule --attr-is data-configured=true` passes and the same radio has `aria-checked=true`.
+- **Reuse key in Cleanup.** Run `$C click --role link --name Cleanup`. `$C wait --text "OpenYap pastes the raw transcript until you choose one."` passes with the key already shown. Run `$C click --role radio --name "Cleanup, Other, No price listed"`.
+- **Type an id.** Run `$C fill --css ".shell-page:not([hidden]) input[aria-label='Search models']" --value cleanup-x` and `$C click --role button --name "Use “cleanup-x” as the id"`. `$C settings` shows `models.cleanup.model` as `cleanup-x`. Run `$C click --css '[data-sonner-toast]:has-text("cleanup-x") button'`; it is `cleanup-model` again.
+- **Turn off cleanup.** Run `$C click --role button --name "Turn off cleanup"`. `$C settings` shows `models.cleanup` as `null` and the pill still has `data-configured=true`.
+- **Rename.** Run `$C click --role link --name "API keys"`, `$C click --role button --name "Actions for Fixture"`, `$C click --role menuitem --name Rename`, `$C fill --label "Key name" --value Renamed` and `$C press --key Enter`. `$C wait --role button --name "Actions for Renamed"` passes.
+- **Delete and undo.** Run `$C click --role button --name "Actions for Renamed"`, `$C click --role menuitem --name Delete` and `$C click --role button --name Delete`. `$C wait --text "No API keys yet"` passes and `$C settings` shows both models as `null`. Run `$C click --css '[data-sonner-toast]:has-text("Renamed deleted") button'`. `$C settings` shows `whisper-1` again.
 - **Key stays encrypted.** Run `$C grep-data --text verify-fixture-key-4321`. `matches` is empty. `$C files` lists `secrets.json`.
-- **Reject a bad URL.** Run `$C fill --card Transcription --label "Base URL" --value "localhost:11434/v1"`. `$C wait --card Transcription --role status --has-text "Enter a full URL starting with https://"` passes, `$C wait --card Transcription --role button --name Save --disabled` passes, the same wait with `--name "Add key"` passes, and `$C value --card Transcription --label "Stored key"` returns an empty string.
-- **Clear.** Run `$C reload`, `$C click --card Cleanup --role button --name Clear`, and `$C wait --card Cleanup --role status --text-is Cleared`. The `Clear` button is gone from the Cleanup card, `$C settings` shows `models.cleanup` as `null`, and the pill still has `data-configured=true`.
-- **Proof.** Run `$C screenshot --path model-settings/saved.png --full-page` after the saves and `$C snapshot --card Transcription --path model-settings/transcription.aria.txt`.
+- **Proof.** Run `$C screenshot --path model-settings/keys.png` and, in Speech to text, `$C screenshot --path model-settings/speech.png` and `$C snapshot --role region --name "In use" --path model-settings/speech.aria.txt`.
 
 ## Gotchas
 
-- Proven through `control-openyap` on commit `eecb84a`: every bullet above, step by step and without `configure-models`.
-- Editing `Provider` or `Base URL` clears the selected `Stored key`. Select the key again after any source edit, or `Load models` and `Save` stay disabled.
-- `Add key` is disabled until the key has at least 5 characters.
-- The `datalist` options are never visible. Wait on `--count 2` alone. Adding `--state` to a wait that matches several elements fails.
-- The `Gateway` provider has no `Base URL` field and calls the real Vercel AI Gateway. Do not save a Gateway model in this instance without a real key from the user.
+- Proven through `control-openyap` on branch `t3/pages-models`: every bullet above, in one run.
+- Speech to text with no key, or with a gateway key, loads the public Vercel AI Gateway list over the network. The key itself is not sent.
+- Pages stay mounted while hidden. Roles skip hidden pages, but labels and `--css` do not, so start a CSS target with `.shell-page:not([hidden])`.
+- A key of another server has no model at first. The saved model stays in use until you choose one of the new server, and the page says so.
+- The fake provider names its second model `Cleanup`, so its radio is `Cleanup, Other, No price listed`.
 - Keys go to the real macOS Keychain entry Electron uses for this app. No prompt has appeared in unattended runs. If one does, stop and tell the user.
-- `$C configure-models` performs the choose, key, load, and save steps in one command. It is a precondition shortcut for other features and does not replace this recipe when Settings is under test.
-- Each card has several `status` lines when a URL error and a save message are both present. Use `--has-text` or `--text-is` so the wait names the one you mean.
+- `$C configure-models` saves a key and the models over IPC. It is a precondition shortcut for other features and does not replace this recipe.

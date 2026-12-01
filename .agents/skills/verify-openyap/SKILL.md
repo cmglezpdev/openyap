@@ -60,15 +60,14 @@ It is read-only. `ok` is true only when all checks pass: the app process is aliv
 
 ## Drive
 
-Pick a window with `--window main` (`settings` is an alias and remains the default) or `--window pill`. Narrow with `--card <aria-label>` (`Appearance`, `Transcription`, `Cleanup`, `Projects`, `Hotkeys`, `Recording sound`) or `--group <name>` (`Toggle`, `Hold`). Then name the element with one of `--role <role> --name <name>`, `--label <label>`, `--testid <id>`, `--text <text>`, or `--css <selector>`. Names and labels match exactly unless you add `--loose`.
+Pick a window with `--window main` (`settings` is an alias and remains the default) or `--window pill`. Narrow with `--card <aria-label>` (`Appearance`, `Projects`, `Hotkeys`, `Recording sound`) or `--group <name>` (`Toggle`, `Hold`). Then name the element with one of `--role <role> --name <name>`, `--label <label>`, `--testid <id>`, `--text <text>`, or `--css <selector>`. Names and labels match exactly unless you add `--loose`.
 
 ```sh
-$C click --card Transcription --role button --name "Load models"
-$C fill --card Transcription --label "Base URL" --value "http://127.0.0.1:1234"
-$C select --card Transcription --label Provider --value openai-compatible
-$C select --card Cleanup --label "Stored key" --option-label "••••4321"
+$C click --role button --name "Add a key to start"
+$C fill --label "Base URL" --value "http://127.0.0.1:1234"
+$C click --role radio --name "whisper-1, OpenAI, No price listed"
 $C press --key "Alt+Shift+KeyL"            # keydown / keyup for a lone modifier
-$C wait --card Transcription --role status --text-is Saved
+$C wait --role status --name "Prompt state" --text-is Saved
 $C wait --window pill --css '[data-state="recording"]' --count 1
 $C text --group Toggle --testid toggle-shortcut
 $C click --window pill --role button --name "Start recording"
@@ -80,14 +79,15 @@ Stable handles in this app:
 
 | Handle | Where |
 | --- | --- |
-| Cards `[data-slot="card"]` with `aria-label` `Appearance`, `Transcription`, `Cleanup`, `Projects`, `Hotkeys`, `Recording sound` | Settings |
-| Labels `Provider`, `Base URL`, `Stored key`, `New API key`, `Model` | model cards |
-| Buttons `Add key`, `Load models`, `Save`, `Clear`, and a `status` line (`Saved`, `Cleared`) | model cards |
+| Cards `[data-slot="card"]` with `aria-label` `Appearance`, `Projects`, `Hotkeys`, `Recording sound` | Settings |
+| Region `In use`, buttons `Add a key to start`, `Key: <name>, <server>`, `Reload the list`, `Remove the model` or `Turn off cleanup`; radiogroup `Speech to text models` or `Cleanup models`, rows `[data-model="<id>"]` with a `radio`; textbox `Search models`; combobox `Sort by: …` | Speech to text, and Cleanup with the tab `Model` |
+| Key form: buttons `Vercel AI Gateway`, `OpenAI-compatible`, `Add key`; labels `Name`, `API key`, `Base URL` | dialog `New API key`, and region `New key` in API keys |
+| Buttons `Add key`, `Rename <name>`, `Actions for <name>`; menu items `Rename`, `Replace key…`, `Use for …`, `Delete`; links `Open Speech to text`, `Open Cleanup` on a used key | API keys |
 | Groups `Toggle`, `Hold`; test ids `toggle-shortcut`, `hold-shortcut`; buttons `Record`, `Cancel`, `Clear` | Hotkeys card |
-| Nav links `History`, `Analytics`, `Dictionary`, `Prompt`, `Settings`, each with `aria-current=page` when selected | main window |
+| Nav links `History`, `Analytics`, `Dictionary`, `Speech to text`, `Cleanup`, `API keys`, `Settings`, each with `aria-current=page` when selected | main window |
 | List `Dictations`, rows `[data-history-id]`, buttons `Retry`, `Clean again`, `Transcribe again`, `Copy`, `Expand text`, `Show less`. Pick one row's button with `--css '[data-history-id="<id>"] button:text-is("Copy")'` | History |
 | Label `Word`, buttons `Add word`, `Remove <word>` | Dictionary |
-| Label `Cleanup prompt`, buttons `Save`, `Reset to default`, status `Unsaved changes` | Prompt |
+| Label `Cleanup prompt`, buttons `Save`, `Discard`, `Reset to default`, status `Prompt state` (`Saved`, `Unsaved`); label `Text to clean`, buttons `Dictate`, `Run`, region `Result`, radiogroup `Last runs` | Cleanup, tab `Prompt and test` |
 | Card `Projects`, groups `Project rule <n>`, labels `Bundle ID`, `Window title pattern`, buttons `Add rule`, `Save projects`, `Remove project rule <n>` | Settings |
 | Combobox `Recording sound`, button `Play`, checkbox `Pause media while recording` | `Recording sound` card |
 | Heading `Settings`; text `Let OpenYap paste where you type`; button `Allow Accessibility`; banner text `OpenYap cannot paste without Accessibility permission` | Settings, onboarding, or the banner after a revoke |
@@ -101,7 +101,7 @@ Commands that set up or read state:
 
 - `$C shell` waits for finite motion and reads the theme, sidebar state, focused control, card/page bounds, heading count, and chart bar opacity. It never changes app state.
 - `$C tray [--id toggle|history|settings|open|quit]` reads or clicks the captured tray menu. Prime the capture by starting and cancelling a recording from the pill first.
-- `$C configure-models [--roles Transcription,Cleanup] [--key <key>]` fills and saves the model cards through the Settings UI, pointed at the fake provider. Use it as a precondition for pill work. When Settings itself is under test, follow [features/model-settings.md](features/model-settings.md) step by step.
+- `$C configure-models [--roles Transcription,Cleanup] [--key <key>]` saves a key and the models over IPC, pointed at the fake provider, and reloads the main window. Use it as a precondition for pill work. When the model pages are under test, follow [features/model-settings.md](features/model-settings.md) step by step.
 - `$C wait-audio` waits until the current recording has an audible signal. Confirming earlier gives `No audio detected`.
 - `$C sessions [--wait-state delivered] [--count n]` returns every session state the pill received (`recording`, `transcribing`, `cleaning`, `ready`, `delivering`, `delivered`, `cancelled`, `failed`) with `rawText`, `finalText`, `target`, plus notices.
 - `$C requests` lists the requests the fake provider received.

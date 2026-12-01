@@ -1,30 +1,38 @@
-# Prompt
+# Prompt and test
 
-Prompt edits the cleanup instructions, preserves drafts across navigation, and saves only when requested.
+The Prompt and test tab of Cleanup edits the cleanup instructions, keeps drafts across navigation, saves only when requested, and runs the prompt of the editor on a text or on a dictation.
 
 ## Sub-features
 
-- `prompt-edit` marks an edited prompt as Unsaved changes.
+- `prompt-edit` marks an edited prompt as Unsaved.
 - `prompt-save` saves trimmed nonempty text. Save is disabled while the draft is blank or equals the saved text.
 - `prompt-reset` replaces the draft with the shared default, ready to save. Reset is disabled while the draft already is the default.
+- `prompt-discard` goes back to the saved prompt and offers Undo.
+- `prompt-test` runs the unsaved prompt with the saved model and dictionary, and shows the changes, the time, the tokens and the cost. It records no usage.
+- `prompt-runs` keeps the last five runs, to compare them and to take their prompt back.
+- `prompt-dictate` records in the window, transcribes with the speech model and fills the text. Nothing is pasted or kept.
 
 ## How to get to it (user POV)
 
-- Choose Prompt in the sidebar.
+- Choose Cleanup in the sidebar, then the tab Prompt and test.
 
 ## Driving it with control-openyap
 
-Preconditions: Build, `$C launch`, and `$C doctor`.
+Preconditions: Build, `$C launch --raw-text "dictated into the box" --final-text "Dictated into the box."`, `$C doctor`, and `$C configure-models`.
 
-- **Edit.** Run `$C click --role link --name Prompt`, `$C fill --label "Cleanup prompt" --value "  Use short sentences.  "`, and `$C wait --role status --text-is "Unsaved changes"`.
-- **Keep draft.** Run `$C click --role link --name History`, then `$C click --role link --name Prompt`. `$C wait --label "Cleanup prompt" --value-is "  Use short sentences.  "` passes.
-- **Save.** Run `$C click --role button --name Save` and `$C wait --role status --text-is Saved`. `$C wait --label "Cleanup prompt" --value-is "Use short sentences."` passes and `$C settings` shows `cleanupPrompt` as `Use short sentences.`, both trimmed. Run `$C reload` and the same `wait` passes.
-- **Reset.** Run `$C click --role button --name "Reset to default"`. Unsaved changes appears and `$C settings` still shows the saved prompt. Click `Save`; `cleanupPrompt` is the default again.
-- **Proof.** Capture `$C screenshot --path prompt/draft.png` and `$C snapshot --path prompt/draft.aria.txt` before Save and a second pair after Save.
+- **Edit.** Run `$C click --role link --name Cleanup`, `$C click --role tab --name "Prompt and test"`, `$C fill --label "Cleanup prompt" --value "  Use short sentences.  "`, and `$C wait --role status --name "Prompt state" --text-is Unsaved`.
+- **Test the draft.** Run `$C click --role button --name Run`. `$C wait --role region --name Result --has-text "10 in · 3 out"` passes and `$C requests` ends with a `POST /chat/completions`.
+- **Keep draft.** Run `$C click --role link --name History`, then `$C click --role link --name Cleanup`. `$C wait --label "Cleanup prompt" --value-is "  Use short sentences.  "` passes.
+- **Save.** Run `$C click --role button --name Save` and `$C wait --role status --name "Prompt state" --text-is Saved`. `$C wait --label "Cleanup prompt" --value-is "Use short sentences."` passes and `$C settings` shows `cleanupPrompt` as `Use short sentences.`, both trimmed.
+- **Compare runs.** `$C wait --role region --name Result --has-text "The prompt changed after this run"` passes, because the saved prompt lost its spaces. Run `$C click --role button --name "Run again"`. `$C wait --css '[aria-label="Last runs"] [role=radio]' --count 2` passes.
+- **Dictate.** Run `$C click --role button --name Dictate`, `$C wait --text "0:01"`, and `$C click --role button --name Stop --loose`. `$C wait --label "Text to clean" --value-is "dictated into the box"` passes.
+- **Reset.** Run `$C click --role button --name "Reset to default"`. Unsaved appears and `$C settings` still shows the saved prompt. Click `Save`; `cleanupPrompt` is the default again.
+- **Proof.** Capture `$C screenshot --path prompt/draft.png` and `$C snapshot --path prompt/draft.aria.txt` before Save and a second pair after Dictate.
 
 ## Gotchas
 
-- Proven through `control-openyap` on commit `eecb84a`: every bullet above, and a draft surviving `$C close-window` then `$C activate`.
+- Proven through `control-openyap` on branch `t3/pages-models`: every bullet above, in one run.
 - Reset changes the draft. It still needs Save.
 - On a first launch the saved prompt is the default, so `Reset to default` is disabled and a click on it times out. Run Reset after a saved change, as above.
 - Empty or whitespace-only prompts cannot be saved. Closing the main window hides it and preserves drafts; quitting does not.
+- Leaving the page, hiding the window, Escape and the cancel button drop a recording without a request.
