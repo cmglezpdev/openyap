@@ -26,7 +26,7 @@ Preconditions: Build, `$C launch`, `$C doctor`, then set Recording sound to Off 
 - **Keyboard peek.** Pin it, then click Sidebar to hide it and `$C wait --role button --name Sidebar --attr-is aria-expanded=false`. Run `$C press --key Tab`, then wait for data-peek=true. `$C shell` reports History focused. `$C press --key Escape` hides it and returns focus to Sidebar.
 - **Themes.** `$C click --role link --name Settings`, then `$C click --card Appearance --role button --name Noise`; `$C wait --css html --attr-is data-theme=noise`; `$C settings`; `$C reload`; repeat the wait. Repeat for Gradient and Graphite. Capture each theme pinned, hidden, and peeking.
 - **Mounted draft.** In Prompt, fill Cleanup prompt, navigate to History and back. The draft is unchanged. `$C shell` reports one h1 with the current page name.
-- **Chart.** Configure both models, record and deliver one dictation, navigate to Analytics, then select Compare by = kind. Hover `$C hover --css '[aria-label="Requests by kind"] .recharts-bar-rectangle >> nth=1'`; `$C shell` reports opacity 1 on the hovered comparison bar and 0.28 on its sibling. The timeline bar stays at 1. Capture `$C screenshot --path analytics/hover.png` with the tooltip visible.
+- **Chart.** Configure both models, record and deliver one dictation, navigate to Analytics, then hover the last bar with `$C hover --css '[data-slot="chart-bar"] >> nth=-1'`; `$C shell` reports opacity 1 on the hovered bar and on empty bars, and 0.36 on the other bars. Capture `$C screenshot --path analytics/hover.png` with the tooltip visible.
 - **Proof.** Keep settings reads, shell measurements, screenshots, and actions.jsonl. Stop the instance after the run.
 
 ## Gotchas

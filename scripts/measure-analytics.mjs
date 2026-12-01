@@ -41,7 +41,7 @@ try {
   )
 
   console.log(
-    'Interval: native sidebar link click in the renderer through full listUsage IPC, SQLite read and target join, main output validation, serialization and renderer deserialization, selection and aggregation, React and Recharts rendering, two animation frames after all cards, chart paths and 50 table rows exist, then capturePage completion. Excludes app startup, seed writes, Settings loading, physical pointer dispatch and focus change. Main window renderer reloads before each run to prevent retained page/cache results.',
+    'Interval: native sidebar link click in the renderer through full listUsage IPC, SQLite read and target join, main output validation, serialization and renderer deserialization, selection and aggregation, React and Recharts rendering, two animation frames after all cards, chart bars and 10 table rows of the last 30 days exist, then capturePage completion. Excludes app startup, seed writes, Settings loading, physical pointer dispatch and focus change. Main window renderer reloads before each run to prevent retained page/cache results.',
   )
 
   for (let run = 0; run < 20; run++) {
@@ -63,7 +63,7 @@ try {
         performance.mark('openyap:analytics:navigate');
         const deadline = setTimeout(() => { observer.disconnect(); reject(new Error('Analytics did not paint within 10 seconds')); }, 10000);
         const ready = () => {
-          if (!document.querySelector('[data-analytics-ready="true"]') || document.querySelectorAll('[data-usage-id]').length !== 50 || document.querySelectorAll('[data-slot="chart"] svg path.recharts-line-curve, [data-slot="chart"] svg .recharts-bar-rectangle').length < 2) return;
+          if (!document.querySelector('[data-analytics-ready="true"]') || document.querySelectorAll('[data-usage-id]').length !== 10 || document.querySelectorAll('[data-slot="chart-bar"]').length < 2) return;
           observer.disconnect(); clearTimeout(deadline); requestAnimationFrame(() => requestAnimationFrame(resolve));
         };
         const observer = new MutationObserver(ready);
@@ -81,17 +81,19 @@ try {
         const compute = performance.getEntriesByName('openyap:analytics:compute').at(-1)?.duration;
         const rows = [...document.querySelectorAll('[data-usage-id]')];
         return { totalMs: end - mark('navigate'), ipcMs: mark('received') - mark('request'), computeMs: compute,
-          renderAndPaintMs: end - mark('computed'), requestCount: document.querySelector('[data-testid="total-requests"]')?.textContent,
-          cost: document.querySelector('[data-testid="total-cost"]')?.textContent, words: document.querySelector('[data-testid="total-words"]')?.textContent,
-          tableRows: rows.length, charts: document.querySelectorAll('[data-slot="chart"] svg').length };
+          renderAndPaintMs: end - mark('computed'), range: document.querySelector('[data-testid="table-range"]')?.textContent,
+          tableRows: rows.length, bars: document.querySelectorAll('[data-slot="chart-bar"]').length,
+          days: document.querySelectorAll('[data-slot="card"] [role="gridcell"]').length };
       })()`)
 
+      const shown = Number(timing.range?.split(' of ')[1]?.replaceAll(',', ''))
+
+      // 30 of 365 days hold 822 of 10,000 requests, give or take the first and the last day.
       if (
-        timing.requestCount !== expected.count.toLocaleString() ||
-        timing.cost !== '$' + expected.totalCost.toFixed(6) ||
-        timing.words !== expected.totalWords.toLocaleString() ||
-        timing.tableRows !== 50 ||
-        timing.charts !== 2
+        Math.abs(shown - (expected.count * 30) / 365) > expected.count / 365 ||
+        timing.tableRows !== 10 ||
+        timing.bars !== 30 ||
+        timing.days < 365
       )
         throw new Error('Wrong or incomplete dashboard: ' + JSON.stringify(timing))
       if (BrowserWindow.getFocusedWindow() !== null) throw new Error('Background run took focus')
@@ -107,8 +109,9 @@ try {
 
       await client.send('Profiler.enable')
       await client.send('Profiler.start')
-      await page.getByLabel('Kind', { exact: true }).selectOption('transcription')
-      await expect(page.getByTestId('total-requests')).toHaveText('5,000')
+      await page.getByRole('button', { name: /^Date range/ }).click()
+      await page.getByRole('button', { name: 'All time', exact: true }).click()
+      await expect(page.getByTestId('total-requests')).toHaveText('10,000')
 
       const { profile } = await client.send('Profiler.stop')
 
@@ -133,42 +136,52 @@ try {
       ),
   )
 
-  const search = []
-
-  for (const term of [expected.marker.term, 'meeting', 'meeting about release', '']) {
-    search.push({
-      term,
-      ms: await page.evaluate(async (term) => {
-        const input = document.querySelector('input[type="search"]')
-        const total = () => document.querySelector('[data-testid="total-requests"]')?.textContent
-        const before = total()
+  // Clicks a button and waits for two frames after the watched text changes.
+  const press = (selector, watched) =>
+    page.evaluate(
+      async ([selector, watched]) => {
+        const text = () => document.querySelector(watched)?.textContent
+        const before = text()
         const frame = () => new Promise((resolve) => requestAnimationFrame(resolve))
         const start = performance.now()
 
-        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, term)
-        input.dispatchEvent(new Event('input', { bubbles: true }))
-        while (total() === before && performance.now() - start < 5000) await frame()
+        document.querySelector(selector).click()
+        while (text() === before && performance.now() - start < 5000) await frame()
         await frame()
         await frame()
 
         return performance.now() - start
-      }, term),
-    })
-  }
+      },
+      [selector, watched],
+    )
+
+  const range = '[data-testid="table-range"]'
+  const steps = {}
+
+  await page.getByRole('button', { name: /^Date range/ }).click()
+  steps.allTime = await press('[aria-label="Presets"] button:nth-of-type(5)', range)
+  await expect(page.getByTestId('table-range')).toHaveText('1 to 10 of 10,000')
+  steps.metric = await press('[data-metric="cost"]', '[aria-label="Overview"] h2, [role="heading"]')
+  steps.filterByModel = await press('[aria-label="Models"] button', range)
+  steps.removeFilter = await press('[aria-label="Active filters"] button', range)
+  steps.sortByCost = await press('th:last-child button', 'td:last-child')
+  steps.nextPage = await press('[aria-label="Next page"]', range)
 
   console.log(
-    `Text search over all 10,000 texts, input event to two frames after the totals change: ${JSON.stringify(search)}`,
+    `Interactions over all 10,000 requests, click to two frames after the page shows the result: ${JSON.stringify(steps)}`,
   )
+
+  const slow = Object.values(steps).filter((ms) => ms > 500).length
 
   const failed = times.filter(
     (run) => !Number.isFinite(run.totalMs) || run.totalMs < 0 || run.totalMs > 500,
   ).length
 
   console.log(
-    `Painted complete dashboards ${times.length}/20; renderer errors ${errors.length}; over-limit or invalid runs ${failed}.`,
+    `Painted complete dashboards ${times.length}/20; renderer errors ${errors.length}; over-limit or invalid runs ${failed}; over-limit interactions ${slow}.`,
   )
 
-  if (errors.length || failed) {
+  if (errors.length || failed || slow) {
     console.error(errors)
     process.exitCode = 1
   }

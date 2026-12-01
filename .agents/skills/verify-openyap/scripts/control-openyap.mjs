@@ -719,9 +719,10 @@ async function daemon(name, options) {
           card: bounds(card),
           nav: bounds(nav),
           page: bounds(active),
-          bars: [...document.querySelectorAll('.analytics-chart .recharts-bar-rectangle')].map(
-            (bar) => ({ opacity: getComputedStyle(bar).opacity, hovered: bar.matches(':hover') }),
-          ),
+          bars: [...document.querySelectorAll('[data-slot="chart-bar"]')].map((bar) => ({
+            opacity: getComputedStyle(bar).opacity,
+            hovered: bar.matches(':hover'),
+          })),
         }
       })
     },

@@ -35,19 +35,46 @@ async function configureGateway(page: Page, cleanup = false): Promise<void> {
   )
 }
 
-async function expectAudioUsage(page: Page, count: number): Promise<void> {
-  const audio = page
-    .getByLabel('Usage summary')
-    .locator('[data-slot="card"]')
-    .filter({ has: page.getByText('Audio minutes', { exact: true }) })
+const total = (page: Page, metric: 'words' | 'minutes' | 'requests' | 'cost') =>
+  page.getByTestId(`total-${metric}`)
 
-  await expect(audio.locator('p').first()).toHaveText(/^\d+(?:[.,]\d+)?$/)
-  await expect(audio).toContainText(`${count} of ${count} transcriptions with duration`)
-  await expect(page.getByTestId('words-per-minute')).toHaveText(/^[\d,.]+$/)
+const rows = (page: Page) => page.locator('[data-usage-id]')
 
-  await expect(
-    page.getByText(`${count} of ${count} transcriptions with words and duration`),
-  ).toBeVisible()
+async function expectAudioUsage(page: Page, dictations: number): Promise<void> {
+  await expect(total(page, 'minutes')).toHaveText(/^\d+(?:\.\d+)? (?:s|min)$/)
+  await expect(page.getByTestId('note-minutes')).toHaveText(/^\d:\d\d per dictation$/)
+  await expect(page.getByTestId('words-per-minute')).toHaveText(/^[\d,]+$/)
+
+  await expect(page.getByTestId('note-words')).toHaveText(
+    `${dictations} ${dictations === 1 ? 'dictation' : 'dictations'}`,
+  )
+}
+
+async function setRange(page: Page, name: string): Promise<void> {
+  await page.getByRole('button', { name: /^Date range/ }).click()
+
+  await page
+    .getByRole('dialog', { name: 'Date range' })
+    .getByRole('button', { name, exact: true })
+    .click()
+
+  await expect(page.getByRole('dialog', { name: 'Date range' })).toHaveCount(0)
+}
+
+async function openFilters(page: Page) {
+  await page.getByRole('button', { name: /^Filters/ }).click()
+
+  const filters = page.getByRole('dialog', { name: 'Filters' })
+
+  await expect(filters).toBeVisible()
+
+  return filters
+}
+
+async function closeFilters(page: Page): Promise<void> {
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog', { name: 'Filters' })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: /^Filters/ })).toBeFocused()
 }
 
 test('two dictations sum reported costs and a third missing cost lowers coverage, including after restart', async () => {
@@ -73,59 +100,65 @@ test('two dictations sum reported costs and a third missing cost lowers coverage
 
     await configureGateway(page)
     await navigate(page, 'Analytics')
+    await expect(page.getByText('Nothing recorded yet', { exact: true })).toBeVisible()
 
     const pill = await windowByTitle(app, 'OpenYap Pill')
 
     await dictate(pill)
-    await expect(page.getByTestId('total-cost')).toHaveText('$0.010000')
+    await expect(total(page, 'cost')).toHaveText('$0.0100')
     await expectAudioUsage(page, 1)
     options.transcriptionCost = 0.02
     await dictate(pill)
-    await expect(page.getByTestId('total-cost')).toHaveText('$0.030000')
+    await expect(total(page, 'cost')).toHaveText('$0.0300')
+    await expect(total(page, 'cost')).toHaveAttribute('title', '$0.03')
     await expectAudioUsage(page, 2)
-
-    await expect(page.getByTestId('cost-coverage')).toHaveText(
-      '2 of 2 requests with cost · 0 without cost',
-    )
+    await expect(page.getByTestId('note-cost')).toHaveText('$0.0150 per dictation')
 
     options.transcriptionCost = null
     await dictate(pill)
-
-    await expect(page.getByTestId('cost-coverage')).toHaveText(
-      '2 of 3 requests with cost · 1 without cost',
-    )
-
-    await expect(page.getByTestId('total-cost')).toHaveText('$0.030000')
-    await expect(page.getByTestId('total-words')).toHaveText('9')
+    await expect(page.getByTestId('note-cost')).toHaveText('2 of 3 recorded')
+    await expect(total(page, 'cost')).toHaveText('$0.0300')
+    await expect(total(page, 'words')).toHaveText('9')
     await expectAudioUsage(page, 3)
-    await expect(page.locator('[data-usage-id]')).toHaveCount(3)
+    await expect(page.getByTestId('current-streak')).toHaveText('1 day')
+    await expect(rows(page)).toHaveCount(3)
 
     expect(
       server.requests.filter((request) => request.path.endsWith('/transcription-model')),
     ).toHaveLength(3)
 
-    await page.getByText('Advanced filters', { exact: true }).click()
-    await page.getByLabel('Cost, USD: condition', { exact: true }).selectOption('gt')
-    await page.getByLabel('Cost, USD: value', { exact: true }).fill('0.015')
-    await expect(page.getByTestId('total-requests')).toHaveText('1')
-    await expect(page.getByTestId('total-cost')).toHaveText('$0.020000')
-    await expect(page.locator('[data-usage-id]')).toHaveCount(1)
-    await page.getByRole('button', { name: /^View request \d+$/ }).click()
+    const filters = await openFilters(page)
+
+    await filters.getByRole('button', { name: /^Ranges/ }).click()
+
+    const least = filters.getByRole('slider', { name: 'Cost, least' })
+
+    await expect(least).toBeVisible()
+    await least.focus()
+    for (let step = 0; step < 6; step++) await page.keyboard.press('Shift+ArrowRight')
+    await expect(page.getByTestId('filtered-requests')).toHaveText('1 of 3 requests')
+    await closeFilters(page)
+    await expect(total(page, 'requests')).toHaveText('1')
+    await expect(total(page, 'cost')).toHaveText('$0.0200')
+    await expect(rows(page)).toHaveCount(1)
+    await rows(page).first().click()
     await expect(page.getByTestId('request-text')).toHaveText('one two three')
-    await page.getByRole('button', { name: 'Close', exact: true }).click()
+    await rows(page).first().click()
     await expect(page.getByTestId('request-text')).toHaveCount(0)
-    await page.getByRole('button', { name: 'Reset filters', exact: true }).click()
-    await expect(page.getByTestId('total-requests')).toHaveText('3')
-    await page.getByLabel('Cost availability', { exact: true }).selectOption('unknown')
-    await expect(page.getByTestId('total-cost')).toHaveText('Unknown')
-    await expect(page.locator('[data-usage-id]')).toHaveCount(1)
+    await page.getByRole('button', { name: 'Remove Cost from $0.0120', exact: true }).click()
+    await expect(total(page, 'requests')).toHaveText('3')
+
+    await (await openFilters(page)).getByRole('button', { name: 'Not recorded' }).click()
+    await closeFilters(page)
+    await expect(total(page, 'cost')).toHaveText('–')
+    await expect(rows(page)).toHaveCount(1)
     await restoreClipboard(app, clipboard)
     await app.close()
     app = await launch(directory)
     page = await windowByTitle(app, 'OpenYap')
     await navigate(page, 'Analytics')
-    await expect(page.getByTestId('total-cost')).toHaveText('$0.030000')
-    await expect(page.getByTestId('cost-coverage')).toContainText('1 without cost')
+    await expect(total(page, 'cost')).toHaveText('$0.0300')
+    await expect(page.getByTestId('note-cost')).toHaveText('2 of 3 recorded')
     await expectAudioUsage(page, 3)
 
     console.log(
@@ -161,15 +194,24 @@ test('failed cleanup writes no usage and Clean again writes one additional reque
     await navigate(page, 'History')
     await expect(page.getByText('Cleanup failed:', { exact: false })).toBeVisible()
     await navigate(page, 'Analytics')
-    await expect(page.getByTestId('total-requests')).toHaveText('1')
+    await expect(total(page, 'requests')).toHaveText('1')
     options.cleanupError = undefined
     await navigate(page, 'History')
     await page.getByRole('button', { name: 'Clean again', exact: true }).click()
     await expect(page.getByText('Cleanup failed:', { exact: false })).toHaveCount(0)
     await navigate(page, 'Analytics')
-    await expect(page.getByTestId('total-cost')).toHaveText('$0.012000')
-    await expect(page.getByTestId('total-requests')).toHaveText('2')
-    await expect(page.getByTestId('total-words')).toHaveText('3')
+    await expect(total(page, 'cost')).toHaveText('$0.0120')
+    await expect(total(page, 'requests')).toHaveText('2')
+    await expect(page.getByTestId('note-requests')).toHaveText('1 speech, 1 cleanup')
+    await expect(page.getByTestId('note-words')).toHaveText('1 dictation')
+    await expect(total(page, 'words')).toHaveText('3')
+
+    // The detail of a request leads to the other request of its dictation.
+    await rows(page).first().click()
+    await expect(page.getByText('Cleaned text', { exact: true })).toBeVisible()
+    await page.getByRole('button', { name: /^Same dictation/ }).click()
+    await expect(page.getByText('Raw transcript, before cleanup', { exact: true })).toBeVisible()
+    await expect(rows(page).nth(1)).toBeFocused()
   } finally {
     await restoreClipboard(app, clipboard)
     await cleanup(app, directory)
@@ -177,10 +219,124 @@ test('failed cleanup writes no usage and Clean again writes one additional reque
   }
 })
 
-test('10,000 records load 50 table rows, filters apply to all records, and Show more adds 50', async () => {
+test('10,000 records page, sort and filter in the table, and the cards and the calendar follow', async () => {
+  const directory = await temporaryUserData()
+  const expected = seedUsage(directory)
+  const app = await launch(directory)
+
+  try {
+    const page = await windowByTitle(app, 'OpenYap')
+
+    await navigate(page, 'Analytics')
+    await expect(page.getByRole('heading', { name: 'Words by day', exact: true })).toBeVisible()
+    await setRange(page, 'All time')
+    await expect(total(page, 'requests')).toHaveText('10,000')
+    await expect(total(page, 'words')).toHaveText(expected.totalWords.toLocaleString('en-US'))
+
+    const cost = await total(page, 'cost').getAttribute('title')
+
+    expect(Number(cost?.replaceAll(/[$,]/g, ''))).toBeCloseTo(expected.totalCost, 6)
+
+    await expect(page.getByTestId('note-cost')).toHaveText(
+      `${expected.knownCosts.toLocaleString('en-US')} of 10,000 recorded`,
+    )
+
+    // Every day of 53 weeks is painted, and the days after today are only outlined.
+    const cells = page.getByRole('grid', { name: 'Activity of the last 12 months' })
+    const weekday = await page.evaluate(() => (new Date().getDay() + 6) % 7)
+
+    await expect(cells.getByRole('gridcell')).toHaveCount(52 * 7 + weekday + 1)
+
+    // The cards pick the chart.
+    await page.getByRole('radio', { name: /^Cost/ }).click()
+    await expect(page.getByRole('heading', { name: 'Cost by week', exact: true })).toBeVisible()
+    await page.keyboard.press('ArrowLeft')
+    await expect(page.getByRole('radio', { name: /^Requests/ })).toBeChecked()
+    await page.getByRole('button', { name: 'Month', exact: true }).click()
+    await expect(page.getByRole('group', { name: /^Requests by month, 1[23] bars/ })).toBeVisible()
+    await expect(page.locator('[data-sparkline]')).toHaveCount(4)
+
+    // Pages and rows per page.
+    await expect(rows(page)).toHaveCount(10)
+    await expect(page.getByTestId('table-range')).toHaveText('1 to 10 of 10,000')
+    await page.getByRole('button', { name: 'Last page', exact: true }).click()
+    await expect(page.getByTestId('table-range')).toHaveText('9,991 to 10,000 of 10,000')
+    await page.getByRole('combobox', { name: 'Rows per page: 10' }).click()
+    await page.getByRole('option', { name: '50', exact: true }).click()
+    await expect(rows(page)).toHaveCount(50)
+
+    // Sort: the largest first, then the smallest, and unknown values last in both.
+    const costs = page.locator('[data-usage-id] td:last-child')
+
+    await page.getByRole('button', { name: 'Cost', exact: true }).click()
+    await expect(costs.first()).toHaveText('$0.00180')
+    await page.getByRole('button', { name: 'Cost', exact: true }).click()
+    await expect(costs.first()).toHaveText('$0.00008')
+
+    // Columns and their order stay after a reload.
+    await page.getByRole('button', { name: 'Columns', exact: true }).click()
+    await page.getByRole('menuitemcheckbox', { name: 'Text', exact: true }).click()
+    await page.getByRole('menuitemcheckbox', { name: 'App', exact: true }).click()
+    await page.keyboard.press('Escape')
+    await page.getByRole('button', { name: 'Model', exact: true }).focus()
+    await page.keyboard.press('Alt+ArrowLeft')
+
+    const heads = ['Model', 'Time', 'Kind', 'Text', 'Words', 'Audio', 'Latency', 'Cost']
+
+    await expect(page.getByRole('columnheader')).toHaveText(heads)
+    await page.reload()
+    await expect(page.getByRole('columnheader')).toHaveText(heads)
+    await expect(rows(page)).toHaveCount(50)
+    await setRange(page, 'All time')
+    await expect(total(page, 'requests')).toHaveText('10,000')
+
+    // Filters apply to everything and show as chips.
+    const filters = await openFilters(page)
+
+    await filters.getByRole('button', { name: 'Transcription', exact: true }).click()
+    await filters.getByRole('button', { name: 'Models, all' }).click()
+    await page.getByPlaceholder('Search models').fill('whisper')
+    await page.getByRole('option', { name: /Whisper 1/ }).click()
+    await expect(filters.getByRole('button', { name: 'Models, 1 chosen' })).toBeVisible()
+    await page.keyboard.press('Escape')
+    await closeFilters(page)
+
+    const chips = page.getByRole('group', { name: 'Active filters' })
+
+    await expect(chips).toContainText('2,500 of 10,000 requests')
+    await expect(total(page, 'requests')).toHaveText('2,500')
+    await expect(page.getByTestId('table-range')).toHaveText('1 to 50 of 2,500')
+    await chips.getByRole('button', { name: 'Remove Whisper 1' }).click()
+    await expect(total(page, 'requests')).toHaveText('5,000')
+    await expect(page.getByRole('button', { name: 'Filters, 1 active' })).toBeVisible()
+    await chips.getByRole('button', { name: 'Remove Transcription' }).click()
+    await expect(chips).toHaveCount(0)
+
+    // A press on an app and on a day narrows the page, and Clear all goes back.
+    await page
+      .getByRole('list', { name: 'Apps' })
+      .getByRole('button', { name: /^Cursor/ })
+      .click()
+
+    await cells.locator('[data-level="4"]').first().click()
+    await expect(chips.getByRole('button', { name: /^Remove/ })).toHaveCount(2)
+
+    await expect
+      .poll(async () => Number(await total(page, 'requests').innerText()))
+      .toBeLessThan(30)
+
+    await chips.getByRole('button', { name: 'Clear all' }).click()
+    await expect(total(page, 'requests')).toHaveText('10,000')
+    await expect(page.getByRole('button', { name: 'Date range, All time' })).toBeVisible()
+  } finally {
+    await cleanup(app, directory)
+  }
+})
+
+test('a custom range is typed or picked over two months, and refuses dates that do not work', async () => {
   const directory = await temporaryUserData()
 
-  const expected = seedUsage(directory)
+  seedUsage(directory, 2000)
 
   const app = await launch(directory)
 
@@ -188,38 +344,76 @@ test('10,000 records load 50 table rows, filters apply to all records, and Show 
     const page = await windowByTitle(app, 'OpenYap')
 
     await navigate(page, 'Analytics')
-    await expect(page.getByTestId('total-requests')).toHaveText('10,000')
-    await expect(page.getByTestId('total-cost')).toHaveText(`$${expected.totalCost.toFixed(6)}`)
-    await expect(page.locator('[data-usage-id]')).toHaveCount(50)
-    await page.getByRole('button', { name: 'Show more', exact: true }).click()
-    await expect(page.locator('[data-usage-id]')).toHaveCount(100)
-    await page.getByLabel('Kind', { exact: true }).selectOption('transcription')
-    await expect(page.getByTestId('total-requests')).toHaveText('5,000')
-    await expect(page.locator('[data-usage-id]')).toHaveCount(50)
-    await expect(page.getByRole('heading', { name: 'Analytics', exact: true })).toBeVisible()
-    await page.getByRole('button', { name: 'Reset filters', exact: true }).click()
-    await expect(page.getByTestId('total-requests')).toHaveText('10,000')
-    await expect(page.locator('[data-sparkline]')).not.toHaveCount(0)
-    await page.getByLabel('Group by', { exact: true }).selectOption('month')
-    await expect(page.getByLabel('Requests by month', { exact: true })).toBeVisible()
-    await page.getByLabel('Compare by', { exact: true }).selectOption('kind')
-    await expect(page.getByText('Kind comparison', { exact: true })).toBeVisible()
-    await page.getByLabel('Search text', { exact: true }).fill(expected.marker.term.toUpperCase())
-    await expect(page.getByTestId('total-requests')).toHaveText(String(expected.marker.rows))
-    await expect(page.locator('[data-usage-id]')).toHaveCount(expected.marker.rows)
+    await page.getByRole('button', { name: /^Date range/ }).click()
 
-    const view = page.getByRole('button', { name: /^View request \d+$/ }).first()
+    const panel = page.getByRole('dialog', { name: 'Date range' })
+    const start = panel.getByLabel('Start', { exact: true })
+    const end = panel.getByLabel('End', { exact: true })
+    const apply = panel.getByRole('button', { name: 'Apply', exact: true })
 
-    await view.click()
-    await expect(page.getByTestId('request-text')).toHaveText(new RegExp(expected.marker.term, 'i'))
-    await page.getByRole('button', { name: 'Close', exact: true }).click()
-    await page.getByRole('button', { name: 'Reset filters', exact: true }).click()
-    await expect(page.getByTestId('total-requests')).toHaveText('10,000')
-    await page.getByLabel('Date range', { exact: true }).selectOption('today')
+    await expect(panel.getByRole('grid')).toHaveCount(2)
+    await expect(panel.getByRole('button', { name: 'Last 30 days' })).toBeFocused()
+    await expect(panel.getByText('30 days', { exact: true })).toBeVisible()
+    await start.fill('soon')
+    await expect(start).toHaveAttribute('aria-invalid', 'true')
+    await expect(apply).toBeDisabled()
 
-    const total = await page.getByTestId('total-requests').innerText()
+    const [from, to] = await page.evaluate(() => {
+      const day = (back: number) => {
+        const date = new Date()
 
-    expect(Number(total.replaceAll(',', ''))).toBeLessThan(10000)
+        date.setDate(date.getDate() - back)
+
+        return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+      }
+
+      return [day(40), day(21)]
+    })
+
+    if (!from || !to) throw new Error('Dates missing')
+
+    await start.fill(to)
+    await end.fill(from)
+    await expect(panel.getByText('Ends before it starts')).toBeVisible()
+    await expect(apply).toBeDisabled()
+    await start.fill(from)
+    await end.fill(to)
+    await expect(panel.getByText('20 days', { exact: true })).toBeVisible()
+
+    await expect(panel.getByRole('button', { name: 'Custom' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+
+    // No empty cell is painted as a part of the range.
+    expect(
+      await panel
+        .locator('td')
+        .evaluateAll(
+          (cells) =>
+            cells.filter(
+              (cell) =>
+                !cell.querySelector('button') &&
+                getComputedStyle(cell).visibility === 'visible' &&
+                getComputedStyle(cell, '::before').opacity !== '0',
+            ).length,
+        ),
+    ).toBe(0)
+
+    await end.press('Enter')
+    await expect(panel).toHaveCount(0)
+    await expect(page.getByRole('button', { name: `Date range, ` })).toContainText(to)
+    await expect(page.getByRole('heading', { name: 'Words by day', exact: true })).toBeVisible()
+    await expect(page.getByRole('group', { name: /^Words by day, 20 bars/ })).toBeVisible()
+
+    // The arrow keys read the bars, and Enter opens the day of one.
+    await page.getByRole('group', { name: /^Words by day/ }).focus()
+    await page.keyboard.press('End')
+    await expect(page.locator('[data-slot="chart-tip"]')).toContainText('words')
+    await page.keyboard.press('Enter')
+    await expect(page.getByRole('button', { name: `Date range, ${to}` })).toBeVisible()
+    await page.getByRole('button', { name: `Remove ${to}`, exact: true }).click()
+    await expect(page.getByRole('group', { name: /^Words by day, 20 bars/ })).toBeVisible()
   } finally {
     await cleanup(app, directory)
   }
