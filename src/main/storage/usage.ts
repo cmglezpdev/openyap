@@ -54,7 +54,14 @@ export function createUsage(db: DatabaseSync) {
       changed()
     },
     eraseText(sessionId: SessionId): void {
-      db.prepare("UPDATE usage SET text = '' WHERE session_id = ?").run(sessionId)
+      db.prepare(
+        `UPDATE usage SET text = '',
+        bundle_id = COALESCE((SELECT bundle_id FROM history WHERE id = session_id), bundle_id),
+        app_name = COALESCE((SELECT app_name FROM history WHERE id = session_id), app_name),
+        project = COALESCE((SELECT project FROM history WHERE id = session_id), project)
+        WHERE session_id = ?`,
+      ).run(sessionId)
+
       changed()
     },
     list(): UsageEntry[] {
@@ -65,7 +72,8 @@ export function createUsage(db: DatabaseSync) {
         u.id, u.session_id AS sessionId, u.kind, u.created_at AS createdAt, u.provider, u.model, u.text,
         u.elapsed_ms AS elapsedMs, u.audio_seconds AS audioSeconds, u.input_tokens AS inputTokens,
         u.output_tokens AS outputTokens, u.cost_usd AS costUsd, u.words,
-        h.bundle_id AS bundleId, h.app_name AS appName, h.project
+        COALESCE(h.bundle_id, u.bundle_id) AS bundleId, COALESCE(h.app_name, u.app_name) AS appName,
+        COALESCE(h.project, u.project) AS project
         FROM usage u LEFT JOIN history h ON h.id = u.session_id
         ORDER BY u.created_at DESC, u.id DESC`,
           )

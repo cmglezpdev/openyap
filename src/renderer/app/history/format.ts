@@ -48,3 +48,6 @@ export function formatDuration(seconds: number): string {
 
   return `${Math.floor(rounded / 60)}:${String(rounded % 60).padStart(2, '0')}`
 }
+
+export const countOf = (count: number, noun: string): string =>
+  `${count} ${count === 1 ? noun : `${noun}s`}`

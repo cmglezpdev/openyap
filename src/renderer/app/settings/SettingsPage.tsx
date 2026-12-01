@@ -24,9 +24,6 @@ export function SettingsPage() {
 
   return (
     <main className="px-6 pb-7 pt-2">
-      <p className="mt-2 mb-6 text-sm text-muted-foreground">
-        Choose a model for transcription and a model to clean up your words.
-      </p>
       {error && (
         <p role="alert" className="text-sm text-destructive">
           {error}

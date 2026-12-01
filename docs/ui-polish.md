@@ -35,7 +35,7 @@ Tasks for the UI polish pull request on branch `t3/pill-history-ui`. The first r
 - [x] **S5.** Remove the Electron title bar. Place the window buttons inside the app and keep an area that drags the window.
 - [x] **S6.** Keep the window buttons correct on Windows and Linux, where they are on the right.
 - [x] **S7.** Keep the sliding tab marker, the page transition, and the icon animations from the prototype.
-- [x] **S8.** Show the page title in the card header, larger than in the prototype.
+- [x] **S8.** Show the page title and a description in the card header, larger than in the prototype.
 - [x] **S9.** Add a background theme to Settings: gradient, graphite, or noise. The default is gradient, with a soft corner.
 - [x] **S10.** Dim the other bars of an Analytics chart while the pointer is over one bar.
 
@@ -84,6 +84,7 @@ Tasks for the UI polish pull request on branch `t3/pill-history-ui`. The first r
 | Question | Answer |
 | --- | --- |
 | Does Delete also erase the transcript copy in `usage`? | Yes. Erase the text. Keep the cost and the word totals, so Analytics stays correct. |
+| Does Clear all change Analytics? | Only the texts disappear. The `usage` row keeps its cost, words, seconds, app, and project. |
 | Does the kept audio expire? | No. It stays until the user deletes it. |
 | Can the user undo Delete? | Yes, for 5 seconds. |
 | Can the user undo "Delete audio"? | No. The button asks for confirmation. |

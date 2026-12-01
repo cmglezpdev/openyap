@@ -18,11 +18,36 @@ import { Toaster } from '@/components/ui/sonner'
 import { toast } from 'sonner'
 
 const tabs = [
-  { value: 'history', label: 'History', Icon: History },
-  { value: 'analytics', label: 'Analytics', Icon: ChartColumn },
-  { value: 'dictionary', label: 'Dictionary', Icon: BookA },
-  { value: 'prompt', label: 'Prompt', Icon: WandSparkles },
-  { value: 'settings', label: 'Settings', Icon: Settings },
+  {
+    value: 'history',
+    label: 'History',
+    description: 'Your dictations, newest first.',
+    Icon: History,
+  },
+  {
+    value: 'analytics',
+    label: 'Analytics',
+    description: 'Provider requests recorded on this Mac. Costs come from the provider, in USD.',
+    Icon: ChartColumn,
+  },
+  {
+    value: 'dictionary',
+    label: 'Dictionary',
+    description: 'Names and words that the cleanup model must spell correctly.',
+    Icon: BookA,
+  },
+  {
+    value: 'prompt',
+    label: 'Prompt',
+    description: 'Tell the cleanup model how to edit your dictation.',
+    Icon: WandSparkles,
+  },
+  {
+    value: 'settings',
+    label: 'Settings',
+    description: 'Appearance, models, hotkeys, and sounds.',
+    Icon: Settings,
+  },
 ] as const
 
 export function Shell({
@@ -43,7 +68,7 @@ export function Shell({
     tabs.findIndex((tab) => tab.value === page),
   )
 
-  const title = tabs[activeIndex]?.label ?? 'OpenYap'
+  const { label: title, description } = tabs[activeIndex] ?? tabs[0]
 
   function later(value: boolean, delay: number) {
     clearTimeout(timer.current)
@@ -167,6 +192,7 @@ export function Shell({
         <SidebarInset className="shell-card">
           <header className="shell-header">
             <h1>{title}</h1>
+            <p>{description}</p>
           </header>
           <div className="shell-pages">{children}</div>
         </SidebarInset>

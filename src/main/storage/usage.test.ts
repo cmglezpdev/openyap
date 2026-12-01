@@ -101,7 +101,7 @@ test('migrates a P8 database without losing history', () => {
     try {
       createUsage(migrated).record(row)
       expect(createUsage(migrated).list()[0]?.costUsd).toBeNull()
-      expect(migrated.prepare('PRAGMA user_version').get()?.user_version).toBe(2)
+      expect(migrated.prepare('PRAGMA user_version').get()?.user_version).toBe(3)
     } finally {
       migrated.close()
     }

@@ -31,7 +31,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
-import { formatBytes } from './format'
+import { countOf, formatBytes } from './format'
 import { historyAction } from './use-history'
 
 type Props = {
@@ -48,7 +48,8 @@ type Props = {
 }
 
 function Storage({ storage, loaded, refresh }: Pick<Props, 'storage' | 'loaded' | 'refresh'>) {
-  const [step, setStep] = useState<'info' | 'confirm' | 'deleting'>('info')
+  const [open, setOpen] = useState(false)
+  const [confirm, setConfirm] = useState(false)
   const [shownBytes, setShownBytes] = useState(storage.bytes)
   const shown = useRef(shownBytes)
 
@@ -73,72 +74,75 @@ function Storage({ storage, loaded, refresh }: Pick<Props, 'storage' | 'loaded' 
   }, [storage.bytes])
 
   async function remove() {
-    setStep('deleting')
-
     if (await historyAction(() => window.openyapApp.deleteHistoryAudio())) {
       refresh()
       toast('Audio deleted, texts kept')
     }
-
-    setStep('info')
   }
 
   return (
-    <Popover onOpenChange={() => setStep('info')}>
-      <PopoverTrigger
-        render={<Button variant="outline" aria-label="Audio storage" className="history-storage" />}
-      >
-        <HardDrive />
-        {loaded ? (
-          <span className="tabular-nums">{formatBytes(shownBytes)}</span>
-        ) : (
-          <Skeleton className="h-3 w-12" />
-        )}
-      </PopoverTrigger>
-      <PopoverContent align="end" aria-label="Audio storage" className="history-storage-popover">
-        <PopoverTitle className="flex justify-between">
-          Audio files <span className="tabular-nums">{formatBytes(shownBytes)}</span>
-        </PopoverTitle>
-        <PopoverDescription>
-          {storage.files
-            ? `${storage.files} recordings. Without audio you cannot re-transcribe or reveal the file. Every text stays.`
-            : 'No audio is kept. Your texts are still here.'}
-        </PopoverDescription>
-        {storage.files > 0 &&
-          (step === 'info' ? (
-            <Button variant="destructive" size="sm" onClick={() => setStep('confirm')}>
+    <>
+      <Popover open={open} onOpenChange={setOpen}>
+        <PopoverTrigger
+          render={
+            <Button variant="outline" aria-label="Audio storage" className="history-storage" />
+          }
+        >
+          <HardDrive />
+          {loaded ? (
+            <span className="tabular-nums">{formatBytes(shownBytes)}</span>
+          ) : (
+            <Skeleton className="h-3 w-12" />
+          )}
+        </PopoverTrigger>
+        <PopoverContent align="end" aria-label="Audio storage" className="history-storage-popover">
+          <PopoverTitle className="flex justify-between">
+            Audio files <span className="tabular-nums">{formatBytes(shownBytes)}</span>
+          </PopoverTitle>
+          <PopoverDescription>
+            {storage.files
+              ? `${countOf(storage.files, 'recording')}. Without audio you cannot re-transcribe or reveal the file. Every text stays.`
+              : 'No audio is kept. Your texts are still here.'}
+          </PopoverDescription>
+          {storage.files > 0 && (
+            <Button
+              variant="destructive"
+              size="sm"
+              onClick={() => {
+                setOpen(false)
+                setConfirm(true)
+              }}
+            >
               <Trash2 />
               Delete audio, keep texts
             </Button>
-          ) : (
-            <>
-              <p className="text-xs text-muted-foreground">
-                Delete {formatBytes(storage.bytes)} of audio permanently? You cannot undo this.
-              </p>
-              <div className="flex justify-end gap-2">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled={step === 'deleting'}
-                  onClick={() => setStep('info')}
-                >
-                  Cancel
-                </Button>
-                <Button
-                  variant="destructive"
-                  size="sm"
-                  disabled={step === 'deleting'}
-                  onClick={() => {
-                    void remove()
-                  }}
-                >
-                  {step === 'deleting' ? 'Deleting audio' : 'Delete audio'}
-                </Button>
-              </div>
-            </>
-          ))}
-      </PopoverContent>
-    </Popover>
+          )}
+        </PopoverContent>
+      </Popover>
+      <AlertDialog open={confirm} onOpenChange={setConfirm}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete all audio?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This deletes {countOf(storage.files, 'recording')}, {formatBytes(storage.bytes)}. Your
+              texts and Analytics do not change. You cannot undo this.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              variant="destructive"
+              onClick={() => {
+                setConfirm(false)
+                void remove()
+              }}
+            >
+              Delete audio
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
   )
 }
 
@@ -304,8 +308,9 @@ export function HistoryToolbar({
             <AlertDialogHeader>
               <AlertDialogTitle>Clear all history?</AlertDialogTitle>
               <AlertDialogDescription>
-                This deletes the texts and audio of {allCount} dictations, including any hidden by
-                search or filters, and {formatBytes(storage.bytes)} of audio. You cannot undo it.
+                This deletes the texts and audio of {countOf(allCount, 'dictation')}, including any
+                hidden by search or filters, and {formatBytes(storage.bytes)} of audio. Analytics
+                keeps the costs, words, apps, and projects, without the texts. You cannot undo this.
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>

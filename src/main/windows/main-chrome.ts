@@ -13,7 +13,7 @@ export function mainWindowChrome(platform: NodeJS.Platform, theme: Theme) {
     titleBarStyle: 'hidden',
     backgroundColor: backgrounds[theme],
     ...(platform === 'darwin'
-      ? { trafficLightPosition: { x: 23, y: 19 } }
+      ? { trafficLightPosition: { x: 23, y: 30 } }
       : { titleBarOverlay: { color: backgrounds[theme], symbolColor: '#ededed', height: 48 } }),
   } satisfies Pick<
     BrowserWindowConstructorOptions,

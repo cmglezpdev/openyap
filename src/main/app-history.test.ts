@@ -424,6 +424,9 @@ test('pending delete hides every history query at once, undo restores it, and ex
 
   const usageChanged = vi.fn()
 
+  const target = h.usage.list()[0]?.target
+
+  expect(target).not.toBeNull()
   h.usage.subscribe(usageChanged)
   vi.useFakeTimers()
 
@@ -458,6 +461,7 @@ test('pending delete hides every history query at once, undo restores it, and ex
   expect(await readdir(h.directory)).not.toContain(`${row.id}.webm`)
   expect(h.history.get(row.id)).toBeNull()
   expect(h.usage.list()[0]).toMatchObject({ text: '', costUsd: 0.01, words: 2, audioSeconds: 5 })
+  expect(h.usage.list()[0]?.target).toEqual(target)
   expect(usageChanged).toHaveBeenCalledOnce()
   expect(() => h.historyManagement.undoDeleteEntry(row.id)).toThrow('no longer')
 })

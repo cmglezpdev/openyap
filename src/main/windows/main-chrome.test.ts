@@ -5,7 +5,7 @@ test('macOS keeps native traffic lights inside the app header', () => {
   expect(mainWindowChrome('darwin', 'gradient')).toEqual({
     titleBarStyle: 'hidden',
     backgroundColor: '#151515',
-    trafficLightPosition: { x: 23, y: 19 },
+    trafficLightPosition: { x: 23, y: 30 },
   })
 })
 

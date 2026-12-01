@@ -14,6 +14,10 @@ const migrations = [
     provider TEXT NOT NULL, model TEXT NOT NULL, text TEXT NOT NULL, elapsed_ms REAL, audio_seconds REAL,
     input_tokens INTEGER, output_tokens INTEGER, cost_usd REAL, words INTEGER
   ); CREATE INDEX usage_session_id ON usage(session_id);`,
+  // A deleted dictation leaves its target here, so Analytics keeps counting its app and project.
+  `ALTER TABLE usage ADD COLUMN bundle_id TEXT;
+  ALTER TABLE usage ADD COLUMN app_name TEXT;
+  ALTER TABLE usage ADD COLUMN project TEXT;`,
 ]
 
 function initialize(path: string): DatabaseSync {

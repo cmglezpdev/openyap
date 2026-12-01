@@ -52,9 +52,6 @@ export function PromptPage() {
 
   return (
     <main className="space-y-5 px-6 pb-7 pt-2">
-      <p className="text-sm text-muted-foreground">
-        Tell the cleanup model how to edit your dictation.
-      </p>
       <div className="grid gap-2 text-sm">
         <label htmlFor="cleanup-prompt">Cleanup prompt</label>
         <Textarea
