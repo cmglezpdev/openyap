@@ -42,7 +42,7 @@ Launch flags:
 - `--accessibility denied` starts on the onboarding screen.
 - `--raw-text <t>` and `--final-text <t>` set what the fake provider returns for transcription and cleanup. Defaults are `hello open yap` and `Hello OpenYap.`.
 - `--transcription-error <msg>` and `--cleanup-error <msg>` make that provider call fail with HTTP 400.
-- `--provider-delay <ms>` delays every provider POST, which keeps the pill in `Transcribing…` long enough to act.
+- `--provider-delay <ms>` delays every provider POST, which keeps the pill in `Transcribing` long enough to act.
 - `--visible` shows the windows and lets them take focus. Use it only when the user asks to watch.
 - `--instance <name>` names the instance (default `default`). Pass the same flag to every later command.
 

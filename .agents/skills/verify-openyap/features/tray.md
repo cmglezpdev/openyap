@@ -5,7 +5,7 @@ The tray toggles recording, shows recording or processing status, opens pages, a
 ## Sub-features
 
 - `tray-toggle` uses Start Dictation or Stop Dictation from the same state as the pill. Stop Dictation confirms the recording; it does not cancel it.
-- `tray-status` shows a disabled line under the toggle: `Recording…` while recording, otherwise the processing step, such as `Transcribing…`. There is no status line when idle.
+- `tray-status` shows a disabled line under the toggle: `Recording…` while recording, otherwise the processing step, such as `Transcribing…`. There is no status line when idle. The tray keeps its literal ellipsis; the pill uses three bouncing dots beside the same words.
 - `tray-pages` opens History, Settings, or the last main-window page.
 - `tray-close` reopens a hidden window while the pill stays available.
 
