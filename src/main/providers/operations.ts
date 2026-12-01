@@ -1,6 +1,14 @@
 import { generateText, transcribe as sdkTranscribe } from 'ai'
 import type { ModelMessage } from 'ai'
 import type { ProviderClient } from './index'
+import type { UsageRecord } from '@shared/usage'
+import { recordingSeconds } from './recording-seconds'
+import { readCost, readTranscriptionTokens } from './usage'
+
+export type OperationResult = Pick<
+  UsageRecord,
+  'audioSeconds' | 'inputTokens' | 'outputTokens' | 'costUsd'
+> & { text: string }
 
 export type CleanupInput = { rawText: string; prompt: string; dictionary: readonly string[] }
 
@@ -30,29 +38,56 @@ export async function transcribe(
   client: ProviderClient,
   model: string,
   audio: Uint8Array,
-): Promise<string> {
-  return (
-    await sdkTranscribe({
-      model: client.transcriptionModel(model),
-      audio,
-      maxRetries: 0,
-      abortSignal: AbortSignal.timeout(120_000),
-    })
-  ).text
+): Promise<OperationResult> {
+  let tokens: Pick<OperationResult, 'inputTokens' | 'outputTokens'> = {
+    inputTokens: null,
+    outputTokens: null,
+  }
+
+  const result = await sdkTranscribe({
+    model: client.transcriptionModel(model),
+    audio,
+    maxRetries: 0,
+    abortSignal: AbortSignal.timeout(120_000),
+    telemetry: {
+      integrations: {
+        onEnd(event) {
+          if ('operationId' in event && event.operationId === 'ai.transcribe' && 'usage' in event)
+            tokens = readTranscriptionTokens(event.usage)
+        },
+      },
+    },
+  })
+
+  return {
+    text: result.text,
+    audioSeconds:
+      result.durationInSeconds && result.durationInSeconds > 0
+        ? result.durationInSeconds
+        : recordingSeconds(audio),
+    ...tokens,
+    costUsd: readCost(result.providerMetadata),
+  }
 }
 
 export async function clean(
   client: ProviderClient,
   model: string,
   input: CleanupInput,
-): Promise<string> {
-  return (
-    await generateText({
-      model: client.languageModel(model),
-      messages: buildCleanupMessages(input),
-      allowSystemInMessages: true,
-      maxRetries: 0,
-      abortSignal: AbortSignal.timeout(120_000),
-    })
-  ).text
+): Promise<OperationResult> {
+  const result = await generateText({
+    model: client.languageModel(model),
+    messages: buildCleanupMessages(input),
+    allowSystemInMessages: true,
+    maxRetries: 0,
+    abortSignal: AbortSignal.timeout(120_000),
+  })
+
+  return {
+    text: result.text,
+    audioSeconds: null,
+    inputTokens: result.totalUsage.inputTokens ?? null,
+    outputTokens: result.totalUsage.outputTokens ?? null,
+    costUsd: readCost(result.finalStep.providerMetadata),
+  }
 }

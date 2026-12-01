@@ -32,6 +32,7 @@ export async function launch(
     args: [
       '.',
       `--user-data-dir=${userData}`,
+      '--mute-audio',
       ...(fakeMicrophone ? ['--use-fake-device-for-media-stream'] : []),
       ...(fakeUi ? ['--use-fake-ui-for-media-stream'] : []),
       ...extraArgs,
@@ -98,34 +99,24 @@ export async function observe(pill: Page): Promise<void> {
   })
 }
 
-export async function audioStarted(pill: Page): Promise<void> {
+async function recordingMarked(pill: Page, mark: 'media-start' | 'audio-signal'): Promise<void> {
   await expect
     .poll(() =>
-      pill.evaluate(
-        () =>
-          performance
-            .getEntriesByType('mark')
-            .filter((entry) => entry.name.startsWith('openyap:media-start:')).length,
-      ),
+      pill.evaluate((mark) => {
+        const id = document
+          .querySelector('[data-session-id][data-state="recording"]')
+          ?.getAttribute('data-session-id')
+
+        return Boolean(id && performance.getEntriesByName(`openyap:${mark}:${id}`).length)
+      }, mark),
     )
-    .toBeGreaterThan(0)
+    .toBe(true)
+}
+
+export async function audioStarted(pill: Page): Promise<void> {
+  await recordingMarked(pill, 'media-start')
 }
 
 export async function audioAudible(pill: Page): Promise<void> {
-  await expect
-    .poll(() =>
-      pill.evaluate(() => {
-        const recording = performance
-          .getEntriesByType('mark')
-          .filter((entry) => entry.name.startsWith('openyap:media-start:'))
-          .at(-1)
-
-        return Boolean(
-          recording &&
-          performance.getEntriesByName(recording.name.replace('media-start:', 'audio-signal:'))
-            .length,
-        )
-      }),
-    )
-    .toBe(true)
+  await recordingMarked(pill, 'audio-signal')
 }

@@ -2,6 +2,7 @@ import { mkdtemp, readFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { expect, test, vi } from 'vitest'
+import type { NewUsageRecord } from '@shared/usage'
 import { sessionId } from '@shared/session'
 import { createDictation } from './dictation/dictation'
 import { createPipeline } from './pipeline'
@@ -14,7 +15,7 @@ import { createSettingsStore } from './storage/settings'
 const audio = new Uint8Array([0x1a, 0x45, 0xdf, 0xa3])
 
 test('transcription on Gateway and cleanup on a custom base URL work in the same session, each with its own key', async () => {
-  const transcription = await providerServer('gateway')
+  const transcription = await providerServer('gateway', { transcriptionCost: '0.0123' })
   const cleanup = await providerServer('openai-compatible')
   const directory = await mkdtemp(join(tmpdir(), 'openyap-pipeline-'))
 
@@ -48,10 +49,15 @@ test('transcription on Gateway and cleanup on a custom base URL work in the same
       dictionary: ['OpenYap'],
     })
 
+    const recorded: NewUsageRecord[] = []
+
     const pipeline = createPipeline({
       settings,
       secrets,
       readFile: async () => audio,
+      recordUsage: (row) => {
+        recorded.push(row)
+      },
       providers: {
         ...providers,
         gateway: (options) => providers.gateway({ ...options, baseUrl: transcription.url }),
@@ -82,6 +88,31 @@ test('transcription on Gateway and cleanup on a custom base URL work in the same
       expect(JSON.stringify(server.requests)).not.toContain(other)
     }
 
+    expect(recorded).toHaveLength(2)
+
+    expect(recorded[0]).toMatchObject({
+      kind: 'transcription',
+      provider: 'gateway',
+      text: 'hello open yap',
+      costUsd: 0.0123,
+      audioSeconds: 1,
+      words: 3,
+      inputTokens: 12,
+      outputTokens: 3,
+    })
+
+    expect(recorded[1]).toMatchObject({
+      kind: 'cleanup',
+      text: 'Hello OpenYap.',
+      costUsd: null,
+      audioSeconds: null,
+      words: 2,
+      inputTokens: 10,
+      outputTokens: 3,
+    })
+
+    expect(recorded[0]?.sessionId).toBe(recorded[1]?.sessionId)
+    expect(recorded.every((row) => row.elapsedMs !== null && row.elapsedMs > 0)).toBe(true)
     expect(cleanup.requests[0]?.body).toContain('OpenYap')
     await settings.update({ models: { transcription: null, cleanup: null } })
     dictation.start()
@@ -103,7 +134,7 @@ test('transcription on Gateway and cleanup on a custom base URL work in the same
   }
 })
 
-test('an unconfigured cleanup delivers the raw transcript with no error', async () => {
+test('an unconfigured cleanup delivers raw text even when recording usage fails', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'openyap-pipeline-'))
   const server = await providerServer('openai-compatible')
 
@@ -128,8 +159,20 @@ test('an unconfigured cleanup delivers the raw transcript with no error', async 
       },
     })
 
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {})
+
+    const recordUsage = vi.fn(() => {
+      throw new Error('disk full')
+    })
+
     const dictation = createDictation({
-      ...createPipeline({ settings, secrets, readFile: async () => audio, providers }),
+      ...createPipeline({
+        settings,
+        secrets,
+        readFile: async () => audio,
+        providers,
+        recordUsage,
+      }),
       deliver: async () => ({
         bundleId: 'test.app',
         appName: 'Test',
@@ -150,6 +193,9 @@ test('an unconfigured cleanup delivers the raw transcript with no error', async 
     )
 
     expect(server.requests).toHaveLength(1)
+    expect(recordUsage).toHaveBeenCalledTimes(1)
+    expect(logged).toHaveBeenCalledWith('Recording provider usage failed', expect.anything())
+    logged.mockRestore()
   } finally {
     await server.close()
     await rm(directory, { recursive: true, force: true })
@@ -171,7 +217,15 @@ test('a recording that is gone is reported without its path', async () => {
       },
     })
 
-    const pipeline = createPipeline({ settings, secrets, readFile, providers })
+    const recordUsage = vi.fn()
+
+    const pipeline = createPipeline({
+      settings,
+      secrets,
+      readFile,
+      providers,
+      recordUsage,
+    })
 
     await expect(
       pipeline.transcribe({
@@ -179,6 +233,8 @@ test('a recording that is gone is reported without its path', async () => {
         audioPath: join(directory, 'gone.webm'),
       }),
     ).rejects.toThrow(/^The recording is missing$/)
+
+    expect(recordUsage).not.toHaveBeenCalled()
   } finally {
     await rm(directory, { recursive: true, force: true })
   }

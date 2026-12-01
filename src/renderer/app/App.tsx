@@ -3,6 +3,7 @@ import { Button } from './components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from './components/ui/card'
 import { appPage } from '@shared/app-ipc'
 import type { AppEventPayload } from '@shared/app-ipc'
+import { AnalyticsPage } from '@/analytics/AnalyticsPage'
 import { HistoryPage } from './HistoryPage'
 import { DictionaryPage } from './DictionaryPage'
 import { PromptPage } from './PromptPage'
@@ -134,7 +135,7 @@ export function App() {
               style={{ height: marker.height, transform: `translateY(${marker.top}px)` }}
             />
           )}
-          {(['history', 'dictionary', 'prompt', 'settings'] as const).map((value) => (
+          {(['history', 'analytics', 'dictionary', 'prompt', 'settings'] as const).map((value) => (
             <a
               key={value}
               ref={(element) => {
@@ -181,6 +182,14 @@ export function App() {
           {visited.has('prompt') && (
             <div hidden={page !== 'prompt'} className="page-enter min-h-0 flex-1 overflow-y-auto">
               <PromptPage />
+            </div>
+          )}
+          {visited.has('analytics') && (
+            <div
+              hidden={page !== 'analytics'}
+              className="page-enter min-h-0 flex-1 overflow-y-auto"
+            >
+              <AnalyticsPage />
             </div>
           )}
           {visited.has('history') && (

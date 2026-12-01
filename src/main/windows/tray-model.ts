@@ -19,6 +19,7 @@ export function trayModel(sessions: readonly Session[]) {
             enabled: false,
           },
         ]),
+    { id: 'analytics', label: 'Analytics', enabled: true },
     { id: 'history', label: 'History', enabled: true },
     { id: 'settings', label: 'Settings…', enabled: true },
     { id: 'open', label: 'Open OpenYap', enabled: true },

@@ -117,17 +117,18 @@ A reducer in `src/main/dictation/` owns every transition. The pill, the tray, an
 
 ### Usage records
 
-Each provider call writes one row. The shape extends the proxy's `UsageRequest`.
+Each provider call writes one row. The shape extends the proxy's `UsageRequest` and stays generic, so rows from the old proxy fit it.
 
 ```ts
 type UsageRecord = {
 	id: number;
-	sessionId: SessionId;
+	sessionId: SessionId | null;
 	kind: 'transcription' | 'cleanup';
 	createdAt: string;
 	provider: 'openai-compatible' | 'gateway';
 	model: string;
-	latencyMs: number;
+	text: string;
+	elapsedMs: number | null;
 	audioSeconds: number | null;
 	inputTokens: number | null;
 	outputTokens: number | null;
@@ -136,7 +137,11 @@ type UsageRecord = {
 };
 ```
 
-`costUsd` is null when the provider does not report cost. The dashboard shows data coverage for null values, as the proxy dashboard does.
+- `text` is the raw transcript for a transcription and the cleaned text for a cleanup. `words` is counted from it.
+- `elapsedMs` measures the whole provider call, from the request to the full text. It is not the time to the first token, so the page labels it "Elapsed". It is null when nobody measured it, as in the old proxy rows.
+- `sessionId` is null for a row the app did not write. The app always writes one. The breakdown by app and by project skips rows without a session.
+- `costUsd` is null when the provider does not report cost. The dashboard shows data coverage for null values, as the proxy dashboard does.
+- The record holds no provider-specific field, such as a generation id. A script moves the old proxy rows in later. The app has no import button and no import code.
 
 ### Model configuration
 
@@ -393,7 +398,7 @@ Added after the review before merge:
 - [x] Losing Accessibility after the first setup keeps History and unsaved drafts, also after a restart. Evidence: `tests/e2e/onboarding.spec.ts`, `docs/evidence/p8-accessibility-lost.png`.
 - [x] Window requests during loading and during the full-screen exit, and the quit order. Evidence: `src/main/windows/main.test.ts`, `src/preload/latest.test.ts`, `src/main/shutdown.test.ts`.
 - [ ] A physical click on the menu bar icon. The tests click the menu items in the main process. To confirm, launch the app, click the icon, and choose **Start Dictation**, **Stop Dictation**, **History**, and **Settings…**.
-- [ ] Waits for your review.
+- [x] Waits for your review. Merged in #21.
 
 - [x] Bind each stored key to its provider and host. A key saved before P8 takes the binding of the model that uses it. The binding is encrypted with the key, so a file edited after that cannot move the key to another host. Evidence: `src/main/secrets/store.test.ts`. The test fails when the refusal is removed: `docs/evidence/p8-security-mutation.txt`.
 - [x] Do not reject a recording at the silence gate when the level meter never ran. Evidence: `src/renderer/pill/capture.test.ts`, `src/renderer/pill/peak-meter.test.ts`.
@@ -402,15 +407,19 @@ Added after the review before merge:
 
 ### P9. Usage records and analytics
 
-- [ ] Depends on: P8.
-- [ ] Files: `src/main/storage/usage.ts`, `src/renderer/app/analytics/`.
-- [ ] Change: write one `UsageRecord` per provider call. Port the pure functions and their tests from `openwhispr-proxy/dashboard/src/features/usage/domain/`. Build the dashboard: summary cards, a daily timeline, a model comparison, an activity calendar, speaking stats, a breakdown of words and dictations by app and by project, and a request table.
-- [ ] Result: the analytics page shows your real usage.
-- [ ] Unit: the ported tests pass against `UsageRecord`.
-- [ ] Unit: a record with a null cost counts as missing coverage and not as zero.
-- [ ] Live: dictate twice with a Gateway key. The dashboard total equals the sum of the two reported costs.
-- [ ] Perf: dashboard render time with 10,000 seeded records. Fail above 500 ms.
-- [ ] Optional: import an existing proxy `usage.db`.
+- [x] Depends on: P8. P8 was merged in #21.
+- [x] Files: `src/shared/{usage,usage.fixture,app-ipc}.ts`, `src/main/storage/{database,usage,usage-fixture}.ts`, `src/main/pipeline.ts`, `src/main/providers/{operations,usage,test-server}.ts`, `src/main/{capture,index,app-handlers}.ts`, `src/main/windows/tray{,-model}.ts`, `src/preload/app.ts`, `src/renderer/app/App.tsx`, `src/renderer/app/analytics/`, `src/renderer/app/components/ui/chart.tsx`, their unit tests, `tests/e2e/analytics.spec.ts`, `scripts/{measure-analytics,seed-analytics,register-typescript}.mjs`, `package.json`, `pnpm-lock.yaml`, this plan, and `docs/evidence/p9-*`.
+- [x] Change: write one `UsageRecord` per successful provider call, including history retries. Port the pure functions and their tests from `openwhispr-proxy/dashboard/src/features/usage/domain/`. Build the dashboard: filters (text search, date range, kind, models, cost availability, ranges for cost, audio seconds and elapsed, record id), summary cards with sparklines, a timeline by day, week, month or year with cumulative cost, a comparison by model or kind, an activity calendar, speaking stats with median elapsed, a breakdown of words and dictations by app and by project, a request table, and a detail view with the text of one request. Evidence: `src/main/pipeline.test.ts`, `src/renderer/app/analytics/domain/`, `docs/evidence/p9-unit.txt`, and `docs/evidence/p9-analytics.png`.
+- [x] Result: the analytics page reads actual recorded calls through a usage IPC view that carries each request's text and no window title, refreshes as requests complete and delivery targets arrive, and starts with 50 request rows. Evidence: `tests/e2e/analytics.spec.ts`, `docs/evidence/p9-e2e.txt`. Window titles are excluded by the query and strict schema, checked in `src/main/storage/usage.test.ts`.
+- [x] Unit: 25 of the proxy's 26 dashboard tests are ported against `UsageRecord`, with the text, range and id filters restored. 10 more cover the word series, the app and project breakdown, the kind comparison, the active filter labels, rows without a session, and the storage shape. Evidence: `src/renderer/app/analytics/domain/{usage,activity,words}.test.ts`, `docs/evidence/p9-unit.txt`. The one proxy test not ported is listed in `docs/evidence/p9-report.txt`.
+- [x] Unit: a record with a null cost counts as missing coverage and not as zero, in a storage round trip and in `summarize`. Evidence: `src/main/storage/usage.test.ts`, `src/renderer/app/analytics/domain/usage.test.ts`.
+- [x] Unit: the record shape accepts proxy rows and a script moves them later. A row with a null session, null elapsed time, null tokens, a known cost and its text round trips through `record` and `list` and survives a restart. The summary, filters, timeline, word series and breakdown accept it. Evidence: `src/main/storage/usage.test.ts`, `src/renderer/app/analytics/domain/usage.test.ts`, `src/shared/usage.fixture.ts`.
+- [x] e2e: two dictations with reported costs of $0.01 and $0.02 show $0.03; a third with no cost keeps that sum and reports 2 of 3 requests with cost. A cost range above $0.015 narrows the table to one request, and opening it shows its text. Restart preserves the result. A failed cleanup writes no record, and Clean again records its successful call. With 10,000 seeded records, a text search narrows the table to the 26 matching requests and opening one shows its text. Evidence: `tests/e2e/analytics.spec.ts`, `docs/evidence/p9-e2e.txt`, using the actual Gateway SDK against the local provider server.
+- [ ] Live: dictate twice with a Gateway key. The dashboard total equals the sum of the two reported costs. No Gateway key was available in this run. Evidence: `docs/evidence/p9-live.txt`.
+- [x] Perf: dashboard render time with 10,000 seeded records, each with about 50 words of text. Fail above 500 ms. All 20 runs passed, median 172.40 ms, slowest 222.10 ms. Medians: 72.75 ms for retrieval over IPC, 37.35 ms for calculations, 57.05 ms from the end of the calculations to the captured frame. The interval starts at the renderer sidebar link click and ends after data retrieval, calculations, React/Recharts rendering, two animation frames, and capturePage completion. It excludes startup, seeding, Settings load, physical pointer dispatch, and focus changes. The first 50 rows are mounted; the capture is the current viewport. Evidence and component timings: `docs/evidence/p9-perf-analytics.txt`, `docs/evidence/p9-perf-notes.txt`, `docs/evidence/p9-analytics.cpuprofile`. Rerun: `pnpm perf:analytics`.
+- [x] Screenshot: seeded data in the built app, launched and driven with verify-openyap. Evidence: `docs/evidence/p9-analytics{,-charts,-breakdown,-search,-detail,-cumulative}.png`, `docs/evidence/p9-analytics.aria.txt`, `docs/evidence/p9-verify-actions.jsonl`.
+- [x] Verification: lint, typecheck, unit tests, build, and the full e2e suite exit 0. The e2e suite passes 50 tests and skips the existing real-Gateway test because the key is absent. The dictation checker passes 9 properties over 5,376 states and catches all 10 broken variants. Evidence: `docs/evidence/p9-{lint,typecheck,unit,build,e2e,pipeline}.txt`.
+- [x] The record shape accepts proxy rows and a script moves them later. There is no import button, no export and no import code. Evidence: the storage test `a row shaped like an old proxy row round trips with its null session, elapsed time and tokens` in `src/main/storage/usage.test.ts`.
 - [ ] Waits for your review.
 
 ### P10. Visual design and animation pass

@@ -8,6 +8,7 @@ describe('tray menu', () => {
   it('offers stable navigation and quit items at rest', () => {
     expect(trayModel([])).toEqual([
       { id: 'toggle', label: 'Start Dictation', enabled: true },
+      { id: 'analytics', label: 'Analytics', enabled: true },
       { id: 'history', label: 'History', enabled: true },
       { id: 'settings', label: 'Settings…', enabled: true },
       { id: 'open', label: 'Open OpenYap', enabled: true },

@@ -45,6 +45,8 @@ contextBridge.exposeInMainWorld('openyapApp', {
   saveDictionary: request('saveDictionary'),
   saveProjectRules: request('saveProjectRules'),
   listHistory: request('listHistory'),
+  listUsage: request('listUsage'),
+  onUsageChanged: subscribe('usageChanged'),
   listDictatedApps: request('listDictatedApps'),
   runHistoryAction: request('runHistoryAction'),
   copyHistoryText: request('copyHistoryText'),

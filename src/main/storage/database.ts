@@ -9,6 +9,11 @@ const migrations = [
     failed_step TEXT, error TEXT, audio_path TEXT, raw_text TEXT, final_text TEXT,
     cleanup_error TEXT, bundle_id TEXT, app_name TEXT, window_title TEXT, project TEXT
   ); CREATE INDEX history_started_at ON history(started_at);`,
+  `CREATE TABLE usage (
+    id INTEGER PRIMARY KEY, session_id TEXT, kind TEXT NOT NULL, created_at TEXT NOT NULL,
+    provider TEXT NOT NULL, model TEXT NOT NULL, text TEXT NOT NULL, elapsed_ms REAL, audio_seconds REAL,
+    input_tokens INTEGER, output_tokens INTEGER, cost_usd REAL, words INTEGER
+  ); CREATE INDEX usage_session_id ON usage(session_id);`,
 ]
 
 function initialize(path: string): DatabaseSync {

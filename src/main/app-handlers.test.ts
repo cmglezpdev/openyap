@@ -1,6 +1,7 @@
 import type { DatabaseSync } from 'node:sqlite'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { openDatabase } from './storage/database'
+import { createUsage } from './storage/usage'
 import { createHistory } from './storage/history'
 import { createHistoryActions } from './history-actions'
 import { mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises'
@@ -38,7 +39,7 @@ afterEach(() => {
 function createAppHandlers(
   deps: Omit<
     Parameters<typeof buildAppHandlers>[0],
-    'history' | 'historyWarning' | 'actions' | 'copyText'
+    'history' | 'historyWarning' | 'actions' | 'copyText' | 'usage'
   >,
 ) {
   const directory = mkdtempSync(join(tmpdir(), 'openyap-handler-'))
@@ -47,12 +48,18 @@ function createAppHandlers(
   databases.push({ database, directory })
 
   const history = createHistory(database)
-  const pipeline = createPipeline({ ...deps, readFile: async () => new Uint8Array([1]) })
+
+  const pipeline = createPipeline({
+    ...deps,
+    recordUsage: () => {},
+    readFile: async () => new Uint8Array([1]),
+  })
 
   return buildAppHandlers({
     ...deps,
     history,
     historyWarning,
+    usage: createUsage(database),
     actions: createHistoryActions({
       ...deps,
       history,
@@ -137,6 +144,7 @@ test('no IPC channel returns a stored key', async () => {
         secrets,
         readFile: async () => new Uint8Array([0x1a, 0x45, 0xdf, 0xa3]),
         providers,
+        recordUsage: () => {},
       }),
       deliver: async () => ({
         bundleId: 'test.app',

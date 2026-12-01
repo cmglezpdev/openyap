@@ -1,3 +1,4 @@
+import { usageEntry } from './usage'
 import { z } from 'zod'
 import { deliveryTarget } from './delivery'
 import { dictatedApp, historyAction } from './history'
@@ -52,8 +53,14 @@ export const historyEntry = z
   .strict()
 
 export type HistoryEntry = z.infer<typeof historyEntry>
-export const appPage = z.enum(['settings', 'dictionary', 'prompt', 'history'])
-export const appEvents = { historyChanged: z.undefined(), navigate: appPage }
+export const appPage = z.enum(['settings', 'dictionary', 'prompt', 'history', 'analytics'])
+
+export const appEvents = {
+  usageChanged: z.undefined(),
+  historyChanged: z.undefined(),
+  navigate: appPage,
+}
+
 export type AppEvent = keyof typeof appEvents
 export type AppEventPayload<K extends AppEvent> = z.infer<(typeof appEvents)[K]>
 
@@ -104,6 +111,7 @@ export const requests = {
     input: z.object({ projectRules: settingsSchema.shape.projectRules.removeDefault() }).strict(),
     output: settingsView,
   },
+  listUsage: { input: z.undefined(), output: z.array(usageEntry) },
   listHistory: {
     input: z.object({ limit: z.number().int().positive() }).strict(),
     output: z

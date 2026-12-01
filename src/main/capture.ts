@@ -3,6 +3,7 @@ import { join } from 'node:path'
 import { app, clipboard, ClipboardItem } from 'electron'
 import type { BrowserWindow } from 'electron'
 import { recordHistory } from './storage/history'
+import type { Usage } from './storage/usage'
 import type { History } from './storage/history'
 import { createHistoryActions } from './history-actions'
 import type { Platform } from './platform/platform'
@@ -31,9 +32,16 @@ export function connectCapture(
   openSettings: () => void,
   platform: Platform,
   history: History,
+  usage: Usage,
   closeDatabase: () => void,
 ) {
-  const pipeline = createPipeline({ settings, secrets, readFile, providers })
+  const pipeline = createPipeline({
+    settings,
+    secrets,
+    readFile,
+    providers,
+    recordUsage: usage.record,
+  })
 
   const dictation = createDictation({
     ...pipeline,

@@ -12,6 +12,9 @@ export type ProviderRequest = {
 export async function providerServer(
   kind: ProviderKind,
   options: {
+    transcriptionCost?: number | string | null
+    cleanupCost?: number | string | null
+    audioSeconds?: number | null
     error?: string
     transcriptionError?: string
     cleanupError?: string
@@ -106,7 +109,12 @@ export async function providerServer(
         JSON.stringify({
           text: transcription?.text ?? options.rawText ?? 'hello open yap',
           language: 'en',
-          durationInSeconds: 1,
+          durationInSeconds: options.audioSeconds === undefined ? 1 : options.audioSeconds,
+          duration: options.audioSeconds === undefined ? 1 : options.audioSeconds,
+          usage: { input_tokens: 12, output_tokens: 3 },
+          ...(options.transcriptionCost == null
+            ? {}
+            : { providerMetadata: { gateway: { cost: options.transcriptionCost } } }),
           segments: [],
         }),
       )
@@ -133,6 +141,9 @@ export async function providerServer(
           finishReason: { unified: 'stop', raw: 'stop' },
           usage: { inputTokens: { total: 10 }, outputTokens: { total: 3 } },
           warnings: [],
+          ...(options.cleanupCost == null
+            ? {}
+            : { providerMetadata: { gateway: { cost: options.cleanupCost } } }),
         }),
       )
     } else {

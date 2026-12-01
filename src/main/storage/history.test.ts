@@ -201,7 +201,7 @@ test('a file from a newer version is left untouched and the warning says why his
   const session = delivered()
 
   history.record(session)
-  db.exec('PRAGMA user_version = 2')
+  db.exec('PRAGMA user_version = 99')
   db.close()
   vi.spyOn(console, 'error').mockImplementation(() => {})
 
