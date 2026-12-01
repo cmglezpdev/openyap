@@ -95,6 +95,17 @@ function DropdownMenuItem({
   )
 }
 
+// Text at the end of a menu that explains it.
+function DropdownMenuNote({ className, ...props }: React.ComponentProps<"p">) {
+  return (
+    <p
+      data-slot="dropdown-menu-note"
+      className={cn("px-1.75 py-1 text-xs text-muted-foreground", className)}
+      {...props}
+    />
+  )
+}
+
 // A second line under an item, such as why it is disabled.
 function DropdownMenuDescription({
   className,
@@ -273,6 +284,7 @@ export {
   DropdownMenuGroup,
   DropdownMenuLabel,
   DropdownMenuItem,
+  DropdownMenuNote,
   DropdownMenuDescription,
   DropdownMenuCheckboxItem,
   DropdownMenuRadioGroup,

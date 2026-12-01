@@ -12,6 +12,7 @@ import {
   DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
+  DropdownMenuNote,
   DropdownMenuSeparator,
   DropdownMenuShortcut,
   DropdownMenuTrigger,
@@ -305,9 +306,9 @@ export function HistoryToolbar({
               )}
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
-            <p className="px-1.75 py-1 text-xs text-muted-foreground">
+            <DropdownMenuNote>
               Dictations without an app are hidden while you filter.
-            </p>
+            </DropdownMenuNote>
           </DropdownMenuContent>
         </DropdownMenu>
         <Storage storage={storage} loaded={loaded} refresh={refresh} />
