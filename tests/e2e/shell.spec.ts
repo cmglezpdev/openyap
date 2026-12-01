@@ -65,6 +65,15 @@ test('no drag area covers a control, with the sidebar pinned and hidden', async 
       )
 
     expect(await covered(page)).toEqual([])
+
+    const sidebar = page.locator('[data-slot="sidebar-container"]')
+
+    await expect(sidebar).toHaveCSS('opacity', '0')
+    await page.getByTestId('sidebar-edge').hover()
+    await expect(sidebar).toHaveCSS('opacity', '1')
+    await expect(sidebar).toHaveCSS('pointer-events', 'auto')
+    await page.mouse.move(600, 400)
+    await expect(sidebar).toHaveCSS('opacity', '0')
   } finally {
     await cleanup(app, userData)
     await server.close()

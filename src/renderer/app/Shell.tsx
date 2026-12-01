@@ -5,7 +5,9 @@ import type { AppEventPayload } from '@shared/app-ipc'
 import {
   Sidebar,
   SidebarContent,
+  SidebarEdge,
   SidebarInset,
+  SidebarMarker,
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
@@ -112,20 +114,13 @@ export function Shell({
 
   return (
     <TooltipProvider delay={260}>
-      <SidebarProvider
-        open={open}
-        onOpenChange={pin}
-        className="shell"
-        data-pinned={open}
-        data-peek={!open && peek}
-      >
+      <SidebarProvider open={open} onOpenChange={pin} peek={peek}>
         <div className="window-drag" aria-hidden="true" />
         <Tooltip>
           <TooltipTrigger
             render={
               <SidebarTrigger
                 ref={trigger}
-                className="shell-toggle"
                 aria-label="Sidebar"
                 aria-expanded={open}
                 aria-controls="main-navigation"
@@ -137,16 +132,8 @@ export function Shell({
             <Kbd>{document.documentElement.dataset.platform === 'darwin' ? '⌘B' : 'Ctrl+B'}</Kbd>
           </TooltipContent>
         </Tooltip>
-        <div
-          className="sidebar-edge"
-          data-testid="sidebar-edge"
-          onPointerEnter={() => later(true, 60)}
-          onPointerLeave={leave}
-        />
+        <SidebarEdge onPointerEnter={() => later(true, 60)} onPointerLeave={leave} />
         <Sidebar
-          variant="inset"
-          collapsible="offcanvas"
-          className="shell-sidebar"
           onPointerEnter={() => {
             clearTimeout(timer.current)
             if (!open) setPeek(true)
@@ -161,12 +148,8 @@ export function Shell({
           }}
         >
           <SidebarContent>
-            <nav ref={nav} aria-label="Main" id="main-navigation" className="shell-navigation">
-              <span
-                aria-hidden="true"
-                className="nav-marker"
-                style={{ transform: `translateY(${activeIndex * 40}px)` }}
-              />
+            <nav ref={nav} aria-label="Main" id="main-navigation" className="relative">
+              <SidebarMarker style={{ transform: `translateY(${activeIndex * 40}px)` }} />
               <SidebarMenu>
                 {tabs.map(({ value, label, Icon }) => (
                   <SidebarMenuItem key={value}>
@@ -174,7 +157,6 @@ export function Shell({
                       render={<a href={`#${value}`} />}
                       aria-current={page === value ? 'page' : undefined}
                       isActive={page === value}
-                      className="shell-tab"
                     >
                       <Icon
                         key={`${value}-${page === value}`}
@@ -189,12 +171,14 @@ export function Shell({
             </nav>
           </SidebarContent>
         </Sidebar>
-        <SidebarInset className="shell-card">
-          <header className="shell-header">
-            <h1>{title}</h1>
-            <p>{description}</p>
+        <SidebarInset>
+          <header className="h-18.5 shrink-0 px-6 pt-3.75 transition-[padding-left] duration-480 ease-spring group-data-[pinned=false]/sidebar-wrapper:pl-33.5 [html:not([data-platform=darwin])_&]:pr-37.5 [html:not([data-platform=darwin])_&]:group-data-[pinned=false]/sidebar-wrapper:pl-13">
+            <h1 className="m-0 text-xl leading-6.5 font-semibold tracking-[-0.02em]">{title}</h1>
+            <p className="mt-0.75 truncate text-sm leading-4.5 text-muted-foreground">
+              {description}
+            </p>
           </header>
-          <div className="shell-pages">{children}</div>
+          <div className="flex min-h-0 flex-1 flex-col overflow-hidden">{children}</div>
         </SidebarInset>
         <Toaster />
       </SidebarProvider>

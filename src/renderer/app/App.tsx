@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Shell } from './Shell'
+import { Alert, AlertAction, AlertDescription } from './components/ui/alert'
 import { Button } from './components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from './components/ui/card'
 import { appPage } from '@shared/app-ipc'
@@ -110,9 +111,9 @@ export function App() {
   }
 
   const alert = error && (
-    <p role="alert" className="text-sm text-destructive">
-      {error}
-    </p>
+    <Alert variant="destructive">
+      <AlertDescription>{error}</AlertDescription>
+    </Alert>
   )
 
   // Losing the permission later must not take history or an unsaved draft away.
@@ -120,17 +121,19 @@ export function App() {
     return (
       <Shell page={page}>
         {(accessibility === 'denied' || alert) && (
-          <div className="space-y-2 border-b p-4">
+          <div className="space-y-2 px-6 pt-2">
             {accessibility === 'denied' && (
-              <div role="status" className="flex items-center justify-between gap-4 text-sm">
-                <p>
+              <Alert role="status">
+                <AlertDescription>
                   OpenYap cannot paste without Accessibility permission. Your dictations stay in
                   History, where you can copy them.
-                </p>
-                <Button variant="secondary" onClick={requestAccessibility}>
-                  Allow Accessibility
-                </Button>
-              </div>
+                </AlertDescription>
+                <AlertAction>
+                  <Button variant="secondary" onClick={requestAccessibility}>
+                    Allow Accessibility
+                  </Button>
+                </AlertAction>
+              </Alert>
             )}
             {alert}
           </div>

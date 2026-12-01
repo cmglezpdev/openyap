@@ -56,7 +56,7 @@ export function PromptPage() {
         <label htmlFor="cleanup-prompt">Cleanup prompt</label>
         <Textarea
           id="cleanup-prompt"
-          className="min-h-64 w-full rounded-md border bg-transparent p-3 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="min-h-64"
           value={draft}
           disabled={saved === null || busy}
           onChange={(event) => {

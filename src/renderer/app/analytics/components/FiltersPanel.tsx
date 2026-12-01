@@ -138,7 +138,7 @@ export function FiltersPanel({
             multiple
             aria-label="Models"
             value={filters.models}
-            className="text-foreground [&>select]:h-20 [&>select]:pr-2.5 [&>svg]:hidden"
+            className="text-foreground"
             onChange={(event) => {
               update(
                 'models',
@@ -162,7 +162,7 @@ export function FiltersPanel({
         </Button>
       </div>
       <Collapsible className="rounded-lg border p-3">
-        <CollapsibleTrigger render={<Button variant="ghost" className="h-auto p-0 text-sm" />}>
+        <CollapsibleTrigger render={<Button variant="ghost" size="sm" className="-ml-2.5" />}>
           Advanced filters
         </CollapsibleTrigger>
         <CollapsibleContent>

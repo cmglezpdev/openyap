@@ -1,19 +1,16 @@
 import { useEffect, useRef, useState } from 'react'
-import {
-  AlertCircle,
-  Check,
-  Copy,
-  EllipsisVertical,
-  FolderOpen,
-  RotateCcw,
-  Trash2,
-} from 'lucide-react'
+import { AlertCircle, EllipsisVertical, FolderOpen, RotateCcw, Trash2 } from 'lucide-react'
+import { cn } from 'cn'
 import { toast } from 'sonner'
 import type { HistoryEntry } from '@shared/app-ipc'
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
+import { CardItem } from '@/components/ui/card'
+import { CopyButton } from '@/components/ui/copy-button'
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuDescription,
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
@@ -21,7 +18,7 @@ import {
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { HistoryCardFrame, HistoryMetadata } from './CardParts'
 import { exactDate, timeLabel } from './format'
-import { RawDiff } from './RawDiff'
+import { Added, RawDiff, Removed } from './RawDiff'
 import { historyAction } from './use-history'
 
 type CardMode = { kind: 'clean'; expanded: boolean } | { kind: 'raw'; expanded: boolean }
@@ -39,6 +36,10 @@ const revealLabel = () =>
       ? 'Show in Explorer'
       : 'Show in file manager'
 
+// Shown while the pointer, the focus or an open menu is on the card.
+const revealed =
+  'opacity-0 group-focus-within/card-item:opacity-100 group-hover/card-item:opacity-100 group-has-data-popup-open/card-item:opacity-100'
+
 const settled = new Set<HistoryEntry['state']>(['delivered', 'recovered', 'failed'])
 
 export function HistoryCard({
@@ -52,7 +53,6 @@ export function HistoryCard({
 }) {
   const [mode, setMode] = useState<CardMode>({ kind: 'clean', expanded: false })
   const [action, setAction] = useState<CardAction>({ kind: 'idle' })
-  const [menu, setMenu] = useState(false)
   const text = useRef<HTMLDivElement>(null)
   const [clamped, setClamped] = useState(false)
   const busy = entry.busy || action.kind === 'running' || !settled.has(entry.state)
@@ -143,48 +143,50 @@ export function HistoryCard({
   }
 
   return (
-    <li
-      data-history-id={entry.id}
-      data-deleting={action.kind === 'deleting'}
-      data-menu={menu}
-      className="history-row"
-    >
+    <CardItem data-history-id={entry.id} leaving={action.kind === 'deleting'} className="mb-2">
       <HistoryCardFrame
         raw={raw}
         busy={busy}
         top={
           <>
-            <time className="history-time" dateTime={new Date(entry.startedAt).toISOString()}>
-              <span>{timeLabel(entry.startedAt, now)}</span>
-              <span className="history-exact">{exactDate(entry.startedAt)}</span>
+            <time
+              className="shrink-0 whitespace-nowrap tabular-nums"
+              dateTime={new Date(entry.startedAt).toISOString()}
+            >
+              {timeLabel(entry.startedAt, now)}
             </time>
             <span
               role="status"
               className={
-                busy ? 'history-progress' : entry.state === 'failed' ? 'sr-only' : 'history-status'
+                !busy && entry.state === 'failed'
+                  ? 'sr-only'
+                  : cn(
+                      "shrink-0 whitespace-nowrap not-empty:before:mr-1.5 not-empty:before:content-['·'] empty:hidden",
+                      busy && 'text-shimmer',
+                    )
               }
             >
               {action.kind === 'copied' ? 'Copied' : label}
             </span>
+            <span
+              className={`truncate tabular-nums before:mr-1.5 before:content-['·'] ${revealed} -translate-x-2 transition-[opacity,translate] duration-420 ease-smooth group-focus-within/card-item:translate-x-0 group-hover/card-item:translate-x-0 group-has-data-popup-open/card-item:translate-x-0`}
+            >
+              {exactDate(entry.startedAt)}
+            </span>
           </>
         }
         actions={
-          <div className="history-actions" data-copied={action.kind === 'copied'}>
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              aria-label="Copy"
-              className="history-copy"
-              data-copied={action.kind === 'copied'}
+          <div
+            className={`absolute top-2 right-2 flex gap-0.5 rounded-md transition-opacity has-data-[copied=true]:opacity-100 [@media(hover:none)]:opacity-100 ${revealed} ${raw ? 'bg-raw-surface' : 'bg-surface'} ${busy ? 'invisible' : ''}`}
+          >
+            <CopyButton
+              copied={action.kind === 'copied'}
               disabled={busy || entry.text === null}
               onClick={() => {
                 void copy()
               }}
-            >
-              <Copy aria-hidden="true" />
-              <Check aria-hidden="true" />
-            </Button>
-            <DropdownMenu open={menu} onOpenChange={setMenu}>
+            />
+            <DropdownMenu>
               <DropdownMenuTrigger
                 render={
                   <Button
@@ -197,7 +199,7 @@ export function HistoryCard({
               >
                 <EllipsisVertical aria-hidden="true" />
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="history-menu">
+              <DropdownMenuContent align="end">
                 <DropdownMenuItem
                   disabled={!entry.actions.includes('transcribe')}
                   onClick={() => {
@@ -206,7 +208,9 @@ export function HistoryCard({
                 >
                   <RotateCcw />
                   Re-transcribe
-                  {!entry.hasAudio && <span className="history-menu-reason">No audio saved</span>}
+                  {!entry.hasAudio && (
+                    <DropdownMenuDescription>No audio saved</DropdownMenuDescription>
+                  )}
                 </DropdownMenuItem>
                 <DropdownMenuItem
                   disabled={!entry.hasAudio}
@@ -216,7 +220,9 @@ export function HistoryCard({
                 >
                   <FolderOpen />
                   {revealLabel()}
-                  {!entry.hasAudio && <span className="history-menu-reason">No audio saved</span>}
+                  {!entry.hasAudio && (
+                    <DropdownMenuDescription>No audio saved</DropdownMenuDescription>
+                  )}
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem
@@ -239,16 +245,19 @@ export function HistoryCard({
               {entry.rawText !== null && (
                 <ToggleGroup
                   aria-label="Text version"
-                  className="history-segment"
+                  variant="segmented"
+                  size="xs"
+                  className="ml-auto"
                   value={[raw ? 'raw' : 'clean']}
                   onValueChange={(values) => {
                     if (values[0] === 'raw' || values[0] === 'clean')
                       setMode({ kind: values[0], expanded: mode.expanded })
                   }}
                 >
-                  <span className="history-segment-thumb" aria-hidden="true" />
                   <ToggleGroupItem value="clean">Clean</ToggleGroupItem>
-                  <ToggleGroupItem value="raw">Raw transcript</ToggleGroupItem>
+                  <ToggleGroupItem value="raw" tone="raw">
+                    Raw transcript
+                  </ToggleGroupItem>
                 </ToggleGroup>
               )}
             </>
@@ -259,7 +268,11 @@ export function HistoryCard({
           <div
             key={`${raw}-${entry.text}`}
             ref={text}
-            className={`history-body history-text-enter ${mode.expanded ? '' : 'history-clamp'}`}
+            className={cn(
+              'animate-crossfade text-[14.5px]/[1.55] text-pretty wrap-anywhere whitespace-pre-wrap text-foreground transition-opacity duration-200',
+              busy && 'opacity-38',
+              !mode.expanded && 'line-clamp-4',
+            )}
           >
             {raw && entry.rawText !== null ? (
               <RawDiff raw={entry.rawText} clean={entry.text} />
@@ -271,8 +284,8 @@ export function HistoryCard({
         {(clamped || mode.expanded) && (
           <Button
             variant="ghost"
-            size="sm"
-            className="history-expand"
+            size="xs"
+            className="mt-0.5 -ml-2"
             aria-expanded={mode.expanded}
             onClick={() => setMode({ ...mode, expanded: !mode.expanded })}
           >
@@ -280,24 +293,24 @@ export function HistoryCard({
           </Button>
         )}
         {raw && (
-          <div className="history-diff-legend">
-            <del>removed</del>
-            <ins>added</ins>
+          <div className="mt-1.25 flex gap-2.5 text-xs">
+            <Removed>removed</Removed>
+            <Added>added</Added>
           </div>
         )}
-        <div className="history-note">
+        <div className="mt-2 flex flex-wrap items-center gap-2 empty:hidden">
           {(entry.error || entry.cleanupError) && (
-            <div className="history-error">
+            <Alert variant="destructive" size="inline" role="note" className="min-w-40 flex-1">
               <AlertCircle aria-hidden="true" />
-              <span>
+              <AlertDescription>
                 {entry.error}
                 {entry.error && entry.cleanupError && <br />}
                 {entry.cleanupError && `Cleanup failed: ${entry.cleanupError}`}
-              </span>
-            </div>
+              </AlertDescription>
+            </Alert>
           )}
           {entry.actions.some((value) => value !== 'transcribe') && (
-            <div className="history-retry">
+            <div className="ml-auto flex gap-2">
               {entry.actions
                 .filter((value) => value !== 'transcribe')
                 .map((value) => (
@@ -318,6 +331,6 @@ export function HistoryCard({
           )}
         </div>
       </HistoryCardFrame>
-    </li>
+    </CardItem>
   )
 }

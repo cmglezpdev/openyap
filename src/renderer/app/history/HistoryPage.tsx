@@ -13,6 +13,7 @@ import {
   EmptyTitle,
 } from '@/components/ui/empty'
 import { dayKey, dayLabel } from './format'
+import { DayLabel } from './CardParts'
 import { HistoryCard } from './HistoryCard'
 import { HistorySkeleton } from './HistorySkeleton'
 import { HistoryToolbar } from './HistoryToolbar'
@@ -71,7 +72,7 @@ export function HistoryPage({ active }: { active: boolean }) {
   }
 
   return (
-    <main className="history-page" aria-busy={clearing}>
+    <main className="px-6 pb-8 max-[780px]:px-4.5" aria-busy={clearing}>
       <HistoryToolbar {...data} active={active} onClear={clear} />
       {data.error && (
         <Alert variant="destructive">
@@ -85,7 +86,7 @@ export function HistoryPage({ active }: { active: boolean }) {
       )}
       {!data.loaded && !data.error && <HistorySkeleton />}
       {data.loaded && data.entries.length === 0 && (
-        <Empty className="history-empty">
+        <Empty className="min-h-75">
           <EmptyHeader>
             <EmptyMedia variant="icon">{filtered ? <SearchX /> : <History />}</EmptyMedia>
             <EmptyTitle>{filtered ? 'No dictations found' : 'No dictations yet.'}</EmptyTitle>
@@ -104,10 +105,12 @@ export function HistoryPage({ active }: { active: boolean }) {
           )}
         </Empty>
       )}
-      <div className="history-list" ref={list}>
+      <div ref={list}>
         {Array.from(groups, ([key, { at, entries }]) => (
           <section key={key} aria-label={dayLabel(at, data.now)}>
-            <h2 className="history-day">{dayLabel(at, data.now)}</h2>
+            <DayLabel>
+              <h2>{dayLabel(at, data.now)}</h2>
+            </DayLabel>
             <ul aria-label="Dictations">
               {entries.map((entry) => (
                 <HistoryCard key={entry.id} entry={entry} now={data.now} onDeleted={data.refresh} />

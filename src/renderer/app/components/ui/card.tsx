@@ -1,19 +1,67 @@
 import * as React from "react"
+import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "cn"
+
+const cardVariants = cva(
+  "group/card relative flex flex-col gap-(--card-spacing) overflow-hidden rounded-xl border bg-surface py-(--card-spacing) text-sm text-card-foreground transition-[translate,border-color,box-shadow,background-color] duration-300 ease-smooth [--card-spacing:--spacing(4)] has-data-[slot=card-footer]:pb-0 data-[size=sm]:[--card-spacing:--spacing(3.5)] data-[size=sm]:has-data-[slot=card-footer]:pb-0",
+  {
+    variants: {
+      variant: {
+        default: "border-border",
+        raw: "border-raw/30 bg-raw-surface",
+      },
+      // Lifts inside a CardItem. The item, not the card, takes the hover, so the lift cannot flicker.
+      interactive: {
+        true: "group-focus-within/card-item:-translate-y-0.5 group-focus-within/card-item:shadow-lift group-hover/card-item:-translate-y-0.5 group-hover/card-item:shadow-lift group-has-data-popup-open/card-item:-translate-y-0.5 group-has-data-popup-open/card-item:shadow-lift motion-reduce:translate-y-0!",
+      },
+    },
+    compoundVariants: [
+      {
+        variant: "default",
+        interactive: true,
+        className:
+          "group-focus-within/card-item:border-input group-hover/card-item:border-input group-has-data-popup-open/card-item:border-input",
+      },
+    ],
+    defaultVariants: {
+      variant: "default",
+    },
+  }
+)
+
+// One card in a list of cards. Set leaving to collapse it before it goes.
+function CardItem({
+  className,
+  leaving = false,
+  ...props
+}: React.ComponentProps<"li"> & { leaving?: boolean }) {
+  return (
+    <li
+      data-slot="card-item"
+      data-leaving={leaving}
+      className={cn(
+        "group/card-item grid grid-rows-[1fr] transition-[grid-template-rows,opacity,margin] duration-220 ease-smooth data-[leaving=true]:pointer-events-none data-[leaving=true]:mb-0 data-[leaving=true]:grid-rows-[0fr] data-[leaving=true]:opacity-0 *:data-[slot=card]:min-h-0",
+        className
+      )}
+      {...props}
+    />
+  )
+}
 
 function Card({
   className,
   size = "default",
+  variant = "default",
+  interactive,
   ...props
-}: React.ComponentProps<"div"> & { size?: "default" | "sm" }) {
+}: React.ComponentProps<"div"> &
+  VariantProps<typeof cardVariants> & { size?: "default" | "sm" }) {
   return (
     <div
       data-slot="card"
       data-size={size}
-      className={cn(
-        "group/card flex flex-col gap-(--card-spacing) overflow-hidden rounded-xl bg-card py-(--card-spacing) text-sm text-card-foreground ring-1 ring-foreground/10 [--card-spacing:--spacing(4)] has-data-[slot=card-footer]:pb-0 has-[>img:first-child]:pt-0 data-[size=sm]:[--card-spacing:--spacing(3)] data-[size=sm]:has-data-[slot=card-footer]:pb-0 *:[img:first-child]:rounded-t-xl *:[img:last-child]:rounded-b-xl",
-        className
-      )}
+      data-variant={variant}
+      className={cn(cardVariants({ variant, interactive }), className)}
       {...props}
     />
   )
@@ -83,7 +131,7 @@ function CardFooter({ className, ...props }: React.ComponentProps<"div">) {
     <div
       data-slot="card-footer"
       className={cn(
-        "flex items-center rounded-b-xl border-t bg-muted/50 p-(--card-spacing)",
+        "flex min-h-10 flex-wrap items-center gap-x-3.5 gap-y-2 border-t px-(--card-spacing) py-1.25",
         className
       )}
       {...props}
@@ -93,6 +141,7 @@ function CardFooter({ className, ...props }: React.ComponentProps<"div">) {
 
 export {
   Card,
+  CardItem,
   CardHeader,
   CardFooter,
   CardTitle,

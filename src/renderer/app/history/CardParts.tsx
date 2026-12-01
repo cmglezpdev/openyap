@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import type { ComponentProps, ReactNode } from 'react'
 import { AppWindow, AudioLines, CircleDollarSign, Copy, EllipsisVertical, Text } from 'lucide-react'
 import type { HistoryEntry } from '@shared/app-ipc'
 import { Card, CardContent, CardFooter } from '@/components/ui/card'
@@ -21,14 +21,33 @@ export function HistoryCardFrame({
   busy?: boolean
 }) {
   return (
-    <Card className="history-card" data-raw={raw} aria-busy={busy}>
-      <CardContent className="history-card-content">
-        <div className="history-card-top">{top}</div>
+    <Card size="sm" variant={raw ? 'raw' : 'default'} interactive aria-busy={busy}>
+      <CardContent>
+        <div className="mb-1.5 flex h-4.5 items-center gap-1.5 pr-14 text-xs text-muted-foreground">
+          {top}
+        </div>
         {actions}
         {children}
       </CardContent>
-      {footer && <CardFooter className="history-card-footer">{footer}</CardFooter>}
+      {footer && <CardFooter>{footer}</CardFooter>}
     </Card>
+  )
+}
+
+export function DayLabel({ children }: { children: ReactNode }) {
+  return (
+    <div className="mt-5 mb-2 min-h-4.5 pl-0.5 text-sm/4.5 font-medium text-muted-foreground in-[section:first-child]:mt-2 in-[[role=status]]:mt-2">
+      {children}
+    </div>
+  )
+}
+
+function Meta(props: ComponentProps<'span'>) {
+  return (
+    <span
+      {...props}
+      className="inline-flex min-w-0 items-center gap-1.25 text-xs whitespace-nowrap text-muted-foreground tabular-nums *:[svg]:size-3.25 *:[svg]:shrink-0 *:[svg]:opacity-80"
+    />
   )
 }
 
@@ -36,37 +55,34 @@ export function HistoryMetadata({ entry }: { entry: HistoryEntry | null }) {
   return (
     <>
       {(entry === null || entry.words !== null) && (
-        <span className="history-meta" aria-label={entry ? `${entry.words} words` : undefined}>
+        <Meta aria-label={entry ? `${entry.words} words` : undefined}>
           <Text aria-hidden="true" />
           {entry ? `${entry.words} words` : <Skeleton className="h-3 w-12" />}
-        </span>
+        </Meta>
       )}
       {(entry === null || entry.audioSeconds !== null) && (
-        <span
-          className="history-meta"
-          aria-label={entry ? `${entry.audioSeconds} seconds of audio` : undefined}
-        >
+        <Meta aria-label={entry ? `${entry.audioSeconds} seconds of audio` : undefined}>
           <AudioLines aria-hidden="true" />
           {entry ? formatDuration(entry.audioSeconds ?? 0) : <Skeleton className="h-3 w-7" />}
-        </span>
+        </Meta>
       )}
       {(entry === null || entry.costUsd !== null) && (
-        <span className="history-meta" aria-label="Cost">
+        <Meta aria-label="Cost">
           <CircleDollarSign aria-hidden="true" />
           {entry ? formatCost(entry.costUsd ?? 0) : <Skeleton className="h-3 w-9" />}
-        </span>
+        </Meta>
       )}
       {(entry === null || entry.target !== null) && (
-        <span className="history-meta history-app">
+        <Meta>
           <AppWindow aria-hidden="true" />
-          <span className="truncate">
+          <span className="max-w-45 truncate">
             {entry ? (
               `${entry.target?.appName}${entry.target?.project ? ` / ${entry.target.project}` : ''}`
             ) : (
               <Skeleton className="h-3 w-20" />
             )}
           </span>
-        </span>
+        </Meta>
       )}
     </>
   )
@@ -74,7 +90,10 @@ export function HistoryMetadata({ entry }: { entry: HistoryEntry | null }) {
 
 export function ActionPlaceholders() {
   return (
-    <div className="history-actions history-placeholders" aria-hidden="true">
+    <div
+      className="absolute top-2 right-2 flex gap-4 p-1.75 opacity-45 *:size-4"
+      aria-hidden="true"
+    >
       <Copy />
       <EllipsisVertical />
     </div>
