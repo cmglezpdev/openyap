@@ -15,6 +15,15 @@ export type Theme = z.infer<typeof theme>
 export const providerKind = z.enum(['openai-compatible', 'gateway'])
 export const modelRole = z.enum(['transcription', 'cleanup'])
 
+export const keyName = z
+  .string()
+  .trim()
+  .min(1, 'Enter a name')
+  .max(60, 'Keep the name to 60 characters or fewer')
+
+export const keySecret = z.string().trim().min(5, 'Enter at least 5 characters').max(8192)
+export const cleanupPrompt = z.string().trim().min(1).max(20000)
+
 export const baseUrlMessage =
   'Enter a full URL starting with https:// (http:// is allowed for localhost). Do not include credentials, a query string, or a fragment.'
 
