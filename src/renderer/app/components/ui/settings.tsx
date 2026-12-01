@@ -8,7 +8,7 @@ import { InputGroup, InputGroupAddon, InputGroupInput } from './input-group'
 export function SettingsSection({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section aria-label={title} className="max-w-190">
-      <h2 className="mb-4 text-sm font-semibold leading-5">{title}</h2>
+      <h2 className="mb-3.5 text-[14px] leading-5 font-semibold tracking-[-0.01em]">{title}</h2>
       {children}
     </section>
   )
@@ -112,7 +112,7 @@ export function KeyCap({ down, children }: { down?: boolean; children: ReactNode
   return (
     <span
       className={cn(
-        'inline-flex h-6 min-w-6.5 items-center justify-center gap-1 rounded-md bg-linear-to-b from-foreground/20 to-foreground/12 px-1.75 text-xs font-medium text-foreground shadow-[inset_0_1px_0_var(--border),0_2px_0_1px_var(--background),0_3px_5px_var(--shell-shadow)] transition-transform duration-200 ease-spring',
+        'inline-flex h-6 min-w-6.5 items-center justify-center gap-1 rounded-md bg-linear-to-b from-[color-mix(in_oklab,var(--foreground)_21%,var(--card))] to-[color-mix(in_oklab,var(--foreground)_15%,var(--card))] px-1.75 text-xs font-medium text-foreground shadow-[inset_0_1px_0_var(--border),0_0_0_1px_color-mix(in_oklab,var(--background)_60%,transparent),0_2px_0_1px_color-mix(in_oklab,var(--foreground)_6%,var(--background)),0_3px_5px_1px_var(--shell-shadow)] transition-transform duration-200 ease-spring',
         down && 'translate-y-0.5 scale-95',
       )}
     >
@@ -125,7 +125,7 @@ export function SoundOption(props: React.ComponentProps<typeof RadioGroupOption>
   return (
     <RadioGroupOption
       {...props}
-      className="flex h-10.5 min-w-0 flex-1 items-center gap-3 px-3.5 text-left text-sm outline-none hover:bg-foreground/3 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring data-checked:font-medium"
+      className="flex h-10.5 min-w-0 flex-1 items-center gap-3 px-3.5 text-left text-sm outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring data-checked:font-medium"
     />
   )
 }

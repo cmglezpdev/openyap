@@ -10,7 +10,7 @@ export function SettingsPage() {
   if (!settings) return null
 
   return (
-    <div className="mt-1 grid gap-10">
+    <div className="mt-2.5 grid gap-10">
       <Appearance value={settings.theme} />
       <Hotkeys hotkeys={settings.hotkeys} />
       <Sound sound={settings.recordingSound} pauseMedia={settings.pauseMedia} />
