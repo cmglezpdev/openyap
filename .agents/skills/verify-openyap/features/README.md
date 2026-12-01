@@ -59,4 +59,4 @@ Only recipes run end to end through `control-openyap` are listed here. Add a lin
 
 - All eleven features: every recipe bullet, on commit `eecb84a`, run `default-20261130-041118`. Each file's first Gotcha names what was not run: `Show more` in History, Quit OpenYap in the tray, and the History handoff in onboarding.
 - `dictation`: `Record` through `Proof`, on commit `9049e55`.
-- `history`: Configure through Proof, run `default-20261130-031023`; one failed row became Ready to copy, audio removed, clipboard fingerprint unchanged, no new session.
+- `history`: Configure through Proof, run `default-20261130-031023`; one failed row became Ready to copy, clipboard fingerprint unchanged, no new session. That historical run removed audio; the current contract retains it.

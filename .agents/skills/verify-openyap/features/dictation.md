@@ -5,7 +5,7 @@ Dictation lets a user record speech from the pill, confirm it, and get the trans
 ## Sub-features
 
 - `dictation-record` starts a recording and shows live audio bars with Cancel and Confirm controls.
-- `dictation-deliver` transcribes, cleans up, and delivers the text, then deletes the audio file when cleanup succeeded.
+- `dictation-deliver` transcribes, cleans up, delivers the text, and keeps the audio file until the user deletes it.
 - `dictation-raw` delivers the raw transcript when no Cleanup model is saved.
 - `dictation-cancel` discards a recording with no audio file and no provider request.
 - `dictation-overlap` starts a second recording while the first is still processing.
@@ -32,11 +32,11 @@ Preconditions:
 - **Confirm.** Click the check button. Run `$C click --window pill --role button --name "Confirm recording"`. The session dot changes from `recording` to `transcribing` and the capsule shows `Transcribing…`, `Cleaning up…`, then `Pasting…`.
 - **Delivered.** Wait for the delivery. Run `$C sessions --wait-state delivered`. The session passes through `recording`, `transcribing`, `cleaning`, `ready`, `delivering`, `delivered`. The `delivered` entry has `finalText` `Verified dictation text.` and `target.bundleId` `test.clipboard`. Then `$C wait --window pill --css '[data-session-id]' --count 0` passes and the pill is idle.
 - **Provider calls.** Run `$C requests`. Besides one `GET /models` for each role that was configured, it lists one `POST /audio/transcriptions` with a body over 1000 bytes and one `POST /chat/completions`, both with the saved key's last four characters. For `dictation-raw` there is no `/chat/completions` and `finalText` equals the launch `--raw-text` (default `hello open yap`). The session still passes through `cleaning`.
-- **Audio removed.** Run `$C files`. No path starts with `recordings/`.
+- **Audio kept.** Run `$C files`. Each delivered dictation keeps its `recordings/<id>.webm` file.
 - **Clipboard after.** Run `$C clipboard --equals "Verified dictation text."`. `equals` is false and `sha256` matches the value from before.
-- **Cancel.** Start again, then click the cross. Run `$C click --window pill --role button --name "Start recording"`, `$C wait-audio`, `$C click --window pill --role button --name "Cancel recording"`, and `$C wait --window pill --css '[data-presentation="idle"]' --count 1`. `$C sessions` shows the new session ending in `cancelled` with no `transcribing`. `$C files` has no recording and `$C requests` has no new POST.
+- **Cancel.** Start again, then click the cross. Run `$C click --window pill --role button --name "Start recording"`, `$C wait-audio`, `$C click --window pill --role button --name "Cancel recording"`, and `$C wait --window pill --css '[data-presentation="idle"]' --count 1`. `$C sessions` shows the new session ending in `cancelled` with no `transcribing`. `$C files` has no new recording and `$C requests` has no new POST.
 - **Overlap.** Launch with `--provider-delay 2000`. Record, run `$C wait-audio`, and confirm, then run `$C wait --window pill --css '[data-state="transcribing"]' --count 1` and click `Start recording` again. `$C wait --window pill --css '[data-session-id]' --count 2` passes. Run `$C wait-audio`, confirm the second, and run `$C sessions --wait-state delivered --count 2 --timeout 20000`. `--count` is the number of delivered sessions since launch, so add the ones delivered earlier in the run. The first session is delivered before the second.
-- **Proof.** Run `$C screenshot --window pill --path dictation/idle.png` and keep `actions.jsonl`. The proof is the recording screenshot, the `delivered` session, the two provider POSTs, the empty `recordings/`, and the unchanged clipboard hash.
+- **Proof.** Run `$C screenshot --window pill --path dictation/idle.png` and keep `actions.jsonl`. The proof is the recording screenshot, the `delivered` session, the two provider POSTs, the retained recording, and the unchanged clipboard hash.
 
 ## Gotchas
 
@@ -44,6 +44,6 @@ Preconditions:
 - The pill body is a button only while idle or processing. While recording it is a group, and only the cross and check are buttons.
 - Delivery here writes to the clipboard and restores it. It does not send a paste keystroke. Real paste into an app is proven with `node scripts/live-paste.mjs textedit`, which takes focus and needs Accessibility permission.
 - The Toggle and Hold hotkey entry points do not fire in this instance. Report them as not driven, or run `node scripts/live-hotkey.mjs` when the user allows it.
-- A `failed` session at `transcribing` keeps its audio file in `recordings/`. So does a session delivered after a failed cleanup: the pill shows `Cleanup failed: <reason>. The raw transcript was pasted.` and History offers `Clean again`. A session delivered with no cleanup error, or a cancelled one, leaves none.
+- A `failed` session at `transcribing` keeps its audio file in `recordings/`. So does a session delivered after a failed cleanup: the pill shows `Cleanup failed: <reason>. The raw transcript was pasted.` and History offers `Clean again`. A session delivered with no cleanup error keeps its recording too. Cancelling adds no recording.
 - If the user copies something during the 80 ms delivery window, the clipboard hash changes for a reason unrelated to OpenYap. Rerun the step before reporting a clipboard failure.
 - The cleanup step is skipped silently when no Cleanup model is saved. Check `requests`, not the pill label, to tell which path ran.
