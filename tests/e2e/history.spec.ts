@@ -356,6 +356,13 @@ test('history paginates newest first, expands text and preserves focus and scrol
     await copy.scrollIntoViewIfNeeded()
     await copy.focus()
 
+    // Focus lifts the card, so its position is stable only after the transition.
+    await rows
+      .last()
+      .evaluate((row) =>
+        Promise.all(row.getAnimations({ subtree: true }).map((animation) => animation.finished)),
+      )
+
     const before = await copy.boundingBox()
     const { db: changed } = openDatabase(userData)
 
