@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { expect, test } from '@playwright/test'
+import { navigate } from './p8-helpers'
 import { captureEvidence } from './evidence'
 import { cleanup, launch, temporaryUserData, windowByTitle } from './helpers'
 
@@ -10,6 +11,9 @@ test('the shortcut recorder rebinds both hotkeys, rejects a conflict, cancels on
 
   try {
     const page = await windowByTitle(app, 'OpenYap')
+
+    await navigate(page, 'Settings')
+
     const card = page.locator('[data-slot="card"][aria-label="Hotkeys"]')
     const toggle = card.getByRole('group', { name: 'Toggle' })
     const hold = card.getByRole('group', { name: 'Hold' })

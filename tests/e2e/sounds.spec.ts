@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { expect, test } from '@playwright/test'
+import { navigate } from './p8-helpers'
 import { recordingSound } from '@shared/sounds'
 import { configuredCapture } from './configured-capture'
 import { audioAudible, cleanup, launch, temporaryUserData, windowByTitle } from './helpers'
@@ -13,6 +14,8 @@ test('recording sounds preview in order, save on change, and survive a reload', 
     const page = await windowByTitle(app, 'OpenYap')
 
     expect(new URL(page.url()).protocol).toBe('file:')
+
+    await navigate(page, 'Settings')
 
     const card = page.locator('[data-slot="card"][aria-label="Recording sound"]')
     const select = card.getByRole('combobox', { name: 'Recording sound' })
@@ -71,6 +74,8 @@ test('built file pages play recording cues for every sound', async () => {
     const pill = await windowByTitle(app, 'OpenYap Pill')
 
     expect(new URL(pill.url()).protocol).toBe('file:')
+
+    await navigate(page, 'Settings')
 
     const select = page.getByRole('combobox', { name: 'Recording sound' })
 

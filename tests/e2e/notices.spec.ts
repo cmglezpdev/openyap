@@ -208,11 +208,12 @@ test('clearing a saved cleanup model makes the next recording deliver the raw tr
   try {
     await configureCompatible(h.page, h.server.url, 'notice-fixture-key-5678')
 
-    const card = h.page.locator('[data-slot="card"][aria-label="Cleanup"]')
+    expect(
+      await h.page.evaluate(() =>
+        window.openyapApp.saveModelConfig({ role: 'cleanup', config: null }),
+      ),
+    ).toMatchObject({ ok: true, value: { models: { cleanup: null } } })
 
-    await card.getByRole('button', { name: 'Clear', exact: true }).click()
-    await expect(card.getByRole('status')).toHaveText('Cleared')
-    await expect(card.getByRole('button', { name: 'Clear', exact: true })).toHaveCount(0)
     await h.record()
 
     await expect

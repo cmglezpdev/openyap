@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test'
 import type { ElectronApplication, Page } from '@playwright/test'
 import { providerServer } from '@main/providers/test-server'
 import { cleanup, launch, temporaryUserData, windowByTitle } from './helpers'
-import { saveClipboard, restoreClipboard } from './provider-helpers'
+import { configureModels, saveClipboard, restoreClipboard } from './provider-helpers'
 import { dictate, navigate } from './p8-helpers'
 import { seedUsage } from '@main/storage/usage-fixture'
 
@@ -24,26 +24,15 @@ async function localGateway(app: ElectronApplication, url: string): Promise<void
 }
 
 async function configureGateway(page: Page, cleanup = false): Promise<void> {
-  for (const role of cleanup ? ['Transcription', 'Cleanup'] : ['Transcription']) {
-    const card = page.getByLabel(role, { exact: true })
-
-    await card.getByLabel('Provider', { exact: true }).selectOption('gateway')
-    if (role === 'Transcription') {
-      await card.getByLabel('New API key', { exact: true }).fill('analytics-gateway-fixture-1234')
-      await card.getByRole('button', { name: 'Add key', exact: true }).click()
-      await expect(card.getByLabel('New API key', { exact: true })).toHaveValue('')
-    } else await card.getByLabel('Stored key', { exact: true }).selectOption({ label: '••••1234' })
-
-    await card.getByRole('button', { name: 'Load models', exact: true }).click()
-    await expect(card.locator('datalist option')).toHaveCount(2)
-
-    await card
-      .getByLabel('Model', { exact: true })
-      .fill(role === 'Transcription' ? 'openai/whisper-1' : 'openai/gpt-4o-mini')
-
-    await card.getByRole('button', { name: 'Save', exact: true }).click()
-    await expect(card.getByRole('status')).toHaveText('Saved')
-  }
+  await configureModels(
+    page,
+    { provider: 'gateway', baseUrl: null },
+    'analytics-gateway-fixture-1234',
+    {
+      transcription: 'openai/whisper-1',
+      ...(cleanup ? { cleanup: 'openai/gpt-4o-mini' } : {}),
+    },
+  )
 }
 
 async function expectAudioUsage(page: Page, count: number): Promise<void> {

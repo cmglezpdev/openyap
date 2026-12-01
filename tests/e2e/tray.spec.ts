@@ -92,18 +92,15 @@ test('tray uses the pill toggle, routes pages and shows live recording status', 
     await expect(pill.locator('.capsule')).toHaveAttribute('data-presentation', 'recording')
     await pill.getByRole('button', { name: 'Cancel recording', exact: true }).click()
 
-    await page
-      .locator('[aria-label="Transcription"]')
-      .getByRole('button', { name: 'Clear', exact: true })
-      .click()
-
-    await expect(page.locator('[aria-label="Transcription"]').getByRole('status')).toHaveText(
-      'Cleared',
-    )
+    expect(
+      await page.evaluate(() =>
+        window.openyapApp.saveModelConfig({ role: 'transcription', config: null }),
+      ),
+    ).toMatchObject({ ok: true, value: { models: { transcription: null } } })
 
     await clickTray(app, 'history')
     await clickTray(app, 'toggle')
-    await expect(page.getByRole('heading', { name: 'Settings', exact: true })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Speech to text', exact: true })).toBeVisible()
     await expect(pill.locator('.capsule')).toHaveAttribute('data-presentation', 'idle')
   } finally {
     await cleanup(app, userData)

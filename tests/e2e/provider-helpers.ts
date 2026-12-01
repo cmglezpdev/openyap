@@ -2,6 +2,7 @@ import { readdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { expect } from '@playwright/test'
 import type { ElectronApplication, Page } from '@playwright/test'
+import type { ProviderKind } from '@shared/settings'
 
 export async function saveClipboard(app: ElectronApplication) {
   const saved = await app.evaluate(async ({ clipboard }) =>
@@ -62,42 +63,57 @@ export async function restoreClipboard(
   }, saved)
 }
 
+/** Saves a key and models over IPC, so no page has to look a certain way, and reloads the window. */
+export async function configureModels(
+  page: Page,
+  source: { provider: ProviderKind; baseUrl: string | null },
+  key: string,
+  models: { transcription?: string; cleanup?: string },
+): Promise<void> {
+  await page.evaluate(
+    async ({ source, key, models }) => {
+      const added = await window.openyapApp.addKey({ name: 'E2E key', key, ...source })
+
+      if (!added.ok) throw new Error(added.error)
+
+      for (const role of ['transcription', 'cleanup'] as const) {
+        const model = models[role]
+
+        if (!model) continue
+
+        const saved = await window.openyapApp.saveModelConfig({
+          role,
+          config:
+            source.provider === 'gateway'
+              ? { provider: 'gateway', baseUrl: null, keyRef: added.value.ref, model }
+              : {
+                  provider: 'openai-compatible',
+                  baseUrl: source.baseUrl,
+                  keyRef: added.value.ref,
+                  model,
+                },
+        })
+
+        if (!saved.ok) throw new Error(saved.error)
+      }
+    },
+    { source, key, models },
+  )
+
+  await page.reload()
+  await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible()
+}
+
 export async function configureCompatible(
   page: Page,
   url: string,
   key: string,
   roles: readonly ('Transcription' | 'Cleanup')[] = ['Transcription', 'Cleanup'],
 ): Promise<void> {
-  await page.evaluate(
-    async ({ url, key, roles }) => {
-      const added = await window.openyapApp.addKey({
-        name: 'E2E key',
-        key,
-        provider: 'openai-compatible',
-        baseUrl: url,
-      })
-
-      if (!added.ok) throw new Error(added.error)
-
-      for (const role of roles) {
-        const saved = await window.openyapApp.saveModelConfig({
-          role: role === 'Transcription' ? 'transcription' : 'cleanup',
-          config: {
-            provider: 'openai-compatible',
-            baseUrl: url,
-            keyRef: added.value.ref,
-            model: role === 'Transcription' ? 'whisper-1' : 'cleanup-model',
-          },
-        })
-
-        if (!saved.ok) throw new Error(saved.error)
-      }
-    },
-    { url, key, roles },
-  )
-
-  await page.reload()
-  await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible()
+  await configureModels(page, { provider: 'openai-compatible', baseUrl: url }, key, {
+    ...(roles.includes('Transcription') ? { transcription: 'whisper-1' } : {}),
+    ...(roles.includes('Cleanup') ? { cleanup: 'cleanup-model' } : {}),
+  })
 }
 
 export async function keyMatches(directory: string, key: string): Promise<string[]> {

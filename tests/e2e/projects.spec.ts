@@ -11,6 +11,9 @@ test('project rules validate the shared template, preserve drafts and save edits
 
   try {
     const page = await windowByTitle(app, 'OpenYap')
+
+    await navigate(page, 'Settings')
+
     const card = page.getByLabel('Projects', { exact: true })
 
     await card.getByRole('button', { name: 'Add rule', exact: true }).click()
@@ -23,7 +26,7 @@ test('project rules validate the shared template, preserve drafts and save edits
     await card.scrollIntoViewIfNeeded()
     await captureEvidence(page, 'p8-settings.png')
     await card.getByLabel('Window title pattern', { exact: true }).fill('* — {project} — Editor')
-    await navigate(page, 'Prompt')
+    await navigate(page, 'Cleanup')
     await navigate(page, 'Settings')
 
     await expect(card.getByLabel('Window title pattern', { exact: true })).toHaveValue(
