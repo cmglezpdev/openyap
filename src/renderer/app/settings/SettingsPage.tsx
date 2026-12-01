@@ -1,8 +1,8 @@
 import { useSettings } from '@/settings-context'
-import { HotkeyCard } from './HotkeyCard'
-import { ProjectsCard } from './ProjectsCard'
-import { AppearanceCard } from './AppearanceCard'
-import { SoundCard } from './SoundCard'
+import { Appearance } from './Appearance'
+import { Hotkeys } from './Hotkeys'
+import { Sound } from './Sound'
+import { Projects } from './Projects'
 
 export function SettingsPage() {
   const { settings } = useSettings()
@@ -10,11 +10,11 @@ export function SettingsPage() {
   if (!settings) return null
 
   return (
-    <div className="grid gap-5">
-      <AppearanceCard value={settings.theme} />
-      <HotkeyCard hotkeys={settings.hotkeys} />
-      <SoundCard sound={settings.recordingSound} pauseMedia={settings.pauseMedia} />
-      <ProjectsCard rules={settings.projectRules} />
+    <div className="mt-1 grid gap-10">
+      <Appearance value={settings.theme} />
+      <Hotkeys hotkeys={settings.hotkeys} />
+      <Sound sound={settings.recordingSound} pauseMedia={settings.pauseMedia} />
+      <Projects rules={settings.projectRules} />
     </div>
   )
 }

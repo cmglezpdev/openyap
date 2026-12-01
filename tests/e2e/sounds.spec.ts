@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { expect, test } from '@playwright/test'
 import { navigate } from './p8-helpers'
-import { recordingSound } from '@shared/sounds'
+import { recordingSound, recordingSoundLabels } from '@shared/sounds'
 import { configuredCapture } from './configured-capture'
 import { audioAudible, cleanup, launch, temporaryUserData, windowByTitle } from './helpers'
 
@@ -17,25 +17,13 @@ test('recording sounds preview in order, save on change, and survive a reload', 
 
     await navigate(page, 'Settings')
 
-    const card = page.locator('[data-slot="card"][aria-label="Recording sound"]')
-    const select = card.getByRole('combobox', { name: 'Recording sound' })
+    const card = page.getByRole('region', { name: 'Sound', exact: true })
+    const group = card.getByRole('radiogroup', { name: 'Recording sound' })
 
-    await expect(select).toHaveValue('felt')
-
-    await expect(select.locator('option')).toHaveText([
-      'Felt',
-      'Felt duo',
-      'Thock',
-      'Pop',
-      'Tick',
-      'Chime',
-      'Off',
-    ])
-
-    await select.selectOption('tick')
-    await expect(select).toBeEnabled()
-    await card.getByRole('button', { name: 'Play', exact: true }).click()
-    await expect(card.getByRole('button', { name: 'Play', exact: true })).toBeEnabled()
+    await expect(group.getByRole('radio', { name: 'Felt', exact: true })).toBeChecked()
+    await expect(group.getByRole('radio')).toHaveCount(7)
+    await group.getByRole('radio', { name: 'Tick', exact: true }).click()
+    await expect(card.getByRole('button', { name: 'Play Tick', exact: true })).toBeVisible()
 
     const marks = await page.evaluate(() =>
       performance
@@ -51,14 +39,15 @@ test('recording sounds preview in order, save on change, and survive a reload', 
 
     expect((marks[1]?.at ?? 0) - (marks[0]?.at ?? 0)).toBeGreaterThanOrEqual(170)
     await page.reload()
-    await expect(select).toHaveValue('tick')
+    await expect(group.getByRole('radio', { name: 'Tick', exact: true })).toBeChecked()
 
     expect(JSON.parse(await readFile(join(userData, 'settings.json'), 'utf8')).recordingSound).toBe(
       'tick',
     )
 
-    await select.selectOption('off')
-    await expect(card.getByRole('button', { name: 'Play', exact: true })).toBeDisabled()
+    await group.getByRole('radio', { name: 'Off', exact: true }).click()
+    await expect(group.getByRole('radio', { name: 'Off', exact: true })).toBeChecked()
+    await expect(card.getByRole('button', { name: 'Play Off' })).toHaveCount(0)
   } finally {
     await cleanup(app, userData)
   }
@@ -77,11 +66,20 @@ test('built file pages play recording cues for every sound', async () => {
 
     await navigate(page, 'Settings')
 
-    const select = page.getByRole('combobox', { name: 'Recording sound' })
+    const group = page.getByRole('radiogroup', { name: 'Recording sound' })
 
     for (const sound of recordingSound.options) {
-      await select.selectOption(sound)
-      await expect(select).toBeEnabled()
+      await group.getByRole('radio', { name: recordingSoundLabels[sound], exact: true }).click()
+
+      await expect(
+        group.getByRole('radio', { name: recordingSoundLabels[sound], exact: true }),
+      ).toBeChecked()
+
+      if (sound !== 'off')
+        await expect(
+          page.getByRole('button', { name: `Play ${recordingSoundLabels[sound]}`, exact: true }),
+        ).toBeVisible()
+
       await pill.getByRole('button', { name: 'Start recording', exact: true }).click()
       await audioAudible(pill)
       await pill.getByRole('button', { name: 'Confirm recording' }).click()

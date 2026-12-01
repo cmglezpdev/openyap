@@ -13,7 +13,7 @@ test('pause media defaults on, saves on change, and survives a reload', async ()
 
     await navigate(page, 'Settings')
 
-    const checkbox = page.getByRole('checkbox', { name: 'Pause media while recording' })
+    const checkbox = page.getByRole('switch', { name: 'Pause media while recording' })
 
     await expect(checkbox).toBeChecked()
     await checkbox.uncheck()
