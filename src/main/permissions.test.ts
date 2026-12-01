@@ -139,6 +139,31 @@ test('permission requests deny mixed media, subframes, wrong pages, and unrelate
   expect(callback).toHaveBeenCalledWith(false)
 })
 
+test('only the main app page may write the clipboard, and no page may read it', () => {
+  const { pill, first, unrelated, check, request } = setup()
+  const details = { isMainFrame: true, requestingUrl: 'file:///app/app/index.html#dictionary' }
+  const write = 'clipboard-sanitized-write'
+
+  const asked = (sender: Electron.WebContents, permission: typeof write | 'clipboard-read') => {
+    const callback = vi.fn()
+
+    request(sender, permission, callback, details)
+
+    return callback.mock.calls[0]?.[0] as unknown
+  }
+
+  expect(check(first.webContents, write, '', details)).toBe(true)
+  expect(asked(first.webContents, write)).toBe(true)
+  expect(check(first.webContents, write, '', { ...details, isMainFrame: false })).toBe(false)
+  expect(check(unrelated.webContents, write, '', details)).toBe(false)
+  expect(asked(unrelated.webContents, write)).toBe(false)
+  expect(asked(first.webContents, 'clipboard-read')).toBe(false)
+
+  expect(
+    check(pill.webContents, write, '', { ...details, requestingUrl: pill.webContents.getURL() }),
+  ).toBe(false)
+})
+
 test.runIf(process.platform === 'darwin')(
   'macOS permission denial or error reaches the renderer as denied',
   async () => {

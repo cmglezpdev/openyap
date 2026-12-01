@@ -19,15 +19,24 @@ export function installPermissions(pill: BrowserWindow, getMain: () => BrowserWi
     )
   }
 
+  // Copy buttons of the app window. It is write only: a page cannot read the clipboard.
+  const copies = (sender: WebContents | null, permission: string): boolean =>
+    permission === 'clipboard-sanitized-write' && sender !== contents
+
   contents.session.setPermissionCheckHandler(
     (sender, permission, _origin, details) =>
-      permission === 'media' &&
+      (copies(sender, permission) || (permission === 'media' && details.mediaType === 'audio')) &&
       details.isMainFrame &&
-      details.mediaType === 'audio' &&
       trusted(sender, details.requestingUrl ?? ''),
   )
 
   contents.session.setPermissionRequestHandler((sender, permission, callback, details) => {
+    if (copies(sender, permission)) {
+      callback(details.isMainFrame && trusted(sender, details.requestingUrl))
+
+      return
+    }
+
     if (
       permission !== 'media' ||
       !details.isMainFrame ||
