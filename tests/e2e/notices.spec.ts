@@ -95,9 +95,7 @@ test('the pill is disabled on first launch, shows setup help, records nothing, a
 
     await capsule.hover()
 
-    await expect(h.pill.getByRole('status')).toHaveText(
-      'Choose a speech to text model first.',
-    )
+    await expect(h.pill.getByRole('status')).toHaveText('Choose a speech to text model first.')
 
     await expect(h.pill.getByText('Error', { exact: true })).toHaveCount(0)
     await h.pill.waitForTimeout(250)

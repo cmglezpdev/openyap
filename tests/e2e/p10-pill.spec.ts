@@ -276,9 +276,7 @@ test('the disabled pill and the setup notice use the same black and gray', async
     await captureEvidence(pill, 'p10-pill-disabled.png', evidence)
     await pill.locator('.capsule').hover()
 
-    await expect(pill.getByRole('status')).toHaveText(
-      'Choose a speech to text model first.',
-    )
+    await expect(pill.getByRole('status')).toHaveText('Choose a speech to text model first.')
 
     await settled(pill)
     await captureEvidence(pill, 'p10-pill-setup-notice.png', evidence)
