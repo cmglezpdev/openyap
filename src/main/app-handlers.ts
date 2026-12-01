@@ -1,3 +1,5 @@
+import { countWords } from '@shared/words'
+import type { HistoryManagement } from './history-management'
 import type { Usage } from './storage/usage'
 import { availableActions } from './history-actions'
 import type { HistoryActions } from './history-actions'
@@ -26,6 +28,7 @@ export function createAppHandlers({
   usage,
   actions,
   copyText,
+  historyManagement,
 }: {
   platform: Pick<Platform, 'accessibility' | 'requestAccessibility'>
   hotkeys: { suspend(suspended: boolean): void }
@@ -34,6 +37,7 @@ export function createAppHandlers({
   providers: Providers
   usage: Usage
   history: History
+  historyManagement: HistoryManagement
   historyWarning: string | null
   actions: HistoryActions
   copyText(text: string): Promise<void>
@@ -119,17 +123,26 @@ export function createAppHandlers({
     async listUsage() {
       return usage.list()
     },
-    async listHistory({ limit }) {
-      const { rows, more } = history.list(limit)
+    async listHistory({ limit, ...query }) {
+      const { rows, more, total } = history.list(limit, query)
 
       return {
         more,
+        total,
         warning: historyWarning,
         entries: rows.map((row) => ({
           id: row.id,
           startedAt: row.startedAt,
           state: row.state,
           text: row.finalText ?? row.rawText,
+          rawText: row.finalText !== null && row.rawText !== row.finalText ? row.rawText : null,
+          words:
+            (row.finalText ?? row.rawText) === null
+              ? null
+              : countWords(row.finalText ?? row.rawText ?? ''),
+          costUsd: row.costUsd,
+          audioSeconds: row.audioSeconds,
+          hasAudio: historyManagement.hasAudio(row),
           error: row.error,
           cleanupError: row.cleanupError,
           target: row.target,
@@ -137,6 +150,27 @@ export function createAppHandlers({
           busy: actions.isBusy(row.id),
         })),
       }
+    },
+    async listHistoryFilters() {
+      return history.filters()
+    },
+    async historyStorage() {
+      return historyManagement.storage()
+    },
+    async deleteHistoryEntry({ id }) {
+      historyManagement.deleteEntry(id)
+    },
+    async undoDeleteHistoryEntry({ id }) {
+      historyManagement.undoDeleteEntry(id)
+    },
+    async clearHistory() {
+      historyManagement.clear()
+    },
+    async deleteHistoryAudio() {
+      historyManagement.deleteAudio()
+    },
+    async revealHistoryAudio({ id }) {
+      historyManagement.revealAudio(id)
     },
     async listDictatedApps() {
       return history.apps()

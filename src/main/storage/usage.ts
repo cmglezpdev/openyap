@@ -1,12 +1,23 @@
 import type { DatabaseSync } from 'node:sqlite'
 import { z } from 'zod'
 import { newUsageRecord, usageEntry } from '@shared/usage'
+import type { SessionId } from '@shared/session'
 import type { NewUsageRecord, UsageEntry } from '@shared/usage'
 
 export type Usage = ReturnType<typeof createUsage>
 
 export function createUsage(db: DatabaseSync) {
   const listeners = new Set<() => void>()
+
+  function changed(): void {
+    for (const listener of [...listeners]) {
+      try {
+        listener()
+      } catch (error) {
+        console.error('Usage subscriber failed', error)
+      }
+    }
+  }
 
   const insert = db.prepare(`INSERT INTO usage
     (session_id, kind, created_at, provider, model, text, elapsed_ms, audio_seconds, input_tokens, output_tokens, cost_usd, words)
@@ -31,13 +42,11 @@ export function createUsage(db: DatabaseSync) {
         row.words,
       )
 
-      for (const listener of [...listeners]) {
-        try {
-          listener()
-        } catch (error) {
-          console.error('Usage subscriber failed', error)
-        }
-      }
+      changed()
+    },
+    eraseText(sessionId: SessionId): void {
+      db.prepare("UPDATE usage SET text = '' WHERE session_id = ?").run(sessionId)
+      changed()
     },
     list(): UsageEntry[] {
       return z.array(usageEntry).parse(

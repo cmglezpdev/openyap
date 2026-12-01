@@ -156,7 +156,7 @@ test('the pill is disabled on first launch, shows setup help, records nothing, a
   }
 })
 
-test('with transcription configured and cleanup not configured, a recording delivers raw text and deletes the audio', async () => {
+test('with transcription configured and cleanup not configured, a recording delivers raw text and keeps the audio', async () => {
   const h = await scenario({ rawText: 'Raw transcript from the provider.' })
 
   try {
@@ -178,7 +178,7 @@ test('with transcription configured and cleanup not configured, a recording deli
       ),
     ).toBe(true)
 
-    await expect.poll(h.files).toEqual([])
+    await expect.poll(h.files).toHaveLength(1)
 
     expect(
       h.server.requests.filter((request) => request.path === '/audio/transcriptions'),

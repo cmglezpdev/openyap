@@ -3,6 +3,7 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { openDatabase } from './storage/database'
 import { createUsage } from './storage/usage'
 import { createHistory } from './storage/history'
+import { createHistoryManagement } from './history-management'
 import { createHistoryActions } from './history-actions'
 import { mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -39,7 +40,7 @@ afterEach(() => {
 function createAppHandlers(
   deps: Omit<
     Parameters<typeof buildAppHandlers>[0],
-    'history' | 'historyWarning' | 'actions' | 'copyText' | 'usage'
+    'history' | 'historyWarning' | 'actions' | 'copyText' | 'usage' | 'historyManagement'
   >,
 ) {
   const directory = mkdtempSync(join(tmpdir(), 'openyap-handler-'))
@@ -55,17 +56,27 @@ function createAppHandlers(
     readFile: async () => new Uint8Array([1]),
   })
 
+  const usage = createUsage(database)
+
+  const actions = createHistoryActions({
+    ...deps,
+    history,
+    pipeline,
+    recordingPath: (id) => `${id}.webm`,
+  })
+
   return buildAppHandlers({
     ...deps,
     history,
     historyWarning,
-    usage: createUsage(database),
-    actions: createHistoryActions({
-      ...deps,
+    usage,
+    actions,
+    historyManagement: createHistoryManagement({
       history,
-      pipeline,
-      recordingPath: (id) => `${id}.webm`,
-      removeAudio: async () => {},
+      usage,
+      actions,
+      recordingPath: (id) => join(directory, `${id}.webm`),
+      showItemInFolder() {},
     }),
     copyText: async () => {},
   })
@@ -160,7 +171,6 @@ test('no IPC channel returns a stored key', async () => {
       dictation,
       settings,
       saveAudio: async () => 'failed.webm',
-      removeAudio: async () => {},
       sendCommand: () => {},
       publish: (snapshot) => {
         broadcasts.push(structuredClone(snapshot))

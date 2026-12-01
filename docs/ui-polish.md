@@ -66,11 +66,11 @@ Tasks for the UI polish pull request on branch `t3/pill-history-ui`. The first r
 
 ## Data work behind the History page
 
-- [ ] **D1.** Keep the audio after a successful delivery. Today `capture-controller.ts` and `history-actions.ts` delete it, and a startup sweep deletes what they miss.
-- [ ] **D2.** Change the "Keep audio files after delivery" decision in `docs/plan.md`, the checked item for the success path, and the tests that assert an empty recordings folder.
-- [ ] **D3.** Extend `listHistory` with search, filters, raw text, words, cost, audio length, and audio presence. Words, cost, and audio length already exist in the `usage` table.
-- [ ] **D4.** Add channels for delete, clear, delete audio, reveal, storage size, and filter options.
-- [ ] **D5.** Allow the `transcribe` action on delivered rows that have audio. Today `availableActions` returns none for them.
+- [x] **D1.** Keep audio after successful delivery and history recovery. The startup sweep removes released files from older databases only.
+- [x] **D2.** Change the "Keep audio files after delivery" decision in `docs/plan.md`, the checked item for the success path, and the tests that assert an empty recordings folder.
+- [x] **D3.** Extend `listHistory` with search, filters, raw text, words, cost, audio length, and audio presence. Count the shown text with the shared word segmenter. Read cost and audio length from `usage`.
+- [x] **D4.** Add channels for delete, clear, delete audio, reveal, storage size, and filter options.
+- [x] **D5.** Allow the `transcribe` action on settled delivered and recovered rows that have audio. Without a cleanup model, raw text becomes final text.
 
 ## Facts that limit the design
 
