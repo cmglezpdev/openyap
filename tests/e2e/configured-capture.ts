@@ -3,8 +3,13 @@ import { providerServer } from '@main/providers/test-server'
 import { cleanup, launch, windowByTitle } from './helpers'
 import { configureCompatible, restoreClipboard, saveClipboard } from './provider-helpers'
 
-export async function configuredCapture(userData: string, fakeMicrophone = true, fakeUi = true) {
-  const server = await providerServer('openai-compatible', { delay: 2000 })
+export async function configuredCapture(
+  userData: string,
+  fakeMicrophone = true,
+  fakeUi = true,
+  delay = 0,
+) {
+  const server = await providerServer('openai-compatible', { delay })
   const app = await launch(userData, fakeMicrophone, fakeUi)
   const clipboard = await saveClipboard(app)
 

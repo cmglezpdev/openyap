@@ -1,14 +1,36 @@
 name: CI
 
 on:
-  push:
   pull_request:
+  push:
+    branches:
+      - main
 
 permissions:
   contents: read
 
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version: '24.18.0'
+      - uses: pnpm/action-setup@v6.1.1
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test
+
+  e2e:
     runs-on: macos-26
     timeout-minutes: 15
     steps:
@@ -20,10 +42,14 @@ jobs:
       - run: pnpm install --frozen-lockfile
       # Electron 45 downloads its binary on first use, which would count against the first e2e test.
       - run: pnpm exec install-electron --no
-      - run: pnpm lint
-      - run: pnpm typecheck
-      - run: pnpm test
-      - run: pnpm build
+      - uses: actions/cache@v6.1.0
+        id: helper
+        with:
+          path: native/macos-helper/.build
+          key: helper-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('native/macos-helper/Package.swift', 'native/macos-helper/Sources/**', 'scripts/build-helper.mjs') }}
+      - if: steps.helper.outputs.cache-hit != 'true'
+        run: node scripts/build-helper.mjs
+      - run: pnpm exec electron-vite build
       - run: pnpm test:e2e
         env:
           OPENYAP_E2E_VISIBLE: '1'
