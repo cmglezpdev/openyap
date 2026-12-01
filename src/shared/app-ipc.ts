@@ -74,6 +74,7 @@ export const historyEntry = z
   .strict()
 
 export type HistoryEntry = z.infer<typeof historyEntry>
+
 export const appPage = z.enum([
   'history',
   'analytics',

@@ -12,6 +12,7 @@ export type ProviderRequest = {
 export async function providerServer(
   kind: ProviderKind,
   options: {
+    models?: unknown[]
     transcriptionCost?: number | string | null
     cleanupCost?: number | string | null
     audioSeconds?: number | null
@@ -67,39 +68,16 @@ export async function providerServer(
     }
     if (path.endsWith('/models')) {
       response.end(
-        JSON.stringify({ data: [{ id: 'whisper-1' }, { id: 'cleanup-model', name: 'Cleanup' }] }),
-      )
-    } else if (path.endsWith('/config')) {
-      response.end(
         JSON.stringify({
-          models: [
-            {
-              id: 'openai/whisper-1',
-              name: 'Whisper',
-              modelType: 'transcription',
-              specification: {
-                specificationVersion: 'v4',
-                provider: 'openai',
-                modelId: 'whisper-1',
-              },
-            },
-            {
-              id: 'openai/gpt-4o-mini',
-              name: 'Cleanup',
-              modelType: 'language',
-              specification: {
-                specificationVersion: 'v4',
-                provider: 'openai',
-                modelId: 'gpt-4o-mini',
-              },
-            },
-            {
-              id: 'other',
-              name: 'Other',
-              modelType: 'image',
-              specification: { specificationVersion: 'v4', provider: 'other', modelId: 'other' },
-            },
-          ],
+          data:
+            options.models ??
+            (kind === 'gateway'
+              ? [
+                  { id: 'openai/whisper-1', name: 'Whisper', type: 'transcription' },
+                  { id: 'openai/gpt-4o-mini', name: 'Cleanup', type: 'language' },
+                  { id: 'other', type: 'image' },
+                ]
+              : [{ id: 'whisper-1' }, { id: 'cleanup-model', name: 'Cleanup' }]),
         }),
       )
     } else if (path.endsWith('/audio/transcriptions') || path.endsWith('/transcription-model')) {

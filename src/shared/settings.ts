@@ -29,6 +29,8 @@ export const baseUrlMessage =
 
 export const baseUrl = z
   .string()
+  .trim()
+  .transform((value) => value.replace(/\/+$/, ''))
   .refine((value) => {
     const url = URL.parse(value)
 

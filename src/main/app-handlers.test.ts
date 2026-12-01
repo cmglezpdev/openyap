@@ -13,11 +13,7 @@ import { requests, requestNames } from '@shared/app-ipc'
 import { defaultHotkeys } from '@shared/hotkeys'
 import type { Shortcut } from '@shared/hotkeys'
 import type { Request, RequestInput } from '@shared/app-ipc'
-import {
-  createAppHandlers as buildAppHandlers,
-  handleAppRequest,
-  pruneUnusedKeys,
-} from './app-handlers'
+import { createAppHandlers as buildAppHandlers, handleAppRequest } from './app-handlers'
 import { createCaptureController } from './capture-controller'
 import { createDictation } from './dictation/dictation'
 import { createPipeline } from './pipeline'
@@ -115,6 +111,11 @@ test('no IPC channel returns a stored key', async () => {
 
     const values = {
       key,
+      name: 'Test key',
+      ref,
+      text: 'hello',
+      prompt: 'Clean.',
+      audio: new Uint8Array([1, 2, 3]),
       role: 'transcription',
       config,
       hotkeys: defaultHotkeys,
@@ -198,7 +199,7 @@ test('no IPC channel returns a stored key', async () => {
   }
 })
 
-test('a key added for one role survives saving the other role, and unused keys are pruned at startup', async () => {
+test('keys survive saving either role and unused keys survive restarts', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'openyap-ipc-'))
 
   try {
@@ -214,12 +215,14 @@ test('a key added for one role survives saving the other role, and unused keys a
     })
 
     const first = await handlers.addKey({
+      name: 'First',
       key: 'first-key-1111',
       provider: 'gateway',
       baseUrl: null,
     })
 
     const second = await handlers.addKey({
+      name: 'Second',
       key: 'second-key-2222',
       provider: 'gateway',
       baseUrl: null,
@@ -237,43 +240,16 @@ test('a key added for one role survives saving the other role, and unused keys a
 
     expect(saved.keys).toEqual([first, second])
     await handlers.saveModelConfig({ role: 'cleanup', config: null })
-    await pruneUnusedKeys(await createSettingsStore(directory), secrets)
-    expect(await secrets.list()).toEqual([first])
 
-    await expect(
-      handlers.saveModelConfig({
-        role: 'cleanup',
-        config: { provider: 'gateway', baseUrl: null, keyRef: second.ref, model: 'model' },
-      }),
-    ).rejects.toThrow('Stored key is missing')
-  } finally {
-    await rm(directory, { recursive: true, force: true })
-  }
-})
-
-test('startup pruning keeps every key when the settings file is missing or invalid', async () => {
-  const directory = await mkdtemp(join(tmpdir(), 'openyap-ipc-'))
-
-  try {
-    const secrets = createSecretStore({ directory, cipher: testCipher() })
-    const ref = await secrets.add('kept-key-4321', { provider: 'gateway' })
-
-    await pruneUnusedKeys(await createSettingsStore(directory), secrets)
-    await writeFile(join(directory, 'settings.json'), '{ not json')
-    await pruneUnusedKeys(await createSettingsStore(directory), secrets)
-    await writeFile(join(directory, 'settings.json'), JSON.stringify({ unknown: true }))
-    await pruneUnusedKeys(await createSettingsStore(directory), secrets)
-
-    expect(await secrets.list()).toEqual([
-      { ref, lastFour: '4321', binding: { provider: 'gateway' } },
+    expect(await createSecretStore({ directory, cipher: testCipher() }).list()).toEqual([
+      first,
+      second,
     ])
 
-    await writeFile(join(directory, 'settings.json'), JSON.stringify({ pillPosition: null }))
-    await pruneUnusedKeys(await createSettingsStore(directory), secrets)
-
-    expect(await secrets.list()).toEqual([
-      { ref, lastFour: '4321', binding: { provider: 'gateway' } },
-    ])
+    await handlers.saveModelConfig({
+      role: 'cleanup',
+      config: { provider: 'gateway', baseUrl: null, keyRef: second.ref, model: 'model' },
+    })
   } finally {
     await rm(directory, { recursive: true, force: true })
   }
@@ -333,13 +309,11 @@ test.each(['{ not json', '{"unknown":true}'])(
 
       const firstLaunch = await createSettingsStore(directory)
 
-      await pruneUnusedKeys(firstLaunch, secrets)
       await firstLaunch.update({ pillPosition: { x: 20, y: 40 } })
       await firstLaunch.flush()
 
       const nextSecrets = createSecretStore({ directory, cipher })
 
-      await pruneUnusedKeys(await createSettingsStore(directory), nextSecrets)
       expect((await nextSecrets.list()).map((key) => key.ref)).toEqual(refs)
 
       const backup = (await readdir(directory)).find((name) =>
@@ -382,6 +356,7 @@ test('an unreadable legacy key stays visible while Add, Save, and Clear reply ok
     })
 
     const added = await handleAppRequest(handlers, 'addKey', {
+      name: 'Replacement',
       key: 'replacement-5678',
       provider: 'gateway',
       baseUrl: null,
@@ -558,6 +533,421 @@ test('appearance and sidebar requests persist independently and reject invalid c
     })
 
     expect(settings.get()).toMatchObject({ theme: 'noise', sidebarOpen: false })
+  } finally {
+    await rm(directory, { recursive: true, force: true })
+  }
+})
+
+async function keyTestEnvironment(directory: string, adapter = providers) {
+  const settings = await createSettingsStore(directory)
+  const secrets = createSecretStore({ directory, cipher: testCipher() })
+
+  const handlers = createAppHandlers({
+    settings,
+    secrets,
+    providers: adapter,
+    platform: { accessibility: () => 'granted', requestAccessibility() {} },
+    hotkeys: { suspend() {} },
+  })
+
+  return { settings, secrets, handlers }
+}
+
+test('key handlers persist names and replacement secrets without exposing plaintext', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'openyap-key-handlers-'))
+
+  try {
+    const { handlers, secrets } = await keyTestEnvironment(directory)
+
+    const added = await handlers.addKey({
+      name: 'Custom',
+      key: 'old-key-1234',
+      provider: 'openai-compatible',
+      baseUrl: 'https://custom.example/v2///',
+    })
+
+    expect(added).toMatchObject({
+      name: 'Custom',
+      baseUrl: 'https://custom.example/v2',
+      createdAt: expect.any(String),
+      lastFour: '1234',
+    })
+
+    await expect(
+      handlers.addKey({
+        name: 'CUSTOM',
+        key: 'duplicate-1234',
+        provider: 'gateway',
+        baseUrl: null,
+      }),
+    ).rejects.toThrow('Another key has this name')
+
+    expect((await handlers.renameKey({ ref: added.ref, name: 'Renamed' })).keys[0]?.name).toBe(
+      'Renamed',
+    )
+
+    const replaced = await handlers.replaceKey({ ref: added.ref, key: 'new-key-5678' })
+
+    expect(replaced.keys[0]).toEqual({ ...added, name: 'Renamed', lastFour: '5678' })
+
+    expect(
+      await secrets.read(added.ref, {
+        provider: 'openai-compatible',
+        baseUrl: 'https://custom.example/v2',
+      }),
+    ).toBe('new-key-5678')
+
+    expect(JSON.stringify(replaced)).not.toContain('new-key-5678')
+  } finally {
+    await rm(directory, { recursive: true, force: true })
+  }
+})
+
+test.each([false, true])(
+  'deleting a key changes both roles durably and undo preserves subsequent edits, replacement=%s',
+  async (useReplacement) => {
+    const directory = await mkdtemp(join(tmpdir(), 'openyap-delete-key-'))
+
+    try {
+      const { handlers, secrets } = await keyTestEnvironment(directory)
+
+      const first = await handlers.addKey({
+        name: 'First',
+        key: 'first-key-1111',
+        provider: 'gateway',
+        baseUrl: null,
+      })
+
+      const second = await handlers.addKey({
+        name: 'Second',
+        key: 'second-key-2222',
+        provider: 'gateway',
+        baseUrl: null,
+      })
+
+      const config = {
+        provider: 'gateway',
+        baseUrl: null,
+        keyRef: first.ref,
+        model: 'model',
+      } as const
+
+      await handlers.saveModelConfig({ role: 'transcription', config })
+      await handlers.saveModelConfig({ role: 'cleanup', config: { ...config, model: 'cleanup' } })
+
+      const removed = await handlers.deleteKey({
+        ref: first.ref,
+        replacement: useReplacement ? second.ref : null,
+      })
+
+      const expected = useReplacement ? { ...config, keyRef: second.ref } : null
+
+      expect(removed.models.transcription).toEqual(expected)
+      expect((await createSettingsStore(directory)).get().models.transcription).toEqual(expected)
+      await expect(secrets.read(first.ref, config)).rejects.toThrow('Stored key is missing')
+
+      const edited = { ...config, keyRef: second.ref, model: 'new-model' }
+
+      await handlers.saveModelConfig({ role: 'cleanup', config: edited })
+
+      const restored = await handlers.restoreKey({ ref: first.ref })
+
+      expect(restored.models).toEqual({ transcription: config, cleanup: edited })
+      expect(await secrets.read(first.ref, config)).toBe('first-key-1111')
+
+      await expect(handlers.restoreKey({ ref: first.ref })).rejects.toThrow(
+        'This key cannot be restored',
+      )
+    } finally {
+      await rm(directory, { recursive: true, force: true })
+    }
+  },
+)
+
+test('delete rejects an incompatible replacement without changing keys or roles', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'openyap-key-source-'))
+
+  try {
+    const { handlers, settings } = await keyTestEnvironment(directory)
+
+    const gateway = await handlers.addKey({
+      name: 'Gateway',
+      key: 'gateway-1234',
+      provider: 'gateway',
+      baseUrl: null,
+    })
+
+    const custom = await handlers.addKey({
+      name: 'Custom',
+      key: 'custom-1234',
+      provider: 'openai-compatible',
+      baseUrl: 'https://custom.example/v1',
+    })
+
+    const config = {
+      provider: 'gateway',
+      baseUrl: null,
+      keyRef: gateway.ref,
+      model: 'model',
+    } as const
+
+    await handlers.saveModelConfig({ role: 'transcription', config })
+
+    await expect(handlers.deleteKey({ ref: gateway.ref, replacement: custom.ref })).rejects.toThrow(
+      'Replacement key does not match this provider',
+    )
+
+    await expect(
+      handlers.deleteKey({ ref: gateway.ref, replacement: gateway.ref }),
+    ).rejects.toThrow('Choose another key')
+
+    expect(settings.get().models.transcription).toEqual(config)
+    expect((await handlers.getSettings(undefined)).keys).toHaveLength(2)
+  } finally {
+    await rm(directory, { recursive: true, force: true })
+  }
+})
+
+test('failed settings persistence leaves a deleted key available and undo survives a retry', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'openyap-key-write-order-'))
+
+  try {
+    const { handlers, settings, secrets } = await keyTestEnvironment(directory)
+
+    const key = await handlers.addKey({
+      name: 'Key',
+      key: 'key-value-1234',
+      provider: 'gateway',
+      baseUrl: null,
+    })
+
+    const config = { provider: 'gateway', baseUrl: null, keyRef: key.ref, model: 'model' } as const
+
+    await handlers.saveModelConfig({ role: 'transcription', config })
+
+    const update = vi.spyOn(settings, 'update').mockRejectedValueOnce(new Error('Write failed'))
+
+    await expect(handlers.deleteKey({ ref: key.ref, replacement: null })).rejects.toThrow(
+      'Write failed',
+    )
+
+    expect(await secrets.read(key.ref, config)).toBe('key-value-1234')
+    await handlers.deleteKey({ ref: key.ref, replacement: null })
+    update.mockRejectedValueOnce(new Error('Restore write failed'))
+    await expect(handlers.restoreKey({ ref: key.ref })).rejects.toThrow('Restore write failed')
+    expect(await secrets.read(key.ref, config)).toBe('key-value-1234')
+    expect((await handlers.restoreKey({ ref: key.ref })).models.transcription).toEqual(config)
+  } finally {
+    await rm(directory, { recursive: true, force: true })
+  }
+})
+
+test('concurrent model saves and deletes cannot persist a reference to a deleted key', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'openyap-key-race-'))
+
+  try {
+    const { handlers, settings } = await keyTestEnvironment(directory)
+
+    const key = await handlers.addKey({
+      name: 'Key',
+      key: 'key-value-1234',
+      provider: 'gateway',
+      baseUrl: null,
+    })
+
+    const config = { provider: 'gateway', baseUrl: null, keyRef: key.ref, model: 'model' } as const
+
+    await Promise.all([
+      handlers.saveModelConfig({ role: 'transcription', config }),
+      handlers.deleteKey({ ref: key.ref, replacement: null }),
+    ])
+
+    expect(settings.get().models.transcription).toBeNull()
+    await handlers.restoreKey({ ref: key.ref })
+
+    const results = await Promise.allSettled([
+      handlers.deleteKey({ ref: key.ref, replacement: null }),
+      handlers.saveModelConfig({ role: 'transcription', config }),
+    ])
+
+    expect(results.map(({ status }) => status)).toEqual(['fulfilled', 'rejected'])
+    expect((await createSettingsStore(directory)).get().models.transcription).toBeNull()
+  } finally {
+    await rm(directory, { recursive: true, force: true })
+  }
+})
+
+test('prompt and transcription tests use saved models, unsaved prompt and dictionary, and record no usage', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'openyap-prompt-test-'))
+
+  const server = await providerServer('gateway', {
+    cleanupCost: '0.003',
+    finalText: 'Test result.',
+  })
+
+  try {
+    const { handlers, settings } = await keyTestEnvironment(directory, {
+      ...providers,
+      gateway: (options) => providers.gateway({ ...options, baseUrl: server.url }),
+    })
+
+    await expect(handlers.testCleanup({ text: 'hello', prompt: 'Test prompt.' })).rejects.toThrow(
+      'Cleanup model is not configured',
+    )
+
+    await expect(handlers.transcribeSample({ audio: new Uint8Array([1]) })).rejects.toThrow(
+      'Transcription model is not configured',
+    )
+
+    const key = await handlers.addKey({
+      name: 'Key',
+      key: 'test-key-1234',
+      provider: 'gateway',
+      baseUrl: null,
+    })
+
+    const config = {
+      provider: 'gateway',
+      baseUrl: null,
+      keyRef: key.ref,
+      model: 'cleanup-model',
+    } as const
+
+    await settings.update({ dictionary: ['OpenYap'], cleanupPrompt: 'Saved prompt.' })
+    await handlers.saveModelConfig({ role: 'cleanup', config })
+
+    await handlers.saveModelConfig({
+      role: 'transcription',
+      config: { ...config, model: 'whisper-1' },
+    })
+
+    const cleaned = await handlers.testCleanup({ text: 'hello', prompt: 'Unsaved prompt.' })
+
+    expect(cleaned).toEqual({
+      text: 'Test result.',
+      elapsedMs: expect.any(Number),
+      inputTokens: 10,
+      outputTokens: 3,
+      costUsd: 0.003,
+    })
+
+    expect(cleaned.elapsedMs).toBeGreaterThanOrEqual(0)
+    expect(server.requests[0]?.body).toContain('Unsaved prompt.')
+    expect(server.requests[0]?.body).toContain('OpenYap')
+    expect(server.requests[0]?.body).not.toContain('Saved prompt.')
+
+    expect(
+      await handlers.transcribeSample({ audio: new Uint8Array([0x1a, 0x45, 0xdf, 0xa3]) }),
+    ).toEqual({ text: 'hello open yap' })
+
+    expect(server.requests[0]?.headers['ai-language-model-id']).toBe('cleanup-model')
+    expect(server.requests[1]?.headers['ai-model-id']).toBe('whisper-1')
+    expect(await handlers.listUsage(undefined)).toEqual([])
+    expect(settings.get().cleanupPrompt).toBe('Saved prompt.')
+  } finally {
+    await server.close()
+    await rm(directory, { recursive: true, force: true })
+  }
+})
+
+test('Gateway listing is public and compatible listing requires a selected, bound key', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'openyap-catalog-'))
+  const server = await providerServer('gateway')
+
+  try {
+    const { handlers } = await keyTestEnvironment(directory, {
+      ...providers,
+      gateway: (options) => providers.gateway({ ...options, baseUrl: server.url }),
+    })
+
+    expect(
+      await handlers.listModels({ provider: 'gateway', keyRef: null, baseUrl: null }),
+    ).toHaveLength(3)
+
+    expect(server.requests[0]?.headers.authorization).toBeUndefined()
+
+    await expect(
+      handlers.listModels({ provider: 'openai-compatible', baseUrl: null, keyRef: null }),
+    ).rejects.toThrow('Choose an API key to list models')
+  } finally {
+    await server.close()
+    await rm(directory, { recursive: true, force: true })
+  }
+})
+
+test('prompt and sample errors use the pipeline redaction before IPC replies', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'openyap-test-errors-'))
+  const secret = 'private-test-key-1234'
+  const server = await providerServer('openai-compatible', { error: `Invalid key ${secret}` })
+
+  try {
+    const { handlers } = await keyTestEnvironment(directory)
+
+    const key = await handlers.addKey({
+      name: 'Key',
+      key: secret,
+      provider: 'openai-compatible',
+      baseUrl: server.url,
+    })
+
+    const config = {
+      provider: 'openai-compatible',
+      baseUrl: server.url,
+      keyRef: key.ref,
+      model: 'model',
+    } as const
+
+    await handlers.saveModelConfig({ role: 'transcription', config })
+    await handlers.saveModelConfig({ role: 'cleanup', config })
+
+    expect(
+      await handleAppRequest(handlers, 'testCleanup', { text: 'hello', prompt: 'Clean.' }),
+    ).toEqual({ ok: false, error: 'HTTP 400: Invalid key ••••' })
+
+    expect(
+      await handleAppRequest(handlers, 'transcribeSample', { audio: new Uint8Array([1]) }),
+    ).toEqual({ ok: false, error: 'HTTP 400: Invalid key ••••' })
+
+    expect(await handlers.listUsage(undefined)).toEqual([])
+  } finally {
+    await server.close()
+    await rm(directory, { recursive: true, force: true })
+  }
+})
+
+test('undo with a name collision fails without overwriting another key and can be retried', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'openyap-undo-name-'))
+
+  try {
+    const { handlers } = await keyTestEnvironment(directory)
+
+    const first = await handlers.addKey({
+      name: 'Shared name',
+      key: 'first-key-1234',
+      provider: 'gateway',
+      baseUrl: null,
+    })
+
+    await handlers.deleteKey({ ref: first.ref, replacement: null })
+
+    const second = await handlers.addKey({
+      name: 'SHARED NAME',
+      key: 'second-key-5678',
+      provider: 'gateway',
+      baseUrl: null,
+    })
+
+    await expect(handlers.restoreKey({ ref: first.ref })).rejects.toThrow(
+      'Another key has this name',
+    )
+
+    expect((await handlers.getSettings(undefined)).keys.map(({ ref }) => ref)).toEqual([second.ref])
+    await handlers.renameKey({ ref: second.ref, name: 'Other name' })
+
+    expect((await handlers.restoreKey({ ref: first.ref })).keys.map(({ ref }) => ref)).toEqual([
+      second.ref,
+      first.ref,
+    ])
   } finally {
     await rm(directory, { recursive: true, force: true })
   }

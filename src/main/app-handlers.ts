@@ -4,13 +4,14 @@ import type { Usage } from './storage/usage'
 import { availableActions } from './history-actions'
 import type { HistoryActions } from './history-actions'
 import type { History } from './storage/history'
-import { bindingFor } from '@shared/key-binding'
+import { bindingFor, keyMatches } from '@shared/key-binding'
 import type { Platform } from './platform/platform'
 import { hotkeyConflict } from '@shared/hotkeys'
 import { requests } from '@shared/app-ipc'
 import type { Reply, Request, RequestInput, RequestOutput, SettingsView } from '@shared/app-ipc'
-import type { KeyRef } from '@shared/settings'
+import type { KeyRef, Settings } from '@shared/settings'
 import type { Providers } from './providers'
+import { clean, transcribe } from './providers/operations'
 import { withProviderKey } from './providers/errors'
 import type { SecretStore } from './secrets/store'
 import type { SettingsStore } from './storage/settings'
@@ -69,6 +70,28 @@ export function createAppHandlers({
     }
   }
 
+  type Models = Settings['models']
+  const deleted = new Map<KeyRef, { before: Models; after: Models }>()
+  const roles = ['transcription', 'cleanup'] as const
+  let pending: Promise<unknown> = Promise.resolve()
+
+  const mutate = <T>(operation: () => Promise<T>): Promise<T> => {
+    const result = pending.catch(() => {}).then(operation)
+
+    pending = result
+
+    return result
+  }
+
+  const sameConfig = (left: Models['cleanup'], right: Models['cleanup']): boolean =>
+    left === null
+      ? right === null
+      : right !== null &&
+        left.provider === right.provider &&
+        left.baseUrl === right.baseUrl &&
+        left.keyRef === right.keyRef &&
+        left.model === right.model
+
   return {
     getSettings,
     async getAccessibility() {
@@ -77,22 +100,104 @@ export function createAppHandlers({
     async requestAccessibility() {
       platform.requestAccessibility()
     },
-    async addKey({ key, provider, baseUrl }) {
-      const ref = await secrets.add(key, bindingFor({ provider, baseUrl }))
+    addKey({ name, key, provider, baseUrl }) {
+      return mutate(async () => {
+        const ref = await secrets.add(key, bindingFor({ provider, baseUrl }), { name, baseUrl })
+        const entry = (await secrets.list()).find((entry) => entry.ref === ref)
 
-      return { ref, lastFour: key.slice(-4), binding: bindingFor({ provider, baseUrl }) }
+        if (!entry) throw new Error('Stored key is missing')
+
+        return entry
+      })
     },
-    async saveModelConfig({ role, config }) {
-      if (config) {
-        if (config.provider === 'gateway' && config.baseUrl !== null)
-          throw new Error('Gateway does not accept a base URL')
+    renameKey({ ref, name }) {
+      return mutate(async () => {
+        await secrets.rename(ref, name)
 
-        await secrets.read(config.keyRef, config)
-      }
+        return getSettings()
+      })
+    },
+    replaceKey({ ref, key }) {
+      return mutate(async () => {
+        await secrets.replace(ref, key)
 
-      await settings.update((current) => ({ models: { ...current.models, [role]: config } }))
+        return getSettings()
+      })
+    },
+    deleteKey({ ref, replacement }) {
+      return mutate(async () => {
+        const keys = await secrets.list()
 
-      return getSettings()
+        if (!keys.some((key) => key.ref === ref)) throw new Error('Stored key is missing')
+        if (replacement === ref) throw new Error('Choose another key')
+
+        const key = keys.find((key) => key.ref === replacement)
+
+        if (replacement && !key) throw new Error('Stored key is missing')
+
+        const before = settings.get().models
+        const after = { ...before }
+
+        for (const role of roles) {
+          const config = before[role]
+
+          if (config?.keyRef !== ref) continue
+          if (key) {
+            if (!keyMatches(key.binding, config))
+              throw new Error('Replacement key does not match this provider')
+
+            await secrets.read(key.ref, config)
+            after[role] = { ...config, keyRef: key.ref }
+          } else after[role] = null
+        }
+
+        // Persist role changes first. A crash can leave an unused key, never a missing referenced key.
+        await settings.update({ models: after })
+        await secrets.delete(ref)
+        deleted.set(ref, { before, after })
+
+        return getSettings()
+      })
+    },
+    restoreKey({ ref }) {
+      return mutate(async () => {
+        const snapshot = deleted.get(ref)
+
+        if (!snapshot) throw new Error('This key cannot be restored')
+
+        await secrets.restore(ref)
+
+        await settings.update((current) => {
+          const models = { ...current.models }
+
+          for (const role of roles)
+            if (
+              snapshot.before[role]?.keyRef === ref &&
+              sameConfig(models[role], snapshot.after[role])
+            )
+              models[role] = snapshot.before[role]
+
+          return { models }
+        })
+
+        deleted.delete(ref)
+
+        return getSettings()
+      })
+    },
+    saveModelConfig({ role, config }) {
+      return mutate(async () => {
+        if (config) {
+          if (config.provider === 'gateway' && config.baseUrl !== null)
+            throw new Error('Gateway does not accept a base URL')
+
+          await secrets.read(config.keyRef, config)
+        }
+
+        await settings.update((current) => ({ models: { ...current.models, [role]: config } }))
+
+        return getSettings()
+      })
     },
     async saveHotkeys({ hotkeys: next }) {
       const conflict = hotkeyConflict(next)
@@ -130,6 +235,53 @@ export function createAppHandlers({
       await settings.update({ cleanupPrompt })
 
       return getSettings()
+    },
+    async testCleanup({ text, prompt }) {
+      const { models, dictionary } = settings.get()
+      const config = models.cleanup
+
+      if (!config) throw new Error('Cleanup model is not configured')
+
+      const apiKey = await secrets.read(config.keyRef, config)
+      const started = performance.now()
+
+      const {
+        text: result,
+        inputTokens,
+        outputTokens,
+        costUsd,
+      } = await withProviderKey(apiKey, () =>
+        clean(providers[config.provider]({ apiKey, baseUrl: config.baseUrl }), config.model, {
+          rawText: text,
+          prompt,
+          dictionary,
+        }),
+      )
+
+      return {
+        text: result,
+        elapsedMs: performance.now() - started,
+        inputTokens,
+        outputTokens,
+        costUsd,
+      }
+    },
+    async transcribeSample({ audio }) {
+      const config = settings.get().models.transcription
+
+      if (!config) throw new Error('Transcription model is not configured')
+
+      const apiKey = await secrets.read(config.keyRef, config)
+
+      const { text } = await withProviderKey(apiKey, () =>
+        transcribe(
+          providers[config.provider]({ apiKey, baseUrl: config.baseUrl }),
+          config.model,
+          audio,
+        ),
+      )
+
+      return { text }
     },
     async saveDictionary({ dictionary }) {
       await settings.update({ dictionary })
@@ -215,24 +367,15 @@ export function createAppHandlers({
       if (provider === 'gateway' && baseUrl !== null)
         throw new Error('Gateway does not accept a base URL')
 
+      if (provider === 'gateway')
+        return providers.gateway({ apiKey: '', baseUrl: null }).listModels()
+      if (!keyRef) throw new Error('Choose an API key to list models')
+
       const apiKey = await secrets.read(keyRef, { provider, baseUrl })
 
       return withProviderKey(apiKey, () => providers[provider]({ apiKey, baseUrl }).listModels())
     },
   }
-}
-
-export async function pruneUnusedKeys(
-  settings: SettingsStore,
-  secrets: SecretStore,
-): Promise<void> {
-  if (!settings.loadedFromFile()) return
-
-  const refs = Object.values(settings.get().models).flatMap((model) =>
-    model ? [model.keyRef] : [],
-  ) satisfies KeyRef[]
-
-  if (refs.length > 0) await secrets.retain(refs)
 }
 
 export async function handleAppRequest<K extends Request>(

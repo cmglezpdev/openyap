@@ -17,7 +17,6 @@ import { createCaptureController } from './capture-controller'
 import { recordingPath } from './audio-files'
 import { registerPillIpc, sendPill } from './ipc'
 import { shutDown } from './shutdown'
-import { installPermissions } from './permissions'
 import type { SettingsStore } from './storage/settings'
 import { presentationOf, pillWindowSize } from '@shared/pill'
 import type { PillNotice } from '@shared/pill'
@@ -29,7 +28,7 @@ export function connectCapture(
   userData: string,
   settings: SettingsStore,
   secrets: SecretStore,
-  openSettings: () => void,
+  openSpeech: () => void,
   platform: Platform,
   history: History,
   usage: Usage,
@@ -131,11 +130,9 @@ export function connectCapture(
 
   let drag: { x: number; y: number } | null = null
 
-  installPermissions(pill)
-
   registerPillIpc(pill, {
     toggle() {
-      if (!controller.toggle()) openSettings()
+      if (!controller.toggle()) openSpeech()
     },
     hover(value) {
       hovered = value
@@ -202,7 +199,7 @@ export function connectCapture(
     dictation,
     actions,
     toggle() {
-      if (!controller.toggle()) openSettings()
+      if (!controller.toggle()) openSpeech()
     },
   }
 }

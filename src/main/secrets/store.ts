@@ -4,7 +4,8 @@ import { z } from 'zod'
 import { keyBinding, bindingFor, keyMatches } from '@shared/key-binding'
 import type { KeyBinding, KeySource } from '@shared/key-binding'
 import type { Settings } from '@shared/settings'
-import { keyRef } from '@shared/settings'
+import { keyRef, keyName, baseUrl } from '@shared/settings'
+import type { RequestOutput } from '@shared/app-ipc'
 import type { KeyRef } from '@shared/settings'
 import { atomicWrite } from '@main/storage/atomic-write'
 
@@ -19,10 +20,19 @@ export type SecretStore = ReturnType<typeof createSecretStore>
 const ciphertext = z.string().regex(/^[A-Za-z0-9+/]+={0,2}$/)
 const lastFour = z.string().length(4).nullable()
 // Only `sealed` proves where a key may go. The binding beside it is for display.
-const sealedEntry = z.object({ sealed: ciphertext, lastFour, binding: keyBinding }).strict()
+const metadata = z.object({ name: keyName, baseUrl, createdAt: z.iso.datetime().nullable() })
+
+const sealedEntry = z
+  .object({ sealed: ciphertext, lastFour, binding: keyBinding, ...metadata.partial().shape })
+  .strict()
 
 const legacyEntry = z
-  .object({ ciphertext, lastFour, binding: keyBinding.nullable().default(null) })
+  .object({
+    ciphertext,
+    lastFour,
+    binding: keyBinding.nullable().default(null),
+    ...metadata.partial().shape,
+  })
   .strict()
 
 const entries = z.record(keyRef, z.union([ciphertext, sealedEntry, legacyEntry]))
@@ -75,16 +85,75 @@ export function createSecretStore({ directory, cipher }: { directory: string; ci
     }
   }
 
+  const deleted = new Map<
+    KeyRef,
+    z.infer<typeof sealedEntry> | z.infer<typeof legacyEntry> | string
+  >()
+
+  const defaultName = (binding: KeyBinding | null): string =>
+    binding === null
+      ? 'Stored key'
+      : binding.provider === 'gateway'
+        ? 'Vercel AI Gateway'
+        : new URL(binding.origin).host
+
+  const defaultBase = (binding: KeyBinding | null): string | null =>
+    binding?.provider === 'openai-compatible' && binding.origin !== 'https://api.openai.com'
+      ? `${binding.origin}/v1`
+      : null
+
+  function available(current: z.infer<typeof entries>, name: string, except?: KeyRef): void {
+    if (
+      Object.entries(current).some(
+        ([ref, entry]) =>
+          ref !== except &&
+          typeof entry !== 'string' &&
+          entry.name?.toLowerCase() === name.toLowerCase(),
+      )
+    )
+      throw new Error('Another key has this name')
+  }
+
+  function unique(current: z.infer<typeof entries>, name: string): string {
+    let result = name
+
+    for (
+      let index = 2;
+      Object.values(current).some(
+        (entry) => typeof entry !== 'string' && entry.name?.toLowerCase() === result.toLowerCase(),
+      );
+      index++
+    )
+      result = `${name.slice(0, 56)} ${index}`
+
+    return result
+  }
+
   return {
-    add(key: string, binding: KeyBinding): Promise<KeyRef> {
+    add(
+      key: string,
+      binding: KeyBinding,
+      details?: { name: string; baseUrl: string | null },
+    ): Promise<KeyRef> {
       return serialize(async (current) => {
         if (!cipher.isAvailable()) throw new Error('Secure key storage is unavailable')
+
+        const name = keyName.parse(details?.name ?? unique(current, defaultName(binding)))
+
+        available(current, name)
 
         const ref = keyRef.parse(crypto.randomUUID())
         let entry: z.infer<typeof sealedEntry>
 
         try {
-          entry = seal(key, binding)
+          entry = {
+            ...seal(key, binding),
+            name,
+            baseUrl: details
+              ? (details.baseUrl?.trim().replace(/\/+$/, '') ?? null)
+              : defaultBase(binding),
+            createdAt: new Date().toISOString(),
+          }
         } catch {
           throw new Error('Could not encrypt key')
         }
@@ -151,7 +220,10 @@ export function createSecretStore({ directory, cipher }: { directory: string; ci
             const opened = unseal(legacy.ciphertext)
 
             // An entry sealed before keeps its own binding, so a file edited to look legacy cannot move the key.
-            current[ref] = seal(opened.key, opened.binding ?? binding)
+            current[ref] = {
+              ...metadata.partial().parse(legacy),
+              ...seal(opened.key, opened.binding ?? binding),
+            }
           } catch {
             // Unreadable keys remain replaceable.
             if (legacy.binding) continue
@@ -162,47 +234,134 @@ export function createSecretStore({ directory, cipher }: { directory: string; ci
           migrated = true
         }
 
-        if (migrated) await atomicWrite(directory, 'secrets.json', JSON.stringify(current))
-      })
-    },
-    list(): Promise<{ ref: KeyRef; lastFour: string | null; binding: KeyBinding | null }[]> {
-      return serialize(async (current) => {
-        let migrated = false
+        for (const [id, original] of Object.entries(current)) {
+          const ref = keyRef.parse(id)
+          let entry = original
 
-        const result = Object.entries(current).map(([ref, entry]) => {
-          if (typeof entry !== 'string')
-            return { ref: keyRef.parse(ref), lastFour: entry.lastFour, binding: entry.binding }
+          if (typeof entry === 'string') {
+            let suffix: string | null = null
 
-          let lastFour: string | null = null
+            try {
+              suffix = unseal(entry).key.slice(-4)
+            } catch {
+              /* Keep unreadable keys visible. */
+            }
 
-          try {
-            lastFour = cipher.decrypt(Buffer.from(entry, 'base64')).slice(-4)
-          } catch {
-            /* Keep unreadable entries replaceable. */
+            entry = { ciphertext: entry, lastFour: suffix, binding: null }
+          }
+          if (
+            entry.name !== undefined &&
+            entry.baseUrl !== undefined &&
+            entry.createdAt !== undefined
+          )
+            continue
+
+          const config = Object.values(models).find((config) => config?.keyRef === ref)
+
+          current[ref] = {
+            ...entry,
+            name: entry.name ?? unique(current, defaultName(entry.binding)),
+            baseUrl:
+              entry.baseUrl === undefined
+                ? config && keyMatches(entry.binding, config)
+                  ? (config.baseUrl?.trim().replace(/\/+$/, '') ?? null)
+                  : defaultBase(entry.binding)
+                : entry.baseUrl,
+            createdAt: entry.createdAt ?? null,
           }
 
-          current[keyRef.parse(ref)] = { ciphertext: entry, lastFour, binding: null }
           migrated = true
-
-          return { ref: keyRef.parse(ref), lastFour, binding: null }
-        })
+        }
 
         if (migrated) await atomicWrite(directory, 'secrets.json', JSON.stringify(current))
-
-        return result
       })
     },
-    retain(refs: readonly KeyRef[]): Promise<void> {
-      return serialize(async (current) => {
-        const retained = new Set(refs)
+    async list(): Promise<RequestOutput<'addKey'>[]> {
+      await this.migrateBindings({ transcription: null, cleanup: null })
 
-        const next = Object.fromEntries(
-          Object.entries(current).filter(([ref]) => retained.has(keyRef.parse(ref))),
-        )
+      return serialize(async (current) =>
+        Object.entries(current).map(([ref, entry]) => {
+          if (typeof entry === 'string') throw new Error('Key metadata is missing')
+
+          return {
+            ref: keyRef.parse(ref),
+            ...metadata.parse(entry),
+            lastFour: entry.lastFour,
+            binding: entry.binding,
+          }
+        }),
+      )
+    },
+    rename(ref: KeyRef, name: string): Promise<void> {
+      return serialize(async (current) => {
+        const entry = current[ref]
+
+        if (!entry || typeof entry === 'string') throw new Error('Stored key is missing')
+
+        const parsed = keyName.parse(name)
+
+        available(current, parsed, ref)
+
+        const next = { ...current, [ref]: { ...entry, name: parsed } }
 
         await atomicWrite(directory, 'secrets.json', JSON.stringify(next))
-        for (const ref of Object.keys(current))
-          if (!(ref in next)) delete current[keyRef.parse(ref)]
+        Object.assign(current, next)
+      })
+    },
+    replace(ref: KeyRef, key: string): Promise<void> {
+      return serialize(async (current) => {
+        const entry = current[ref]
+
+        if (!entry || typeof entry === 'string') throw new Error('Stored key is missing')
+        if (!cipher.isAvailable()) throw new Error('Secure key storage is unavailable')
+
+        // Read the sealed binding, never trust the editable display binding for replacement.
+        const binding = unseal('sealed' in entry ? entry.sealed : entry.ciphertext).binding
+
+        if (!binding) refuse(null)
+
+        let sealed: ReturnType<typeof seal>
+
+        try {
+          sealed = seal(key, binding)
+        } catch {
+          throw new Error('Could not encrypt key')
+        }
+
+        const next = { ...current, [ref]: { ...metadata.parse(entry), ...sealed } }
+
+        await atomicWrite(directory, 'secrets.json', JSON.stringify(next))
+        Object.assign(current, next)
+      })
+    },
+    delete(ref: KeyRef): Promise<void> {
+      return serialize(async (current) => {
+        const entry = current[ref]
+
+        if (!entry) throw new Error('Stored key is missing')
+
+        const next = { ...current }
+
+        delete next[ref]
+        await atomicWrite(directory, 'secrets.json', JSON.stringify(next))
+        deleted.set(ref, entry)
+        delete current[ref]
+      })
+    },
+    restore(ref: KeyRef): Promise<void> {
+      return serialize(async (current) => {
+        if (current[ref]) return
+
+        const entry = deleted.get(ref)
+
+        if (!entry) throw new Error('This key cannot be restored')
+        if (typeof entry !== 'string' && entry.name) available(current, entry.name, ref)
+
+        const next = { ...current, [ref]: entry }
+
+        await atomicWrite(directory, 'secrets.json', JSON.stringify(next))
+        Object.assign(current, next)
+        deleted.delete(ref)
       })
     },
   }

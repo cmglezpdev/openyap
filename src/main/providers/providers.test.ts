@@ -32,14 +32,18 @@ test.each(['gateway', 'openai-compatible'] as const)(
 
       expect(server.requests.map((request) => request.path)).toEqual(
         kind === 'gateway'
-          ? ['/config', '/transcription-model', '/language-model']
+          ? ['/models', '/transcription-model', '/language-model']
           : ['/models', '/audio/transcriptions', '/chat/completions'],
       )
 
       expect(server.requests.map((request) => request.method)).toEqual(['GET', 'POST', 'POST'])
 
       expect(
-        server.requests.every((request) => request.headers.authorization === `Bearer ${key}`),
+        server.requests.every(
+          (request, index) =>
+            request.headers.authorization ===
+            (kind === 'gateway' && index === 0 ? undefined : `Bearer ${key}`),
+        ),
       ).toBe(true)
 
       const transcription = server.requests[1]
@@ -208,4 +212,138 @@ test('cleanup framing preserves dictated closing tags and chooses an unused tag'
 
   expect(messages[0]?.content).toContain('<transcript-2>')
   expect(messages[1]?.content).toBe(`<transcript-2>\n${rawText}\n</transcript-2>`)
+})
+
+test('Gateway catalog maps prices, metadata, and websocket-only models while tolerating malformed entries', async () => {
+  const server = await providerServer('gateway', {
+    models: [
+      {
+        id: 'lab/stt',
+        name: 'STT',
+        owned_by: 'lab',
+        type: 'transcription',
+        released: 1700000000,
+        context_window: 8192,
+        description: 'Audio',
+        pricing: { input: '0', transcription_duration_cost_per_second: '0.000028' },
+      },
+      { id: 'lab/live', type: 'transcription', tags: ['websocket-transcription'], pricing: {} },
+      { id: 'lab/text', type: 'language', pricing: { input: '0.0000003', output: '0.0000007' } },
+      {
+        id: 'other',
+        type: 'image',
+        name: 42,
+        context_window: -1,
+        released: 1e100,
+        pricing: { input: '', output: 'broken', transcription_duration_cost_per_second: -1 },
+      },
+      { id: 'free', type: 'language', pricing: { input: '0', output: '0' } },
+      { id: 'broken-pricing', pricing: 'not-an-object' },
+      { id: '' },
+      null,
+      { name: 'No ID' },
+    ],
+  })
+
+  try {
+    const models = await providers.gateway({ apiKey: '', baseUrl: server.url + '///' }).listModels()
+
+    expect(models).toHaveLength(6)
+
+    expect(models[0]).toEqual({
+      id: 'lab/stt',
+      name: 'STT',
+      lab: 'lab',
+      role: 'transcription',
+      releasedAt: '2023-11-14T22:13:20.000Z',
+      contextTokens: 8192,
+      description: 'Audio',
+      realtime: false,
+      price: { inputPerMillion: null, outputPerMillion: null, perMinute: 0.00168 },
+    })
+
+    expect(models[1]).toMatchObject({
+      role: 'transcription',
+      realtime: true,
+      price: { inputPerMillion: null, outputPerMillion: null, perMinute: null },
+    })
+
+    expect(models[2]).toMatchObject({
+      role: 'cleanup',
+      price: { inputPerMillion: 0.3, outputPerMillion: 0.7, perMinute: null },
+    })
+
+    expect(models[3]).toMatchObject({
+      role: 'unknown',
+      name: null,
+      contextTokens: null,
+      releasedAt: null,
+      price: { inputPerMillion: null, outputPerMillion: null, perMinute: null },
+    })
+
+    expect(models[4]?.price).toEqual({ inputPerMillion: 0, outputPerMillion: 0, perMinute: null })
+    expect(server.requests[0]).toMatchObject({ path: '/models', method: 'GET' })
+    expect(server.requests[0]?.headers.authorization).toBeUndefined()
+  } finally {
+    await server.close()
+  }
+})
+
+test('compatible catalogs never infer capability, lab, or prices from provider fields', async () => {
+  const server = await providerServer('openai-compatible', {
+    models: [
+      {
+        id: 'model',
+        name: 'Name',
+        owned_by: 'lab',
+        type: 'transcription',
+        tags: ['websocket-transcription'],
+        pricing: { input: '0.000003' },
+        context_window: 8000,
+        released: 1700000000,
+      },
+      null,
+      { id: 42 },
+    ],
+  })
+
+  try {
+    expect(
+      await providers['openai-compatible']({
+        apiKey: 'test-key',
+        baseUrl: server.url,
+      }).listModels(),
+    ).toEqual([
+      {
+        id: 'model',
+        name: 'Name',
+        lab: null,
+        description: null,
+        role: 'unknown',
+        contextTokens: null,
+        releasedAt: null,
+        realtime: false,
+        price: { inputPerMillion: null, outputPerMillion: null, perMinute: null },
+      },
+    ])
+  } finally {
+    await server.close()
+  }
+})
+
+test('Gateway defaults to the public v1 catalog rather than the SDK v3 endpoint', async () => {
+  const fetchMock = vi
+    .spyOn(globalThis, 'fetch')
+    .mockResolvedValue(new Response(JSON.stringify({ data: [] }), { status: 200 }))
+
+  try {
+    expect(await providers.gateway({ apiKey: '', baseUrl: null }).listModels()).toEqual([])
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      'https://ai-gateway.vercel.sh/v1/models',
+      expect.objectContaining({ signal: expect.any(AbortSignal) }),
+    )
+  } finally {
+    fetchMock.mockRestore()
+  }
 })
