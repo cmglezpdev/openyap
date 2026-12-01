@@ -10,7 +10,7 @@ Implementation
 - The page uses the existing Card, Button, Input and NativeSelect components and the generated shadcn chart component with Recharts 3.8.0. The detail view is a native dialog. The table starts with 50 rows and Show more adds 50, matching HistoryPage.
 - Cost coverage distinguishes unknown from genuine zero. General word totals include only transcription requests. App/project totals count each session once using its latest transcription, with an id tie-break for equal timestamps. Null targets share Not pasted. An existing target with no project is No project.
 - The actual ai 7.0.183 sources were inspected. sdkTranscribe exposes providerMetadata and durationInSeconds. Raw transcription usage is present in telemetry.onEnd, but is omitted from DefaultTranscriptionResult. A per-call telemetry integration reads input_tokens/output_tokens there. generateText supplies totalUsage and finalStep.providerMetadata. One pure readCost boundary parses gateway.cost as a finite nonnegative number or null.
-- Positive SDK duration wins. Exact PCM/float WAV headers provide a fallback when valid and complete. Unsupported formats, including WebM without a cheap exact duration, remain null. No estimates are invented.
+- Positive SDK duration wins. Otherwise the duration is read from the last Opus packet of the WebM recording, the only format the app records. Unreadable recordings remain null. No estimates are invented.
 - A deterministic fixture generator, isolated seed CLI, and repeatable performance script are included. The fixture gives every record text of 40 to 60 words (50.0 on average) and plants one marker word in 26 records for the search test.
 
 Design deviations and limits
