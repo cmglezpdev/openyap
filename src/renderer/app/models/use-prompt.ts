@@ -17,7 +17,8 @@ export function usePrompt(settings: SettingsView) {
 
   function replace(next: string, message: string) {
     set(next)
-    toast(message, { action: { label: 'Undo', onClick: () => set(text) } })
+    // Undo may run after a save, so it cannot use the saved text of this render.
+    toast(message, { action: { label: 'Undo', onClick: () => setDraft(text) } })
   }
 
   return {

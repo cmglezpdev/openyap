@@ -47,6 +47,12 @@ describe('the last 30 days', () => {
     })
   })
 
+  test('an even count of requests has the mean of the middle two as its median', () => {
+    const own = [entry({ elapsedMs: 9000 }), entry({ elapsedMs: 1000 })]
+
+    expect(usageOf('transcription', own, now).speeds.get('a')).toEqual({ count: 2, ms: 5000 })
+  })
+
   test('price a model by minute for speech and by token for cleanup', () => {
     const speech = usageOf('transcription', entries, now).month
     const cleanup = usageOf('cleanup', entries, now).month

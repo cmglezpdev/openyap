@@ -1,33 +1,14 @@
 import * as React from 'react'
 
 import {
-  Command,
-  CommandEmpty,
-  CommandGroup,
-  CommandInput,
-  CommandItem,
-  CommandList,
-  CommandMatch,
-} from '@/components/ui/command'
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from '@/components/ui/popover'
-import {
-  OptionBody,
-  OptionHint,
   Select,
-  SelectChevron,
   SelectContent,
   SelectGroup,
   SelectItem,
   SelectLabel,
   SelectTrigger,
-  selectTriggerClassName,
   SelectValue,
 } from '@/components/ui/select'
-import { cn } from 'cn'
 
 type Option<Value extends string = string> = {
   value: Value
@@ -36,8 +17,6 @@ type Option<Value extends string = string> = {
   hint?: string
   description?: string
   group?: string
-  /** More text that the search of a searchable select finds. */
-  keywords?: string[]
   disabled?: boolean
 }
 
@@ -144,85 +123,4 @@ function OptionSelect<Value extends string>({
   )
 }
 
-// The same control with a search field over the options, for long lists.
-function SearchSelect<Value extends string>({
-  options,
-  value,
-  onValueChange,
-  label,
-  placeholder = 'Choose',
-  searchPlaceholder = 'Search',
-  empty = 'No results',
-  size = 'default',
-  align = 'start',
-  disabled,
-  className,
-  contentClassName,
-}: OptionSelectProps<Value> & { searchPlaceholder?: string; empty?: string }) {
-  const [open, setOpen] = React.useState(false)
-  const chosen = options.find((option) => option.value === value)
-
-  return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger
-        data-size={size}
-        disabled={disabled}
-        className={cn(selectTriggerClassName, className)}
-        aria-label={chosen ? `${label}: ${chosen.label}` : label}
-      >
-        <span className="flex min-w-0 flex-1 items-center gap-2 text-left">
-          <ChosenOption option={chosen} placeholder={placeholder} />
-        </span>
-        <SelectChevron />
-      </PopoverTrigger>
-      <PopoverContent
-        flush
-        align={align}
-        aria-label={label}
-        className={cn('min-w-(--anchor-width)', contentClassName)}
-      >
-        <Command label={label} defaultValue={value ?? undefined}>
-          <CommandInput placeholder={searchPlaceholder} />
-          <CommandList>
-            <CommandEmpty>{empty}</CommandEmpty>
-            {groupsOf(options).map((group) => (
-              <CommandGroup
-                key={group.label}
-                heading={group.label || undefined}
-              >
-                {group.options.map((option) => (
-                  <CommandItem
-                    key={option.value}
-                    value={option.value}
-                    keywords={[
-                      option.label,
-                      option.description ?? '',
-                      option.group ?? '',
-                      ...(option.keywords ?? []),
-                    ]}
-                    disabled={option.disabled}
-                    checked={option.value === value}
-                    onSelect={() => {
-                      setOpen(false)
-                      onValueChange(option.value)
-                    }}
-                  >
-                    {option.icon}
-                    <OptionBody description={option.description}>
-                      <CommandMatch>{option.label}</CommandMatch>
-                    </OptionBody>
-                    {option.hint !== undefined && (
-                      <OptionHint>{option.hint}</OptionHint>
-                    )}
-                  </CommandItem>
-                ))}
-              </CommandGroup>
-            ))}
-          </CommandList>
-        </Command>
-      </PopoverContent>
-    </Popover>
-  )
-}
-
-export { OptionSelect, SearchSelect, type Option }
+export { OptionSelect, type Option }

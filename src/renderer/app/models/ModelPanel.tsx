@@ -293,7 +293,7 @@ export function ModelPanel({
 
   const found = groups.flatMap((group) => group.models)
   const liveModels = liveGroups.flatMap((group) => group.models)
-  const typed = typedId(query, usable)
+  const typed = typedId(query, [...usable, ...live])
   const filtered = Boolean(query.trim() || pressed.length)
   const tabStop = found.some(({ id }) => id === chosen) ? chosen : found[0]?.id
 
@@ -506,9 +506,9 @@ export function ModelPanel({
           </>
         )}
       </div>
-      {found.length > 0 && (liveModels.length > 0 || (plain && typed)) && (
+      {(liveModels.length > 0 || (found.length > 0 && plain && typed)) && (
         <div className="flex justify-center gap-1.5 pt-2.5">
-          {plain && useTyped}
+          {found.length > 0 && plain && useTyped}
           {liveModels.length > 0 && (
             <Button variant="ghost" size="xs" onClick={() => setLiveOpen(!liveOpen)}>
               {liveOpen ? <EyeOff /> : <Eye />}

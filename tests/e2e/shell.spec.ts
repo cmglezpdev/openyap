@@ -134,3 +134,30 @@ test('the sidebar groups every page, keeps Settings at the bottom and fits the s
     await cleanup(app, userData)
   }
 })
+
+test('a popup closes when another page opens', async () => {
+  const userData = await temporaryUserData()
+  const app = await launch(userData)
+
+  try {
+    const page = await windowByTitle(app, 'OpenYap')
+
+    await navigate(page, 'Speech to text')
+    await page.getByRole('button', { name: 'Add a key to start' }).click()
+
+    const popup = page.getByRole('dialog', { name: 'New API key' })
+
+    await expect(popup).toBeVisible()
+
+    await app.evaluate(({ BrowserWindow }) => {
+      BrowserWindow.getAllWindows()
+        .find((window) => window.getTitle() === 'OpenYap')
+        ?.webContents.send('openyap:app:navigate', 'settings')
+    })
+
+    await expect(page.getByRole('heading', { name: 'Settings', level: 1 })).toBeVisible()
+    await expect(popup).toHaveCount(0)
+  } finally {
+    await cleanup(app, userData)
+  }
+})

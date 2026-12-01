@@ -115,7 +115,7 @@ export function createSecretStore({ directory, cipher }: { directory: string; ci
   }
 
   function unique(current: z.infer<typeof entries>, name: string): string {
-    let result = name
+    let result = name.slice(0, 60)
 
     for (
       let index = 2;

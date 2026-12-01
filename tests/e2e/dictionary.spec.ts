@@ -300,6 +300,19 @@ test('the chip menu edits, copies and deletes a word or the selection', async ()
     await page.keyboard.press('Enter')
     await expect(chip(page, 'Zod 4')).toBeFocused()
 
+    await chip(page, 'Zod 4').dblclick()
+
+    const editor = page.getByRole('textbox', { name: 'Edit Zod 4' })
+
+    await editor.fill('Zod 5')
+    await editor.dblclick()
+    await expect(editor).toHaveValue('Zod 5')
+    await field(page).click()
+    await page.keyboard.type('Electron')
+    await expect(field(page)).toHaveValue('Electron')
+    await field(page).fill('')
+    await expect(chip(page, 'Zod 5')).toBeVisible()
+
     await chip(page, 'Vercel').click({ modifiers: ['Meta'] })
     await chip(page, 'Linear').click({ modifiers: ['Meta'] })
     await chip(page, 'Linear').click({ button: 'right' })

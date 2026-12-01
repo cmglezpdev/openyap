@@ -453,10 +453,8 @@ export function Projects({ rules }: { rules: ProjectRule[] }) {
   function add() {
     const id = crypto.randomUUID()
 
-    setRows((now) => [
-      ...now.filter((row) => row.id !== open || stored.current.some((item) => item.id === row.id)),
-      { id, draft: { bundleId: '', pattern: '' } },
-    ])
+    close()
+    setRows((now) => [...now, { id, draft: { bundleId: '', pattern: '' } }])
 
     setOpen(id)
   }
@@ -516,7 +514,7 @@ export function Projects({ rules }: { rules: ProjectRule[] }) {
   function move(id: string, step: number) {
     const row = rows.find((row) => row.id === id)
 
-    if (!row) return
+    if (!row || pending) return
 
     const own = rows.filter((item) => item.draft.bundleId === row.draft.bundleId)
     const from = own.findIndex((item) => item.id === id)
@@ -671,7 +669,6 @@ export function Projects({ rules }: { rules: ProjectRule[] }) {
                   <div className="mr-2">
                     <RuleGrip
                       aria-label={`Reorder rule ${index + 1}. Use Up and Down arrows`}
-                      disabled={pending > 0}
                       onPointerDown={(event) => drag(event, row.id)}
                       onKeyDown={(event) => {
                         if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {

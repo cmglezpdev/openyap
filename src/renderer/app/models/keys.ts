@@ -43,8 +43,11 @@ export function replacementsFor(key: Key, keys: readonly Key[], models: Models):
   )
 }
 
+// Keys from before the URL was required have none for OpenAI.
+const baseOf = ({ baseUrl }: KeySource) => baseUrl ?? 'https://api.openai.com/v1'
+
 export const sameServer = (left: KeySource, right: KeySource): boolean =>
-  left.provider === right.provider && left.baseUrl === right.baseUrl
+  left.provider === right.provider && baseOf(left) === baseOf(right)
 
 export const nameTaken = (name: string, keys: readonly Key[], except?: Key): boolean =>
   keys.some(

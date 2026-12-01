@@ -155,7 +155,13 @@ test('project priority changes with the keyboard and dragging within one app', a
     await firstGrip.focus()
     await page.keyboard.press('ArrowDown')
     await expect.poll(stored).toEqual([second, other, first])
-    await expect(firstGrip).toBeEnabled()
+    await expect(section.getByRole('button', { name: 'Add rule', exact: true })).toBeEnabled()
+    await page.keyboard.press('ArrowUp')
+    await expect.poll(stored).toEqual([first, other, second])
+    await expect(section.getByRole('button', { name: 'Add rule', exact: true })).toBeEnabled()
+    await page.keyboard.press('ArrowDown')
+    await expect.poll(stored).toEqual([second, other, first])
+    await expect(section.getByRole('button', { name: 'Add rule', exact: true })).toBeEnabled()
 
     const nextGrip = section.getByRole('button', {
       name: 'Reorder rule 2. Use Up and Down arrows',

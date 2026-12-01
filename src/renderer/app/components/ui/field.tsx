@@ -31,16 +31,6 @@ function Field({
 }
 
 // The label and its description, next to a control.
-function FieldContent({ className, ...props }: React.ComponentProps<'div'>) {
-  return (
-    <div
-      data-slot="field-content"
-      className={cn('flex min-w-0 flex-1 flex-col gap-1', className)}
-      {...props}
-    />
-  )
-}
-
 function FieldLabel({
   className,
   size = 'default',
@@ -50,16 +40,6 @@ function FieldLabel({
     <Label
       data-slot="field-label"
       className={cn(size === 'sm' && 'text-xs text-muted-foreground', className)}
-      {...props}
-    />
-  )
-}
-
-function FieldDescription({ className, ...props }: React.ComponentProps<'p'>) {
-  return (
-    <p
-      data-slot="field-description"
-      className={cn('text-xs leading-4 text-muted-foreground', className)}
       {...props}
     />
   )
@@ -76,4 +56,4 @@ function FieldError({ className, ...props }: React.ComponentProps<'p'>) {
   )
 }
 
-export { Field, FieldContent, FieldLabel, FieldDescription, FieldError }
+export { Field, FieldLabel, FieldError }

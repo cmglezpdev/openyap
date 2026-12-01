@@ -1,3 +1,4 @@
+import { median } from '@shared/median'
 import type { ModelInfo } from '@shared/providers'
 import type { ModelRole } from '@shared/settings'
 import type { UsageEntry } from '@shared/usage'
@@ -48,11 +49,7 @@ export function usageOf(
         }
       : null,
     speeds: new Map(
-      [...times].map(([model, list]) => {
-        const sorted = list.toSorted((a, b) => a - b)
-
-        return [model, { count: list.length, ms: sorted[sorted.length >> 1] ?? 0 }]
-      }),
+      [...times].map(([model, list]) => [model, { count: list.length, ms: median(list) ?? 0 }]),
     ),
     spent,
   }

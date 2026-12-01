@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useRef } from 'react'
 import { Play, WandSparkles } from 'lucide-react'
 import { Logo } from '@/components/logo'
 import { Collapse } from '@/components/motion'
@@ -9,7 +9,7 @@ import { FieldError } from '@/components/ui/field'
 import { Textarea } from '@/components/ui/textarea'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
-import { animate, reducedMotion, useFlip } from '@/lib/motion'
+import { animate, useFlip } from '@/lib/motion'
 import type { CatalogModel } from './catalog'
 import { DictateButton } from './DictateButton'
 import { requestCost, seconds } from './pricing'
@@ -108,36 +108,12 @@ export function TestBench({
   const { active } = usePage()
   const { text, setText } = bench
   const input = useRef<HTMLTextAreaElement>(null)
-  const typing = useRef<ReturnType<typeof setInterval>>(undefined)
   const sample = promptSamples.find((item) => item.text === text)
-
-  function stopTyping() {
-    clearInterval(typing.current)
-  }
-
-  useEffect(() => stopTyping, [])
 
   const { state, start, stop, cancel } = useDictation({
     active,
-    onText(heard) {
-      stopTyping()
-      if (reducedMotion()) return setText(heard)
-
-      const parts = heard.split(' ')
-      let count = 0
-
-      typing.current = setInterval(() => {
-        count++
-        setText(parts.slice(0, count).join(' '))
-        if (count >= parts.length) stopTyping()
-      }, 28)
-    },
+    onText: setText,
   })
-
-  function edit(next: string) {
-    stopTyping()
-    setText(next)
-  }
 
   return (
     <section className="grid gap-2" aria-labelledby="test-title">
@@ -184,7 +160,7 @@ export function TestBench({
 
           if (!next) return
 
-          edit(next.text)
+          setText(next.text)
           if (input.current)
             animate(input.current, [{ opacity: 0.2 }, { opacity: 1 }], { duration: 260 })
         }}
@@ -204,14 +180,13 @@ export function TestBench({
             className="max-h-65 min-h-33 flex-1"
             maxLength={maxPrompt}
             value={text}
-            onChange={(event) => edit(event.target.value)}
+            onChange={(event) => setText(event.target.value)}
           />
           <div className="flex min-h-7 items-center gap-1.5">
             <DictateButton
               state={state}
               speechModel={speechModel}
               onStart={() => {
-                stopTyping()
                 void start()
               }}
               onStop={stop}

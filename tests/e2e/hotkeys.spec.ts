@@ -71,6 +71,27 @@ test('the shortcut recorder rebinds both hotkeys, rejects a conflict, cancels on
   }
 })
 
+test('a click outside cancels the shortcut recorder, so typing does not become the hotkey', async () => {
+  const userData = await temporaryUserData()
+  const app = await launch(userData)
+
+  try {
+    const page = await windowByTitle(app, 'OpenYap')
+
+    await navigate(page, 'Settings')
+
+    const shortcut = page.getByTestId('toggle-shortcut')
+
+    await shortcut.click()
+    await expect(shortcut).toHaveText('Press keys')
+    await page.getByRole('switch', { name: 'Pause media while recording' }).click()
+    await page.keyboard.press('Shift+KeyA')
+    await expect(shortcut).toHaveAccessibleName(/Option \+ D/)
+  } finally {
+    await cleanup(app, userData)
+  }
+})
+
 test('the hotkey notice follows Accessibility permission while Settings stays open', async () => {
   const userData = await temporaryUserData()
   const app = await launch(userData)

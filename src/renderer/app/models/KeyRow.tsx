@@ -40,7 +40,7 @@ function RenameField({
 }: {
   target: Key
   keys: readonly Key[]
-  onDone: () => void
+  onDone: (refocus: boolean) => void
 }) {
   const { save } = useSettings()
   const [name, setName] = useState(target.name)
@@ -64,7 +64,7 @@ function RenameField({
     return reply.ok
   }
 
-  async function finish(keep: boolean): Promise<void> {
+  async function finish(keep: boolean, refocus: boolean): Promise<void> {
     if (done.current) return
 
     const next = name.trim()
@@ -88,7 +88,7 @@ function RenameField({
         },
       })
 
-    onDone()
+    onDone(refocus)
   }
 
   return (
@@ -105,15 +105,15 @@ function RenameField({
         setInvalid(false)
       }}
       onKeyDown={(event) => {
-        if (event.key === 'Enter') void finish(true)
+        if (event.key === 'Enter') void finish(true, true)
 
         if (event.key === 'Escape') {
           event.stopPropagation()
-          void finish(false)
+          void finish(false, true)
         }
       }}
       onBlur={() => {
-        void finish(true)
+        void finish(true, false)
       }}
     />
   )
@@ -152,9 +152,10 @@ export function KeyRow({
             <RenameField
               target={target}
               keys={settings.keys}
-              onDone={() => {
+              onDone={(refocus) => {
                 setOpen(null)
-                requestAnimationFrame(() => menu.current?.focus({ preventScroll: true }))
+                if (refocus)
+                  requestAnimationFrame(() => menu.current?.focus({ preventScroll: true }))
               }}
             />
           ) : (

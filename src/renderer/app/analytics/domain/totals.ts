@@ -1,3 +1,4 @@
+import { median } from '@shared/median'
 import type { UsageRecord } from '@shared/usage'
 
 /**
@@ -73,18 +74,8 @@ export function totals(rows: readonly UsageRecord[]): Totals {
 }
 
 /** The median of the known latencies, or null. */
-export function medianLatency(rows: readonly UsageRecord[]): number | null {
-  const values = rows
-    .flatMap((row) => (row.elapsedMs === null ? [] : [row.elapsedMs]))
-    .sort((a, b) => a - b)
-
-  const middle = Math.floor(values.length / 2)
-  const upper = values[middle]
-
-  if (upper === undefined) return null
-
-  return values.length % 2 ? upper : ((values[middle - 1] ?? upper) + upper) / 2
-}
+export const medianLatency = (rows: readonly UsageRecord[]): number | null =>
+  median(rows.flatMap((row) => (row.elapsedMs === null ? [] : [row.elapsedMs])))
 
 /** A total for a card: null also when every request is a cleanup, which has no words or audio. */
 export function shownTotal(value: Totals, metric: Metric): number | null {

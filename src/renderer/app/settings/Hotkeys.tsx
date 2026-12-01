@@ -123,10 +123,8 @@ export function Hotkeys({ hotkeys }: { hotkeys: HotkeyValues }) {
     setMessage(null)
     setClash(null)
     setHeld([])
-    setBusy(true)
     await suspend(true)
     setRecording(action)
-    setBusy(false)
   }
 
   useEffect(() => {

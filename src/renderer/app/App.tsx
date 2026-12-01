@@ -7,6 +7,7 @@ import { Button } from './components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from './components/ui/card'
 import { appPage } from '@shared/app-ipc'
 import type { AppEventPayload } from '@shared/app-ipc'
+import { closePopups } from '@/lib/close-popups'
 import { AnalyticsPage } from '@/analytics/AnalyticsPage'
 import { DictionaryPage } from './dictionary/DictionaryPage'
 import { HistoryPage } from './history/HistoryPage'
@@ -48,7 +49,10 @@ export function App() {
     const refresh = (): void => {
       const next = hashPage()
 
-      if (next) setPage(next)
+      if (!next) return
+
+      closePopups()
+      setPage(next)
     }
 
     const off = window.openyapApp.onNavigate((value) => {

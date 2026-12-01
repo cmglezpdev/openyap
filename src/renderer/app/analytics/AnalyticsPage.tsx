@@ -221,7 +221,7 @@ export function AnalyticsPage() {
               <ModelsPanel view={view} metric={metric} chosen={filters.models} onPick={pickModel} />
               <PlacesPanel view={view} chosen={chosenPlaces} onPick={pickPlace} />
             </div>
-            <RequestsTable rows={view.rows} all={view.all} />
+            <RequestsTable rows={view.rows} all={view.all} query={drawn} />
           </>
         )}
       </div>

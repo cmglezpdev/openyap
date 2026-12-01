@@ -178,7 +178,7 @@ function DictionaryBoard({ initial }: { initial: string[] }) {
     )
   }
 
-  function rename(from: string, to: string) {
+  function rename(from: string, to: string, refocus: boolean) {
     const result = renameWord(queue.getSnapshot(), from, to)
 
     if (!result.ok) return result.error
@@ -189,7 +189,7 @@ function DictionaryBoard({ initial }: { initial: string[] }) {
         return renamed.ok ? renamed.words : [...latest]
       })
 
-      focusWord(result.word)
+      if (refocus) focusWord(result.word)
     }
 
     return ''
@@ -425,7 +425,7 @@ function DictionaryBoard({ initial }: { initial: string[] }) {
                   onCopy={(list) => void copy(list)}
                   onDelete={remove}
                   onRemove={() => remove([word])}
-                  onRename={(to) => rename(word, to)}
+                  onRename={(to, refocus) => rename(word, to, refocus)}
                 />
               ))}
             </div>

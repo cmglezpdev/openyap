@@ -37,6 +37,8 @@ function RangePanel({
   const [preset, setPreset] = useState<DatePreset | 'custom'>(initial)
   const [text, setText] = useState({ from: longDay(days.from), to: longDay(days.to) })
   const [picking, setPicking] = useState(false)
+  // A new calendar forgets its first click.
+  const [calendar, setCalendar] = useState(0)
   const from = readDay(text.from, today)
   const to = readDay(text.to, today)
   const wrong = { from: !from || from > today, to: !to || to > today }
@@ -95,6 +97,7 @@ function RangePanel({
       </ToggleGroup>
       <div>
         <RangeCalendar
+          key={calendar}
           className="mx-3.5 mt-3 mb-2.5"
           value={{ from: localDate(shown.from), to: localDate(shown.to) }}
           max={localDate(today)}
@@ -127,6 +130,10 @@ function RangePanel({
                 onChange={(event) => {
                   setPreset('custom')
                   setText({ ...text, [key]: event.target.value })
+                  if (!picking) return
+
+                  setPicking(false)
+                  setCalendar(calendar + 1)
                 }}
                 onBlur={() => {
                   const day = readDay(text[key], today)

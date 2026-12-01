@@ -1,3 +1,4 @@
+import { searchWords } from '@/lib/search-words'
 import type { ModelInfo } from '@shared/providers'
 import type { ModelRole } from '@shared/settings'
 import { labOf } from '@/lib/logos'
@@ -31,9 +32,6 @@ export const unlisted = (id: string): CatalogModel =>
 export type Sort = 'lab' | 'price' | 'new' | 'name'
 export type Filter = { query: string; labs: readonly string[]; sort: Sort }
 
-export const words = (query: string): string[] =>
-  query.trim().toLowerCase().split(/\s+/).filter(Boolean)
-
 export type Group = { id: string; label: string | null; models: CatalogModel[] }
 
 type Arrangement = {
@@ -53,7 +51,7 @@ export function arrange(
   { query, labs, sort }: Filter,
   { role, month, firstLab, unknownRoles }: Arrangement,
 ): Group[] {
-  const wanted = words(query)
+  const wanted = searchWords(query)
 
   const newest = (a: CatalogModel, b: CatalogModel) =>
     (b.releasedAt ?? '').localeCompare(a.releasedAt ?? '')

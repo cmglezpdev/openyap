@@ -1,16 +1,14 @@
 import * as React from 'react'
 import { Command as CommandPrimitive, useCommandState } from 'cmdk'
 import { cn } from 'cn'
+import { searchWords } from '@/lib/search-words'
 import { CheckIcon, SearchIcon } from 'lucide-react'
-
-const words = (text: string) =>
-  text.trim().toLowerCase().split(/\s+/).filter(Boolean)
 
 // Every word of the search must be in the value or in the keywords. The order stays.
 function matches(value: string, search: string, keywords: string[] = []) {
   const text = [value, ...keywords].join(' ').toLowerCase()
 
-  return words(search).every((word) => text.includes(word)) ? 1 : 0
+  return searchWords(search).every((word) => text.includes(word)) ? 1 : 0
 }
 
 function Command({
@@ -141,7 +139,7 @@ function CommandItem({
 
 // Underlines the part of a text that a search found.
 function SearchMatch({ text, search }: { text: string; search: string }) {
-  const word = words(search).find((item) => text.toLowerCase().includes(item))
+  const word = searchWords(search).find((item) => text.toLowerCase().includes(item))
 
   if (!word) return text
 

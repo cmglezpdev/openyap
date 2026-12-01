@@ -75,3 +75,31 @@ test('prompt drafts survive navigation, save and reach cleanup; reset uses the s
     await server.close()
   }
 })
+
+test('Undo of a reset that was saved brings the custom prompt back', async () => {
+  const userData = await temporaryUserData()
+  const app = await launch(userData)
+
+  try {
+    const page = await windowByTitle(app, 'OpenYap')
+
+    await navigate(page, 'Cleanup')
+    await page.getByRole('tab', { name: 'Prompt and test', exact: true }).click()
+
+    const editor = page.getByLabel('Cleanup prompt', { exact: true })
+    const state = page.getByRole('status', { name: 'Prompt state' })
+    const save = page.getByRole('button', { name: 'Save', exact: true })
+
+    await editor.fill('My own prompt')
+    await save.click()
+    await expect(state).toHaveText('Saved')
+    await page.getByRole('button', { name: 'Reset to default', exact: true }).click()
+    await save.click()
+    await expect(state).toHaveText('Saved')
+    await page.getByRole('button', { name: 'Undo', exact: true }).click()
+    await expect(editor).toHaveValue('My own prompt')
+    await expect(state).toHaveText('Unsaved')
+  } finally {
+    await cleanup(app, userData)
+  }
+})

@@ -247,26 +247,31 @@ function focusSibling(event: KeyboardEvent<HTMLElement>, step: 1 | -1) {
 export const RequestsTable = memo(function RequestsTable({
   rows,
   all,
+  query,
 }: {
   rows: UsageRow[]
   /** The requests before the filters, to find the rest of a dictation. */
   all: UsageRow[]
+  /** The first page shows again only when this changes, not when new requests arrive. */
+  query: unknown
 }) {
   const [preferences, setPreferences] = useState(loadPreferences)
-  const [pageIndex, setPageIndex] = useState(0)
+  const [wantedPage, setPageIndex] = useState(0)
   const [open, setOpen] = useState<number | null>(null)
-  const [source, setSource] = useState(rows)
+  const [source, setSource] = useState(query)
   const body = useRef<HTMLTableSectionElement>(null)
   const wanted = useRef<number | null>(null)
   const { order, hidden, sort, size } = preferences
   const pageSize = Number(size)
 
-  if (source !== rows) {
-    setSource(rows)
+  if (source !== query) {
+    setSource(query)
     setPageIndex(0)
     setOpen(null)
   }
 
+  const last = Math.max(0, Math.ceil(rows.length / pageSize) - 1)
+  const pageIndex = Math.min(wantedPage, last)
   const sorting = useMemo(() => [sort], [sort])
 
   const columnVisibility = useMemo(
@@ -289,7 +294,6 @@ export const RequestsTable = memo(function RequestsTable({
   })
 
   const ids = useMemo(() => order.filter((id) => !hidden.includes(id)), [order, hidden])
-  const last = Math.max(0, Math.ceil(rows.length / pageSize) - 1)
   const shown = table.getRowModel().rows
 
   function change(patch: Partial<TablePreferences>) {

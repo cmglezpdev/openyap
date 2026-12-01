@@ -570,3 +570,39 @@ test('a key that cannot be decrypted is not replaced, because nothing proves its
     await rm(directory, { recursive: true, force: true })
   }
 })
+
+test('keys of a host longer than a key name migrate to unique names that can be read again', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'openyap-key-long-host-'))
+  const cipher = testCipher()
+  const refs = [keyRef.parse(crypto.randomUUID()), keyRef.parse(crypto.randomUUID())] as const
+
+  const binding = {
+    provider: 'openai-compatible',
+    origin: `https://${'a'.repeat(40)}.${'b'.repeat(40)}.example`,
+  }
+
+  const entry = {
+    sealed: cipher.encrypt(JSON.stringify({ key: 'test-key-1234', binding })).toString('base64'),
+    lastFour: '1234',
+    binding,
+  }
+
+  try {
+    await writeFile(
+      join(directory, 'secrets.json'),
+      JSON.stringify({ [refs[0]]: entry, [refs[1]]: entry }),
+    )
+
+    await createSecretStore({ directory, cipher }).migrateBindings({
+      transcription: null,
+      cleanup: null,
+    })
+
+    const names = (await createSecretStore({ directory, cipher }).list()).map(({ name }) => name)
+
+    expect(new Set(names).size).toBe(2)
+    expect(names.every((name) => name.length <= 60)).toBe(true)
+  } finally {
+    await rm(directory, { recursive: true })
+  }
+})

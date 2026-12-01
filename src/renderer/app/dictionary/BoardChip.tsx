@@ -42,7 +42,7 @@ export function BoardChip({
   onCopy: (words: string[]) => void
   onDelete: (words: string[]) => void
   onRemove: () => void
-  onRename: (text: string) => string
+  onRename: (text: string, refocus: boolean) => string
 }) {
   const [editing, setEditing] = useState(false)
   const [menu, setMenu] = useState<'closed' | 'open' | 'closing'>('closed')
@@ -72,7 +72,7 @@ export function BoardChip({
   function finish(strict: boolean) {
     if (finishing.current) return
 
-    const problem = onRename(text)
+    const problem = onRename(text, strict)
 
     if (problem && strict) {
       setError(problem)
@@ -100,7 +100,7 @@ export function BoardChip({
         tabIndex={tabIndex}
         onFocus={onFocus}
         onClick={onClick}
-        onDoubleClick={startEdit}
+        onDoubleClick={editing ? undefined : startEdit}
         onContextMenu={(event) => {
           if (editing) return
 
