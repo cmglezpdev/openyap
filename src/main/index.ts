@@ -56,7 +56,7 @@ void app.whenReady().then(async () => {
     hotkeys.suspend(false)
   }
 
-  const main = createMainWindow(resumeHotkeys)
+  const main = createMainWindow(resumeHotkeys, settings)
 
   const { dictation, actions, toggle } = connectCapture(
     pill,

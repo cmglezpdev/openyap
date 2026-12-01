@@ -23,6 +23,8 @@ export const settingsView = z
     hotkeys: hotkeysSchema,
     recordingSound,
     pauseMedia: z.boolean(),
+    theme: settingsSchema.shape.theme.removeDefault(),
+    sidebarOpen: z.boolean(),
     cleanupPrompt: settingsSchema.shape.cleanupPrompt,
     dictionary: settingsSchema.shape.dictionary,
     projectRules: settingsSchema.shape.projectRules,
@@ -85,6 +87,14 @@ export const requests = {
   saveHotkeys: { input: z.object({ hotkeys: hotkeysSchema }).strict(), output: settingsView },
   saveRecordingSound: { input: z.object({ recordingSound }).strict(), output: settingsView },
   savePauseMedia: { input: z.object({ pauseMedia: z.boolean() }).strict(), output: settingsView },
+  saveTheme: {
+    input: z.object({ theme: settingsSchema.shape.theme.removeDefault() }).strict(),
+    output: settingsView,
+  },
+  saveSidebarOpen: {
+    input: z.object({ sidebarOpen: z.boolean() }).strict(),
+    output: settingsView,
+  },
   suspendHotkeys: { input: z.object({ suspended: z.boolean() }).strict(), output: z.undefined() },
   saveCleanupPrompt: {
     input: z.object({ cleanupPrompt: z.string().trim().min(1).max(20000) }).strict(),

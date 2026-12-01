@@ -204,8 +204,7 @@ export function HistoryPage() {
   }, [limit])
 
   return (
-    <main className="space-y-5 p-8">
-      <h1 className="text-2xl font-semibold">History</h1>
+    <main className="space-y-5 px-6 pb-7 pt-2">
       <p className="text-sm text-muted-foreground">Your latest dictations, newest first.</p>
       {error && (
         <p role="alert" className="text-sm text-destructive">

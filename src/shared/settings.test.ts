@@ -44,3 +44,23 @@ test.each([
 ])('base URLs reject unsafe or incomplete URLs: %s', (value) => {
   expect(baseUrl.safeParse(value).success).toBe(false)
 })
+
+test('legacy settings gain the gradient theme and pinned sidebar without losing choices', () => {
+  const legacy = parseSettings('{"dictionary":["OpenYap"],"recordingSound":"off"}')
+
+  expect(legacy).toMatchObject({
+    theme: 'gradient',
+    sidebarOpen: true,
+    dictionary: ['OpenYap'],
+    recordingSound: 'off',
+  })
+
+  expect(parseSettings('{"theme":"noise","sidebarOpen":false}')).toMatchObject({
+    theme: 'noise',
+    sidebarOpen: false,
+  })
+
+  expect(requests.saveTheme.input.safeParse({ theme: 'near-black' }).success).toBe(false)
+  expect(requests.saveTheme.input.safeParse({ theme: 'graphite', extra: true }).success).toBe(false)
+  expect(requests.saveSidebarOpen.input.safeParse({ sidebarOpen: 'false' }).success).toBe(false)
+})
