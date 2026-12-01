@@ -1,7 +1,9 @@
 import { Fragment, useEffect, useMemo, useRef } from 'react'
 import type { ReactNode } from 'react'
 import { ChevronDown, CircleAlert, History, WandSparkles } from 'lucide-react'
+import { Alert, AlertAction, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
+import { Card, CardFooter } from '@/components/ui/card'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -11,6 +13,7 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
+import { Empty, EmptyDescription, EmptyMedia } from '@/components/ui/empty'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { reducedMotion } from '@/lib/motion'
@@ -79,12 +82,6 @@ const Body = ({ stale = false, children }: { stale?: boolean; children: ReactNod
   </div>
 )
 
-const Foot = ({ children }: { children: ReactNode }) => (
-  <div className="flex min-h-8.5 flex-wrap items-center gap-x-3.5 border-t px-3 text-xs whitespace-nowrap text-muted-foreground tabular-nums">
-    {children}
-  </div>
-)
-
 const Fact = ({ hint, children }: { hint: string; children: ReactNode }) => (
   <Tooltip>
     <TooltipTrigger render={<span />}>{children}</TooltipTrigger>
@@ -124,11 +121,11 @@ function Finished({ run, bench }: { run: Run; bench: Bench }) {
             In a dictation, OpenYap pastes the raw text when cleanup fails.
           </p>
         </Body>
-        <Foot>
+        <CardFooter size="sm">
           <span>Run {run.id}</span>
           <span className="min-w-0 truncate">{run.model?.label}</span>
           <span className="-mr-1.5 ml-auto">{again('Try again')}</span>
-        </Foot>
+        </CardFooter>
       </>
     )
 
@@ -169,16 +166,16 @@ function Finished({ run, bench }: { run: Run; bench: Bench }) {
         <CopyText text={text} label="Copy the result" size="icon-sm" />
       </Head>
       {stale && (
-        <div className="mx-1.5 mb-2 flex min-h-8 animate-title items-center gap-1.5 rounded-[7px] bg-foreground/6 pr-1 pl-2 text-xs">
-          <History className="size-3.25" aria-hidden="true" />
-          <span className="flex-1">{stale} after this run</span>
-          {again('Run again')}
-        </div>
+        <Alert role="status" size="sm" className="mx-1.5 mb-2 w-auto animate-title">
+          <History aria-hidden="true" />
+          <AlertDescription>{stale} after this run</AlertDescription>
+          <AlertAction>{again('Run again')}</AlertAction>
+        </Alert>
       )}
       <Body stale={stale !== null}>
         <Diff before={against?.ok ? against.value.text : run.text} after={text} />
       </Body>
-      <Foot>
+      <CardFooter size="sm">
         <Fact hint="Time">{seconds(elapsedMs)}</Fact>
         {inputTokens !== null && outputTokens !== null && (
           <Fact hint="Tokens sent and received">
@@ -186,7 +183,7 @@ function Finished({ run, bench }: { run: Run; bench: Bench }) {
           </Fact>
         )}
         <Fact hint="Cost of this run">{requestCost(costUsd)}</Fact>
-      </Foot>
+      </CardFooter>
     </>
   )
 }
@@ -208,13 +205,14 @@ export function TestResult({ bench }: { bench: Bench }) {
   }, [running])
 
   return (
-    <div
+    <Card
       ref={box}
+      size="flush"
       role="region"
       aria-label="Result"
       aria-live="polite"
       aria-busy={running !== null}
-      className="flex min-h-33 min-w-0 flex-col overflow-clip rounded-lg border bg-surface text-sm"
+      className="min-h-33 min-w-0"
     >
       {running ? (
         <>
@@ -230,11 +228,13 @@ export function TestResult({ bench }: { bench: Bench }) {
       ) : shown ? (
         <Finished key={shown.id} run={shown} bench={bench} />
       ) : (
-        <div className="flex flex-1 flex-col items-center justify-center gap-2 p-6 text-xs text-muted-foreground">
-          <WandSparkles className="size-4" aria-hidden="true" />
-          The cleaned text shows here
-        </div>
+        <Empty size="sm">
+          <EmptyMedia>
+            <WandSparkles className="size-4" aria-hidden="true" />
+          </EmptyMedia>
+          <EmptyDescription>The cleaned text shows here</EmptyDescription>
+        </Empty>
       )}
-    </div>
+    </Card>
   )
 }

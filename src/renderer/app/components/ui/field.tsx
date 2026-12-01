@@ -45,12 +45,20 @@ function FieldLabel({
   )
 }
 
-function FieldError({ className, ...props }: React.ComponentProps<'p'>) {
+function FieldError({
+  className,
+  variant = 'default',
+  ...props
+}: React.ComponentProps<'p'> & { variant?: 'default' | 'popup' }) {
   return (
     <p
       role="alert"
       data-slot="field-error"
-      className={cn('text-xs leading-4 text-destructive', className)}
+      className={cn(
+        'text-xs leading-4 text-destructive',
+        variant === 'popup' && 'popup rounded-md bg-popover px-2 py-1 font-normal shadow-tooltip',
+        className
+      )}
       {...props}
     />
   )

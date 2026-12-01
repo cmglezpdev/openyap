@@ -126,12 +126,19 @@ function CardContent({ className, ...props }: React.ComponentProps<"div">) {
   )
 }
 
-function CardFooter({ className, ...props }: React.ComponentProps<"div">) {
+function CardFooter({
+  className,
+  size = "default",
+  ...props
+}: React.ComponentProps<"div"> & { size?: "default" | "sm" }) {
   return (
     <div
       data-slot="card-footer"
       className={cn(
-        "flex min-h-10 flex-wrap items-center gap-x-3.5 gap-y-2 border-t px-(--card-spacing) py-1.25",
+        "flex flex-wrap items-center gap-x-3.5 border-t",
+        size === "default" && "min-h-10 gap-y-2 px-(--card-spacing) py-1.25",
+        size === "sm" &&
+          "min-h-8.5 px-3 text-xs whitespace-nowrap text-muted-foreground tabular-nums",
         className
       )}
       {...props}

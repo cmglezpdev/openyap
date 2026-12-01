@@ -10,6 +10,7 @@ import {
 } from '@shared/hotkeys'
 import type { HotkeyAction, Hotkeys as HotkeyValues, Shortcut } from '@shared/hotkeys'
 import { Button } from '@/components/ui/button'
+import { FieldError } from '@/components/ui/field'
 import { ItemGroup } from '@/components/ui/item'
 import { Alert, AlertDescription, AlertAction } from '@/components/ui/alert'
 import { Collapse } from '@/components/motion'
@@ -298,9 +299,7 @@ export function Hotkeys({ hotkeys }: { hotkeys: HotkeyValues }) {
                 </p>
               ) : message?.action === action ? (
                 <div className="flex flex-wrap items-center gap-2">
-                  <p role="alert" className="text-destructive">
-                    {message.text}
-                  </p>
+                  <FieldError>{message.text}</FieldError>
                   {clash?.action === action && (
                     <Button
                       variant="outline"

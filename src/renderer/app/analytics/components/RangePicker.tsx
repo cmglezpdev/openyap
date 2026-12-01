@@ -78,23 +78,25 @@ function RangePanel({
 
   return (
     <div className="grid grid-cols-[148px_auto]">
-      <ToggleGroup
-        variant="option"
-        orientation="vertical"
-        spacing={0.25}
-        aria-label="Presets"
-        value={[preset]}
-        // A second press on the chosen preset gives no value, and applies it again.
-        onValueChange={([next]) => choose((next as DatePreset | 'custom') ?? preset)}
-        className="w-full justify-start border-r p-2"
-      >
-        {options.map(({ value, label }) => (
-          <ToggleGroupItem key={value} value={value}>
-            {label}
-            <ToggleCheck />
-          </ToggleGroupItem>
-        ))}
-      </ToggleGroup>
+      <div className="border-r p-2">
+        <ToggleGroup
+          variant="option"
+          orientation="vertical"
+          spacing={0.25}
+          aria-label="Presets"
+          value={[preset]}
+          // A second press on the chosen preset gives no value, and applies it again.
+          onValueChange={([next]) => choose((next as DatePreset | 'custom') ?? preset)}
+          className="w-full justify-start"
+        >
+          {options.map(({ value, label }) => (
+            <ToggleGroupItem key={value} value={value}>
+              {label}
+              <ToggleCheck />
+            </ToggleGroupItem>
+          ))}
+        </ToggleGroup>
+      </div>
       <div>
         <RangeCalendar
           key={calendar}

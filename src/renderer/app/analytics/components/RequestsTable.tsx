@@ -387,7 +387,7 @@ export const RequestsTable = memo(function RequestsTable({
       </div>
       <Table aria-label="Requests" containerClassName="max-h-140">
         <TableHeader>
-          <tr>
+          <TableRow>
             {ids.map((id) => {
               const { label, numeric, sort: sortable } = columns[id]
 
@@ -415,7 +415,7 @@ export const RequestsTable = memo(function RequestsTable({
                 </TableHead>
               )
             })}
-          </tr>
+          </TableRow>
         </TableHeader>
         <TableBody
           ref={body}

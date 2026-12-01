@@ -23,7 +23,7 @@ import {
   percent,
   plural,
 } from '@/analytics/format'
-import { RadioGroup, RadioGroupOption } from '@/components/ui/radio-group'
+import { MetricGroup, MetricOption } from '@/components/ui/metric'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 
 const icons = {
@@ -85,6 +85,26 @@ function Delta({ view, metric }: { view: AnalyticsView; metric: Metric }) {
   )
 }
 
+function Total({ metric, totals }: { metric: Metric; totals: Totals }) {
+  const total = (
+    <span
+      data-testid={`total-${metric}`}
+      className="text-[26px] leading-7.5 font-semibold tracking-[-0.025em] whitespace-nowrap @max-[760px]/page:text-[22px] @max-[760px]/page:leading-6.5"
+    >
+      <Figure value={shownTotal(totals, metric)} parts={metricFormat[metric].parts} />
+    </span>
+  )
+
+  if (metric !== 'cost') return total
+
+  return (
+    <Tooltip>
+      <TooltipTrigger render={total} />
+      <TooltipContent>{moneyExact(totals.cost)}</TooltipContent>
+    </Tooltip>
+  )
+}
+
 /** The four numbers. Each one picks the metric of the chart. */
 export const MetricStrip = memo(function MetricStrip({
   view,
@@ -96,41 +116,24 @@ export const MetricStrip = memo(function MetricStrip({
   onMetric: (metric: Metric) => void
 }) {
   return (
-    <RadioGroup
+    <MetricGroup
       aria-label="Metric of the chart"
       value={metric}
       onValueChange={(next) => onMetric(next as Metric)}
-      className="marker-scope grid-cols-4 gap-0 border-b"
+      className="grid-cols-4"
     >
-      <span
-        aria-hidden="true"
-        className="marker bg-foreground/5 shadow-[inset_0_-2px_var(--foreground)]"
-      />
       {metrics.map((key) => {
         const Icon = icons[key]
 
         return (
-          <RadioGroupOption
-            key={key}
-            value={key}
-            nativeButton
-            render={<button type="button" />}
-            data-metric={key}
-            className="group/metric grid min-w-0 grid-cols-[minmax(0,1fr)] gap-2 px-4 pt-3.5 pb-3 text-left transition-colors duration-160 outline-0 not-first-of-type:border-l hover:bg-foreground/3 focus-visible:outline-2 focus-visible:-outline-offset-3 focus-visible:outline-ring data-checked:marker-anchor @max-[760px]/page:gap-1.5 @max-[760px]/page:px-2 @max-[760px]/page:pt-3 @max-[760px]/page:pb-2.75 @max-[760px]/page:pl-3.5"
-          >
+          <MetricOption key={key} value={key} data-metric={key}>
             <span className="flex items-center gap-1.5 text-sm leading-5 text-muted-foreground transition-colors duration-160 group-data-checked/metric:text-foreground">
               <Icon aria-hidden="true" className="size-3.5 @max-[760px]/page:hidden" />
               {metricFormat[key].label}
               <Delta view={view} metric={key} />
             </span>
             <span className="flex items-end justify-between gap-3">
-              <span
-                data-testid={`total-${key}`}
-                title={key === 'cost' ? moneyExact(view.totals.cost) : undefined}
-                className="text-[26px] leading-7.5 font-semibold tracking-[-0.025em] whitespace-nowrap @max-[760px]/page:text-[22px] @max-[760px]/page:leading-6.5"
-              >
-                <Figure value={shownTotal(view.totals, key)} parts={metricFormat[key].parts} />
-              </span>
+              <Total metric={key} totals={view.totals} />
               <Sparkline points={sparkline(view.buckets, key)} />
             </span>
             <span
@@ -139,9 +142,9 @@ export const MetricStrip = memo(function MetricStrip({
             >
               {note(key, view.totals)}
             </span>
-          </RadioGroupOption>
+          </MetricOption>
         )
       })}
-    </RadioGroup>
+    </MetricGroup>
   )
 })

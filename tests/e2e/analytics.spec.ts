@@ -110,7 +110,9 @@ test('two dictations sum reported costs and a third missing cost lowers coverage
     options.transcriptionCost = 0.02
     await dictate(pill)
     await expect(total(page, 'cost')).toHaveText('$0.0300')
-    await expect(total(page, 'cost')).toHaveAttribute('title', '$0.03')
+    await total(page, 'cost').hover()
+    await expect(page.getByText('$0.03', { exact: true })).toBeVisible()
+    await page.mouse.move(0, 0)
     await expectAudioUsage(page, 2)
     await expect(page.getByTestId('note-cost')).toHaveText('$0.0150 per dictation')
 
@@ -233,9 +235,12 @@ test('10,000 records page, sort and filter in the table, and the cards and the c
     await expect(total(page, 'requests')).toHaveText('10,000')
     await expect(total(page, 'words')).toHaveText(expected.totalWords.toLocaleString('en-US'))
 
-    const cost = await total(page, 'cost').getAttribute('title')
+    await total(page, 'cost').hover()
+
+    const cost = await page.locator('[data-slot="tooltip-content"]').textContent()
 
     expect(Number(cost?.replaceAll(/[$,]/g, ''))).toBeCloseTo(expected.totalCost, 6)
+    await page.mouse.move(0, 0)
 
     await expect(page.getByTestId('note-cost')).toHaveText(
       `${expected.knownCosts.toLocaleString('en-US')} of 10,000 recorded`,

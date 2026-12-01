@@ -106,6 +106,17 @@ test('board adds, pastes, finds, edits, deletes and undoes, with persisted sort 
     await field(page).press('Escape')
     await page.reload()
     await expect(chip(page, 'Not here')).toBeVisible()
+
+    const cut = 'W'.repeat(100)
+    const whole = 'A phrase that fits in the board'
+    const tooltip = page.locator('[data-slot="tooltip-content"]')
+
+    await add(page, cut)
+    await chip(page, cut).hover()
+    await expect(tooltip).toHaveText(cut)
+    await add(page, whole)
+    await chip(page, whole).hover()
+    await expect(tooltip).toHaveCount(0)
   } finally {
     await cleanup(app, userData)
   }

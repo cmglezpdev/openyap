@@ -6,6 +6,14 @@ import { requests } from '@shared/app-ipc'
 import { usePage } from '@/components/page'
 import { Alert, AlertAction, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from '@/components/ui/empty'
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { CountUp } from '@/components/motion'
@@ -376,13 +384,17 @@ function DictionaryBoard({ initial }: { initial: string[] }) {
           {!words.length ? (
             <EmptyDictionary onAdd={() => add('Claude Code')} />
           ) : noMatch ? (
-            <div className="grid h-full place-content-center justify-items-center gap-3 text-center">
-              <p className="text-sm text-muted-foreground">No words match “{needle}”</p>
-              <Button variant="secondary" disabled={!!wordProblem(needle)} onClick={() => add()}>
-                <PlusIcon />
-                Add it
-              </Button>
-            </div>
+            <Empty className="min-h-full">
+              <EmptyHeader>
+                <EmptyDescription>No words match “{needle}”</EmptyDescription>
+              </EmptyHeader>
+              <EmptyContent>
+                <Button variant="secondary" disabled={!!wordProblem(needle)} onClick={() => add()}>
+                  <PlusIcon />
+                  Add it
+                </Button>
+              </EmptyContent>
+            </Empty>
           ) : (
             <div
               ref={listRef}
@@ -490,9 +502,9 @@ function DictionaryBoard({ initial }: { initial: string[] }) {
 
 function EmptyDictionary({ onAdd }: { onAdd: () => void }) {
   return (
-    <div className="grid min-h-full place-items-center">
-      <div className="flex w-full max-w-105 flex-col items-center text-center">
-        <div className="mb-5.5 w-full max-w-105 overflow-hidden rounded-xl border bg-surface text-left shadow-lift">
+    <Empty className="min-h-full">
+      <EmptyMedia className="w-full max-w-105">
+        <div className="w-full overflow-hidden rounded-xl border bg-surface text-left shadow-lift">
           <div className="grid grid-cols-[64px_1fr] items-baseline bg-raw-surface px-4 py-3.25 text-sm leading-5.5 text-muted-foreground">
             <span className="text-xs text-raw">Heard</span>
             <p>
@@ -511,15 +523,19 @@ function EmptyDictionary({ onAdd }: { onAdd: () => void }) {
             </p>
           </div>
         </div>
-        <h3 className="text-[15px] font-medium tracking-tight">Teach OpenYap your words</h3>
-        <p className="mt-1 mb-4 max-w-105 text-sm text-balance text-muted-foreground">
+      </EmptyMedia>
+      <EmptyHeader className="max-w-105">
+        <EmptyTitle>Teach OpenYap your words</EmptyTitle>
+        <EmptyDescription>
           Names, products and places keep the exact spelling you give them.
-        </p>
+        </EmptyDescription>
+      </EmptyHeader>
+      <EmptyContent>
         <Button variant="secondary" onClick={onAdd}>
           <PlusIcon />
           Add Claude Code
         </Button>
-      </div>
-    </div>
+      </EmptyContent>
+    </Empty>
   )
 }

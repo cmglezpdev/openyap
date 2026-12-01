@@ -91,11 +91,11 @@ export function Appearance({ value }: { value: SettingsView['theme'] }) {
               onValueChange={(v) => {
                 if (v !== value) void save(v)
               }}
-              className="relative grid grid-cols-3 gap-4 py-1.5"
+              className="relative my-1.5 grid-cols-3 gap-4"
             >
               <span
                 aria-hidden="true"
-                className="pointer-events-none absolute top-1.5 left-0 h-20.25 w-27 rounded-[9px] ring-2 ring-primary ring-offset-2 ring-offset-card transition-transform duration-300 ease-smooth"
+                className="pointer-events-none absolute top-0 left-0 h-20.25 w-27 rounded-[9px] ring-2 ring-primary ring-offset-2 ring-offset-card transition-transform duration-300 ease-smooth"
                 style={{ transform: `translateX(${theme.options.indexOf(value) * 124}px)` }}
               />
               {theme.options.map((name) => (

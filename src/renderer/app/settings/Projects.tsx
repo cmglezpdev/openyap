@@ -18,6 +18,7 @@ import type { ProjectRule } from '@shared/project-rules'
 import type { DictatedApp } from '@shared/history'
 import { requests } from '@shared/app-ipc'
 import { Button } from '@/components/ui/button'
+import { FieldError } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import {
@@ -280,11 +281,7 @@ function RuleEditor({
               </>
             }
           />
-          {problem && touched && (
-            <p role="alert" className="text-xs text-destructive">
-              {problem}
-            </p>
-          )}
+          {problem && touched && <FieldError>{problem}</FieldError>}
         </div>
         <div className="col-span-full grid gap-1.5">
           <div className="flex items-center justify-between gap-2">

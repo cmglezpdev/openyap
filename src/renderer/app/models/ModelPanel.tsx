@@ -31,6 +31,7 @@ import {
   InputGroupButton,
   InputGroupInput,
 } from '@/components/ui/input-group'
+import { ItemGroup } from '@/components/ui/item'
 import { OptionSelect } from '@/components/ui/option-select'
 import { Skeleton } from '@/components/ui/skeleton'
 import { SortButton } from '@/components/ui/table'
@@ -382,7 +383,7 @@ export function ModelPanel({
           />
         )}
       </StickyBar>
-      <div className="overflow-clip rounded-xl border bg-surface">
+      <ItemGroup>
         {list.status === 'error' ? (
           <Empty key="error" className="animate-title">
             <EmptyHeader>
@@ -505,7 +506,7 @@ export function ModelPanel({
             )}
           </>
         )}
-      </div>
+      </ItemGroup>
       {(liveModels.length > 0 || (found.length > 0 && plain && typed)) && (
         <div className="flex justify-center gap-1.5 pt-2.5">
           {found.length > 0 && plain && useTyped}

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import type { KeyboardEvent } from 'react'
+import type { KeyboardEvent, ReactNode } from 'react'
 import { CopyIcon, PencilIcon, Trash2Icon, XIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
@@ -8,9 +8,35 @@ import {
   DropdownMenuItem,
   DropdownMenuShortcut,
 } from '@/components/ui/dropdown-menu'
+import { FieldError } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { cn } from '@/lib/utils'
 import { plain } from './words'
+
+// Shorter words fit in the narrowest window, so a full board mounts few tooltips.
+const longWord = 24
+
+function ChipLabel({ word, children }: { word: string; children: ReactNode }) {
+  const label = useRef<HTMLSpanElement>(null)
+  const [open, setOpen] = useState(false)
+
+  if (word.length <= longWord) return <span className="truncate">{children}</span>
+
+  return (
+    <Tooltip
+      open={open}
+      onOpenChange={(next) => {
+        const element = label.current
+
+        setOpen(next && !!element && element.scrollWidth > element.clientWidth)
+      }}
+    >
+      <TooltipTrigger render={<span ref={label} className="truncate" />}>{children}</TooltipTrigger>
+      <TooltipContent>{word}</TooltipContent>
+    </Tooltip>
+  )
+}
 
 export function BoardChip({
   word,
@@ -156,17 +182,14 @@ export function BoardChip({
               }}
             />
             {error && (
-              <span
-                role="alert"
-                className="popup absolute top-full left-0 z-10 mt-2 rounded-md bg-popover px-2 py-1 text-xs font-normal text-destructive shadow-tooltip"
-              >
+              <FieldError variant="popup" className="absolute top-full left-0 z-10 mt-2">
                 {error}
-              </span>
+              </FieldError>
             )}
           </>
         ) : (
           <>
-            <span className="truncate" title={word}>
+            <ChipLabel word={word}>
               {query && at >= 0 ? (
                 <>
                   {word.slice(0, at)}
@@ -178,7 +201,7 @@ export function BoardChip({
               ) : (
                 word
               )}
-            </span>
+            </ChipLabel>
             <Button
               variant="board-remove"
               size="icon-2xs"
