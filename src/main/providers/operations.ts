@@ -2,7 +2,8 @@ import { generateText, transcribe as sdkTranscribe } from 'ai'
 import type { ModelMessage } from 'ai'
 import type { ProviderClient } from './index'
 import type { UsageRecord } from '@shared/usage'
-import { readCost, readTranscriptionTokens, recordingSeconds } from './usage'
+import { recordingSeconds } from './recording-seconds'
+import { readCost, readTranscriptionTokens } from './usage'
 
 export type OperationResult = Pick<
   UsageRecord,

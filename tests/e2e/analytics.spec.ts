@@ -46,12 +46,33 @@ async function configureGateway(page: Page, cleanup = false): Promise<void> {
   }
 }
 
+async function expectAudioUsage(page: Page, count: number): Promise<void> {
+  const audio = page
+    .getByLabel('Usage summary')
+    .locator('[data-slot="card"]')
+    .filter({ has: page.getByText('Audio minutes', { exact: true }) })
+
+  await expect(audio.locator('p').first()).toHaveText(/^\d+(?:[.,]\d+)?$/)
+  await expect(audio).toContainText(`${count} of ${count} transcriptions with duration`)
+  await expect(page.getByTestId('words-per-minute')).toHaveText(/^[\d,.]+$/)
+
+  await expect(
+    page.getByText(`${count} of ${count} transcriptions with words and duration`),
+  ).toBeVisible()
+}
+
 test('two dictations sum reported costs and a third missing cost lowers coverage, including after restart', async () => {
   // Three dictations and a restart took 29.7 s on a slow CI runner; the default limit is 30 s.
   test.setTimeout(60_000)
 
   const directory = await temporaryUserData()
-  const options = { transcriptionCost: 0.01 as number | null, rawText: 'one two three' }
+
+  const options = {
+    transcriptionCost: 0.01 as number | null,
+    rawText: 'one two three',
+    audioSeconds: null,
+  }
+
   const server = await providerServer('gateway', options)
   let app = await launch(directory)
   const clipboard = await saveClipboard(app)
@@ -68,9 +89,11 @@ test('two dictations sum reported costs and a third missing cost lowers coverage
 
     await dictate(pill)
     await expect(page.getByTestId('total-cost')).toHaveText('$0.010000')
+    await expectAudioUsage(page, 1)
     options.transcriptionCost = 0.02
     await dictate(pill)
     await expect(page.getByTestId('total-cost')).toHaveText('$0.030000')
+    await expectAudioUsage(page, 2)
 
     await expect(page.getByTestId('cost-coverage')).toHaveText(
       '2 of 2 requests with cost · 0 without cost',
@@ -85,6 +108,7 @@ test('two dictations sum reported costs and a third missing cost lowers coverage
 
     await expect(page.getByTestId('total-cost')).toHaveText('$0.030000')
     await expect(page.getByTestId('total-words')).toHaveText('9')
+    await expectAudioUsage(page, 3)
     await expect(page.locator('[data-usage-id]')).toHaveCount(3)
 
     expect(
@@ -113,6 +137,7 @@ test('two dictations sum reported costs and a third missing cost lowers coverage
     await navigate(page, 'Analytics')
     await expect(page.getByTestId('total-cost')).toHaveText('$0.030000')
     await expect(page.getByTestId('cost-coverage')).toContainText('1 without cost')
+    await expectAudioUsage(page, 3)
 
     console.log(
       'Two local Gateway SDK replies cost 0.01 + 0.02 USD; third omitted cost; dashboard persisted 0.03 USD, 2/3 coverage, 9 transcription words.',

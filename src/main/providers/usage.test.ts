@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest'
-import { readCost, recordingSeconds } from './usage'
+import { readCost } from './usage'
+import { recordingSeconds } from './recording-seconds'
 import { transcribe, clean } from './operations'
 import { providers } from './index'
 import { providerServer } from './test-server'
