@@ -21,10 +21,10 @@ Tasks for the UI polish pull request on branch `t3/pill-history-ui`. The first r
 
 ## Pill
 
-- [ ] **P1.** Reduce the side margins of the transcribing, cleaning, and pasting states to 14 px. Today the content has 26 px on each side.
-- [ ] **P2.** Make every state taller by about 4 px to 6 px, and raise the label from 12 px to 13 px.
-- [ ] **P3.** Remove the "…" from the label. The three bouncing dots take its place, next to the last letter and on its baseline.
-- [ ] **P4.** Animate the width when one label replaces another. `pillWindowSize` must know each width before the window grows.
+- [x] **P1.** Reduce the side margins of the transcribing, cleaning, and pasting states to 14 px. Today the content has 26 px on each side.
+- [x] **P2.** Make every state taller by about 4 px to 6 px, and raise the label from 12 px to 13 px.
+- [x] **P3.** Remove the "…" from the label. The three bouncing dots take its place, next to the last letter and on its baseline.
+- [x] **P4.** Animate the width when one label replaces another. `pillWindowSize` must know each width before the window grows.
 
 ## Shell
 

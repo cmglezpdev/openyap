@@ -34,33 +34,51 @@ export const noticeTextHeight = (notice: PillNotice, expanded: boolean): number 
 export const noticeHeight = (notice: PillNotice, expanded: boolean): number =>
   noticeTextHeight(notice, expanded) + noticeChrome
 
-type Indicator = {
-  label: string
-  status: string
-  style: string
-  kind: 'idle' | 'recording' | 'processing'
+// Electron Chromium on macOS: inline letter spans at 500 13px with the capsule font stack
+// measure 77.203125 / 73.4296875 / 46.1171875px (verify driver: pill-layout). Add 15px
+// dots, 2.5px gap, and 28px margins, rounding up to Chromium's 1/64px layout unit.
+export const processingLabels = {
+  transcribing: { label: 'Transcribing', width: 122.703125 },
+  cleaning: { label: 'Cleaning up', width: 118.9375 },
+  pasting: { label: 'Pasting', width: 91.625 },
 }
 
+type ProcessingLabel = (typeof processingLabels)[keyof typeof processingLabels]
+
+type Indicator = { label: string; style: string } & (
+  { kind: 'idle' | 'recording' } | { kind: 'processing'; status: ProcessingLabel }
+)
+
 export const indicators: Record<Session['state'], Indicator> = {
-  recording: { label: 'Recording', status: 'Recording', style: 'recording', kind: 'recording' },
+  recording: { label: 'Recording', style: 'recording', kind: 'recording' },
   transcribing: {
     label: 'Transcribing',
-    status: 'Transcribing…',
+    status: processingLabels.transcribing,
     style: 'processing',
     kind: 'processing',
   },
-  cleaning: { label: 'Cleaning', status: 'Cleaning up…', style: 'processing', kind: 'processing' },
-  ready: { label: 'Ready', status: 'Pasting…', style: 'ready', kind: 'processing' },
-  delivering: { label: 'Delivering', status: 'Pasting…', style: 'ready', kind: 'processing' },
-  delivered: { label: 'Delivered', status: '', style: '', kind: 'idle' },
-  cancelled: { label: 'Cancelled', status: '', style: '', kind: 'idle' },
-  failed: { label: 'Failed', status: '', style: '', kind: 'idle' },
+  cleaning: {
+    label: 'Cleaning',
+    status: processingLabels.cleaning,
+    style: 'processing',
+    kind: 'processing',
+  },
+  ready: { label: 'Ready', status: processingLabels.pasting, style: 'ready', kind: 'processing' },
+  delivering: {
+    label: 'Delivering',
+    status: processingLabels.pasting,
+    style: 'ready',
+    kind: 'processing',
+  },
+  delivered: { label: 'Delivered', style: '', kind: 'idle' },
+  cancelled: { label: 'Cancelled', style: '', kind: 'idle' },
+  failed: { label: 'Failed', style: '', kind: 'idle' },
 }
 
 export type Presentation =
   | { kind: 'idle' }
   | { kind: 'recording'; id: SessionId }
-  | { kind: 'processing'; state: Session['state']; label: string }
+  | ({ kind: 'processing'; state: Session['state'] } & ProcessingLabel)
 
 export function presentationOf(sessions: readonly Session[]): Presentation {
   const active = sessions.filter((session) => indicators[session.state].kind !== 'idle')
@@ -73,20 +91,29 @@ export function presentationOf(sessions: readonly Session[]): Presentation {
     undefined,
   )
 
-  return oldest
-    ? { kind: 'processing', state: oldest.state, label: indicators[oldest.state].status }
+  const indicator = oldest && indicators[oldest.state]
+
+  return oldest && indicator?.kind === 'processing'
+    ? { kind: 'processing', state: oldest.state, ...indicator.status }
     : { kind: 'idle' }
 }
 
-export const capsuleSizes: Record<Presentation['kind'], { width: number; height: number }> = {
-  idle: { width: 104, height: 26 },
-  recording: { width: 128, height: 32 },
-  processing: { width: 156, height: 28 },
+const capsuleHeights = { idle: 30, recording: 36, processing: 34 }
+
+export function capsuleSize(presentation: Presentation) {
+  return {
+    width:
+      presentation.kind === 'processing'
+        ? presentation.width
+        : presentation.kind === 'recording'
+          ? 128
+          : 104,
+    height: capsuleHeights[presentation.kind],
+  }
 }
 
-// Transparent room around the content on every side. The spring size change overshoots by about
-// 16 percent of the change (4.3 px at most per side), the idle hover scale adds 3.7 px, and the
-// soft shadow reaches 10 px. The window never clips any of them.
+// The widest size change is 36.375px (recording to Pasting); spring overshoot adds 2.97px
+// per side. Idle hover adds 3.64px and the soft shadow reaches about 10px.
 export const windowMargin = 12
 export const sizeTransitionMs = 520
 
@@ -97,10 +124,11 @@ export function pillWindowSize(
   notice: PillNotice | null = null,
   hovered = false,
 ) {
-  const capsule = capsuleSizes[presentation.kind]
+  const capsule = capsuleSize(presentation)
 
   return {
-    width: (notice ? Math.max(noticeWidth, capsule.width) : capsule.width) + 2 * windowMargin,
+    width:
+      Math.ceil(notice ? Math.max(noticeWidth, capsule.width) : capsule.width) + 2 * windowMargin,
     height:
       capsule.height +
       2 * windowMargin +

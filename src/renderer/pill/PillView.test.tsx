@@ -3,7 +3,7 @@ import { expect, test } from 'vitest'
 import { intents } from '@shared/ipc'
 import type { Session } from '@shared/session'
 import { PillView } from './PillView'
-import { presentationOf } from '@shared/pill'
+import { presentationOf, processingLabels } from '@shared/pill'
 
 const id = intents.captureFailed.parse({
   id: '00000000-0000-4000-8000-000000000001',
@@ -111,13 +111,13 @@ test('presentation labels the oldest processing session by sequence rather than 
       { ...cases.ready.session, seq: 3 },
       { ...cases.cleaning.session, seq: 1 },
     ]),
-  ).toEqual({ kind: 'processing', state: 'cleaning', label: 'Cleaning up…' })
+  ).toEqual({ kind: 'processing', state: 'cleaning', ...processingLabels.cleaning })
 
   const labels = {
-    transcribing: 'Transcribing…',
-    cleaning: 'Cleaning up…',
-    ready: 'Pasting…',
-    delivering: 'Pasting…',
+    transcribing: processingLabels.transcribing,
+    cleaning: processingLabels.cleaning,
+    ready: processingLabels.pasting,
+    delivering: processingLabels.pasting,
   }
 
   for (const [state, label] of Object.entries(labels)) {
@@ -125,7 +125,7 @@ test('presentation labels the oldest processing session by sequence rather than 
 
     if (!fixture) throw new Error(`Missing ${state}`)
 
-    expect(presentationOf([fixture.session])).toEqual({ kind: 'processing', state, label })
+    expect(presentationOf([fixture.session])).toEqual({ kind: 'processing', state, ...label })
   }
 })
 
@@ -181,4 +181,21 @@ test('an error notice starts collapsed and a setup hint shows in full', () => {
   expect(error).toContain('data-expanded="false"')
   expect(error).not.toContain('notice-more')
   expect(setup).toContain('data-expanded="true"')
+})
+
+test('processing exposes one accessible label and hides its animated letters and dots', () => {
+  for (const session of [cases.transcribing.session, cases.cleaning.session, cases.ready.session]) {
+    const presentation = presentationOf([session])
+
+    if (presentation.kind !== 'processing') throw new Error('Missing processing presentation')
+
+    const html = renderToStaticMarkup(<PillView sessions={[session]} notice={null} {...actions} />)
+
+    expect(html).toContain(`role="status" aria-label="${presentation.label}"`)
+    expect(html).toContain(`<span aria-hidden="true"><span class="status-letter"`)
+    expect(html.match(/class="status-letter"/g)).toHaveLength(presentation.label.length)
+    expect(html).toContain('class="working" aria-hidden="true"')
+    expect(html).toContain(`width:${presentation.width}px;height:34px`)
+    expect(html).not.toContain('…')
+  }
 })
