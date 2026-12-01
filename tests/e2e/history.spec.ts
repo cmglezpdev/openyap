@@ -440,7 +440,7 @@ test('History searches all rows, filters, switches raw text, deletes with Undo, 
     await page.getByRole('checkbox', { name: 'Notes' }).check()
     await page.keyboard.press('Escape')
     await expect(rows).toHaveCount(1)
-    await rows.getByRole('button', { name: 'Raw', exact: true }).click()
+    await rows.getByRole('button', { name: 'Raw transcript', exact: true }).click()
     expect((await rows.locator('del').allTextContents()).join('')).toContain('um')
     expect((await rows.locator('del').allTextContents()).join('')).toContain('raw')
     expect((await rows.locator('ins').allTextContents()).join('')).toContain('clean')

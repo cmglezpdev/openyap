@@ -36,7 +36,9 @@ export const dayKey = (at: number): string => format(at, 'yyyy-MM-dd')
 export const exactDate = (at: number): string => format(at, 'EEE, MMM d, yyyy, h:mm:ss a')
 
 export const formatBytes = (bytes: number): string =>
-  `${(bytes / 1_000_000).toFixed(bytes > 0 && bytes < 100_000 ? 3 : 1)} MB`
+  bytes > 0 && bytes < 1_000_000
+    ? `${Math.max(1, Math.round(bytes / 1000))} KB`
+    : `${(bytes / 1_000_000).toFixed(1)} MB`
 
 export const formatCost = (cost: number): string =>
   `$${cost > 0 && cost < 0.01 ? Number(cost.toPrecision(2)).toString() : cost.toFixed(2)}`

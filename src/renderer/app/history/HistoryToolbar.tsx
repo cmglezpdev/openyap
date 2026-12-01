@@ -12,6 +12,7 @@ import {
   InputGroupButton,
   InputGroupInput,
 } from '@/components/ui/input-group'
+import { Skeleton } from '@/components/ui/skeleton'
 import { Kbd } from '@/components/ui/kbd'
 import {
   Popover,
@@ -40,12 +41,13 @@ type Props = {
   filters: RequestOutput<'listHistoryFilters'>
   storage: RequestOutput<'historyStorage'>
   total: number
+  loaded: boolean
   allCount: number
   onClear(): Promise<boolean>
   refresh(): void
 }
 
-function Storage({ storage, refresh }: Pick<Props, 'storage' | 'refresh'>) {
+function Storage({ storage, loaded, refresh }: Pick<Props, 'storage' | 'loaded' | 'refresh'>) {
   const [step, setStep] = useState<'info' | 'confirm' | 'deleting'>('info')
   const [shownBytes, setShownBytes] = useState(storage.bytes)
   const shown = useRef(shownBytes)
@@ -87,7 +89,11 @@ function Storage({ storage, refresh }: Pick<Props, 'storage' | 'refresh'>) {
         render={<Button variant="outline" aria-label="Audio storage" className="history-storage" />}
       >
         <HardDrive />
-        <span className="tabular-nums">{formatBytes(shownBytes)}</span>
+        {loaded ? (
+          <span className="tabular-nums">{formatBytes(shownBytes)}</span>
+        ) : (
+          <Skeleton className="h-3 w-12" />
+        )}
       </PopoverTrigger>
       <PopoverContent align="end" aria-label="Audio storage" className="history-storage-popover">
         <PopoverTitle className="flex justify-between">
@@ -143,6 +149,7 @@ export function HistoryToolbar({
   filters,
   storage,
   total,
+  loaded,
   allCount,
   onClear,
   refresh,
@@ -282,7 +289,7 @@ export function HistoryToolbar({
             </p>
           </PopoverContent>
         </Popover>
-        <Storage storage={storage} refresh={refresh} />
+        <Storage storage={storage} loaded={loaded} refresh={refresh} />
         <AlertDialog open={clear} onOpenChange={setClear}>
           <Button
             variant="outline"

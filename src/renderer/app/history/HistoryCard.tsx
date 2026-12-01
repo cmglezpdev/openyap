@@ -1,5 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
-import { AlertCircle, Check, Copy, Ellipsis, FolderOpen, RotateCcw, Trash2 } from 'lucide-react'
+import {
+  AlertCircle,
+  Check,
+  Copy,
+  EllipsisVertical,
+  FolderOpen,
+  RotateCcw,
+  Trash2,
+} from 'lucide-react'
 import { toast } from 'sonner'
 import type { HistoryEntry } from '@shared/app-ipc'
 import { Button } from '@/components/ui/button'
@@ -49,6 +57,10 @@ export function HistoryCard({
   const [clamped, setClamped] = useState(false)
   const busy = entry.busy || action.kind === 'running' || !settled.has(entry.state)
   const raw = mode.kind === 'raw' && entry.rawText !== null
+
+  const hasFooter = [entry.words, entry.audioSeconds, entry.costUsd, entry.target].some(
+    (value) => value !== null,
+  )
 
   const label = busy
     ? (action.kind === 'running' && action.action === 'clean') || entry.state === 'cleaning'
@@ -140,7 +152,12 @@ export function HistoryCard({
               <span>{timeLabel(entry.startedAt, now)}</span>
               <span className="history-exact">{exactDate(entry.startedAt)}</span>
             </time>
-            <span role="status" className={busy ? 'history-progress' : 'history-status'}>
+            <span
+              role="status"
+              className={
+                busy ? 'history-progress' : entry.state === 'failed' ? 'sr-only' : 'history-status'
+              }
+            >
               {action.kind === 'copied' ? 'Copied' : label}
             </span>
           </>
@@ -172,7 +189,7 @@ export function HistoryCard({
                   />
                 }
               >
-                <Ellipsis aria-hidden="true" />
+                <EllipsisVertical aria-hidden="true" />
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="history-menu">
                 <DropdownMenuItem
@@ -210,24 +227,26 @@ export function HistoryCard({
           </div>
         }
         footer={
-          <>
-            <HistoryMetadata entry={entry} />
-            {entry.rawText !== null && (
-              <ToggleGroup
-                aria-label="Text version"
-                className="history-segment"
-                value={[raw ? 'raw' : 'clean']}
-                onValueChange={(values) => {
-                  if (values[0] === 'raw' || values[0] === 'clean')
-                    setMode({ kind: values[0], expanded: mode.expanded })
-                }}
-              >
-                <span className="history-segment-thumb" aria-hidden="true" />
-                <ToggleGroupItem value="clean">Clean</ToggleGroupItem>
-                <ToggleGroupItem value="raw">Raw</ToggleGroupItem>
-              </ToggleGroup>
-            )}
-          </>
+          hasFooter && (
+            <>
+              <HistoryMetadata entry={entry} />
+              {entry.rawText !== null && (
+                <ToggleGroup
+                  aria-label="Text version"
+                  className="history-segment"
+                  value={[raw ? 'raw' : 'clean']}
+                  onValueChange={(values) => {
+                    if (values[0] === 'raw' || values[0] === 'clean')
+                      setMode({ kind: values[0], expanded: mode.expanded })
+                  }}
+                >
+                  <span className="history-segment-thumb" aria-hidden="true" />
+                  <ToggleGroupItem value="clean">Clean</ToggleGroupItem>
+                  <ToggleGroupItem value="raw">Raw transcript</ToggleGroupItem>
+                </ToggleGroup>
+              )}
+            </>
+          )
         }
       >
         {entry.text !== null && (

@@ -24,7 +24,7 @@ describe('History labels', () => {
     expect(formatCost(0.0123)).toBe('$0.01')
     expect(formatCost(0)).toBe('$0.00')
     expect(formatBytes(1_234_567)).toBe('1.2 MB')
-    expect(formatBytes(5890)).toBe('0.006 MB')
+    expect(formatBytes(5890)).toBe('6 KB')
     expect(formatDuration(65)).toBe('1:05')
   })
 })

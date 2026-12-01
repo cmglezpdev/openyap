@@ -4,7 +4,9 @@ import { ActionPlaceholders, HistoryCardFrame, HistoryMetadata } from './CardPar
 export function HistorySkeleton() {
   return (
     <div role="status" aria-label="Loading history" className="history-loading">
-      <Skeleton className="mb-2 mt-3 h-[18px] w-14" />
+      <div className="history-day">
+        <Skeleton className="h-3 w-14" />
+      </div>
       {[2, 3, 1].map((lines, index) => (
         <HistoryCardFrame
           key={index}

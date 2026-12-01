@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { AppWindow, Clock3, Coins, Copy, Ellipsis, WholeWord } from 'lucide-react'
+import { AppWindow, AudioLines, CircleDollarSign, Copy, EllipsisVertical, Text } from 'lucide-react'
 import type { HistoryEntry } from '@shared/app-ipc'
 import { Card, CardContent, CardFooter } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -27,7 +27,7 @@ export function HistoryCardFrame({
         {actions}
         {children}
       </CardContent>
-      <CardFooter className="history-card-footer">{footer}</CardFooter>
+      {footer && <CardFooter className="history-card-footer">{footer}</CardFooter>}
     </Card>
   )
 }
@@ -37,7 +37,7 @@ export function HistoryMetadata({ entry }: { entry: HistoryEntry | null }) {
     <>
       {(entry === null || entry.words !== null) && (
         <span className="history-meta" aria-label={entry ? `${entry.words} words` : undefined}>
-          <WholeWord aria-hidden="true" />
+          <Text aria-hidden="true" />
           {entry ? `${entry.words} words` : <Skeleton className="h-3 w-12" />}
         </span>
       )}
@@ -46,13 +46,13 @@ export function HistoryMetadata({ entry }: { entry: HistoryEntry | null }) {
           className="history-meta"
           aria-label={entry ? `${entry.audioSeconds} seconds of audio` : undefined}
         >
-          <Clock3 aria-hidden="true" />
+          <AudioLines aria-hidden="true" />
           {entry ? formatDuration(entry.audioSeconds ?? 0) : <Skeleton className="h-3 w-7" />}
         </span>
       )}
       {(entry === null || entry.costUsd !== null) && (
         <span className="history-meta" aria-label="Cost">
-          <Coins aria-hidden="true" />
+          <CircleDollarSign aria-hidden="true" />
           {entry ? formatCost(entry.costUsd ?? 0) : <Skeleton className="h-3 w-9" />}
         </span>
       )}
@@ -76,7 +76,7 @@ export function ActionPlaceholders() {
   return (
     <div className="history-actions history-placeholders" aria-hidden="true">
       <Copy />
-      <Ellipsis />
+      <EllipsisVertical />
     </div>
   )
 }
