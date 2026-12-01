@@ -277,7 +277,7 @@ test('the disabled pill and the setup notice use the same black and gray', async
     await pill.locator('.capsule').hover()
 
     await expect(pill.getByRole('status')).toHaveText(
-      'Set up a transcription API key in Settings first.',
+      'Choose a speech to text model first.',
     )
 
     await settled(pill)

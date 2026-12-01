@@ -123,7 +123,7 @@ test('an unconfigured transcription rejects toggle, starts no session, and shows
 
   expect(h.snapshots.at(-1)).toMatchObject({
     configured: false,
-    notice: { kind: 'setup', message: 'Set up a transcription API key in Settings first.' },
+    notice: { kind: 'setup', message: 'Choose a speech to text model first.' },
   })
 
   vi.advanceTimersByTime(noticeLifetimeMs)
@@ -408,7 +408,7 @@ test('with no transcription model either shortcut records nothing and shows the 
 
     expect(h.snapshots.at(-1)?.notice).toEqual({
       kind: 'setup',
-      message: 'Set up a transcription API key in Settings first.',
+      message: 'Choose a speech to text model first.',
     })
   }
 

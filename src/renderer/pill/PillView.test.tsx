@@ -143,14 +143,14 @@ test('the setup popup shows the setup hint without an Error title', () => {
   const html = renderToStaticMarkup(
     <PillView
       sessions={[]}
-      notice={{ kind: 'setup', message: 'Set up a transcription API key in Settings first.' }}
+      notice={{ kind: 'setup', message: 'Choose a speech to text model first.' }}
       {...actions}
       configured={false}
     />,
   )
 
   expect(html).toContain('role="status"')
-  expect(html).toContain('Set up a transcription API key in Settings first.')
+  expect(html).toContain('Choose a speech to text model first.')
   expect(html).not.toContain('aria-label="Error"')
 })
 
