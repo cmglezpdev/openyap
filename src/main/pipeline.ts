@@ -1,3 +1,4 @@
+import { countWords } from '@shared/words'
 import type { NewUsageRecord } from '@shared/usage'
 import type { SessionId } from '@shared/session'
 import type { OperationResult } from './providers/operations'
@@ -22,8 +23,6 @@ export function createPipeline({
   providers: Providers
   recordUsage(record: NewUsageRecord): void | Promise<void>
 }): { transcribe: Transcriber; clean: Cleaner } {
-  const segmenter = new Intl.Segmenter(undefined, { granularity: 'word' })
-
   async function run(
     role: ModelRole,
     sessionId: SessionId,
@@ -51,7 +50,7 @@ export function createPipeline({
 
     try {
       const { text, ...facts } = result
-      const words = Array.from(segmenter.segment(text)).filter((part) => part.isWordLike).length
+      const words = countWords(text)
 
       await recordUsage({
         sessionId,
