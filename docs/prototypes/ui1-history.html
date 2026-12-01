@@ -1,0 +1,3420 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>OpenYap ui1 History prototype (throwaway)</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --background: #0a0a0a;
+        --foreground: oklch(0.985 0 0);
+        --card: oklch(0.205 0 0);
+        --muted: oklch(0.269 0 0);
+        --muted-foreground: oklch(0.708 0 0);
+        --destructive: oklch(0.704 0.191 22.216);
+        --border: oklch(1 0 0 / 10%);
+        --input: oklch(1 0 0 / 15%);
+        --ring: oklch(0.556 0 0);
+        --page: oklch(0.172 0 0);
+        --list: oklch(0.198 0 0);
+        --list-hover: oklch(0.226 0 0);
+        --pop: oklch(0.255 0 0);
+        --spring: linear(
+          0,
+          0.009,
+          0.035 2.1%,
+          0.141 4.4%,
+          0.723 12.9%,
+          0.938 16.7%,
+          1.017,
+          1.077,
+          1.121,
+          1.149 24.3%,
+          1.159,
+          1.163,
+          1.161,
+          1.154 29.9%,
+          1.129 32.8%,
+          1.051 39.6%,
+          1.017 43.1%,
+          0.991,
+          0.977 51%,
+          0.974 53.8%,
+          0.975 57.1%,
+          0.997 69.8%,
+          1.003 76.9%,
+          1.004 83.8%,
+          1
+        );
+        /* same curve, overshoot at a quarter: a 100 px panel moves 4 px past its height, not 16 */
+        --spring-h: linear(
+          0,
+          0.009,
+          0.035 2.1%,
+          0.141 4.4%,
+          0.723 12.9%,
+          0.938 16.7%,
+          1.004,
+          1.019,
+          1.03,
+          1.037 24.3%,
+          1.04,
+          1.041,
+          1.04,
+          1.038 29.9%,
+          1.032 32.8%,
+          1.013 39.6%,
+          1.004 43.1%,
+          0.998,
+          0.994 51%,
+          0.993 53.8%,
+          0.994 57.1%,
+          0.999 69.8%,
+          1.001 76.9%,
+          1.001 83.8%,
+          1
+        );
+        --out: cubic-bezier(0.16, 1, 0.3, 1);
+        --raw: oklch(0.77 0.125 295);
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+      }
+      body {
+        font:
+          14px/1.5 -apple-system,
+          BlinkMacSystemFont,
+          sans-serif;
+        color: var(--foreground);
+        background: #16171a;
+        min-height: 100vh;
+        overflow-x: hidden;
+        -webkit-font-smoothing: antialiased;
+      }
+      button,
+      input {
+        font: inherit;
+        color: inherit;
+      }
+      button {
+        background: none;
+        border: 0;
+        padding: 0;
+        cursor: pointer;
+      }
+      button:disabled {
+        cursor: default;
+      }
+      svg.i {
+        width: 16px;
+        height: 16px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.75;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        flex: none;
+        display: block;
+      }
+      :focus {
+        outline: none;
+      }
+      :focus-visible {
+        outline: 2px solid oklch(0.72 0 0);
+        outline-offset: 2px;
+      }
+      .sr {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+      }
+      [hidden] {
+        display: none !important;
+      }
+
+      /* control bar */
+      #bar {
+        padding: 12px 20px 10px;
+        background: #1d1e22;
+        border-bottom: 1px solid #ffffff14;
+        font-size: 12px;
+      }
+      #bar .ln {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px 18px;
+        align-items: center;
+      }
+      #bar .ax {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+      }
+      #bar .ax > span {
+        color: #94959c;
+        margin-right: 3px;
+      }
+      #bar button {
+        padding: 3px 9px;
+        border-radius: 99px;
+        border: 1px solid #ffffff1c;
+        color: #c6c7cc;
+        white-space: nowrap;
+        transition:
+          transform 160ms var(--out),
+          background 120ms,
+          color 120ms;
+      }
+      #bar button:hover {
+        background: #ffffff12;
+      }
+      #bar button:active {
+        transform: scale(0.95);
+      }
+      #bar button[aria-pressed='true'] {
+        background: #ededed;
+        color: #111;
+        border-color: #ededed;
+      }
+      #bar .vs button {
+        padding: 5px 12px;
+        font-weight: 600;
+        font-size: 13px;
+      }
+      #bar .sw {
+        display: inline-block;
+        width: 8px;
+        height: 8px;
+        border-radius: 9px;
+        margin-right: 5px;
+      }
+      #desc {
+        margin: 7px 0 9px;
+        color: #b4b5bb;
+        font-size: 13px;
+        min-height: 20px;
+      }
+
+      /* stage and shell */
+      #stage {
+        display: flex;
+        justify-content: center;
+        padding: 28px 24px 40px;
+        background:
+          radial-gradient(1100px 600px at 18% 0%, #3b4657 0%, transparent 60%),
+          radial-gradient(900px 700px at 90% 100%, #4b3d4f 0%, transparent 62%), #1d2129;
+        min-height: 780px;
+        overflow: hidden;
+      }
+      #fit {
+        flex: none;
+      }
+      .win {
+        position: relative;
+        width: 1000px;
+        height: 700px;
+        border-radius: 12px;
+        background: var(--background);
+        overflow: hidden;
+        box-shadow:
+          0 0 0 1px #ffffff1f,
+          0 24px 70px #0009;
+        transform-origin: 0 0;
+        display: flex;
+      }
+      .side {
+        width: 200px;
+        flex: none;
+        padding: 52px 10px 10px;
+        position: relative;
+      }
+      .lights {
+        position: absolute;
+        left: 18px;
+        top: 18px;
+        display: flex;
+        gap: 8px;
+      }
+      .lights i {
+        width: 12px;
+        height: 12px;
+        border-radius: 9px;
+        background: #ff5f57;
+      }
+      .lights i:nth-child(2) {
+        background: #febc2e;
+      }
+      .lights i:nth-child(3) {
+        background: #28c840;
+      }
+      .side .t {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        height: 34px;
+        padding: 0 10px;
+        border-radius: 8px;
+        font-size: 13px;
+        font-weight: 500;
+        color: var(--muted-foreground);
+        margin-bottom: 2px;
+      }
+      .side .t.on {
+        background: var(--muted);
+        color: var(--foreground);
+      }
+      .page {
+        flex: 1;
+        min-width: 0;
+        margin: 8px 8px 8px 0;
+        border-radius: 10px;
+        background: var(--page);
+        position: relative;
+        overflow: hidden;
+      }
+      .page::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        box-shadow: inset 0 0 0 1px #ffffff14;
+        pointer-events: none;
+        z-index: 9;
+      }
+      .scroll {
+        position: absolute;
+        inset: 0;
+        overflow: hidden auto;
+        scrollbar-width: thin;
+        scrollbar-color: #ffffff26 transparent;
+        scrollbar-gutter: stable;
+        padding: 0 22px 40px 28px;
+        outline: 0;
+      }
+      h1 {
+        margin: 0;
+        padding-top: 24px;
+        font-size: 24px;
+        line-height: 30px;
+        font-weight: 600;
+        letter-spacing: -0.01em;
+      }
+
+      /* toolbar */
+      .tb {
+        position: sticky;
+        top: 0;
+        z-index: 6;
+        margin: 0 -22px 0 -28px;
+        padding: 14px 22px 10px 28px;
+        background: var(--page);
+        transition: box-shadow 200ms;
+      }
+      .scroll.up .tb {
+        box-shadow:
+          0 1px 0 #ffffff12,
+          0 10px 18px -12px #000c;
+      }
+      .tbr {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+      }
+      .srch {
+        position: relative;
+        flex: 1;
+        min-width: 0;
+      }
+      .srch > svg {
+        position: absolute;
+        left: 10px;
+        top: 8px;
+        color: var(--muted-foreground);
+        pointer-events: none;
+      }
+      .srch input {
+        width: 100%;
+        height: 32px;
+        border-radius: 8px;
+        border: 1px solid var(--border);
+        background: oklch(1 0 0 / 4%);
+        padding: 0 110px 0 34px;
+        font-size: 13px;
+        transition:
+          border-color 160ms,
+          background 160ms;
+      }
+      .srch input::placeholder {
+        color: oklch(0.62 0 0);
+      }
+      .srch input:hover {
+        border-color: var(--input);
+      }
+      .srch input:focus {
+        border-color: oklch(1 0 0 / 32%);
+        background: oklch(1 0 0 / 6%);
+        outline: 0;
+      }
+      .srch .end {
+        position: absolute;
+        right: 5px;
+        top: 0;
+        height: 32px;
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        font-size: 12px;
+        color: var(--muted-foreground);
+        pointer-events: none;
+      }
+      .srch .end button {
+        pointer-events: auto;
+        width: 22px;
+        height: 22px;
+      }
+      .kbd {
+        font-size: 11px;
+        color: oklch(0.6 0 0);
+        padding: 1px 6px;
+        border: 1px solid var(--border);
+        border-radius: 5px;
+        margin-right: 2px;
+      }
+      .btn {
+        height: 32px;
+        padding: 0 11px;
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        border-radius: 8px;
+        border: 1px solid var(--border);
+        font-size: 13px;
+        white-space: nowrap;
+        color: oklch(0.87 0 0);
+        position: relative;
+        transition:
+          transform 160ms var(--out),
+          background 140ms,
+          color 140ms,
+          border-color 140ms;
+        user-select: none;
+        -webkit-user-select: none;
+      }
+      .btn:hover:not(:disabled) {
+        background: oklch(1 0 0 / 7%);
+        color: var(--foreground);
+      }
+      .btn:active:not(:disabled) {
+        transform: scale(0.95);
+      }
+      .btn:disabled {
+        opacity: 0.4;
+      }
+      .btn[aria-expanded='true'] {
+        background: oklch(1 0 0 / 9%);
+      }
+      .btn svg.i {
+        width: 15px;
+        height: 15px;
+      }
+      .btn.danger {
+        color: var(--muted-foreground);
+        overflow: hidden;
+      }
+      .btn.danger:hover:not(:disabled),
+      .btn.danger:focus-visible {
+        color: var(--destructive);
+        border-color: color-mix(in oklab, var(--destructive) 35%, transparent);
+        background: color-mix(in oklab, var(--destructive) 8%, transparent);
+      }
+      .btn .fill {
+        position: absolute;
+        inset: 0;
+        background: color-mix(in oklab, var(--destructive) 34%, transparent);
+        transform: scaleX(0);
+        transform-origin: 0 50%;
+      }
+      .btn > *:not(.fill) {
+        position: relative;
+      }
+      .btn.red {
+        background: color-mix(in oklab, var(--destructive) 18%, transparent);
+        border-color: color-mix(in oklab, var(--destructive) 30%, transparent);
+        color: oklch(0.8 0.13 22);
+        justify-content: center;
+      }
+      .btn.red:hover:not(:disabled) {
+        background: color-mix(in oklab, var(--destructive) 27%, transparent);
+        color: oklch(0.87 0.09 22);
+      }
+      .btn.sm {
+        height: 28px;
+        padding: 0 10px;
+        font-size: 12px;
+      }
+      .num {
+        font-variant-numeric: tabular-nums;
+      }
+      #stor .num {
+        min-width: 47px;
+        text-align: center;
+      }
+      .badge {
+        min-width: 17px;
+        height: 17px;
+        border-radius: 9px;
+        background: #ededed;
+        color: #111;
+        font-size: 11px;
+        font-weight: 600;
+        display: inline-grid;
+        place-items: center;
+        padding: 0 4px;
+        line-height: 1;
+      }
+      .chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        align-items: center;
+        padding-top: 10px;
+        font-size: 12px;
+        color: var(--muted-foreground);
+      }
+      .chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        height: 26px;
+        padding: 0 4px 0 9px;
+        border-radius: 99px;
+        background: var(--muted);
+        color: oklch(0.92 0 0);
+      }
+      .chip svg.i {
+        width: 13px;
+        height: 13px;
+        color: var(--muted-foreground);
+      }
+      .chip button {
+        width: 18px;
+        height: 18px;
+      }
+      .chip.in {
+        animation: chipin 420ms var(--spring);
+      }
+      @keyframes chipin {
+        from {
+          opacity: 0;
+          transform: scale(0.8);
+        }
+      }
+      .link {
+        color: var(--muted-foreground);
+        padding: 3px 6px;
+        border-radius: 6px;
+        transition:
+          color 120ms,
+          transform 160ms var(--out);
+      }
+      .link:hover {
+        color: var(--foreground);
+      }
+      .link:active {
+        transform: scale(0.95);
+      }
+      .chips .cnt {
+        margin-left: auto;
+      }
+
+      /* icon buttons */
+      .ib {
+        width: 30px;
+        height: 30px;
+        border-radius: 8px;
+        display: inline-grid;
+        place-items: center;
+        color: var(--muted-foreground);
+        transition:
+          transform 520ms var(--spring),
+          background 140ms,
+          color 140ms;
+      }
+      .ib:hover:not(:disabled),
+      .ib[aria-expanded='true'] {
+        background: oklch(1 0 0 / 10%);
+        color: var(--foreground);
+      }
+      .ib:active:not(:disabled) {
+        transform: scale(0.86);
+        transition:
+          transform 80ms var(--out),
+          background 140ms,
+          color 140ms;
+      }
+      .ib.xs {
+        border-radius: 6px;
+      }
+      .ib.xs svg {
+        width: 13px;
+        height: 13px;
+      }
+      .ib.round {
+        border-radius: 99px;
+      }
+      .ib.copy {
+        position: relative;
+      }
+      .ib.copy svg {
+        grid-area: 1/1;
+        transition:
+          transform 480ms var(--spring),
+          opacity 140ms;
+      }
+      .ib.copy svg:last-child {
+        opacity: 0;
+        transform: scale(0.4) rotate(-12deg);
+      }
+      .ib.copy.ok {
+        color: var(--foreground);
+      }
+      .ib.copy.ok svg:first-child {
+        opacity: 0;
+        transform: scale(0.4);
+      }
+      .ib.copy.ok svg:last-child {
+        opacity: 1;
+        transform: none;
+      }
+
+      /* shared row parts */
+      .list {
+        position: relative;
+        padding-top: 4px;
+      }
+      ul {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+      }
+      .day {
+        font-size: 13px;
+        line-height: 18px;
+        font-weight: 500;
+        color: var(--muted-foreground);
+        margin: 20px 0 8px;
+        padding-left: 2px;
+        min-height: 18px;
+        display: flow-root;
+      }
+      .list > section:first-of-type .day {
+        margin-top: 8px;
+      }
+      .row {
+        position: relative;
+      }
+      .acts {
+        position: absolute;
+        display: flex;
+        gap: 2px;
+        z-index: 1;
+        opacity: 0;
+        transition: opacity 160ms;
+      }
+      .row:hover .acts,
+      .row:has(:focus-visible) .acts,
+      .row.menu .acts,
+      .row:has(.copy.ok) .acts,
+      .row.open .acts {
+        opacity: 1;
+      }
+      @media (hover: none) {
+        .acts {
+          opacity: 1;
+        }
+      }
+      .busylab {
+        position: absolute;
+        font-size: 12px;
+        font-weight: 500;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 160ms;
+        display: flex;
+        gap: 6px;
+        align-items: center;
+      }
+      .row.busy .busylab {
+        opacity: 1;
+      }
+      .row.busy .acts {
+        opacity: 0 !important;
+        pointer-events: none;
+      }
+      .shim {
+        color: transparent;
+        background: linear-gradient(90deg, #8a8a8a 0 35%, #f4f4f4 50%, #8a8a8a 65% 100%) 0 0/250%
+          100%;
+        -webkit-background-clip: text;
+        background-clip: text;
+        animation: shim 1.6s linear infinite;
+      }
+      @keyframes shim {
+        from {
+          background-position: 100% 0;
+        }
+        to {
+          background-position: -50% 0;
+        }
+      }
+      .time {
+        font-size: 12px;
+        line-height: 18px;
+        color: var(--muted-foreground);
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+      }
+      .body {
+        font-size: 14.5px;
+        line-height: 1.55;
+        color: oklch(0.955 0 0);
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        transition: opacity 200ms;
+        text-wrap: pretty;
+      }
+      .compact .body {
+        font-size: 14px;
+        line-height: 1.5;
+      }
+      .clamp {
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: var(--lines);
+        overflow: hidden;
+      }
+      .row.busy .body {
+        opacity: 0.38;
+      }
+      .exp {
+        font-size: 12px;
+        font-weight: 500;
+        color: var(--muted-foreground);
+        margin: 2px 0 0 -6px;
+      }
+      mark {
+        background: oklch(1 0 0 / 20%);
+        color: #fff;
+        border-radius: 3px;
+        padding: 0 1px;
+        margin: 0 -1px;
+        box-shadow: 0 0 0 1px oklch(1 0 0 / 12%);
+      }
+      .note {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 12.5px;
+        line-height: 18px;
+        color: var(--muted-foreground);
+        margin-top: 8px;
+        min-height: 28px;
+      }
+      .note.bad {
+        color: var(--destructive);
+      }
+      .note svg.i {
+        width: 14px;
+        height: 14px;
+      }
+      .note .btn {
+        margin-left: auto;
+        color: oklch(0.9 0 0);
+      }
+      .note .btn svg.i {
+        width: 13px;
+        height: 13px;
+      }
+      .meta {
+        font-size: 12px;
+        line-height: 18px;
+        color: oklch(0.62 0 0);
+        font-variant-numeric: tabular-nums;
+        min-width: 0;
+      }
+      .rawbtn {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        font-size: 12px;
+        line-height: 18px;
+        font-weight: 500;
+        color: var(--raw);
+        border-radius: 6px;
+        padding: 3px 7px;
+        transition:
+          transform 160ms var(--out),
+          background 140ms;
+        white-space: nowrap;
+      }
+      .rawbtn:hover {
+        background: color-mix(in oklab, var(--raw) 13%, transparent);
+      }
+      .rawbtn:active {
+        transform: scale(0.95);
+      }
+      .rawbtn svg.i {
+        width: 13px;
+        height: 13px;
+        transition: transform 300ms var(--out);
+      }
+      .rawbtn[aria-expanded='true'] svg.chev {
+        transform: rotate(180deg);
+      }
+      .caps {
+        font-size: 11px;
+        font-weight: 500;
+        color: color-mix(in oklab, var(--raw) 75%, #777);
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-height: 24px;
+      }
+      .caps .ib {
+        margin-left: auto;
+        width: 24px;
+        height: 24px;
+        color: inherit;
+      }
+      .caps .ib svg {
+        width: 13px;
+        height: 13px;
+      }
+      .rtext {
+        font-size: 13.5px;
+        line-height: 1.55;
+        color: oklch(0.86 0 0);
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+      }
+      del {
+        color: oklch(0.6 0 0);
+        text-decoration: line-through;
+        text-decoration-color: color-mix(in oklab, var(--raw) 80%, transparent);
+      }
+      ins {
+        text-decoration: none;
+        background: color-mix(in oklab, var(--raw) 22%, transparent);
+        color: color-mix(in oklab, var(--raw) 55%, #fff);
+        border-radius: 4px;
+        padding: 0 3px;
+        margin: 0 -1px;
+      }
+      .fresh {
+        animation: fresh 220ms ease both;
+      }
+      @keyframes fresh {
+        from {
+          opacity: 0;
+        }
+      }
+
+      /* A */
+      .vA .list ul {
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        background: var(--list);
+        overflow: hidden;
+      }
+      .vA .row {
+        padding: 13px 14px 11px 18px;
+        transition: background 160ms;
+        --lines: 5;
+      }
+      .vA .row + .row {
+        border-top: 1px solid oklch(1 0 0 / 8%);
+      }
+      .vA .row:hover,
+      .vA .row.menu,
+      .vA .row:has(:focus-visible) {
+        background: var(--list-hover);
+      }
+      .vA .acts {
+        top: 8px;
+        right: 7px;
+      }
+      .vA .busylab {
+        top: 13px;
+        right: 16px;
+      }
+      .vA .top {
+        height: 18px;
+        margin-bottom: 6px;
+      }
+      .vA .date {
+        display: grid;
+        justify-content: start;
+      }
+      .vA .date > * {
+        grid-area: 1/1;
+        transition:
+          opacity 180ms ease,
+          transform 300ms var(--out),
+          filter 180ms;
+      }
+      .vA .date .exact {
+        opacity: 0;
+        transform: translateY(5px);
+        filter: blur(2px);
+      }
+      .vA .row:hover .rel,
+      .vA .row:has(:focus-visible) .rel,
+      .vA .row.menu .rel {
+        opacity: 0;
+        transform: translateY(-5px);
+        filter: blur(2px);
+      }
+      .vA .row:hover .exact,
+      .vA .row:has(:focus-visible) .exact,
+      .vA .row.menu .exact {
+        opacity: 1;
+        transform: none;
+        filter: none;
+      }
+      .vA .body {
+        max-width: 660px;
+      }
+      .vA .foot {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-top: 6px;
+        min-height: 24px;
+      }
+      .vA .rawbtn {
+        margin-right: -7px;
+      }
+      .vA .panel {
+        margin: 6px 0 5px 0;
+        padding: 6px 6px 11px 13px;
+        border-radius: 10px;
+        background: color-mix(in oklab, var(--raw) 7%, transparent);
+        box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--raw) 17%, transparent);
+      }
+      .vA .key {
+        display: inline-flex;
+        gap: 10px;
+        font-weight: 400;
+      }
+      .vA .panelin {
+        animation: panelin 480ms var(--spring);
+      }
+      @keyframes panelin {
+        from {
+          opacity: 0;
+          transform: scale(0.975) translateY(-6px);
+        }
+      }
+      .compact .vA .row {
+        padding: 9px 14px 8px 18px;
+        --lines: 3;
+      }
+      .compact .vA .top {
+        margin-bottom: 2px;
+      }
+      .compact .vA .foot {
+        margin-top: 2px;
+      }
+      .compact .vA .acts {
+        top: 5px;
+      }
+      .compact .vA .busylab {
+        top: 9px;
+      }
+
+      /* B */
+      .vB .row {
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        background: var(--list);
+        margin-bottom: 8px;
+        --lines: 4;
+        transition:
+          transform 300ms var(--out),
+          border-color 180ms,
+          box-shadow 240ms,
+          background 260ms;
+      }
+      .vB .row:hover,
+      .vB .row.menu,
+      .vB .row:has(:focus-visible) {
+        transform: translateY(-2px);
+        border-color: oklch(1 0 0 / 18%);
+        box-shadow: 0 10px 22px -12px #000b;
+      }
+      .vB .in {
+        padding: 13px 14px 11px 18px;
+      }
+      .vB .acts {
+        top: 8px;
+        right: 7px;
+      }
+      .vB .busylab {
+        top: 13px;
+        right: 16px;
+      }
+      .vB .top {
+        height: 18px;
+        margin-bottom: 6px;
+        display: flex;
+      }
+      .vB .date {
+        display: inline-flex;
+      }
+      .vB .exact {
+        opacity: 0;
+        transform: translateX(-8px);
+        transition:
+          opacity 180ms ease,
+          transform 420ms var(--out);
+        color: oklch(0.62 0 0);
+      }
+      .vB .exact::before {
+        content: '·';
+        margin: 0 6px;
+      }
+      .vB .row:hover .exact,
+      .vB .row:has(:focus-visible) .exact,
+      .vB .row.menu .exact {
+        opacity: 1;
+        transform: none;
+      }
+      .vB .foot {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        border-top: 1px solid oklch(1 0 0 / 7%);
+        padding: 0 14px 0 18px;
+        height: 38px;
+      }
+      .vB .m {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        font-size: 12px;
+        color: oklch(0.62 0 0);
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+      }
+      .vB .m svg.i {
+        width: 13px;
+        height: 13px;
+        stroke-width: 1.75;
+        color: oklch(0.55 0 0);
+      }
+      .vB .m.app {
+        color: var(--muted-foreground);
+        min-width: 0;
+      }
+      .seg {
+        margin-left: auto;
+        display: grid;
+        grid-template-columns: auto auto;
+        position: relative;
+        border-radius: 7px;
+        background: oklch(1 0 0 / 5%);
+        padding: 2px;
+      }
+      .seg .thumb {
+        position: absolute;
+        left: 0;
+        top: 2px;
+        bottom: 2px;
+        width: 10px;
+        border-radius: 5px;
+        background: oklch(1 0 0 / 10%);
+        transition:
+          transform 420ms var(--spring-h),
+          width 300ms var(--out),
+          background 260ms;
+      }
+      .seg button {
+        position: relative;
+        font-size: 12px;
+        line-height: 18px;
+        font-weight: 500;
+        padding: 2px 9px;
+        border-radius: 5px;
+        color: var(--muted-foreground);
+        transition:
+          color 160ms,
+          transform 160ms var(--out);
+      }
+      .seg button:active {
+        transform: scale(0.95);
+      }
+      .seg button[aria-checked='true'] {
+        color: var(--foreground);
+      }
+      .seg button.r {
+        color: var(--raw);
+      }
+      .row.raw .seg .thumb {
+        background: color-mix(in oklab, var(--raw) 24%, transparent);
+      }
+      .vB .row.raw {
+        background: color-mix(in oklab, var(--raw) 6%, var(--list));
+        border-color: color-mix(in oklab, var(--raw) 30%, transparent);
+      }
+      .vB .row.raw .body {
+        color: oklch(0.9 0 0);
+      }
+      .vB .row.raw em {
+        font-style: normal;
+        color: var(--raw);
+      }
+      .vB .rawcap {
+        display: none;
+      }
+      .compact .vB .in {
+        padding: 9px 14px 7px 18px;
+      }
+      .compact .vB .row {
+        --lines: 3;
+        margin-bottom: 6px;
+      }
+      .compact .vB .foot {
+        height: 32px;
+      }
+      .compact .vB .acts {
+        top: 5px;
+      }
+      .compact .vB .busylab {
+        top: 9px;
+      }
+      .compact .vB .top {
+        margin-bottom: 2px;
+      }
+
+      /* C */
+      .vC .list {
+        --g: 114px;
+      }
+      .vC .day {
+        margin: 18px 0 4px;
+        padding-left: calc(var(--g) + 40px);
+        color: oklch(0.86 0 0);
+      }
+      .vC .list ul {
+        position: relative;
+      }
+      .vC .list ul::before {
+        content: '';
+        position: absolute;
+        left: calc(var(--g) + 14px);
+        top: -13px;
+        bottom: -27px;
+        width: 1px;
+        background: oklch(1 0 0 / 12%);
+      }
+      .vC section:last-of-type ul::before {
+        bottom: 0;
+      }
+      .vC section {
+        position: relative;
+      }
+      .vC section .day::before {
+        content: '';
+        position: absolute;
+        left: calc(var(--g) + 11.5px);
+        margin-top: 6px;
+        width: 6px;
+        height: 6px;
+        border-radius: 2px;
+        background: oklch(0.45 0 0);
+        box-shadow: 0 0 0 4px var(--page);
+        z-index: 1;
+        transform: rotate(45deg);
+      }
+      .vC .row {
+        display: grid;
+        grid-template-columns: var(--g) 28px minmax(0, 1fr);
+        --lines: 2;
+        cursor: default;
+      }
+      .vC .gut {
+        text-align: right;
+        padding-top: 9px;
+      }
+      .vC .row.failed .gut {
+        padding-top: 11px;
+      }
+      .vC .dot {
+        position: relative;
+      }
+      .vC .dot::after {
+        content: '';
+        position: absolute;
+        left: 11px;
+        top: 15px;
+        width: 7px;
+        height: 7px;
+        border-radius: 9px;
+        background: oklch(0.5 0 0);
+        box-shadow: 0 0 0 4px var(--page);
+        transition:
+          transform 520ms var(--spring),
+          background 160ms;
+      }
+      .vC .row:hover .dot::after,
+      .vC .row.open .dot::after,
+      .vC .row:has(:focus-visible) .dot::after {
+        background: oklch(0.95 0 0);
+        transform: scale(1.25);
+      }
+      .vC .row.failed .dot::after {
+        background: var(--destructive);
+        top: 18px;
+      }
+      .vC .row.recovered .dot::after {
+        background: var(--page);
+        box-shadow:
+          inset 0 0 0 1.5px oklch(0.7 0 0),
+          0 0 0 4px var(--page);
+      }
+      .vC .cell {
+        position: relative;
+        border-radius: 10px;
+        padding: 8px 98px 8px 12px;
+        transition:
+          background 160ms,
+          box-shadow 200ms;
+        margin-bottom: 2px;
+        cursor: pointer;
+      }
+      .vC .row:hover .cell,
+      .vC .row:has(:focus-visible) .cell,
+      .vC .row.menu .cell {
+        background: oklch(1 0 0 / 5%);
+      }
+      .vC .row.open .cell {
+        background: oklch(1 0 0 / 4.5%);
+        box-shadow: inset 0 0 0 1px oklch(1 0 0 / 9%);
+        margin-bottom: 6px;
+        cursor: default;
+      }
+      .vC .acts {
+        top: 5px;
+        right: 6px;
+      }
+      .vC .busylab {
+        top: 11px;
+        right: 14px;
+      }
+      .vC .tog svg {
+        transition: transform 300ms var(--out);
+      }
+      .vC .row.open .tog svg {
+        transform: rotate(180deg);
+      }
+      .vC .body {
+        font-size: 14px;
+        line-height: 1.5;
+      }
+      .vC .det {
+        margin-right: -86px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding-top: 9px;
+        min-height: 35px;
+      }
+      .vC .row:not(.open) .det {
+        display: none;
+      }
+      .vC .note {
+        margin: 4px -86px 0 0;
+        min-height: 28px;
+      }
+      .vC .row.failed .note {
+        margin-top: 0;
+        margin-right: 0;
+      }
+      .vC .note .btn {
+        margin-left: 4px;
+      }
+      .vC .row:not(.open) .note.calm {
+        display: none;
+      }
+      .vC .fade {
+        animation: cfade 420ms var(--out) both;
+      }
+      @keyframes cfade {
+        from {
+          opacity: 0;
+          transform: translateY(-5px);
+        }
+      }
+      .vC .cols {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+        margin: 28px -86px 0 0;
+      }
+      .vC .cols > div {
+        border-radius: 8px;
+        padding: 6px 11px 10px;
+        background: oklch(1 0 0 / 4%);
+      }
+      .vC .cols .rawc {
+        background: color-mix(in oklab, var(--raw) 9%, transparent);
+        box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--raw) 18%, transparent);
+      }
+      .vC .cols .caps.n {
+        color: var(--muted-foreground);
+      }
+      .vC .cols em {
+        font-style: normal;
+        color: var(--raw);
+      }
+      .vC .rawopen .body,
+      .vC .row:not(.rawopen) .cols {
+        display: none;
+      }
+      .vC .ctip {
+        position: absolute;
+        left: 0;
+        top: 0;
+        z-index: 4;
+        width: calc(var(--g) + 2px);
+        padding: 4px 8px;
+        white-space: nowrap;
+        border-radius: 8px;
+        background: var(--pop);
+        box-shadow:
+          0 0 0 1px oklch(1 0 0 / 12%),
+          0 8px 20px #0008;
+        font-size: 11px;
+        line-height: 15px;
+        text-align: right;
+        color: oklch(0.9 0 0);
+        font-variant-numeric: tabular-nums;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 140ms;
+      }
+      .vC .ctip span {
+        display: block;
+        color: var(--muted-foreground);
+      }
+      .vC .ctip.on {
+        opacity: 1;
+      }
+      .vC .ctip.move {
+        transition:
+          opacity 140ms,
+          transform 300ms var(--out);
+      }
+      .compact .vC .cell {
+        padding-top: 5px;
+        padding-bottom: 5px;
+        margin-bottom: 0;
+      }
+      .compact .vC .gut {
+        padding-top: 6px;
+      }
+      .compact .vC .row.failed .gut {
+        padding-top: 8px;
+      }
+      .compact .vC .row.failed .dot::after {
+        top: 15px;
+      }
+      .compact .vC .dot::after {
+        top: 12px;
+      }
+      .compact .vC .acts {
+        top: 2px;
+      }
+      .compact .vC .busylab {
+        top: 8px;
+      }
+      .compact .vC .body {
+        font-size: 13.5px;
+      }
+
+      /* empty and loading */
+      .empty {
+        display: grid;
+        justify-items: center;
+        text-align: center;
+        padding: 118px 20px 0;
+        gap: 6px;
+        animation: emptyin 420ms var(--out) 60ms both;
+      }
+      @keyframes emptyin {
+        from {
+          opacity: 0;
+          transform: scale(0.97);
+          filter: blur(4px);
+        }
+      }
+      .empty .ic {
+        width: 48px;
+        height: 48px;
+        border-radius: 99px;
+        display: grid;
+        place-items: center;
+        background: oklch(1 0 0 / 5%);
+        box-shadow: inset 0 0 0 1px oklch(1 0 0 / 8%);
+        color: var(--muted-foreground);
+        margin-bottom: 8px;
+      }
+      .empty b {
+        font-size: 15px;
+        font-weight: 600;
+      }
+      .empty p {
+        margin: 0;
+        max-width: 360px;
+        font-size: 13px;
+        color: var(--muted-foreground);
+      }
+      .empty .btn {
+        margin-top: 12px;
+      }
+      .sk {
+        height: 10px;
+        border-radius: 5px;
+        background: linear-gradient(
+            90deg,
+            oklch(1 0 0 / 6%) 0 35%,
+            oklch(1 0 0 / 13%) 50%,
+            oklch(1 0 0 / 6%) 65% 100%
+          )
+          0 0/250% 100%;
+        animation: shim 1.6s linear infinite;
+      }
+      .skr {
+        display: grid;
+        gap: 11px;
+        padding-top: 4px;
+        padding-bottom: 6px;
+      }
+
+      /* layer: popovers, dialog, toast */
+      .layer {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        z-index: 20;
+      }
+      .pop {
+        position: absolute;
+        pointer-events: auto;
+        background: var(--pop);
+        border-radius: 12px;
+        box-shadow:
+          0 0 0 1px oklch(1 0 0 / 11%),
+          0 16px 40px #000a,
+          inset 0 1px 0 #ffffff0d;
+        padding: 5px;
+        animation: popin 420ms var(--spring);
+        overflow: auto;
+      }
+      @keyframes popin {
+        from {
+          opacity: 0;
+          transform: scale(0.82);
+        }
+        30% {
+          opacity: 1;
+        }
+      }
+      .pop.bye {
+        animation: popout 110ms ease forwards;
+        pointer-events: none;
+      }
+      @keyframes popout {
+        to {
+          opacity: 0;
+          transform: scale(0.94);
+        }
+      }
+      .mi {
+        width: 100%;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        text-align: left;
+        font-size: 13px;
+        line-height: 18px;
+        padding: 7px 12px 7px 10px;
+        border-radius: 8px;
+        transition:
+          background 100ms,
+          transform 160ms var(--out);
+        outline: 0 !important;
+      }
+      .mi svg.i {
+        color: var(--muted-foreground);
+        width: 15px;
+        height: 15px;
+      }
+      .mi:hover:not([aria-disabled='true']),
+      .mi:focus-visible {
+        background: oklch(1 0 0 / 9%);
+      }
+      .mi:active:not([aria-disabled='true']) {
+        transform: scale(0.97);
+      }
+      .mi.del,
+      .mi.del svg.i {
+        color: var(--destructive);
+      }
+      .mi.del:hover,
+      .mi.del:focus-visible {
+        background: color-mix(in oklab, var(--destructive) 15%, transparent) !important;
+      }
+      .mi[aria-disabled='true'] {
+        color: oklch(0.6 0 0);
+        cursor: default;
+      }
+      .mi[aria-disabled='true'] svg.i {
+        color: oklch(0.5 0 0);
+      }
+      .mi small {
+        display: block;
+        font-size: 11px;
+        line-height: 14px;
+        color: oklch(0.62 0 0);
+      }
+      .grp {
+        font-size: 11px;
+        font-weight: 500;
+        color: oklch(0.62 0 0);
+        padding: 7px 10px 4px;
+      }
+      .ck {
+        width: 15px;
+        height: 15px;
+        border-radius: 4px;
+        box-shadow: inset 0 0 0 1.5px oklch(1 0 0 / 26%);
+        display: grid;
+        place-items: center;
+        flex: none;
+        transition: background 140ms;
+      }
+      .ck svg.i {
+        width: 11px;
+        height: 11px;
+        stroke-width: 3;
+        color: #111 !important;
+        transform: scale(0);
+        transition: transform 360ms var(--spring);
+      }
+      [aria-checked='true'] .ck {
+        background: #ededed;
+        box-shadow: none;
+      }
+      [aria-checked='true'] .ck svg.i {
+        transform: none;
+      }
+      .mi .n {
+        margin-left: auto;
+        color: oklch(0.62 0 0);
+        font-size: 12px;
+        font-variant-numeric: tabular-nums;
+      }
+      .popb {
+        padding: 11px 11px 9px;
+      }
+      .popb b {
+        font-size: 13px;
+        font-weight: 600;
+        display: flex;
+        justify-content: space-between;
+      }
+      .popb p {
+        margin: 4px 0 12px;
+        font-size: 12px;
+        line-height: 17px;
+        color: var(--muted-foreground);
+      }
+      .popb .btn {
+        width: 100%;
+      }
+      .tip {
+        position: absolute;
+        pointer-events: none;
+        background: var(--pop);
+        border-radius: 8px;
+        box-shadow:
+          0 0 0 1px oklch(1 0 0 / 11%),
+          0 8px 20px #0008;
+        padding: 7px 10px;
+        font-size: 12px;
+        line-height: 17px;
+        width: 214px;
+        color: oklch(0.86 0 0);
+        animation: tipin 220ms var(--out);
+      }
+      @keyframes tipin {
+        from {
+          opacity: 0;
+          transform: translateY(-4px);
+        }
+      }
+      .scrim {
+        position: absolute;
+        inset: 0;
+        background: #000a;
+        pointer-events: auto;
+        display: grid;
+        place-items: center;
+        animation: fresh 160ms ease both;
+      }
+      .scrim.bye {
+        animation: popout2 140ms ease forwards;
+        pointer-events: none;
+      }
+      @keyframes popout2 {
+        to {
+          opacity: 0;
+        }
+      }
+      .dlg {
+        width: 372px;
+        background: var(--pop);
+        border-radius: 16px;
+        padding: 20px;
+        box-shadow:
+          0 0 0 1px oklch(1 0 0 / 11%),
+          0 30px 80px #000c;
+        animation: popin 420ms var(--spring-h);
+      }
+      .dlg h2 {
+        margin: 0 0 6px;
+        font-size: 16px;
+        line-height: 22px;
+        font-weight: 600;
+      }
+      .dlg p {
+        margin: 0 0 18px;
+        font-size: 13px;
+        color: var(--muted-foreground);
+      }
+      .dlg div {
+        display: flex;
+        gap: 8px;
+        justify-content: flex-end;
+      }
+      .toast {
+        position: absolute;
+        left: 200px;
+        right: 8px;
+        bottom: 24px;
+        display: flex;
+        justify-content: center;
+      }
+      .toast > div {
+        pointer-events: auto;
+        position: relative;
+        overflow: hidden;
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        height: 38px;
+        padding: 0 6px 0 16px;
+        border-radius: 99px;
+        background: #0b0b0b;
+        border: 1px solid #ffffff24;
+        font-size: 12px;
+        font-weight: 500;
+        color: #ededed;
+        box-shadow:
+          0 6px 20px #00000059,
+          inset 0 1px 0 #ffffff12;
+        animation: toastin 480ms var(--spring);
+      }
+      .toast.plain > div {
+        padding-right: 16px;
+      }
+      @keyframes toastin {
+        from {
+          opacity: 0;
+          transform: translateY(14px) scale(0.86);
+        }
+      }
+      .toast.bye > div {
+        animation: popout 140ms ease forwards;
+      }
+      .toast .btn {
+        border-radius: 99px;
+        border: 0;
+        background: #ffffff17;
+      }
+      .toast .btn::after {
+        content: '';
+        position: absolute;
+        left: 10px;
+        right: 10px;
+        bottom: 3px;
+        height: 1.5px;
+        border-radius: 2px;
+        background: #ffffff80;
+        transform-origin: 0 50%;
+        animation: life 5s linear forwards;
+      }
+      .toast:hover .btn::after {
+        animation-play-state: paused;
+      }
+      @keyframes life {
+        to {
+          transform: scaleX(0);
+        }
+      }
+      .enter {
+        animation: page-enter 300ms var(--out);
+      }
+      @keyframes page-enter {
+        from {
+          opacity: 0;
+          filter: blur(6px);
+          transform: scale(0.985);
+        }
+      }
+      .rm .win *,
+      .rm .win *::before,
+      .rm .win *::after,
+      .rm #bar button {
+        animation: none !important;
+        transition: none !important;
+      }
+      .rm .shim {
+        color: #cfcfcf;
+        background: none;
+      }
+      .rm .vB .row {
+        transform: none !important;
+      }
+      .rm .ib:active,
+      .rm .btn:active,
+      .rm .link:active {
+        transform: none !important;
+        opacity: 0.7;
+      }
+    </style>
+  </head>
+  <body>
+    <header id="bar" lang="es"></header>
+    <div id="stage">
+      <div id="fit">
+        <div class="win">
+          <nav class="side" id="side" aria-label="Sidebar (static)"></nav>
+          <main class="page">
+            <div class="scroll"><div id="pg"></div></div>
+          </main>
+          <div class="layer" id="layer"></div>
+        </div>
+      </div>
+    </div>
+    <div class="sr" id="live" role="status" aria-live="polite"></div>
+    <script>
+      const ICONS = {
+        history:
+          '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/>',
+        'chart-column':
+          '<path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/>',
+        'book-a':
+          '<path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20"/><path d="m8 13 4-7 4 7"/><path d="M9.1 11h5.7"/>',
+        'wand-sparkles':
+          '<path d="m21.64 3.64-1.28-1.28a1.21 1.21 0 0 0-1.72 0L2.36 18.64a1.21 1.21 0 0 0 0 1.72l1.28 1.28a1.2 1.2 0 0 0 1.72 0L21.64 5.36a1.2 1.2 0 0 0 0-1.72"/><path d="m14 7 3 3"/><path d="M5 6v4"/><path d="M19 14v4"/><path d="M10 2v2"/><path d="M7 8H3"/><path d="M21 16h-4"/><path d="M11 3H9"/>',
+        settings:
+          '<path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"/><circle cx="12" cy="12" r="3"/>',
+        copy: '<rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>',
+        check: '<path d="M20 6 9 17l-5-5"/>',
+        'ellipsis-vertical':
+          '<circle cx="12" cy="12" r="1"/><circle cx="12" cy="5" r="1"/><circle cx="12" cy="19" r="1"/>',
+        'trash-2':
+          '<path d="M10 11v6"/><path d="M14 11v6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',
+        'refresh-cw':
+          '<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>',
+        'rotate-cw':
+          '<path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/>',
+        'folder-open':
+          '<path d="m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2"/>',
+        folder:
+          '<path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/>',
+        search: '<path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/>',
+        'list-filter': '<path d="M2 5h20"/><path d="M6 12h12"/><path d="M9 19h6"/>',
+        'hard-drive':
+          '<path d="M10 16h.01"/><path d="M2.212 11.577a2 2 0 0 0-.212.896V18a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-5.527a2 2 0 0 0-.212-.896L18.55 5.11A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/><path d="M21.946 12.013H2.054"/><path d="M6 16h.01"/>',
+        'audio-lines':
+          '<path d="M2 10v3"/><path d="M6 6v11"/><path d="M10 3v18"/><path d="M14 8v7"/><path d="M18 5v13"/><path d="M22 10v3"/>',
+        x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+        'chevron-down': '<path d="m6 9 6 6 6-6"/>',
+        coins:
+          '<path d="M13.744 17.736a6 6 0 1 1-7.48-7.48"/><path d="M15 6h1v4"/><path d="m6.134 14.768.866-.5 2 3.464"/><circle cx="16" cy="8" r="6"/>',
+        timer:
+          '<line x1="10" x2="14" y1="2" y2="2"/><line x1="12" x2="15" y1="14" y2="11"/><circle cx="12" cy="14" r="8"/>',
+        text: '<path d="M21 5H3"/><path d="M15 12H3"/><path d="M17 19H3"/>',
+        'app-window':
+          '<rect x="2" y="4" width="20" height="16" rx="2"/><path d="M10 4v4"/><path d="M2 8h20"/><path d="M6 4v4"/>',
+        'triangle-alert':
+          '<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/>',
+        'undo-2':
+          '<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11"/>',
+        'circle-dollar-sign':
+          '<circle cx="12" cy="12" r="10"/><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"/><path d="M12 18V6"/>',
+        sparkles:
+          '<path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"/><path d="M20 2v4"/><path d="M22 4h-4"/><circle cx="4" cy="20" r="2"/>',
+        clock: '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
+        'file-text':
+          '<path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/>',
+      }
+      const ic = (n, c = '') =>
+        `<svg class="i ${c}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n]}</svg>`
+      const $ = (s, r = document) => r.querySelector(s)
+      const $$ = (s, r = document) => [...r.querySelectorAll(s)]
+      const esc = (s) =>
+        s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
+
+      /* ---------- data ---------- */
+      const S = 1e3,
+        M = 60 * S,
+        H = 60 * M,
+        D = 24 * H
+      function dayAt(daysAgo, h, m, s) {
+        const d = new Date()
+        d.setDate(d.getDate() - daysAgo)
+        d.setHours(h, m, s, 0)
+        return d.getTime()
+      }
+      /* a time earlier today that is never in the future and never inside the last hour */
+      function todayAt(h, m, s, backup) {
+        const t = dayAt(0, h, m, s)
+        return Date.now() - t > 65 * M ? t : Date.now() - backup
+      }
+      function seed() {
+        const n = Date.now()
+        return [
+          {
+            id: 1,
+            at: n - 20 * S,
+            app: 'Code',
+            project: 'openyap',
+            dur: 13,
+            cost: 0.0011,
+            audio: 1,
+            text: 'Cambia el título de la página de History y mueve el botón de Clear all a la derecha, al lado del tamaño del audio.',
+            raw: 'Eh, cambia el título de la página de History y, este, mueve el botón de Clear all a la izquierda, no, perdón, a la derecha, al lado del tamaño del audio.',
+            alt: 'Cambia el título de la página History y mueve el botón «Clear all» a la derecha, junto al tamaño del audio.',
+          },
+          {
+            id: 2,
+            at: n - 5 * M - 12 * S,
+            app: 'Code',
+            project: '.NET Core',
+            dur: 68,
+            cost: 0.0058,
+            audio: 1,
+            text: 'Necesito que revises el servicio de exclusiones de pacientes. Ahora mismo, cuando se cancela una exclusión desde la lista, el permiso que valida es el de aplicar la lista y no el de cancelar, así que un usuario sin ese permiso recibe un 403 aunque pueda ver el botón.\n\nLo que quiero es que el permiso de cancelar se resuelva igual que los demás: por el atributo del endpoint y no en el handler. No cambies el nombre de la variable de entrada ni el contrato del request, porque el frontend ya está en producción y lo usa tal cual. Si hace falta una migración para el nuevo permiso, créala aparte y ponle un valor por defecto que no rompa los roles que ya existen. Al final, agrega una prueba que falle con el código actual.',
+            raw: 'A ver, necesito que revises el, el servicio de exclusiones de pacientes. Ahora mismo, cuando se cancela una exclusión desde la lista, eh, el permiso que valida es el de aplicar la lista y no el de cancelar, así que un usuario sin ese permiso recibe un 401, digo, un 403 aunque pueda ver el botón.\n\nLo que quiero es que el permiso de cancelar se resuelva igual que los demás: por el atributo del endpoint y no en el handler, ¿me entiendes? No cambies el nombre de la variable de entrada ni el contrato del request, porque el frontend ya está en producción y lo usa tal cual. Si hace falta una migración para el nuevo permiso, créala aparte y ponle un valor por defecto que no rompa los roles que ya, que ya existen. Y bueno, al final, agrega una prueba que falle con el código actual.',
+          },
+          {
+            id: 3,
+            at: n - 23 * M,
+            state: 'failed',
+            error: 'OpenAI did not answer in 30 seconds.',
+            dur: 21,
+            audio: 1,
+            alt: 'Recuérdame mañana que hay que subir el límite del reintento, porque con audios largos se queda corto.',
+          },
+          {
+            id: 4,
+            at: n - 48 * M,
+            app: 'Slack',
+            dur: 11,
+            cost: 0.0009,
+            audio: 1,
+            text: 'Ya subí el cambio a staging. ¿Puedes probarlo antes de las tres y avisarme si ves algo raro?',
+            raw: 'Eh, ya subí el cambio a producción, no, a staging. O sea, ¿puedes probarlo antes de las dos, perdón, antes de las tres y avisarme si ves algo raro?',
+          },
+          {
+            id: 5,
+            at: todayAt(17, 35, 41, 2 * H),
+            app: 'Ghostty',
+            dur: 6,
+            cost: 0.0004,
+            audio: 1,
+            text: 'git rebase main y luego corre los tests del reducer',
+            alt: 'git rebase main, y luego corre los tests del reducer.',
+          },
+          {
+            id: 6,
+            at: todayAt(11, 8, 2, 4 * H),
+            app: 'Code',
+            project: 'openyap',
+            dur: 24,
+            cost: 0.0016,
+            audio: 1,
+            cleanupError: 'The cleanup model returned an empty answer.',
+            text: 'Bueno, eh, quiero que el pill tenga menos margen a los lados cuando está, cuando está transcribiendo, igual que cuando está en reposo.',
+            cleaned:
+              'Quiero que el pill tenga menos margen a los lados cuando está transcribiendo, igual que cuando está en reposo.',
+          },
+          {
+            id: 7,
+            at: dayAt(1, 21, 14, 9),
+            app: 'Chrome',
+            dur: 29,
+            cost: 0.0024,
+            audio: 1,
+            text: 'La composición química de la especie aporta información de interés para futuras investigaciones del género. En la próxima etapa vamos a completar el análisis espectroscópico y a identificar los compuestos pendientes.',
+            raw: 'La composición química de la, de la especie aporta, aporta información de interés para futuras investigaciones del género. Y, este, en la próxima fase, o mejor, en la próxima etapa vamos a completar el análisis espectroscópico y, eh, a identificar los compuestos pendientes.',
+          },
+          {
+            id: 8,
+            at: dayAt(1, 16, 2, 55),
+            app: 'Notes',
+            dur: 17,
+            cost: 0.0013,
+            audio: 1,
+            text: 'Grocery list for the weekend: coffee beans, oat milk, two limes, rice, and the good olive oil if it is on sale.',
+          },
+          {
+            id: 9,
+            at: dayAt(1, 10, 41, 30),
+            state: 'recovered',
+            dur: 15,
+            cost: 0.0012,
+            audio: 1,
+            text: 'Dile a Marcos que la demo pasa al jueves y que yo preparo los datos de prueba.',
+          },
+          {
+            id: 10,
+            at: dayAt(2, 18, 20, 4),
+            app: 'Slack',
+            dur: 19,
+            cost: 0.0017,
+            audio: 1,
+            text: 'The build is green again. The failure came from the cached Swift helper, so I cleared the cache and pinned its version.',
+            raw: 'So um, the build is green again. The failure came from, uh, the cached Swift, the cached Swift helper, so I like cleared the cache and, you know, pinned its version.',
+          },
+          {
+            id: 11,
+            at: dayAt(3, 12, 33, 18),
+            app: 'Code',
+            project: '.NET Core',
+            dur: 41,
+            cost: 0.0031,
+            audio: 1,
+            text: 'No entiendo por qué el middleware se registra dos veces. Busca dónde se llama a UseAuthentication, dime cuál de las dos llamadas sobra y explícame qué pasaría si quitamos la primera en vez de la segunda. No hagas cambios todavía.',
+          },
+          {
+            id: 12,
+            at: dayAt(4, 9, 5, 47),
+            app: 'Notes',
+            dur: 33,
+            cost: 0.0027,
+            audio: 0,
+            text: 'Idea para el fin de semana: grabar un video corto que enseñe el dictado desde el atajo hasta el texto pegado, sin cortes.',
+            raw: 'Eh, idea para el, para el fin de semana: grabar un video largo, no, un video corto que enseñe, este, el dictado desde el atajo hasta el texto pegado, sin, sin cortes.',
+          },
+          {
+            id: 13,
+            at: dayAt(5, 19, 47, 12),
+            app: 'Ghostty',
+            dur: 8,
+            cost: 0.0006,
+            audio: 1,
+            text: 'Run the linter only on the files I changed and show me the first error.',
+          },
+          {
+            id: 14,
+            at: dayAt(31, 15, 26, 33),
+            app: 'Chrome',
+            audio: 0,
+            text: '¿Cuál es la diferencia entre un índice parcial y un índice compuesto en SQLite?',
+          },
+          {
+            id: 15,
+            at: dayAt(31, 11, 2, 8),
+            app: 'Code',
+            project: '.NET Core',
+            audio: 0,
+            text: 'Escribe la prueba primero y después arregla el repositorio para que cierre la conexión.',
+          },
+        ].map((x) => ({ state: 'delivered', ...x }))
+      }
+      const MB = (x) => (x.audio ? x.dur * 0.04573 : 0)
+      const words = (t) => t.trim().split(/\s+/).length
+
+      /* ---------- dates ---------- */
+      const startOf = (t) => new Date(t).setHours(0, 0, 0, 0)
+      const daysAgo = (t) => Math.round((startOf(Date.now()) - startOf(t)) / D)
+      const clock = (t) =>
+        new Date(t).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
+      function rel(t) {
+        const ms = Date.now() - t,
+          d = daysAgo(t)
+        if (ms < M) return 'just now'
+        if (ms < H) {
+          const m = Math.floor(ms / M)
+          return m === 1 ? 'a minute ago' : `${m} minutes ago`
+        }
+        if (d === 0 || st.date === 'time') return clock(t)
+        if (d === 1) return 'Yesterday'
+        if (d < 7) return `${d} days ago`
+        if (d < 14) return 'a week ago'
+        if (d < 30) return `${Math.floor(d / 7)} weeks ago`
+        const m = Math.floor(d / 30)
+        return m === 1 ? 'a month ago' : `${m} months ago`
+      }
+      const exact = (t) =>
+        new Date(t).toLocaleString('en-US', {
+          weekday: 'short',
+          month: 'short',
+          day: 'numeric',
+          year: 'numeric',
+          hour: 'numeric',
+          minute: '2-digit',
+          second: '2-digit',
+        })
+      function heading(t) {
+        const d = daysAgo(t)
+        if (d === 0) return 'Today'
+        if (d === 1) return 'Yesterday'
+        return new Date(t).toLocaleDateString('en-US', {
+          weekday: 'long',
+          month: 'long',
+          day: 'numeric',
+        })
+      }
+      const dur = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
+      const cost = (c) => '$' + c.toFixed(4)
+      const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`
+
+      /* ---------- state ---------- */
+      const VARIANTS = {
+        a: {
+          name: 'Lista agrupada',
+          raw: 'violet',
+          desc: 'Una sola lista redondeada por día, como tu referencia. La fecha cambia en su sitio al pasar el mouse. El texto original se abre abajo con las palabras quitadas tachadas. Clear all se mantiene pulsado.',
+        },
+        b: {
+          name: 'Tarjetas',
+          raw: 'amber',
+          desc: 'Tarjetas separadas que se levantan un poco. La fecha exacta entra al lado de la relativa. Datos con iconos en el pie y un selector Clean / Raw que cambia el mismo texto. Clear all abre un diálogo.',
+        },
+        c: {
+          name: 'Línea de tiempo',
+          raw: 'teal',
+          desc: 'Densa, con la hora a la izquierda sobre una línea. Dos líneas por dictado y un clic lo abre. La fecha exacta es una etiqueta que sigue al mouse por la línea. Clean y Raw quedan lado a lado.',
+        },
+      }
+      const RAWS = {
+        violet: 'oklch(0.77 0.125 295)',
+        amber: 'oklch(0.82 0.12 78)',
+        teal: 'oklch(0.80 0.10 185)',
+        blue: 'oklch(0.76 0.115 250)',
+      }
+      const AXES = [
+        {
+          key: 'raw',
+          label: 'Color raw',
+          opts: [
+            ['auto', 'Por variante'],
+            ['violet', 'Violeta'],
+            ['amber', 'Ámbar'],
+            ['teal', 'Verde azul'],
+            ['blue', 'Azul'],
+          ],
+        },
+        {
+          key: 'density',
+          label: 'Densidad',
+          opts: [
+            ['cozy', 'Cómoda'],
+            ['compact', 'Compacta'],
+          ],
+        },
+        {
+          key: 'date',
+          label: 'Fecha',
+          opts: [
+            ['rel', 'Relativa'],
+            ['time', 'Hora'],
+          ],
+        },
+        {
+          key: 'data',
+          label: 'Datos',
+          opts: [
+            ['normal', 'Normal'],
+            ['empty', 'Vacía'],
+            ['none', 'Sin resultados'],
+            ['loading', 'Cargando'],
+          ],
+        },
+        {
+          key: 'os',
+          label: 'Sistema',
+          opts: [
+            ['mac', 'macOS'],
+            ['win', 'Windows'],
+          ],
+        },
+      ]
+      const st = {
+        v: 'a',
+        raw: 'auto',
+        density: 'cozy',
+        date: 'rel',
+        data: 'normal',
+        os: 'mac',
+        rm: matchMedia('(prefers-reduced-motion: reduce)').matches ? '1' : '0',
+      }
+      const params = new URLSearchParams(location.hash.slice(1))
+      for (const k of Object.keys(st)) if (params.get(k)) st[k] = params.get(k)
+      if (!VARIANTS[st.v]) st.v = 'a'
+
+      let items = seed()
+      let ui = {}
+      let q = ''
+      let filt = { app: new Set(), project: new Set() }
+      let shown = new Set()
+      const U = (id) => (ui[id] ??= {})
+      const RM = () => st.rm === '1'
+      const rawOk = (x) => x.raw && x.raw !== x.text
+      const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim()
+      const SPRING = css('--spring'),
+        SPRINGH = css('--spring-h'),
+        OUT = css('--out')
+
+      /* ---------- text helpers ---------- */
+      const foldc = (s) =>
+        [...s]
+          .map((c) => {
+            const f = c.normalize('NFD')[0].toLowerCase()
+            return f.length === c.length ? f : c
+          })
+          .join('')
+      function hl(text) {
+        if (!q.trim()) return esc(text)
+        const t = foldc(text),
+          n = foldc(q.trim())
+        let out = '',
+          i = 0,
+          j
+        while ((j = t.indexOf(n, i)) >= 0) {
+          out += esc(text.slice(i, j)) + `<mark>${esc(text.slice(j, j + n.length))}</mark>`
+          i = j + n.length
+        }
+        return out + esc(text.slice(i))
+      }
+      /* a match past the clamp would be invisible, so the text starts near it */
+      function bodyText(x) {
+        const clamped = st.v === 'c' ? !U(x.id).open : !U(x.id).expanded
+        const text = clamped ? (x.text ?? '').replace(/\s+/g, ' ') : (x.text ?? '')
+        if (q.trim() && clamped) {
+          const j = foldc(text).indexOf(foldc(q.trim()))
+          if (j > (st.v === 'c' ? 130 : 260)) {
+            const s = text.lastIndexOf(' ', j - 50) + 1
+            return hl('…' + text.slice(s))
+          }
+        }
+        return hl(text)
+      }
+      /* word diff: raw words that cleanup removed, and words it added */
+      function diff(a, b) {
+        const A = a.split(/(\s+)/).filter(Boolean),
+          B = b.split(/(\s+)/).filter(Boolean)
+        const n = A.length,
+          m = B.length
+        const L = Array.from({ length: n + 1 }, () => new Uint16Array(m + 1))
+        for (let i = n - 1; i >= 0; i--)
+          for (let j = m - 1; j >= 0; j--)
+            L[i][j] = A[i] === B[j] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1])
+        const out = []
+        const push = (k, w) => {
+          const l = out[out.length - 1]
+          if (l && l[0] === k) l[1] += w
+          else out.push([k, w])
+        }
+        let i = 0,
+          j = 0
+        while (i < n || j < m) {
+          if (i < n && j < m && A[i] === B[j]) {
+            push('=', A[i])
+            i++
+            j++
+          } else if (i < n && (j >= m || L[i + 1][j] >= L[i][j + 1])) {
+            push('-', A[i])
+            i++
+          } else {
+            push('+', B[j])
+            j++
+          }
+        }
+        return out
+      }
+      const wrap = (tag, s) => {
+        const m = s.match(/^(\s*)([\s\S]*?)(\s*)$/)
+        return m[2] ? `${m[1]}<${tag}>${esc(m[2])}</${tag}>${m[3]}` : s
+      }
+      /* adjacent - and + runs separated only by one space are joined, so "a la izquierda, no, perdón," reads as one strike */
+      function tidy(d) {
+        const r = []
+        for (let k = 0; k < d.length; k++) {
+          const c = d[k],
+            p = r[r.length - 1],
+            nx = d[k + 1]
+          if (c[0] === '=' && /^\s+$/.test(c[1]) && p && nx && nx[0] === p[0]) {
+            p[1] += c[1] + nx[1]
+            k++
+            continue
+          }
+          r.push([...c])
+        }
+        return r
+      }
+      const diffHTML = (x) =>
+        tidy(diff(x.raw, x.text))
+          .map(([k, w], i, d) => {
+            const glued =
+              i && k !== '=' && d[i - 1][0] !== '=' && !/\s$/.test(d[i - 1][1]) && !/^\s/.test(w)
+            return (glued ? ' ' : '') + (k === '=' ? esc(w) : wrap(k === '-' ? 'del' : 'ins', w))
+          })
+          .join('')
+      const rawHTML = (x) =>
+        tidy(diff(x.raw, x.text).filter((d) => d[0] !== '+'))
+          .map(([k, w]) => (k === '=' ? esc(w) : wrap('em', w)))
+          .join('')
+
+      /* ---------- row parts ---------- */
+      const copyBtn = (cls, what, label) =>
+        `<button class="ib copy ${cls}" data-act="${what}" aria-label="${label}">${ic('copy')}${ic('check')}</button>`
+      function acts(x) {
+        return `<div class="acts">${st.v === 'c' ? `<button class="ib tog" data-act="open" aria-expanded="${!!U(x.id).open}" aria-label="Details">${ic('chevron-down')}</button>` : ''}
+    ${x.text ? copyBtn('', 'copy', 'Copy text') : ''}
+    <button class="ib" data-act="menu" aria-haspopup="menu" aria-expanded="false" aria-label="More actions">${ic('ellipsis-vertical')}</button></div>
+    <div class="busylab" role="status"><span class="shim">${U(x.id).busy ?? ''}</span></div>`
+      }
+      function note(x) {
+        if (x.state === 'failed')
+          return `<div class="note bad">${ic('triangle-alert')}<span>Transcription failed. ${esc(x.error)}</span><button class="btn sm" data-act="retry">${ic('rotate-cw')}Retry</button></div>`
+        if (x.cleanupError)
+          return `<div class="note bad">${ic('triangle-alert')}<span>Cleanup failed, so the raw text was pasted.</span><button class="btn sm" data-act="clean">${ic('sparkles')}Clean again</button></div>`
+        if (x.state === 'recovered')
+          return `<div class="note calm">${ic('undo-2')}<span>Recovered and not pasted. Copy it to use it.</span></div>`
+        return ''
+      }
+      const where = (x) => (x.app ? x.app + (x.project ? ` / ${x.project}` : '') : '')
+      function metaText(x) {
+        return [
+          x.text && plural(words(x.text), 'word'),
+          x.dur && dur(x.dur) + (x.text ? '' : ' of audio'),
+          x.cost && cost(x.cost),
+          where(x),
+        ]
+          .filter(Boolean)
+          .join('  ·  ')
+      }
+      const body = (x, clamp = true) =>
+        x.text
+          ? `<div class="body ${clamp && !U(x.id).expanded ? 'clamp' : ''}">${bodyText(x)}</div>`
+          : ''
+      const timeEl = (x) =>
+        `<time class="time rel" datetime="${new Date(x.at).toISOString()}" aria-label="${exact(x.at)}">${rel(x.at)}</time>`
+      const exactEl = (x) => `<span class="time exact" aria-hidden="true">${exact(x.at)}</span>`
+      const expBtn = (x) =>
+        `<button class="exp link" data-act="expand" aria-expanded="${!!U(x.id).expanded}" hidden>${U(x.id).expanded ? 'Show less' : 'Expand text'}</button>`
+      const rawBtn = (x) =>
+        `<button class="rawbtn" data-act="raw" aria-expanded="${!!U(x.id).raw}">${ic('file-text')}<span>${U(x.id).raw ? 'Hide' : 'View'} raw transcript</span>${ic('chevron-down', 'chev')}</button>`
+      const panelA = (x) =>
+        `<div class="panelin"><div class="panel"><div class="caps">Raw transcript<span class="key"><del>removed</del><ins>added</ins></span>${copyBtn('', 'copyraw', 'Copy raw transcript')}</div><div class="rtext">${diffHTML(x)}</div></div></div>`
+      const bodyB = (x) => (U(x.id).raw ? rawHTML(x) : bodyText(x))
+
+      const ROW = {
+        a: (
+          x,
+        ) => `<div class="top"><span class="date">${timeEl(x)}${exactEl(x)}</span></div>${acts(x)}${body(x)}${expBtn(x)}${note(x)}
+    ${metaText(x) || rawOk(x) ? `<div class="foot"><span class="meta">${metaText(x)}</span>${rawOk(x) ? rawBtn(x) : ''}</div>` : ''}
+    <div class="pw">${rawOk(x) && U(x.id).raw ? panelA(x) : ''}</div>`,
+        b: (
+          x,
+        ) => `<div class="in"><div class="top"><span class="date">${timeEl(x)}${exactEl(x)}</span></div>${acts(x)}
+    ${x.text ? `<div class="body ${U(x.id).expanded ? '' : 'clamp'}">${bodyB(x)}</div>` : ''}${expBtn(x)}${note(x)}</div>
+    <div class="foot">
+      ${x.text ? `<span class="m" title="Words">${ic('text')}${plural(words(x.text), 'word')}</span>` : ''}
+      ${x.dur ? `<span class="m" title="Audio length">${ic('audio-lines')}${dur(x.dur)}</span>` : ''}
+      ${x.cost ? `<span class="m" title="Cost">${ic('circle-dollar-sign')}${cost(x.cost)}</span>` : ''}
+      ${x.app ? `<span class="m app">${ic('app-window')}${esc(where(x))}</span>` : ''}
+      ${rawOk(x) ? `<div class="seg" role="radiogroup" aria-label="Transcript version"><i class="thumb"></i><button role="radio" data-act="seg" data-to="0" aria-checked="${!U(x.id).raw}" tabindex="${U(x.id).raw ? -1 : 0}">Clean</button><button class="r" role="radio" data-act="seg" data-to="1" aria-checked="${!!U(x.id).raw}" tabindex="${U(x.id).raw ? 0 : -1}">Raw transcript</button></div>` : ''}
+    </div>`,
+        c: (
+          x,
+        ) => `<div class="gut">${timeEl(x)}</div><div class="dot"></div><div class="cell">${acts(x)}
+    ${x.text ? `<div class="body ${U(x.id).open ? '' : 'clamp'}">${bodyText(x)}</div>` : ''}
+    ${rawOk(x) ? `<div class="cols"><div><div class="caps n">Clean${copyBtn('', 'copy', 'Copy clean text')}</div><div class="rtext">${esc(x.text)}</div></div><div class="rawc"><div class="caps">Raw${copyBtn('', 'copyraw', 'Copy raw transcript')}</div><div class="rtext">${rawHTML(x)}</div></div></div>` : ''}
+    ${note(x)}<div class="det"><span class="meta">${metaText(x)}</span>${rawOk(x) ? rawBtn(x) : ''}</div></div>`,
+      }
+      function rowClass(x) {
+        const u = U(x.id)
+        return [
+          'row',
+          x.state,
+          u.busy && 'busy',
+          st.v === 'c' && u.open && 'open',
+          u.raw && (st.v === 'b' ? 'raw' : st.v === 'c' ? 'rawopen' : ''),
+          !shown.has(x.id) && 'fresh',
+        ]
+          .filter(Boolean)
+          .join(' ')
+      }
+
+      /* ---------- list ---------- */
+      function visible() {
+        const n = foldc(q.trim())
+        return items.filter(
+          (x) =>
+            (!n || foldc(x.text ?? '').includes(n)) &&
+            (!filt.app.size || filt.app.has(x.app)) &&
+            (!filt.project.size || filt.project.has(x.project)),
+        )
+      }
+      const active = () => filt.app.size + filt.project.size
+      function renderList() {
+        const box = $('#list')
+        hideTip()
+        if (st.data === 'loading') {
+          const r = (w) =>
+            `<li class="row"><div class="${st.v === 'c' ? 'gut' : 'in'}">${st.v === 'c' ? '<div class="sk" style="width:64px;margin:5px 0 0 auto"></div>' : skel(w, true)}</div>${st.v === 'c' ? `<div class="dot"></div><div class="cell">${skel(w)}</div>` : ''}</li>`
+          const skel = (w, t) =>
+            `<div class="skr">${t ? '<div class="sk" style="width:86px"></div>' : ''}<div class="sk" style="width:96%"></div><div class="sk" style="width:${w}%"></div></div>`
+          box.innerHTML = `<section><h2 class="day"><span class="sk" style="display:block;width:52px;margin:4px 0"></span></h2><ul aria-hidden="true">${[62, 34, 78, 48, 70].map(r).join('')}</ul></section><p class="sr" role="status">Loading history</p>`
+          return syncBar()
+        }
+        const vis = visible()
+        if (!items.length) {
+          box.innerHTML = `<div class="empty"><div class="ic">${ic('audio-lines')}</div><b>No dictations yet</b><p>Press your dictation shortcut or click the pill. What you say shows up here.</p></div>`
+        } else if (!vis.length) {
+          const what = q.trim()
+            ? `Nothing matches “${esc(q.trim())}”${active() ? ' with these filters' : ''}`
+            : 'No dictation matches these filters'
+          box.innerHTML = `<div class="empty"><div class="ic">${ic('search')}</div><b>${what}</b><p>Search looks in the text of every dictation.${active() ? ' Failed dictations have no app or project, so filters hide them.' : ''}</p><button class="btn" data-act="reset-search">${active() ? 'Clear search and filters' : 'Clear search'}</button></div>`
+        } else {
+          const groups = []
+          for (const x of vis) {
+            const h = heading(x.at)
+            if (groups.at(-1)?.h !== h) groups.push({ h, rows: [] })
+            groups.at(-1).rows.push(x)
+          }
+          box.innerHTML =
+            groups
+              .map(
+                (g, i) =>
+                  `<section aria-labelledby="g${i}"><h2 class="day" id="g${i}">${g.h}</h2><ul>${g.rows.map((x) => `<li class="${rowClass(x)}" data-id="${x.id}">${ROW[st.v](x)}</li>`).join('')}</ul></section>`,
+              )
+              .join('') + '<div class="ctip" aria-hidden="true"></div>'
+          measure(box)
+        }
+        shown = new Set(vis.map((x) => x.id))
+        syncBar()
+      }
+      function measure(root) {
+        for (const r of root.matches?.('.row') ? [root] : $$('.row', root)) {
+          const b = $('.body', r),
+            e = $('.exp', r)
+          if (b && e) e.hidden = !(b.scrollHeight > b.clientHeight + 2 || U(+r.dataset.id).expanded)
+          placeThumb(r)
+        }
+      }
+      function placeThumb(r) {
+        const s = $('.seg', r)
+        if (!s) return
+        const b = $('[aria-checked=true]', s)
+        const t = $('.thumb', s)
+        t.style.width = b.offsetWidth + 'px'
+        t.style.transform = `translateX(${b.offsetLeft}px)`
+      }
+      const find = (id) => items.find((x) => x.id === id)
+      const rowOf = (id) => $(`#list .row[data-id="${id}"]`)
+      function paint(x) {
+        const r = rowOf(x.id)
+        if (!r) return
+        const keep = r.contains(document.activeElement) ? document.activeElement.dataset.act : null
+        r.className = rowClass(x).replace(' fresh', '')
+        r.innerHTML = ROW[st.v](x)
+        measure(r)
+        if (keep)
+          ($(`[data-act="${keep}"]`, r) ?? $('[data-act="menu"]', r))?.focus({
+            preventScroll: true,
+          })
+        return r
+      }
+
+      /* ---------- motion helpers ---------- */
+      function morph(el, mutate, easing = SPRINGH, ms = 520) {
+        const h0 = el.offsetHeight
+        mutate()
+        const h1 = el.offsetHeight
+        if (RM() || h0 === h1) return Promise.resolve()
+        el.style.overflow = 'hidden'
+        const a = el.animate([{ height: h0 + 'px' }, { height: h1 + 'px' }], {
+          duration: ms,
+          easing,
+        })
+        return a.finished
+          .catch(() => {})
+          .then(() => {
+            el.style.overflow = ''
+          })
+      }
+      /* closing keeps the content until the height is gone */
+      function shut(el, finalHeight, after) {
+        if (RM()) return Promise.resolve(after())
+        const h0 = el.offsetHeight
+        el.style.overflow = 'hidden'
+        const a = el.animate([{ height: h0 + 'px' }, { height: finalHeight + 'px' }], {
+          duration: 280,
+          easing: OUT,
+          fill: 'forwards',
+        })
+        return a.finished.then(() => {
+          after()
+          a.cancel()
+          el.style.overflow = ''
+        })
+      }
+      async function crossfade(el, mutate) {
+        if (!RM())
+          await el.animate([{ opacity: 1 }, { opacity: 0, filter: 'blur(3px)' }], {
+            duration: 110,
+            easing: 'ease',
+            fill: 'forwards',
+          }).finished
+        el.getAnimations().forEach((a) => a.cancel())
+        morph(el, mutate)
+        if (!RM())
+          el.animate(
+            [
+              { opacity: 0, filter: 'blur(3px)' },
+              { opacity: 1, filter: 'none' },
+            ],
+            { duration: 200, easing: 'ease' },
+          )
+      }
+
+      /* ---------- toolbar ---------- */
+      const fmt = (n) => n.toFixed(1) + ' MB'
+      let mbShown = null,
+        mbRaf
+      function animateMB() {
+        const to = items.reduce((s, x) => s + MB(x), 0)
+        const el = $('#stor .num')
+        const from = mbShown ?? to
+        cancelAnimationFrame(mbRaf)
+        const put = (v) => {
+          mbShown = v
+          el.textContent = v < 0.05 ? '0 MB' : fmt(v)
+          const p = $('#popmb')
+          if (p) p.textContent = el.textContent
+        }
+        if (RM() || from === to) return put(to)
+        const t0 = performance.now()
+        const step = (t) => {
+          const k = Math.min(1, (t - t0) / 700)
+          put(from + (to - from) * (1 - (1 - k) ** 4))
+          if (k < 1) mbRaf = requestAnimationFrame(step)
+        }
+        mbRaf = requestAnimationFrame(step)
+      }
+      function syncBar() {
+        const off = st.data === 'loading' || !items.length
+        $('#q').disabled = off
+        $('#filter').disabled = off
+        $('#stor').disabled = off
+        $('#clear').disabled = off
+        const n = active()
+        $('#fbadge').hidden = !n
+        $('#fbadge').textContent = n
+        const vis = off ? [] : visible()
+        $('#qn').textContent = q.trim() && !off ? plural(vis.length, 'result') : ''
+        $('#qx').hidden = !q
+        $('#kbd').hidden = !!q || off
+        $('#kbd').textContent = st.os === 'mac' ? '⌘F' : 'Ctrl F'
+        const chips = [
+          ...[...filt.app].map((v) => ['app', v]),
+          ...[...filt.project].map((v) => ['project', v]),
+        ]
+        const box = $('#chips')
+        const had = new Set($$('.chip', box).map((c) => c.dataset.k))
+        const html = chips.length
+          ? chips
+              .map(
+                ([k, v]) =>
+                  `<span class="chip ${had.has(k + v) ? '' : 'in'}" data-k="${k + v}">${ic(k === 'app' ? 'app-window' : 'folder')}${esc(v)}<button class="ib xs round" data-rm="${k}" data-v="${esc(v)}" aria-label="Remove filter ${esc(v)}">${ic('x')}</button></span>`,
+              )
+              .join('') +
+            `<button class="link" data-rm="all">Clear filters</button><span class="cnt num">${vis.length} of ${items.length}</span>`
+          : ''
+        if (!!had.size !== !!chips.length) {
+          if (chips.length)
+            morph(box, () => {
+              box.innerHTML = html
+              box.hidden = false
+            })
+          else
+            shut(box, 0, () => {
+              if (!active()) {
+                box.innerHTML = ''
+                box.hidden = true
+              }
+            })
+        } else if (chips.length) box.innerHTML = html
+        else {
+          box.innerHTML = ''
+          box.hidden = true
+        }
+        animateMB()
+      }
+
+      /* ---------- layer ---------- */
+      let scale = 1
+      const layer = () => $('#layer')
+      function at(el) {
+        const w = $('.win').getBoundingClientRect(),
+          r = el.getBoundingClientRect()
+        return {
+          l: (r.left - w.left) / scale,
+          t: (r.top - w.top) / scale,
+          r: (r.right - w.left) / scale,
+          b: (r.bottom - w.top) / scale,
+        }
+      }
+      let pop = null
+      function openPop(anchor, html, { width, label, role = 'dialog', cls = '', key }) {
+        closePop(false)
+        const el = document.createElement('div')
+        el.className = 'pop ' + cls
+        el.setAttribute('role', role)
+        el.setAttribute('aria-label', label)
+        el.tabIndex = -1
+        el.style.width = width + 'px'
+        el.innerHTML = html
+        layer().append(el)
+        const a = at(anchor),
+          W = 1000,
+          HH = 700,
+          gap = 6,
+          h = el.offsetHeight
+        const up = a.b + gap + h > HH - 14 && a.t - gap - h > 10
+        el.style.left = Math.max(10, Math.min(a.r - width, W - width - 14)) + 'px'
+        el.style.top = (up ? a.t - gap - h : Math.min(a.b + gap, HH - h - 14)) + 'px'
+        el.style.maxHeight = HH - 28 + 'px'
+        el.style.transformOrigin = `${a.r - parseFloat(el.style.left) - 15}px ${up ? '100%' : '0'}`
+        anchor.setAttribute('aria-expanded', 'true')
+        pop = { el, anchor, key, top: $('.scroll').scrollTop }
+        anchor.closest('.row')?.classList.add('menu')
+        return el
+      }
+      function closePop(focus = true) {
+        if (!pop) return
+        const { el, anchor } = pop
+        pop = null
+        anchor.setAttribute('aria-expanded', 'false')
+        anchor.closest('.row')?.classList.remove('menu')
+        if (RM()) el.remove()
+        else {
+          el.classList.add('bye')
+          setTimeout(() => el.remove(), 120)
+        }
+        if (focus && anchor.isConnected) anchor.focus({ preventScroll: true })
+      }
+      function roving(el, sel = '.mi') {
+        el.addEventListener('keydown', (e) => {
+          const its = $$(sel, el),
+            i = its.indexOf(document.activeElement)
+          const go = {
+            ArrowDown: i < 0 ? 0 : (i + 1) % its.length,
+            ArrowUp: i < 0 ? its.length - 1 : (i - 1 + its.length) % its.length,
+            Home: 0,
+            End: its.length - 1,
+          }[e.key]
+          if (go !== undefined) {
+            e.preventDefault()
+            its[go].focus()
+          } else if (e.key === 'Tab') {
+            e.preventDefault()
+            closePop()
+          }
+        })
+      }
+      function openMenu(btn, x, kb) {
+        if (pop?.anchor === btn) return closePop()
+        const noAudio = !x.audio
+        const why = noAudio ? '<small>No audio kept</small>' : ''
+        const reveal = st.os === 'mac' ? 'Reveal in Finder' : 'Show in Explorer'
+        const el = openPop(
+          btn,
+          `
+    <button class="mi" role="menuitem" tabindex="-1" data-m="re" aria-disabled="${noAudio}">${ic('rotate-cw')}<span>Re-transcribe${why}</span></button>
+    <button class="mi" role="menuitem" tabindex="-1" data-m="reveal" aria-disabled="${noAudio}">${ic('folder-open')}<span>${reveal}${why}</span></button>
+    <button class="mi del" role="menuitem" tabindex="-1" data-m="del">${ic('trash-2')}<span>Delete</span></button>`,
+          { width: 184, label: 'Dictation actions', role: 'menu' },
+        )
+        roving(el)
+        kb ? $('.mi', el).focus() : el.focus({ preventScroll: true })
+        el.addEventListener('click', (e) => {
+          const m = e.target.closest('.mi')
+          if (!m || m.getAttribute('aria-disabled') === 'true') return
+          if (m.dataset.m === 'del') {
+            closePop(false)
+            del(x)
+          } else {
+            closePop()
+            if (m.dataset.m === 're')
+              work(x, 'Transcribing', 1600, () => {
+                if (x.alt) [x.text, x.alt] = [x.alt, x.text]
+                if (x.cost) x.cost += 0.0004
+              })
+            else toast(st.os === 'mac' ? 'Opened in Finder' : 'Opened in Explorer')
+          }
+        })
+      }
+
+      /* ---------- toast ---------- */
+      let tst = null
+      function toast(msg, undo) {
+        endToast(true)
+        const el = document.createElement('div')
+        el.className = 'toast' + (undo ? '' : ' plain')
+        el.innerHTML = `<div role="status">${msg}${undo ? '<button class="btn sm">Undo</button>' : ''}</div>`
+        layer().append(el)
+        const t = { el, undo, left: undo ? 5000 : 1800, since: 0, id: 0 }
+        const run = () => {
+          t.since = Date.now()
+          t.id = setTimeout(() => endToast(), t.left)
+        }
+        tst = t
+        run()
+        el.firstChild.addEventListener('mouseenter', () => {
+          clearTimeout(t.id)
+          t.left -= Date.now() - t.since
+        })
+        el.firstChild.addEventListener('mouseleave', () => {
+          if (tst === t) run()
+        })
+        $('button', el)?.addEventListener('click', () => {
+          endToast()
+          undo()
+        })
+      }
+      function endToast(now) {
+        if (!tst) return
+        clearTimeout(tst.id)
+        const { el } = tst
+        tst = null
+        el.classList.add('bye')
+        now || RM() ? el.remove() : setTimeout(() => el.remove(), 150)
+      }
+
+      /* ---------- actions ---------- */
+      function say(t) {
+        $('#live').textContent = ''
+        setTimeout(() => {
+          $('#live').textContent = t
+        }, 20)
+      }
+      function copy(btn, text) {
+        navigator.clipboard?.writeText(text).catch(() => {})
+        btn.classList.add('ok')
+        clearTimeout(btn._t)
+        btn._t = setTimeout(() => btn.classList.remove('ok'), 1500)
+        say('Copied')
+      }
+      async function del(x) {
+        const r = rowOf(x.id)
+        if (!r) return
+        const focusNext = r.nextElementSibling ?? r.previousElementSibling
+        const alone = !focusNext
+        const idx = items.indexOf(x)
+        const pos = $('.scroll').scrollTop
+        const cs = getComputedStyle(r)
+        const sec = r.closest('section')
+        r.style.pointerEvents = 'none'
+        if (!RM()) {
+          r.style.overflow = 'hidden'
+          const target = alone ? sec : r
+          target.style.overflow = 'hidden'
+          r.animate([{ opacity: 1 }, { opacity: 0 }], {
+            duration: 160,
+            easing: 'ease',
+            fill: 'forwards',
+          })
+          await target.animate(
+            [
+              {
+                height: target.offsetHeight + 'px',
+                paddingTop: getComputedStyle(target).paddingTop,
+                paddingBottom: getComputedStyle(target).paddingBottom,
+                marginBottom: cs.marginBottom,
+              },
+              { height: 0, paddingTop: 0, paddingBottom: 0, marginBottom: 0 },
+            ],
+            { duration: 300, easing: OUT, fill: 'forwards' },
+          ).finished
+        }
+        const back = { filt, q }
+        items = items.filter((y) => y !== x)
+        const nid = focusNext?.dataset.id
+        renderList()
+        $('.scroll').scrollTop = pos
+        if (nid)
+          $('[data-act="menu"]', rowOf(+nid))?.focus({ preventScroll: true, focusVisible: false })
+        toast('Dictation deleted', () => {
+          items.splice(Math.min(idx, items.length), 0, x)
+          items.sort((a, b) => b.at - a.at)
+          renderList()
+          const n = rowOf(x.id)
+          if (n && !RM()) {
+            n.classList.remove('fresh')
+            n.style.overflow = 'hidden'
+            n.animate(
+              [
+                { height: 0, paddingTop: 0, paddingBottom: 0, opacity: 0 },
+                { height: n.offsetHeight + 'px', opacity: 1 },
+              ],
+              { duration: 520, easing: SPRINGH },
+            ).finished.then(() => {
+              n.style.overflow = ''
+            })
+          }
+          $('[data-act="menu"]', n ?? document)?.focus({ preventScroll: true, focusVisible: false })
+        })
+      }
+      function work(x, label, ms, done) {
+        if (U(x.id).busy) return
+        U(x.id).busy = label
+        const r = rowOf(x.id)
+        if (r) {
+          r.classList.add('busy')
+          r.setAttribute('aria-busy', 'true')
+          $('.busylab span', r).textContent = label
+          $$('.note .btn', r).forEach((b) => {
+            b.disabled = true
+          })
+        }
+        say(label)
+        setTimeout(async () => {
+          U(x.id).busy = null
+          if (!items.includes(x)) return
+          const before = x.text
+          const had = !!x.text,
+            hadNote = !!rowOf(x.id)?.querySelector('.note')
+          done()
+          const row = rowOf(x.id)
+          if (!row) return
+          row.classList.remove('busy')
+          row.removeAttribute('aria-busy')
+          const b = $('.body', row)
+          if (
+            had &&
+            b &&
+            x.text !== before &&
+            !hadNote &&
+            !U(x.id).raw &&
+            !(st.v === 'c' && U(x.id).open)
+          ) {
+            await crossfade(b, () => {
+              b.innerHTML = bodyText(x)
+            })
+            paint(x)
+          } else {
+            const box = st.v === 'c' ? $('.cell', row) : row
+            if (RM()) paint(x)
+            else {
+              const h0 = row.offsetHeight
+              await box.animate([{ opacity: 1 }, { opacity: 0.25 }], { duration: 110 }).finished
+              paint(x)
+              const h1 = row.offsetHeight
+              row.style.overflow = 'hidden'
+              row
+                .animate([{ height: h0 + 'px' }, { height: h1 + 'px' }], {
+                  duration: 520,
+                  easing: SPRINGH,
+                })
+                .finished.then(() => {
+                  row.style.overflow = ''
+                })
+              $(st.v === 'c' ? '.cell' : '.body', row)?.animate(
+                [
+                  { opacity: 0, filter: 'blur(3px)' },
+                  { opacity: 1, filter: 'none' },
+                ],
+                { duration: 240, easing: 'ease' },
+              )
+            }
+          }
+          say('Done')
+        }, ms)
+      }
+      const ACT = {
+        copy: (x, b) => copy(b, st.v === 'b' && U(x.id).raw ? x.raw : x.text),
+        copyraw: (x, b) => copy(b, x.raw),
+        menu: (x, b, e) => openMenu(b, x, e.detail === 0),
+        retry: (x) =>
+          work(x, 'Transcribing', 1600, () => {
+            x.text = x.alt
+            x.state = 'recovered'
+            x.cost = 0.0015
+            delete x.error
+            delete x.alt
+          }),
+        clean: (x) =>
+          work(x, 'Cleaning up', 1600, () => {
+            x.raw = x.text
+            x.text = x.cleaned
+            delete x.cleanupError
+            x.cost += 0.0006
+          }),
+        expand(x, btn) {
+          const r = rowOf(x.id),
+            b = $('.body', r),
+            u = U(x.id)
+          const label = () => {
+            btn.textContent = u.expanded ? 'Show less' : 'Expand text'
+            btn.setAttribute('aria-expanded', !!u.expanded)
+          }
+          if (!u.expanded) {
+            u.expanded = true
+            morph(b, () => {
+              b.classList.remove('clamp')
+              if (!u.raw) b.innerHTML = bodyText(x)
+            })
+          } else {
+            u.expanded = false
+            const h = b.offsetHeight
+            b.classList.add('clamp')
+            const h1 = b.offsetHeight
+            b.classList.remove('clamp')
+            if (h !== h1)
+              shut(b, h1, () => {
+                b.classList.add('clamp')
+                if (!u.raw) b.innerHTML = bodyText(x)
+              })
+            const sc = $('.scroll'),
+              over = at(r).t - at($('.tb')).b
+            if (over < 0) sc.scrollBy({ top: over - 10, behavior: RM() ? 'auto' : 'smooth' })
+          }
+          label()
+        },
+        open(x, _b, e) {
+          const r = rowOf(x.id),
+            u = U(x.id),
+            cell = $('.cell', r),
+            tog = $('.tog', r)
+          u.open = !u.open
+          tog.setAttribute('aria-expanded', u.open)
+          const b = $('.body', r)
+          if (u.open) {
+            morph(cell, () => {
+              r.classList.add('open')
+              if (b) {
+                b.classList.remove('clamp')
+                b.innerHTML = bodyText(x)
+              }
+            })
+            const f = [$('.det', r), $('.note.calm', r)].filter(Boolean)
+            f.forEach((d) => {
+              d.classList.remove('fade')
+              void d.offsetWidth
+              d.classList.add('fade')
+            })
+          } else {
+            const end = () => {
+              r.classList.remove('open', 'rawopen')
+              if (b) {
+                b.classList.add('clamp')
+                b.innerHTML = bodyText(x)
+              }
+            }
+            const wasRaw = u.raw
+            u.raw = false
+            const cls = r.className,
+              hadClamp = b?.classList.contains('clamp')
+            end()
+            const h1 = cell.offsetHeight
+            r.className = cls
+            if (b && !hadClamp) b.classList.remove('clamp')
+            shut(cell, h1, () => {
+              end()
+              if (wasRaw) {
+                const rb = $('.rawbtn', r)
+                rb.outerHTML = rawBtn(x)
+              }
+            })
+          }
+        },
+        raw(x, btn) {
+          const r = rowOf(x.id),
+            u = U(x.id)
+          u.raw = !u.raw
+          btn.setAttribute('aria-expanded', u.raw)
+          $('span', btn).textContent = (u.raw ? 'Hide' : 'View') + ' raw transcript'
+          if (st.v === 'a') {
+            const pw = $('.pw', r)
+            if (u.raw) {
+              morph(pw, () => {
+                pw.innerHTML = panelA(x)
+              }).then(() => {})
+              requestAnimationFrame(() => intoView(r))
+            } else
+              shut(pw, 0, () => {
+                pw.innerHTML = ''
+              })
+          } else {
+            const cell = $('.cell', r)
+            morph(cell, () => r.classList.toggle('rawopen', u.raw))
+            const t = u.raw ? $('.cols', r) : $('.body', r)
+            t.classList.remove('fade')
+            void t.offsetWidth
+            t.classList.add('fade')
+            requestAnimationFrame(() => intoView(r))
+          }
+        },
+        seg(x, btn) {
+          const r = rowOf(x.id),
+            u = U(x.id),
+            to = btn.dataset.to === '1'
+          if (!!u.raw === to) return
+          u.raw = to
+          $$('.seg button', r).forEach((b) => {
+            const on = (b.dataset.to === '1') === to
+            b.setAttribute('aria-checked', on)
+            b.tabIndex = on ? 0 : -1
+          })
+          r.classList.toggle('raw', to)
+          placeThumb(r)
+          const b = $('.body', r)
+          crossfade(b, () => {
+            b.innerHTML = bodyB(x)
+          }).then(() => {
+            const e = $('.exp', r)
+            e.hidden = !(b.scrollHeight > b.clientHeight + 2 || u.expanded)
+          })
+        },
+      }
+      function intoView(r) {
+        setTimeout(
+          () => {
+            const sc = $('.scroll'),
+              b = r.getBoundingClientRect()
+            const over = (b.bottom - sc.getBoundingClientRect().bottom) / scale + 16
+            const room = (b.top - $('.tb').getBoundingClientRect().bottom) / scale
+            if (over > 0)
+              sc.scrollBy({
+                top: Math.min(over, Math.max(0, room)),
+                behavior: RM() ? 'auto' : 'smooth',
+              })
+          },
+          RM() ? 0 : 200,
+        )
+      }
+
+      /* ---------- filters ---------- */
+      function counts(k) {
+        const m = new Map()
+        for (const x of items) if (x[k]) m.set(x[k], (m.get(x[k]) ?? 0) + 1)
+        return [...m].sort((a, b) => b[1] - a[1])
+      }
+      function openFilter(btn) {
+        if (pop?.anchor === btn) return closePop()
+        const opt = (k, icon) =>
+          counts(k)
+            .map(
+              ([v, n]) =>
+                `<button class="mi" role="menuitemcheckbox" tabindex="-1" data-k="${k}" data-v="${esc(v)}" aria-checked="${filt[k].has(v)}"><span class="ck">${ic('check')}</span>${esc(v)}<span class="n">${n}</span></button>`,
+            )
+            .join('')
+        const none = items.filter((x) => !x.app).length
+        const el = openPop(
+          btn,
+          `<div class="grp">Apps</div>${opt('app')}<div class="grp">Projects</div>${opt('project')}${none ? `<div class="grp" style="padding-bottom:7px;font-weight:400">${none} without an app are hidden while you filter.</div>` : ''}`,
+          { width: 224, label: 'Filter dictations', role: 'menu' },
+        )
+        roving(el)
+        el.focus()
+        el.addEventListener('click', (e) => {
+          const m = e.target.closest('.mi')
+          if (!m) return
+          const s = filt[m.dataset.k],
+            v = m.dataset.v
+          s.has(v) ? s.delete(v) : s.add(v)
+          m.setAttribute('aria-checked', s.has(v))
+          $('.scroll').scrollTop = Math.min($('.scroll').scrollTop, 54)
+          renderList()
+        })
+      }
+      function openStore(btn) {
+        if (pop?.anchor === btn) return closePop()
+        const n = items.filter((x) => x.audio).length
+        const el = openPop(
+          btn,
+          `<div class="popb"><b><span>Audio files</span><span class="num" id="popmb">${$('#stor .num').textContent}</span></b><p>${n ? `${plural(n, 'recording')}. Without the audio you cannot re-transcribe or reveal the file. Every text stays.` : 'No audio is kept. Your texts are still here.'}</p>${n ? `<button class="btn red" data-x>${ic('trash-2')}Delete audio, keep texts</button>` : ''}</div>`,
+          { width: 260, label: 'Audio storage' },
+        )
+        ;($('[data-x]', el) ?? el).focus({ focusVisible: false })
+        $('[data-x]', el)?.addEventListener('click', () => {
+          items.forEach((x) => {
+            x.audio = 0
+          })
+          animateMB()
+          $('[data-x]', el).disabled = true
+          setTimeout(() => closePop(), RM() ? 0 : 420)
+          say('Audio deleted. Texts kept.')
+          setTimeout(() => toast('Audio deleted, texts kept'), RM() ? 0 : 460)
+        })
+      }
+
+      /* ---------- clear all ---------- */
+      async function clearAll() {
+        hideTip2()
+        endToast(true)
+        closePop(false)
+        const rows = $$('#list .row')
+        const sc = $('.scroll').getBoundingClientRect()
+        const on = rows.filter((r) => {
+          const b = r.getBoundingClientRect()
+          return b.bottom > sc.top && b.top < sc.bottom
+        })
+        if (!RM()) {
+          $$('#list .day, #list .ctip').forEach((d) =>
+            d.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, fill: 'forwards' }),
+          )
+          await Promise.all(
+            on.map(
+              (r, i) =>
+                r.animate(
+                  [
+                    { opacity: 1, transform: 'none', filter: 'none' },
+                    { opacity: 0, transform: 'translateY(-8px) scale(.975)', filter: 'blur(4px)' },
+                  ],
+                  { duration: 260, delay: i * 55, easing: 'ease', fill: 'forwards' },
+                ).finished,
+            ),
+          )
+          $$('#list ul').forEach((u) =>
+            u.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 140, fill: 'forwards' }),
+          )
+          await new Promise((f) => setTimeout(f, 140))
+        }
+        items = []
+        q = ''
+        $('#q').value = ''
+        filt = { app: new Set(), project: new Set() }
+        $('.scroll').scrollTop = 0
+        renderList()
+        say('History cleared')
+      }
+      const total = () => items.reduce((s, x) => s + MB(x), 0)
+      const what = () =>
+        `${plural(items.length, 'dictation')}${total() ? ` and ${fmt(total())} of audio` : ''}`
+      function confirmClear(btn) {
+        const el = document.createElement('div')
+        el.className = 'scrim'
+        const part = visible().length < items.length
+        el.innerHTML = `<div class="dlg" role="alertdialog" aria-modal="true" aria-labelledby="dt" aria-describedby="dd"><h2 id="dt">Clear all history?</h2><p id="dd">This deletes ${what()}${part ? ', also the ones your search or filters hide' : ''}. You cannot undo it.</p><div><button class="btn" data-c>Cancel</button><button class="btn red" data-y>Delete everything</button></div></div>`
+        const close = (f = true) => {
+          el.classList.add('bye')
+          setTimeout(() => el.remove(), RM() ? 0 : 140)
+          if (f) btn.focus({ preventScroll: true, focusVisible: false })
+        }
+        el.addEventListener('click', (e) => {
+          if (e.target === el || e.target.closest('[data-c]')) close()
+          else if (e.target.closest('[data-y]')) {
+            close(false)
+            clearAll()
+          }
+        })
+        el.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape') {
+            e.stopPropagation()
+            close()
+          }
+          if (e.key === 'Tab') {
+            e.preventDefault()
+            const b = $$('button', el)
+            b[(b.indexOf(document.activeElement) + 1) % b.length].focus()
+          }
+        })
+        layer().append(el)
+        $('[data-c]', el).focus()
+      }
+      let tip = null
+      function showTip2(a, html) {
+        hideTip2()
+        tip = document.createElement('div')
+        tip.className = 'tip'
+        tip.id = 'holdtip'
+        tip.setAttribute('role', 'tooltip')
+        tip.innerHTML = html
+        layer().append(tip)
+        const p = at(a)
+        tip.style.left = p.r - 214 + 'px'
+        tip.style.top = p.b + 8 + 'px'
+      }
+      function hideTip2() {
+        tip?.remove()
+        tip = null
+      }
+      function setupHold(btn) {
+        const fill = $('.fill', btn)
+        let anim = null,
+          t = null
+        const HOLD = 1000
+        const start = () => {
+          if (st.v !== 'a' || anim || t || btn.disabled) return
+          showHold('Keep holding…')
+          if (RM()) {
+            fill.style.transform = 'scaleX(1)'
+            fill.style.opacity = 0.5
+          } else
+            anim = fill.animate([{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], {
+              duration: HOLD,
+              easing: 'linear',
+              fill: 'forwards',
+            })
+          t = setTimeout(() => {
+            stop(true)
+            clearAll()
+          }, HOLD)
+        }
+        const stop = (done) => {
+          if (!t) return
+          clearTimeout(t)
+          t = null
+          fill.style.transform = ''
+          fill.style.opacity = ''
+          if (anim) {
+            const k = Math.min(1, (anim.currentTime ?? 0) / HOLD)
+            anim.cancel()
+            anim = null
+            fill.animate(
+              done
+                ? [
+                    { transform: 'scaleX(1)', opacity: 1 },
+                    { transform: 'scaleX(1)', opacity: 0 },
+                  ]
+                : [{ transform: `scaleX(${k})` }, { transform: 'scaleX(0)' }],
+              { duration: 260, easing: OUT },
+            )
+          }
+          if (!done && tip) showHold()
+        }
+        const showHold = (s) =>
+          showTip2(
+            btn,
+            `<b style="font-weight:600">${s ?? 'Press and hold'}</b><br>Deletes ${what()}. You cannot undo it.`,
+          )
+        btn.addEventListener('pointerdown', (e) => {
+          if (e.button === 0) start()
+        })
+        btn.addEventListener('pointerup', () => stop())
+        btn.addEventListener('pointerleave', () => {
+          stop()
+          hideTip2()
+        })
+        btn.addEventListener('pointerenter', () => {
+          if (st.v === 'a' && !btn.disabled) showHold()
+        })
+        btn.addEventListener('focus', () => {
+          if (st.v === 'a' && btn.matches(':focus-visible')) showHold()
+        })
+        btn.addEventListener('blur', () => {
+          stop()
+          hideTip2()
+        })
+        btn.addEventListener('keydown', (e) => {
+          if (e.key === ' ' || e.key === 'Enter') {
+            if (st.v === 'a') {
+              e.preventDefault()
+              if (!e.repeat) start()
+            }
+          }
+        })
+        btn.addEventListener('keyup', (e) => {
+          if (e.key === ' ' || e.key === 'Enter') stop()
+        })
+        btn.addEventListener('click', () => {
+          if (st.v !== 'a') confirmClear(btn)
+        })
+      }
+
+      /* ---------- timeline tooltip ---------- */
+      function showTip(r) {
+        const t = $('.ctip')
+        if (!t) return
+        const x = find(+r.dataset.id)
+        const s = exact(x.at),
+          k = s.lastIndexOf(', ')
+        const was = t.classList.contains('on')
+        t.classList.toggle('move', was)
+        t.innerHTML = `${s.slice(0, k)}<span>${s.slice(k + 2)}</span>`
+        const tm = $('.time', r)
+        let y = tm.offsetHeight / 2 - 19
+        for (let e = tm; e && e.id !== 'list'; e = e.offsetParent) y += e.offsetTop
+        t.style.transform = `translateY(${y}px)`
+        t.classList.add('on')
+      }
+      function hideTip() {
+        $('.ctip')?.classList.remove('on')
+      }
+
+      /* ---------- control bar ---------- */
+      function bar() {
+        const b = (k, v, l, extra = '') =>
+          `<button data-k="${k}" data-v="${v}" aria-pressed="${st[k] === v}">${extra}${l}</button>`
+        $('#bar').innerHTML =
+          `<div class="ln"><div class="ax vs" role="group" aria-label="Variante">${Object.entries(
+            VARIANTS,
+          )
+            .map(([k, v], i) => b('v', k, `${k.toUpperCase()} · ${v.name}`))
+            .join('')}</div>
+    <div class="ax" style="margin-left:auto">${b('rm', st.rm === '1' ? '0' : '1', 'Reduced motion').replace(/aria-pressed="\w+"/, `aria-pressed="${st.rm === '1'}"`)}<button data-reset>Restablecer datos</button></div></div>
+    <p id="desc">${VARIANTS[st.v].desc}</p>
+    <div class="ln">${AXES.map((a) => `<div class="ax" role="group" aria-label="${a.label}"><span>${a.label}</span>${a.opts.map(([v, l]) => b(a.key, v, l, a.key === 'raw' && RAWS[v] ? `<i class="sw" style="background:${RAWS[v]}"></i>` : '')).join('')}</div>`).join('')}</div>`
+      }
+      function set(k, v) {
+        st[k] = v
+        location.replace('#' + new URLSearchParams(st))
+        if (k === 'data') {
+          items = v === 'empty' ? [] : seed()
+          ui = {}
+          q = v === 'none' ? 'kubernetes' : ''
+          $('#q').value = q
+          filt = { app: new Set(), project: new Set() }
+          mbShown = null
+        }
+        if (k === 'v') ui = {}
+        apply(k === 'v')
+      }
+      function apply(enter) {
+        closePop(false)
+        hideTip2()
+        endToast(true)
+        $$('.scrim').forEach((s) => s.remove())
+        bar()
+        const root = document.documentElement
+        root.classList.toggle('rm', RM())
+        root.classList.toggle('compact', st.density === 'compact')
+        root.style.setProperty('--raw', RAWS[st.raw] ?? RAWS[VARIANTS[st.v].raw])
+        $('.win').className = 'win v' + st.v.toUpperCase()
+        if (enter) {
+          $('.scroll').scrollTop = 0
+          shown = new Set(items.map((x) => x.id))
+          const p = $('#pg')
+          p.classList.remove('enter')
+          void p.offsetWidth
+          p.classList.add('enter')
+        }
+        $('#clear').setAttribute(
+          'aria-label',
+          st.v === 'a' ? 'Clear all. Press and hold for one second' : 'Clear all',
+        )
+        renderList()
+      }
+      function fit() {
+        scale = Math.min(1, (document.documentElement.clientWidth - 32) / 1000)
+        $('.win').style.transform = scale < 1 ? `scale(${scale})` : ''
+        $('#fit').style.width = 1000 * scale + 'px'
+        $('#fit').style.height = 700 * scale + 'px'
+      }
+
+      /* ---------- wiring ---------- */
+      $('#side').innerHTML =
+        `<div class="lights" aria-hidden="true"><i></i><i></i><i></i></div>` +
+        [
+          ['history', 'History', 1],
+          ['chart-column', 'Analytics'],
+          ['book-a', 'Dictionary'],
+          ['wand-sparkles', 'Prompt'],
+          ['settings', 'Settings'],
+        ]
+          .map(([i, n, on]) => `<div class="t ${on ? 'on' : ''}">${ic(i)}${n}</div>`)
+          .join('')
+      $('#pg').innerHTML = `<h1>History</h1>
+  <div class="tb"><div class="tbr">
+    <div class="srch">${ic('search')}<input id="q" type="text" placeholder="Search dictations" aria-label="Search dictations" autocomplete="off" spellcheck="false"><div class="end"><span id="qn" class="num" role="status"></span><button id="qx" class="ib xs" aria-label="Clear search" hidden>${ic('x')}</button><span id="kbd" class="kbd"></span></div></div>
+    <button class="btn" id="filter" aria-haspopup="menu" aria-expanded="false">${ic('list-filter')}Filter<span class="badge" id="fbadge" hidden></span></button>
+    <button class="btn" id="stor" aria-haspopup="dialog" aria-expanded="false" aria-label="Audio storage">${ic('hard-drive')}<span class="num"></span></button>
+    <button class="btn danger" id="clear"><i class="fill"></i>${ic('trash-2')}<span>Clear all</span></button>
+  </div><div class="chips" id="chips" hidden></div></div>
+  <div class="list" id="list"></div>`
+
+      $('#bar').addEventListener('click', (e) => {
+        const b = e.target.closest('button')
+        if (!b) return
+        if (b.dataset.reset !== undefined) {
+          shown = new Set()
+          return set('data', 'normal')
+        }
+        const sel =
+          `#bar [data-k="${b.dataset.k}"]` +
+          (b.dataset.k === 'rm' ? '' : `[data-v="${b.dataset.v}"]`)
+        set(b.dataset.k, b.dataset.v)
+        $(sel)?.focus({ focusVisible: false })
+      })
+      const list = $('#list')
+      list.addEventListener('click', (e) => {
+        const b = e.target.closest('[data-act]')
+        if (b?.dataset.act === 'reset-search') return resetSearch()
+        const r = e.target.closest('.row[data-id]')
+        if (!r) return
+        const x = find(+r.dataset.id)
+        if (b) return ACT[b.dataset.act](x, b, e)
+        if (
+          st.v === 'c' &&
+          e.target.closest('.cell') &&
+          !U(x.id).busy &&
+          !String(getSelection()).length &&
+          (!U(x.id).open || !e.target.closest('.body, .cols, .det, .note'))
+        )
+          ACT.open(x)
+      })
+      list.addEventListener('keydown', (e) => {
+        const b = e.target.closest('[data-act]')
+        if (b?.dataset.act === 'menu' && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
+          e.preventDefault()
+          openMenu(b, find(+b.closest('.row').dataset.id), true)
+        }
+        if (b?.dataset.act === 'seg' && ['ArrowLeft', 'ArrowRight'].includes(e.key)) {
+          e.preventDefault()
+          const o = $(`[data-to="${b.dataset.to === '1' ? 0 : 1}"]`, b.parentNode)
+          o.focus()
+          o.click()
+        }
+      })
+      list.addEventListener('mouseover', (e) => {
+        if (st.v === 'c') {
+          const r = e.target.closest('.row[data-id]')
+          r ? showTip(r) : hideTip()
+        }
+      })
+      list.addEventListener('mouseleave', () => hideTip())
+      list.addEventListener('focusin', (e) => {
+        if (st.v === 'c' && e.target.matches(':focus-visible')) showTip(e.target.closest('.row'))
+      })
+      list.addEventListener('focusout', () => hideTip())
+      function resetSearch() {
+        q = ''
+        $('#q').value = ''
+        filt = { app: new Set(), project: new Set() }
+        if (st.data === 'none') set('data', 'normal')
+        else renderList()
+        $('#q').focus()
+      }
+      $('#q').addEventListener('input', (e) => {
+        q = e.target.value
+        $('.scroll').scrollTop = Math.min($('.scroll').scrollTop, 54)
+        renderList()
+      })
+      $('#q').addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          e.stopPropagation()
+          if (q) {
+            q = e.target.value = ''
+            renderList()
+          } else e.target.blur()
+        }
+      })
+      $('#qx').addEventListener('click', () => {
+        q = $('#q').value = ''
+        renderList()
+        $('#q').focus()
+      })
+      $('#filter').addEventListener('click', (e) => openFilter(e.currentTarget))
+      $('#stor').addEventListener('click', (e) => openStore(e.currentTarget))
+      $('#chips').addEventListener('click', (e) => {
+        const b = e.target.closest('[data-rm]')
+        if (!b) return
+        if (b.dataset.rm === 'all') filt = { app: new Set(), project: new Set() }
+        else filt[b.dataset.rm].delete(b.dataset.v)
+        renderList()
+        ;($('#chips .chip button') ?? $('#filter')).focus({ focusVisible: false })
+      })
+      setupHold($('#clear'))
+      $('.scroll').addEventListener(
+        'scroll',
+        () => {
+          $('.scroll').classList.toggle('up', $('.scroll').scrollTop > 48)
+          if (pop?.anchor.closest('.row') && Math.abs($('.scroll').scrollTop - pop.top) > 8)
+            closePop(false)
+        },
+        { passive: true },
+      )
+      document.addEventListener(
+        'pointerdown',
+        (e) => {
+          if (pop && !pop.el.contains(e.target) && !pop.anchor.contains(e.target)) closePop(false)
+        },
+        true,
+      )
+      document.addEventListener('keydown', (e) => {
+        const typing = e.target.matches('input')
+        if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'f') {
+          e.preventDefault()
+          closePop(false)
+          $('#q').focus()
+          $('#q').select()
+        } else if (
+          (e.metaKey || e.ctrlKey) &&
+          e.key.toLowerCase() === 'z' &&
+          tst?.undo &&
+          !typing
+        ) {
+          e.preventDefault()
+          const u = tst.undo
+          endToast()
+          u()
+        } else if (e.key === 'Escape' && pop) {
+          e.preventDefault()
+          closePop()
+        } else if (
+          !typing &&
+          !e.metaKey &&
+          !e.ctrlKey &&
+          !e.altKey &&
+          '123'.includes(e.key) &&
+          e.key.length === 1
+        )
+          set('v', 'abc'[+e.key - 1])
+      })
+      setInterval(() => {
+        if (!$('.row:hover'))
+          $$('#list .row[data-id]').forEach((r) => {
+            const t = $('.rel', r)
+            if (t) t.textContent = rel(find(+r.dataset.id).at)
+          })
+      }, 20000)
+      addEventListener('resize', fit)
+      if (st.data === 'empty') items = []
+      if (st.data === 'none') $('#q').value = q = 'kubernetes'
+      shown = new Set(items.map((x) => x.id))
+      fit()
+      apply(true)
+    </script>
+  </body>
+</html>
