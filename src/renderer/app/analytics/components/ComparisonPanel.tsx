@@ -58,7 +58,7 @@ export function ComparisonPanel({
       {data.length ? (
         <ChartContainer
           config={config}
-          className="mt-4 h-52 w-full aspect-auto"
+          className="analytics-chart mt-4 h-52 w-full aspect-auto"
           aria-label={`${metricLabels[metric]} by ${by}`}
         >
           <BarChart data={data} layout="vertical">

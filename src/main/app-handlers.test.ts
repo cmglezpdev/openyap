@@ -521,3 +521,44 @@ test('pause media defaults on and its IPC saves a boolean durably', async () => 
     await rm(directory, { recursive: true, force: true })
   }
 })
+
+test('appearance and sidebar requests persist independently and reject invalid choices', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'openyap-appearance-'))
+
+  try {
+    const settings = await createSettingsStore(directory)
+
+    const handlers = createAppHandlers({
+      platform: { accessibility: () => 'granted', requestAccessibility() {} },
+      hotkeys: { suspend() {} },
+      settings,
+      secrets: createSecretStore({ directory, cipher: testCipher() }),
+      providers,
+    })
+
+    expect(await handleAppRequest(handlers, 'saveTheme', { theme: 'noise' })).toMatchObject({
+      ok: true,
+      value: { theme: 'noise', sidebarOpen: true },
+    })
+
+    expect(
+      await handleAppRequest(handlers, 'saveSidebarOpen', { sidebarOpen: false }),
+    ).toMatchObject({
+      ok: true,
+      value: { theme: 'noise', sidebarOpen: false },
+    })
+
+    expect((await createSettingsStore(directory)).get()).toMatchObject({
+      theme: 'noise',
+      sidebarOpen: false,
+    })
+
+    expect(await handleAppRequest(handlers, 'saveTheme', { theme: 'near-black' })).toMatchObject({
+      ok: false,
+    })
+
+    expect(settings.get()).toMatchObject({ theme: 'noise', sidebarOpen: false })
+  } finally {
+    await rm(directory, { recursive: true, force: true })
+  }
+})

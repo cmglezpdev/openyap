@@ -43,14 +43,25 @@ export function createAppHandlers({
   copyText(text: string): Promise<void>
 }): AppHandlers {
   const getSettings = async (): Promise<SettingsView> => {
-    const { models, hotkeys, recordingSound, pauseMedia, cleanupPrompt, dictionary, projectRules } =
-      settings.get()
+    const {
+      models,
+      hotkeys,
+      recordingSound,
+      pauseMedia,
+      cleanupPrompt,
+      dictionary,
+      projectRules,
+      theme,
+      sidebarOpen,
+    } = settings.get()
 
     return {
       models,
       hotkeys,
       recordingSound,
       pauseMedia,
+      theme,
+      sidebarOpen,
       cleanupPrompt,
       dictionary,
       projectRules,
@@ -99,6 +110,16 @@ export function createAppHandlers({
     },
     async savePauseMedia({ pauseMedia }) {
       await settings.update({ pauseMedia })
+
+      return getSettings()
+    },
+    async saveTheme({ theme }) {
+      await settings.update({ theme })
+
+      return getSettings()
+    },
+    async saveSidebarOpen({ sidebarOpen }) {
+      await settings.update({ sidebarOpen })
 
       return getSettings()
     },

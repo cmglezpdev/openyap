@@ -1,15 +1,9 @@
-import { useEffect, useRef } from 'react'
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
 import type { UsageEntry } from '@shared/usage'
 import { money, number } from '@/analytics/format'
 
 export function RequestDetail({ entry, onClose }: { entry: UsageEntry; onClose(): void }) {
-  const dialog = useRef<HTMLDialogElement>(null)
-
-  useEffect(() => {
-    dialog.current?.showModal()
-  }, [])
-
   const fields: [string, string][] = [
     ['ID', String(entry.id)],
     ['Session', entry.sessionId ?? 'None'],
@@ -28,42 +22,44 @@ export function RequestDetail({ entry, onClose }: { entry: UsageEntry; onClose()
   ]
 
   return (
-    <dialog
-      ref={dialog}
-      aria-labelledby="request-detail-title"
-      className="m-auto max-h-[88vh] w-[min(40rem,calc(100%-2rem))] overflow-auto rounded-xl bg-card p-0 text-card-foreground ring-1 ring-foreground/10 backdrop:bg-black/60"
-      onCancel={onClose}
-      onClick={(event) => {
-        if (event.target === event.currentTarget) onClose()
+    <Dialog
+      open
+      onOpenChange={(open) => {
+        if (!open) onClose()
       }}
     >
-      <div className="space-y-4 p-5">
-        <h2 id="request-detail-title" className="text-base font-medium">
-          Request {entry.id}
-        </h2>
-        <dl className="grid grid-cols-2 gap-3 text-sm">
-          {fields.map(([name, value]) => (
-            <div key={name}>
-              <dt className="text-xs text-muted-foreground">{name}</dt>
-              <dd className="break-words">{value}</dd>
-            </div>
-          ))}
-        </dl>
-        <section className="space-y-1">
-          <h3 className="text-xs text-muted-foreground">Text</h3>
-          <pre
-            data-testid="request-text"
-            className="max-h-64 overflow-auto rounded-lg border p-3 text-sm leading-relaxed whitespace-pre-wrap"
-          >
-            {entry.text}
-          </pre>
-        </section>
-        <div className="flex justify-end">
-          <Button variant="secondary" onClick={onClose}>
-            Close
-          </Button>
+      <DialogContent
+        showCloseButton={false}
+        className="max-h-[88vh] w-[min(40rem,calc(100%-2rem))] overflow-auto p-0 sm:max-w-2xl"
+      >
+        <div className="space-y-4 p-5">
+          <DialogTitle id="request-detail-title" className="text-base font-medium">
+            Request {entry.id}
+          </DialogTitle>
+          <dl className="grid grid-cols-2 gap-3 text-sm">
+            {fields.map(([name, value]) => (
+              <div key={name}>
+                <dt className="text-xs text-muted-foreground">{name}</dt>
+                <dd className="break-words">{value}</dd>
+              </div>
+            ))}
+          </dl>
+          <section className="space-y-1">
+            <h3 className="text-xs text-muted-foreground">Text</h3>
+            <pre
+              data-testid="request-text"
+              className="max-h-64 overflow-auto rounded-lg border p-3 text-sm leading-relaxed whitespace-pre-wrap"
+            >
+              {entry.text}
+            </pre>
+          </section>
+          <div className="flex justify-end">
+            <Button variant="secondary" onClick={onClose}>
+              Close
+            </Button>
+          </div>
         </div>
-      </div>
-    </dialog>
+      </DialogContent>
+    </Dialog>
   )
 }
