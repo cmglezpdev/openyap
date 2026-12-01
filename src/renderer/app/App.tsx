@@ -5,7 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from './components/ui/card'
 import { appPage } from '@shared/app-ipc'
 import type { AppEventPayload } from '@shared/app-ipc'
 import { AnalyticsPage } from '@/analytics/AnalyticsPage'
-import { HistoryPage } from './HistoryPage'
+import { HistoryPage } from './history/HistoryPage'
 import { DictionaryPage } from './DictionaryPage'
 import { PromptPage } from './PromptPage'
 import { SettingsPage } from './settings/SettingsPage'
@@ -157,7 +157,7 @@ export function App() {
         )}
         {visited.has('history') && (
           <div hidden={page !== 'history'} className="page-enter shell-page">
-            <HistoryPage />
+            <HistoryPage active={page === 'history'} />
           </div>
         )}
       </Shell>
