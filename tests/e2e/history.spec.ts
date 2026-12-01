@@ -72,7 +72,7 @@ for (const restart of [false, true])
       await expect(row.getByRole('button', { name: 'Retry', exact: true })).toHaveCount(0)
       if (!restart) await captureEvidence(page, 'p8-history-recovered.png')
 
-      await expect.poll(() => readdir(join(userData, 'recordings'))).toEqual([])
+      await expect.poll(() => readdir(join(userData, 'recordings'))).toHaveLength(1)
 
       expect(
         server.requests.filter((request) => request.path.endsWith('/audio/transcriptions')),
@@ -150,7 +150,7 @@ for (const action of ['Clean again', 'Transcribe again'])
       await expect(row).toHaveCount(1)
       expect(await clipboardWrites(app)).toEqual([])
       expect(await pill.evaluate(() => [...Reflect.get(window, 'redoSessions')])).toEqual([])
-      await expect.poll(() => readdir(join(userData, 'recordings'))).toEqual([])
+      await expect.poll(() => readdir(join(userData, 'recordings'))).toHaveLength(1)
 
       expect(
         server.requests.filter((request) => request.path.endsWith('/audio/transcriptions')),

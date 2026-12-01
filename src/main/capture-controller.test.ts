@@ -5,7 +5,6 @@ import { afterEach, expect, test, vi } from 'vitest'
 import { keyRef } from '@shared/settings'
 import { createCaptureController, noticeLifetimeMs } from './capture-controller'
 import type { PillSnapshot } from './capture-controller'
-import { removeAudio } from './audio-files'
 import { createDictation } from './dictation/dictation'
 import { createSettingsStore } from './storage/settings'
 
@@ -57,7 +56,6 @@ async function harness(
 
   const snapshots: PillSnapshot[] = []
   const sendCommand = vi.fn()
-  const deleteAudio = vi.fn(removeAudio)
 
   const saveAudio = vi.fn(async () => {
     const path = join(directory, 'audio.webm')
@@ -71,7 +69,6 @@ async function harness(
     dictation,
     settings,
     saveAudio,
-    removeAudio: deleteAudio,
     sendCommand,
     publish: (snapshot) => {
       snapshots.push(structuredClone(snapshot))
@@ -91,7 +88,6 @@ async function harness(
     snapshots,
     sendCommand,
     saveAudio,
-    deleteAudio,
     path: join(directory, 'audio.webm'),
     async record() {
       controller.toggle()
@@ -160,7 +156,6 @@ test('a failed cleanup delivers the raw transcript, reports the cleanup error, a
     message: 'Cleanup failed: Provider offline. The raw transcript was pasted.',
   })
 
-  expect(h.deleteAudio).not.toHaveBeenCalled()
   expect(await readFile(h.path, 'utf8')).toBe('audio')
 })
 
@@ -174,7 +169,6 @@ test('a failed transcription shows an error notice and keeps the audio', async (
     message: 'Invalid transcription key',
   })
 
-  expect(h.deleteAudio).not.toHaveBeenCalled()
   expect(await readFile(h.path, 'utf8')).toBe('audio')
 })
 
@@ -183,23 +177,16 @@ test('a failed delivery shows an error notice and keeps the audio', async () => 
 
   await h.record()
   expect(h.snapshots.at(-1)?.notice).toEqual({ kind: 'error', message: 'Clipboard unavailable' })
-  expect(h.deleteAudio).not.toHaveBeenCalled()
   expect(await readFile(h.path, 'utf8')).toBe('audio')
 })
 
-test('a delivered session with no error deletes its audio', async () => {
+test('a delivered session with no error keeps its audio', async () => {
   const h = await harness()
 
   await h.record()
-
-  await vi.waitFor(async () => {
-    await expect(readFile(h.path)).rejects.toMatchObject({ code: 'ENOENT' })
-  })
-
-  expect(h.deleteAudio).toHaveBeenCalledExactlyOnceWith(h.path)
+  expect(await readFile(h.path, 'utf8')).toBe('audio')
   h.controller.loaded()
-  expect(h.deleteAudio).toHaveBeenCalledTimes(1)
-  await expect(removeAudio(h.path)).resolves.toBeUndefined()
+  expect(await readFile(h.path, 'utf8')).toBe('audio')
   expect(h.snapshots.at(-1)?.notice).toBeNull()
 })
 

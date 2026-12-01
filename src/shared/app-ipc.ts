@@ -1,7 +1,7 @@
 import { usageEntry } from './usage'
 import { z } from 'zod'
 import { deliveryTarget } from './delivery'
-import { dictatedApp, historyAction } from './history'
+import { dictatedApp, historyAction, historyFilters, historyQuery } from './history'
 import { sessionId } from './session'
 import { keyBinding } from './key-binding'
 import { hotkeysSchema } from './hotkeys'
@@ -44,6 +44,11 @@ export const historyEntry = z
       'failed',
     ]),
     text: z.string().nullable(),
+    rawText: z.string().nullable(),
+    words: z.number().int().nonnegative().nullable(),
+    costUsd: z.number().nonnegative().nullable(),
+    audioSeconds: z.number().nonnegative().nullable(),
+    hasAudio: z.boolean(),
     error: z.string().nullable(),
     cleanupError: z.string().nullable(),
     target: deliveryTarget.nullable(),
@@ -113,11 +118,28 @@ export const requests = {
   },
   listUsage: { input: z.undefined(), output: z.array(usageEntry) },
   listHistory: {
-    input: z.object({ limit: z.number().int().positive() }).strict(),
+    input: historyQuery,
     output: z
-      .object({ entries: z.array(historyEntry), more: z.boolean(), warning: z.string().nullable() })
+      .object({
+        entries: z.array(historyEntry),
+        total: z.number().int().nonnegative(),
+        more: z.boolean(),
+        warning: z.string().nullable(),
+      })
       .strict(),
   },
+  listHistoryFilters: { input: z.undefined(), output: historyFilters },
+  historyStorage: {
+    input: z.undefined(),
+    output: z
+      .object({ bytes: z.number().nonnegative(), files: z.number().int().nonnegative() })
+      .strict(),
+  },
+  deleteHistoryEntry: { input: z.object({ id: sessionId }).strict(), output: z.undefined() },
+  undoDeleteHistoryEntry: { input: z.object({ id: sessionId }).strict(), output: z.undefined() },
+  clearHistory: { input: z.undefined(), output: z.undefined() },
+  deleteHistoryAudio: { input: z.undefined(), output: z.undefined() },
+  revealHistoryAudio: { input: z.object({ id: sessionId }).strict(), output: z.undefined() },
   listDictatedApps: { input: z.undefined(), output: z.array(dictatedApp) },
   runHistoryAction: {
     input: z.object({ id: sessionId, action: historyAction }).strict(),

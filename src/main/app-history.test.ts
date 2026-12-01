@@ -4,6 +4,8 @@ import { join } from 'node:path'
 import { afterEach, expect, test, vi } from 'vitest'
 import { sessionId } from '@shared/session'
 import { createAppHandlers, handleAppRequest } from './app-handlers'
+import { createHistoryManagement } from './history-management'
+import { recordingPath } from './audio-files'
 import { createHistoryActions } from './history-actions'
 import { createDictation } from './dictation/dictation'
 import { providers } from './providers'
@@ -18,9 +20,12 @@ const disposals: (() => void | Promise<void>)[] = []
 
 afterEach(async () => {
   for (const dispose of disposals.splice(0).reverse()) await dispose()
+  vi.useRealTimers()
 })
 
-async function harness() {
+async function harness(
+  options: Pick<Parameters<typeof createHistoryManagement>[0], 'schedule' | 'removeAudio'> = {},
+) {
   const directory = await mkdtemp(join(tmpdir(), 'openyap-app-history-'))
 
   disposals.push(() => rm(directory, { recursive: true, force: true }))
@@ -32,7 +37,7 @@ async function harness() {
   const history = createHistory(database)
   const settings = await createSettingsStore(directory)
   const secrets = createSecretStore({ directory, cipher: testCipher() })
-  const pipeline = { transcribe: async () => 'raw', clean: async () => 'Final.' }
+  const pipeline = { transcribe: vi.fn(async () => 'raw'), clean: vi.fn(async () => 'Final.') }
 
   const target = {
     bundleId: 'test.app',
@@ -50,8 +55,21 @@ async function harness() {
     settings,
     pipeline,
     recordingPath: (id) => `${id}.webm`,
-    removeAudio: async () => {},
   })
+
+  const usage = createUsage(database)
+  const showItemInFolder = vi.fn()
+
+  const historyManagement = createHistoryManagement({
+    history,
+    usage,
+    actions,
+    recordingPath: (id) => recordingPath(directory, id),
+    showItemInFolder,
+    ...options,
+  })
+
+  disposals.push(historyManagement.flush)
 
   const copyText = vi.fn(async () => {})
 
@@ -61,14 +79,29 @@ async function harness() {
     providers,
     history,
     historyWarning,
-    usage: createUsage(database),
+    usage,
+    historyManagement,
     actions,
     copyText,
     platform: { accessibility: () => 'granted', requestAccessibility() {} },
     hotkeys: { suspend() {} },
   })
 
-  return { directory, settings, handlers, history, target, copyText, dictation }
+  return {
+    directory,
+    settings,
+    handlers,
+    history,
+    target,
+    copyText,
+    dictation,
+    usage,
+    historyManagement,
+    actions,
+    pipeline,
+    showItemInFolder,
+    database,
+  }
 }
 
 test('app settings save a trimmed prompt, exact deduplicated dictionary and project rules durably', async () => {
@@ -132,12 +165,18 @@ test('history IPC exposes text, target and actions without audio paths, and copi
     target: h.target,
   })
 
-  const reply = await handleAppRequest(h.handlers, 'listHistory', { limit: 5 })
+  const reply = await handleAppRequest(h.handlers, 'listHistory', {
+    limit: 5,
+    search: '',
+    apps: [],
+    projects: [],
+  })
 
   expect(reply).toEqual({
     ok: true,
     value: {
       more: false,
+      total: 1,
       warning: null,
       entries: [
         {
@@ -145,6 +184,11 @@ test('history IPC exposes text, target and actions without audio paths, and copi
           startedAt: 123,
           state: 'delivered',
           text: 'Final.',
+          rawText: 'raw',
+          words: 1,
+          costUsd: null,
+          audioSeconds: null,
+          hasAudio: false,
           error: null,
           cleanupError: 'offline',
           target: h.target,
@@ -201,11 +245,21 @@ test('history IPC turns a failed row into text to copy and refuses copying missi
     value: undefined,
   })
 
-  expect(await handleAppRequest(h.handlers, 'listHistory', { limit: 5 })).toMatchObject({
+  expect(
+    await handleAppRequest(h.handlers, 'listHistory', {
+      limit: 5,
+      search: '',
+      apps: [],
+      projects: [],
+    }),
+  ).toMatchObject({
     ok: true,
-    value: { entries: [{ id, state: 'recovered', text: 'Final.', target: null, actions: [] }] },
+    value: {
+      entries: [{ id, state: 'recovered', text: 'raw', target: null, actions: ['transcribe'] }],
+    },
   })
 
   expect(await handleAppRequest(h.handlers, 'copyHistoryText', { id })).toMatchObject({ ok: true })
-  expect(h.copyText).toHaveBeenCalledExactlyOnceWith('Final.')
+  expect(h.copyText).toHaveBeenCalledExactlyOnceWith('raw')
 })
+

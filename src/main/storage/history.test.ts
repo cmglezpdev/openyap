@@ -7,8 +7,6 @@ import { sessionId } from '@shared/session'
 import type { Session } from '@shared/session'
 import { createDictation } from '@main/dictation/dictation'
 import { removeReleasedAudio } from '@main/audio-files'
-import { createCaptureController } from '@main/capture-controller'
-import { createSettingsStore } from './settings'
 import { openDatabase } from './database'
 import { createHistory, recordHistory } from './history'
 
@@ -69,7 +67,7 @@ test('history lists newest spoken time first, uses insertion order to break ties
     target,
     rawText: 'spoken',
     finalText: 'Spoken.',
-    audioPath: null,
+    audioPath: 'kept.webm',
   })
 
   expect(history.get(recent.id)).toMatchObject({ cleanupError: 'offline', audioPath: 'kept.webm' })
@@ -284,8 +282,12 @@ test('startup removes only recordings whose own row released them', async () => 
     rawText: 'raw',
     finalText: 'Final.',
     cleanupError: null,
-    audioPath: null,
   })
+
+  db.prepare('UPDATE history SET audio_path = NULL WHERE id IN (?, ?)').run(
+    released.id,
+    recovered.id,
+  )
 
   db.exec("INSERT INTO history (id, started_at, state) VALUES (NULL, 1, 'delivered')")
 
@@ -328,8 +330,8 @@ test('recordings named only by a history file that was moved aside are never rem
   expect(await readdir(recordings)).toEqual([`${failed.id}.webm`])
 })
 
-test('history records a delivery before its audio is removed and ignores recording and cancelled sessions', async () => {
-  const { directory, history } = await setup()
+test('history keeps delivered audio and ignores recording and cancelled sessions', async () => {
+  const { history } = await setup()
 
   const dictation = createDictation({
     transcribe: async () => 'raw',
@@ -338,36 +340,21 @@ test('history records a delivery before its audio is removed and ignores recordi
   })
 
   disposals.push(recordHistory(dictation, history))
-
-  const settings = await createSettingsStore(directory)
-  const removed: string[] = []
-
-  const controller = createCaptureController({
-    dictation,
-    settings,
-    saveAudio: async () => 'saved.webm',
-    removeAudio: async (path) => {
-      expect(history.list(10).rows[0]).toMatchObject({
-        state: 'delivered',
-        rawText: 'raw',
-        target,
-        audioPath: null,
-      })
-
-      removed.push(path)
-    },
-    sendCommand() {},
-    publish() {},
-  })
-
-  disposals.push(controller.dispose)
   dictation.start()
   expect(history.list(10).rows).toEqual([])
   dictation.cancel()
   expect(history.list(10).rows).toEqual([])
   dictation.start()
   dictation.stop('saved.webm')
-  await vi.waitFor(() => expect(removed).toEqual(['saved.webm']))
+
+  await vi.waitFor(() =>
+    expect(history.list(10).rows[0]).toMatchObject({
+      state: 'delivered',
+      rawText: 'raw',
+      target,
+      audioPath: 'saved.webm',
+    }),
+  )
 })
 
 test('a history write error is reported without interrupting dictation', async () => {

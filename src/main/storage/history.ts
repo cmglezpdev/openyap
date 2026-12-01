@@ -1,7 +1,8 @@
 import type { DatabaseSync } from 'node:sqlite'
 import { z } from 'zod'
 import { deliveryTarget } from '@shared/delivery'
-import { dictatedApp } from '@shared/history'
+import { historyFilters } from '@shared/history'
+import type { HistoryQuery } from '@shared/history'
 import type { DictatedApp } from '@shared/history'
 import { sessionId } from '@shared/session'
 import type { Session, SessionId } from '@shared/session'
@@ -16,6 +17,8 @@ const base = z.object({
   error: z.string().nullable(),
   cleanupError: z.string().nullable(),
   target: deliveryTarget.nullable(),
+  costUsd: z.number().nullable(),
+  audioSeconds: z.number().nullable(),
 })
 
 const paid = { audioPath: z.string(), rawText: z.string(), finalText: z.string() }
@@ -37,14 +40,15 @@ const historyRow = z.discriminatedUnion('state', [
     base.extend({
       state: z.literal('failed'),
       step: z.literal('transcribing'),
-      audioPath: z.string(),
+      audioPath: z.string().nullable(),
       error: z.string(),
     }),
     base.extend({
       state: z.literal('failed'),
       step: z.literal('delivering'),
       error: z.string(),
-      ...paid,
+      rawText: z.string(),
+      finalText: z.string(),
     }),
   ]),
 ])
@@ -54,12 +58,15 @@ export type History = ReturnType<typeof createHistory>
 
 export type GeneratedText = Pick<
   Extract<HistoryRow, { state: 'recovered' }>,
-  'rawText' | 'finalText' | 'cleanupError' | 'audioPath'
+  'rawText' | 'finalText' | 'cleanupError'
 >
 
 const columns = `id, started_at AS startedAt, state, failed_step AS step, error, audio_path AS audioPath,
   raw_text AS rawText, final_text AS finalText, cleanup_error AS cleanupError,
-  bundle_id AS bundleId, app_name AS appName, window_title AS windowTitle, project`
+  bundle_id AS bundleId, app_name AS appName, window_title AS windowTitle, project,
+  (SELECT SUM(cost_usd) FROM usage WHERE session_id = history.id) AS costUsd,
+  (SELECT audio_seconds FROM usage WHERE session_id = history.id AND kind = 'transcription'
+    ORDER BY created_at DESC, id DESC LIMIT 1) AS audioSeconds`
 
 function readRow(row: Record<string, unknown>): HistoryRow | null {
   const { bundleId, appName, windowTitle, project } = row
@@ -94,6 +101,18 @@ export function recoverInterrupted(db: DatabaseSync): void {
 export function createHistory(db: DatabaseSync) {
   const listeners = new Set<() => void>()
 
+  db.function('history_normalize', { deterministic: true }, (value) =>
+    String(value ?? '')
+      .normalize('NFD')
+      .replace(/\p{M}/gu, '')
+      .toLowerCase(),
+  )
+
+  db.exec('CREATE TEMP TABLE IF NOT EXISTS history_pending_delete (id TEXT PRIMARY KEY)')
+
+  const visible = 'id NOT IN (SELECT id FROM history_pending_delete)'
+  const settled = "state IN ('delivered', 'recovered', 'failed')"
+
   function changed(): void {
     for (const listener of [...listeners]) {
       try {
@@ -123,7 +142,7 @@ export function createHistory(db: DatabaseSync) {
         session.state,
         session.state === 'failed' ? session.step : null,
         session.state === 'failed' ? session.error : null,
-        session.state === 'delivered' && session.cleanupError === null ? null : session.audioPath,
+        session.audioPath,
         'rawText' in session ? session.rawText : null,
         'finalText' in session ? session.finalText : null,
         'cleanupError' in session ? session.cleanupError : null,
@@ -135,10 +154,30 @@ export function createHistory(db: DatabaseSync) {
 
       changed()
     },
-    list(limit: number): { rows: HistoryRow[]; more: boolean } {
+    list(
+      limit: number,
+      query: Omit<HistoryQuery, 'limit'> = { search: '', apps: [], projects: [] },
+    ) {
+      const where = `${visible}
+        AND instr(history_normalize(COALESCE(final_text, raw_text, '')), history_normalize(?)) > 0
+        AND (json_array_length(?) = 0 OR bundle_id IN (SELECT value FROM json_each(?)))
+        AND (json_array_length(?) = 0 OR project IN (SELECT value FROM json_each(?)))`
+
+      const apps = JSON.stringify(query.apps)
+      const projects = JSON.stringify(query.projects)
+      const params = [query.search, apps, apps, projects, projects]
+
+      const total = z
+        .number()
+        .parse(
+          db.prepare(`SELECT COUNT(*) AS total FROM history WHERE ${where}`).get(...params)?.total,
+        )
+
       const stored = db
-        .prepare(`SELECT ${columns} FROM history ORDER BY started_at DESC, rowid DESC LIMIT ?`)
-        .all(limit + 1)
+        .prepare(
+          `SELECT ${columns} FROM history WHERE ${where} ORDER BY started_at DESC, rowid DESC LIMIT ?`,
+        )
+        .all(...params, limit + 1)
 
       return {
         rows: stored
@@ -146,17 +185,54 @@ export function createHistory(db: DatabaseSync) {
           .map(readRow)
           .filter((row) => row !== null),
         more: stored.length > limit,
+        total,
       }
     },
     apps(): DictatedApp[] {
-      return z.array(dictatedApp).parse(
-        db
+      return this.filters().apps.map(({ bundleId, appName }) => ({ bundleId, appName }))
+    },
+    filters() {
+      return historyFilters.parse({
+        apps: db
           .prepare(
-            `SELECT bundle_id AS bundleId, app_name AS appName, MAX(started_at)
-        FROM history WHERE bundle_id IS NOT NULL AND app_name IS NOT NULL GROUP BY bundle_id ORDER BY app_name`,
+            `SELECT bundle_id AS bundleId, (SELECT app_name FROM history h WHERE h.bundle_id = history.bundle_id
+            AND h.app_name IS NOT NULL AND h.id NOT IN (SELECT id FROM history_pending_delete)
+            ORDER BY h.started_at DESC, h.rowid DESC LIMIT 1) AS appName, COUNT(*) AS count
+          FROM history WHERE ${visible} AND bundle_id IS NOT NULL AND app_name IS NOT NULL
+          GROUP BY bundle_id ORDER BY appName, bundleId`,
           )
           .all(),
-      )
+        projects: db
+          .prepare(
+            `SELECT project, COUNT(*) AS count FROM history
+          WHERE ${visible} AND project IS NOT NULL GROUP BY project ORDER BY project`,
+          )
+          .all(),
+      })
+    },
+    settled(): HistoryRow[] {
+      return db
+        .prepare(`SELECT ${columns} FROM history WHERE ${visible} AND ${settled}`)
+        .all()
+        .map(readRow)
+        .filter((row) => row !== null)
+    },
+    hide(id: SessionId): void {
+      db.prepare('INSERT INTO history_pending_delete (id) VALUES (?)').run(id)
+      changed()
+    },
+    restore(id: SessionId): void {
+      db.prepare('DELETE FROM history_pending_delete WHERE id = ?').run(id)
+      changed()
+    },
+    delete(id: SessionId): void {
+      db.prepare(`DELETE FROM history WHERE id = ? AND ${settled}`).run(id)
+      db.prepare('DELETE FROM history_pending_delete WHERE id = ?').run(id)
+      changed()
+    },
+    deleteAudio(id: SessionId): void {
+      db.prepare(`UPDATE history SET audio_path = NULL WHERE id = ? AND ${settled}`).run(id)
+      changed()
     },
     releasedAudio(): SessionId[] {
       return db
@@ -169,7 +245,7 @@ export function createHistory(db: DatabaseSync) {
         .map((id) => id.data)
     },
     get(id: SessionId): HistoryRow | null {
-      const row = db.prepare(`SELECT ${columns} FROM history WHERE id = ?`).get(id)
+      const row = db.prepare(`SELECT ${columns} FROM history WHERE id = ? AND ${visible}`).get(id)
 
       return row ? readRow(row) : null
     },
@@ -188,8 +264,8 @@ export function createHistory(db: DatabaseSync) {
     saveText(id: SessionId, result: GeneratedText): void {
       db.prepare(
         `UPDATE history SET state = CASE state WHEN 'failed' THEN 'recovered' ELSE state END, failed_step = NULL, error = NULL,
-        raw_text = ?, final_text = ?, cleanup_error = ?, audio_path = ? WHERE id = ? AND state IN ('delivered', 'recovered', 'failed')`,
-      ).run(result.rawText, result.finalText, result.cleanupError, result.audioPath, id)
+        raw_text = ?, final_text = ?, cleanup_error = ? WHERE id = ? AND state IN ('delivered', 'recovered', 'failed')`,
+      ).run(result.rawText, result.finalText, result.cleanupError, id)
 
       changed()
     },

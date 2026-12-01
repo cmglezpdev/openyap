@@ -59,8 +59,7 @@ async function harness(
 
   disposals.push(recordHistory(dictation, history))
 
-  const removeAudio = vi.fn(async () => {})
-  const deps = { history, pipeline, settings, recordingPath: () => 'kept.wav', removeAudio }
+  const deps = { history, pipeline, settings, recordingPath: () => 'kept.wav' }
   const actions = createHistoryActions(deps)
   const id = sessionId.parse(crypto.randomUUID())
 
@@ -82,9 +81,9 @@ async function harness(
     actions,
     pipeline,
     deliver,
-    removeAudio,
     dictation,
     deps,
+    db,
     interrupt: () => {
       recoverInterrupted(db)
     },
@@ -100,13 +99,9 @@ function row(h: Awaited<ReturnType<typeof harness>>) {
 }
 
 test.each(['clean', 'transcribe'] as const)(
-  'redo %s updates history and removes audio after the row is saved without another paste',
+  'redo %s updates history and keeps audio without another paste',
   async (action) => {
     const h = await harness()
-
-    h.removeAudio.mockImplementation(async () => {
-      expect(h.history.get(h.id)).toMatchObject({ cleanupError: null, audioPath: null })
-    })
 
     expect(availableActions(row(h))).toEqual(['clean', 'transcribe'])
     await h.actions.run(h.id, action)
@@ -116,19 +111,18 @@ test.each(['clean', 'transcribe'] as const)(
       rawText: action === 'clean' ? 'old raw' : 'new raw',
       finalText: 'New final.',
       cleanupError: null,
-      audioPath: null,
+      audioPath: 'kept.wav',
       target,
     })
 
-    expect(h.removeAudio).toHaveBeenCalledExactlyOnceWith('kept.wav')
     expect(h.deliver).not.toHaveBeenCalled()
     expect(h.pipeline.transcribe).toHaveBeenCalledTimes(action === 'clean' ? 0 : 1)
-    expect(availableActions(row(h))).toEqual([])
+    expect(availableActions(row(h))).toEqual(['transcribe'])
   },
 )
 
 test.each(['clean', 'transcribe'] as const)(
-  'redo %s retains audio on a cleanup failure and retains a newly paid transcript',
+  'redo %s preserves the recording when cleanup fails',
   async (action) => {
     const h = await harness({
       clean: async () => {
@@ -136,9 +130,18 @@ test.each(['clean', 'transcribe'] as const)(
       },
     })
 
+    if (action === 'transcribe') {
+      const before = row(h)
+
+      await expect(h.actions.run(h.id, action)).rejects.toThrow('cleanup unavailable')
+      expect(row(h)).toEqual(before)
+
+      return
+    }
+
     await h.actions.run(h.id, action)
 
-    const text = action === 'clean' ? 'old raw' : 'new raw'
+    const text = 'old raw'
 
     expect(h.history.get(h.id)).toMatchObject({
       rawText: text,
@@ -147,7 +150,6 @@ test.each(['clean', 'transcribe'] as const)(
       audioPath: 'kept.wav',
     })
 
-    expect(h.removeAudio).not.toHaveBeenCalled()
     expect(h.deliver).not.toHaveBeenCalled()
   },
 )
@@ -170,7 +172,6 @@ test.each([
     expect(row(h)).toEqual(before)
     expect(before.cleanupError).toBe('offline')
     expect(h.pipeline.clean).not.toHaveBeenCalled()
-    expect(h.removeAudio).not.toHaveBeenCalled()
     expect(h.actions.isBusy(h.id)).toBe(false)
   },
 )
@@ -184,8 +185,6 @@ test('empty redo cleanup output is a cleanup failure that keeps the audio', asyn
     cleanupError: 'Cleanup returned no text',
     audioPath: 'kept.wav',
   })
-
-  expect(h.removeAudio).not.toHaveBeenCalled()
 })
 
 function failedRow(
@@ -202,7 +201,7 @@ function failedRow(
   )
 }
 
-test('retry makes the text of a failed row, pastes nothing, starts no session and releases its audio', async () => {
+test('retry makes the text of a failed row, pastes nothing, starts no session and keeps its audio', async () => {
   const h = await harness()
 
   failedRow(h)
@@ -217,17 +216,16 @@ test('retry makes the text of a failed row, pastes nothing, starts no session an
     error: null,
     cleanupError: null,
     target: null,
-    audioPath: null,
+    audioPath: 'kept.wav',
   })
 
-  expect(availableActions(row(h))).toEqual([])
+  expect(availableActions(row(h))).toEqual(['transcribe'])
 
   expect(h.pipeline.transcribe).toHaveBeenCalledExactlyOnceWith({
     sessionId: h.id,
     audioPath: 'kept.wav',
   })
 
-  expect(h.removeAudio).toHaveBeenCalledExactlyOnceWith('kept.wav')
   expect(h.deliver).not.toHaveBeenCalled()
   expect(h.dictation.getState().sessions).toEqual([])
 })
@@ -266,7 +264,6 @@ test.each([
 
     expect(availableActions(row(h))).toEqual(['retry'])
     expect(h.actions.isBusy(h.id)).toBe(false)
-    expect(h.removeAudio).not.toHaveBeenCalled()
   },
 )
 
@@ -295,7 +292,7 @@ test('a retry whose cleanup fails keeps the raw text and the audio, and can be c
     state: 'recovered',
     finalText: 'Clean.',
     cleanupError: null,
-    audioPath: null,
+    audioPath: 'kept.wav',
   })
 
   expect(h.deliver).not.toHaveBeenCalled()
@@ -362,15 +359,18 @@ test('a failed paste keeps its text to copy, and only a cleanup failure offers m
   expect(h.deliver).not.toHaveBeenCalled()
 })
 
-test('a path stored in the database never decides which file is uploaded or deleted', async () => {
+test('a path stored in the database never decides which file is uploaded', async () => {
   const h = await harness()
 
   h.history.saveText(h.id, {
     rawText: 'old raw',
     finalText: 'old raw',
     cleanupError: 'offline',
-    audioPath: '/Users/someone/private.key',
   })
+
+  h.db
+    .prepare('UPDATE history SET audio_path = ? WHERE id = ?')
+    .run('/Users/someone/private.key', h.id)
 
   await h.actions.run(h.id, 'transcribe')
 
@@ -378,8 +378,6 @@ test('a path stored in the database never decides which file is uploaded or dele
     sessionId: h.id,
     audioPath: 'kept.wav',
   })
-
-  expect(h.removeAudio).toHaveBeenCalledExactlyOnceWith('kept.wav')
 })
 
 test('redo with no cleanup model refuses without changing history or starting providers', async () => {
@@ -446,5 +444,23 @@ test('an empty cleanup failure message still keeps audio and offers redo', async
   await h.actions.run(h.id, 'clean')
   expect(h.history.get(h.id)).toMatchObject({ cleanupError: '', audioPath: 'kept.wav' })
   expect(availableActions(row(h))).toEqual(['clean', 'transcribe'])
-  expect(h.removeAudio).not.toHaveBeenCalled()
+})
+
+test('a successful delivery can be re-transcribed with no cleanup model and keeps its recording', async () => {
+  const h = await harness({ configured: false })
+
+  h.history.saveText(h.id, { rawText: 'previous', finalText: 'Previous.', cleanupError: null })
+  expect(availableActions(row(h))).toEqual(['transcribe'])
+  await h.actions.run(h.id, 'transcribe')
+
+  expect(row(h)).toMatchObject({
+    state: 'delivered',
+    rawText: 'new raw',
+    finalText: 'new raw',
+    cleanupError: null,
+    audioPath: 'kept.wav',
+  })
+
+  expect(h.pipeline.clean).not.toHaveBeenCalled()
+  expect(h.deliver).not.toHaveBeenCalled()
 })

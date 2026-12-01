@@ -150,6 +150,7 @@ function HistoryRow({ entry }: { entry: HistoryEntry }) {
 export function HistoryPage() {
   const [{ entries, more, warning }, setHistory] = useState<RequestOutput<'listHistory'>>({
     entries: [],
+    total: 0,
     more: false,
     warning: null,
   })
@@ -165,7 +166,12 @@ export function HistoryPage() {
 
     async function refresh(ticket: number): Promise<void> {
       try {
-        const reply = await window.openyapApp.listHistory({ limit })
+        const reply = await window.openyapApp.listHistory({
+          limit,
+          search: '',
+          apps: [],
+          projects: [],
+        })
 
         if (!active || ticket !== version) return
         if (reply.ok) {
