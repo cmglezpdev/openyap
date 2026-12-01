@@ -44,9 +44,10 @@ export function PageActions({ children }: { children: ReactNode }) {
   return usePage().active && slot ? createPortal(children, slot) : null
 }
 
-/** A toolbar that sticks to the top of the page. It must be the first child of the page. */
+/** A toolbar that sticks to the top of the page, with a shadow while the page scrolls under it. */
 export function StickyBar({ className, children }: { className?: string; children: ReactNode }) {
   const { scroller } = usePage()
+  const bar = useRef<HTMLDivElement>(null)
   const [scrolled, setScrolled] = useState(false)
 
   useEffect(() => {
@@ -54,7 +55,11 @@ export function StickyBar({ className, children }: { className?: string; childre
 
     if (!element) return
 
-    const update = () => setScrolled(element.scrollTop > 4)
+    const update = () => {
+      const top = bar.current?.getBoundingClientRect().top ?? Infinity
+
+      setScrolled(element.scrollTop > 4 && top <= element.getBoundingClientRect().top + 1)
+    }
 
     element.addEventListener('scroll', update, { passive: true })
 
@@ -63,6 +68,7 @@ export function StickyBar({ className, children }: { className?: string; childre
 
   return (
     <div
+      ref={bar}
       data-scrolled={scrolled}
       className={cn(
         'sticky top-0 z-6 -mx-(--gutter) bg-card px-(--gutter) pt-1 pb-2.5 transition-shadow duration-200 data-[scrolled=true]:shadow-scrolled',

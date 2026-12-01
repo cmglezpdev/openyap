@@ -128,7 +128,7 @@ export function BoardChip({
           <>
             <Input
               ref={input}
-              variant="inline"
+              variant="chip"
               aria-label={`Edit ${word}`}
               aria-invalid={!!error}
               value={text}

@@ -254,7 +254,7 @@ export function FilterPopover({
           />
           <Collapsible open={ranges} onOpenChange={setRanges}>
             <CollapsibleTrigger
-              render={<Button variant="text" size="xs" className="-ml-2 w-fit" />}
+              render={<Button variant="expander" size="xs" className="-ml-2 w-fit" />}
             >
               <ChevronRight className="transition-[rotate] duration-420 ease-spring group-aria-expanded/button:rotate-90" />
               Ranges

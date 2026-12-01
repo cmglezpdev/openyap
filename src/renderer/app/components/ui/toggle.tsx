@@ -16,6 +16,9 @@ const toggleVariants = cva(
           "rounded-md font-normal text-muted-foreground hover:bg-foreground/6 aria-pressed:bg-foreground/6 aria-pressed:text-foreground",
         segmented:
           "bg-transparent text-muted-foreground hover:bg-transparent aria-pressed:bg-transparent aria-pressed:text-foreground aria-pressed:marker-anchor aria-pressed:data-[tone=raw]:text-raw",
+        filter:
+          "bg-input/30 font-normal text-muted-foreground hover:bg-input/55 aria-pressed:bg-primary aria-pressed:text-primary-foreground aria-pressed:hover:bg-primary/80",
+        pill: "rounded-full bg-input/30 font-normal text-muted-foreground hover:bg-input/55 aria-pressed:bg-selected aria-pressed:text-foreground",
       },
       size: {
         default:
@@ -38,6 +41,8 @@ const toggleVariants = cva(
         size: "default",
         className: "justify-between gap-2 px-2",
       },
+      { variant: "filter", size: "sm", className: "gap-1.5 rounded-md px-2.25 text-xs" },
+      { variant: "pill", size: "xs", className: "rounded-full px-2.25" },
     ],
     defaultVariants: {
       variant: "default",

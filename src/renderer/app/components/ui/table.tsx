@@ -107,21 +107,42 @@ function TableHead({
       {...props}
     >
       {onSort ? (
-        <button
-          type="button"
-          data-slot="table-sort"
-          data-sort={sort || undefined}
-          onClick={onSort}
-          className="group/sort -mx-1.5 inline-flex h-6 items-center gap-1 rounded-sm px-1.5 press outline-none hover:bg-muted/50 hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 data-sort:text-foreground"
-        >
-          {numeric && <TableSortIcon />}
+        <SortButton numeric={numeric} sort={sort} onClick={onSort}>
           {children}
-          {!numeric && <TableSortIcon />}
-        </button>
+        </SortButton>
       ) : (
         <span className="inline-block">{children}</span>
       )}
     </th>
+  )
+}
+
+// The title of a column that sorts, also for lists that are not a table.
+function SortButton({
+  numeric = false,
+  sort = false,
+  className,
+  children,
+  ...props
+}: React.ComponentProps<'button'> & {
+  numeric?: boolean
+  sort?: 'asc' | 'desc' | false
+}) {
+  return (
+    <button
+      type="button"
+      data-slot="table-sort"
+      data-sort={sort || undefined}
+      className={cn(
+        'group/sort -mx-1.5 inline-flex h-6 items-center gap-1 rounded-sm px-1.5 press outline-none hover:bg-muted/50 hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 data-sort:text-foreground',
+        className
+      )}
+      {...props}
+    >
+      {numeric && <TableSortIcon />}
+      {children}
+      {!numeric && <TableSortIcon />}
+    </button>
   )
 }
 
@@ -171,6 +192,7 @@ function TableDetail({
 }
 
 export {
+  SortButton,
   Table,
   TableHeader,
   TableBody,

@@ -139,9 +139,8 @@ function CommandItem({
   )
 }
 
-// Underlines the part of the text that the search found.
-function CommandMatch({ children: text }: { children: string }) {
-  const search = useCommandState((state) => state.search)
+// Underlines the part of a text that a search found.
+function SearchMatch({ text, search }: { text: string; search: string }) {
   const word = words(search).find((item) => text.toLowerCase().includes(item))
 
   if (!word) return text
@@ -159,6 +158,12 @@ function CommandMatch({ children: text }: { children: string }) {
   )
 }
 
+function CommandMatch({ children: text }: { children: string }) {
+  const search = useCommandState((state) => state.search)
+
+  return <SearchMatch text={text} search={search} />
+}
+
 export {
   Command,
   CommandInput,
@@ -167,4 +172,5 @@ export {
   CommandGroup,
   CommandItem,
   CommandMatch,
+  SearchMatch,
 }

@@ -1,84 +1,89 @@
-import { useState } from 'react'
-import { requests } from '@shared/app-ipc'
+import { Check, RotateCcw } from 'lucide-react'
 import { defaultCleanupPrompt } from '@shared/settings'
-import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
-import { Label } from '@/components/ui/label'
+import { Kbd } from '@/components/ui/kbd'
 import { Textarea } from '@/components/ui/textarea'
-import { useSettings } from '@/settings-context'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { maxPrompt } from './use-prompt'
+import type { Prompt } from './use-prompt'
 
-export function PromptEditor() {
-  const settings = useSettings()
-  const saved = settings.settings?.cleanupPrompt ?? null
-  const [edited, setDraft] = useState<string | null>(null)
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState('')
-  const draft = edited ?? saved ?? ''
+const number = new Intl.NumberFormat('en-US')
 
-  async function save(): Promise<void> {
-    const parsed = requests.saveCleanupPrompt.input.safeParse({ cleanupPrompt: draft })
-
-    if (!parsed.success) {
-      setError(parsed.error.issues[0]?.message ?? 'Invalid prompt')
-
-      return
-    }
-
-    setBusy(true)
-    setError('')
-
-    const reply = await settings.save(
-      () => window.openyapApp.saveCleanupPrompt(parsed.data),
-      'Could not save prompt',
-    )
-
-    if (reply.ok) setDraft(null)
-    else setError(reply.error)
-
-    setBusy(false)
-  }
+export function PromptEditor({ prompt }: { prompt: Prompt }) {
+  const { text, dirty, busy } = prompt
 
   return (
-    <div className="space-y-5">
-      <div className="grid gap-2">
-        <Label htmlFor="cleanup-prompt">Cleanup prompt</Label>
-        <Textarea
-          id="cleanup-prompt"
-          className="min-h-64"
-          value={draft}
-          disabled={saved === null || busy}
-          onChange={(event) => {
-            setDraft(event.target.value)
-          }}
-        />
-      </div>
-      <div className="flex items-center gap-3">
-        <Button
-          disabled={saved === null || busy || !draft.trim() || draft === saved}
-          onClick={() => {
-            void save()
-          }}
-        >
-          {busy ? 'Saving…' : 'Save'}
-        </Button>
-        <Button
-          variant="secondary"
-          disabled={saved === null || busy || draft === defaultCleanupPrompt}
-          onClick={() => {
-            setDraft(defaultCleanupPrompt)
-          }}
-        >
-          Reset to default
-        </Button>
-        <span role="status" className="text-sm text-muted-foreground">
-          {saved !== null && (draft !== saved ? 'Unsaved changes' : 'Saved')}
+    <section className="grid gap-2" aria-labelledby="prompt-title">
+      <div className="flex min-h-5 items-center gap-2.5">
+        <h2 id="prompt-title" className="text-[14px] font-medium">
+          Prompt
+        </h2>
+        <span role="status" aria-label="Prompt state">
+          <span
+            key={String(dirty)}
+            className={`flex animate-title items-center gap-1.25 text-xs ${dirty ? '' : 'text-muted-foreground'}`}
+          >
+            {dirty ? (
+              <span className="size-1.5 rounded-full bg-foreground" aria-hidden="true" />
+            ) : (
+              <Check className="size-3" aria-hidden="true" />
+            )}
+            {dirty ? 'Unsaved' : 'Saved'}
+          </span>
+        </span>
+        <span className="ml-auto text-xs text-muted-foreground tabular-nums">
+          {number.format(text.length)} / {number.format(maxPrompt)}
         </span>
       </div>
-      {error && (
-        <Alert variant="destructive">
-          <AlertDescription>{error}</AlertDescription>
-        </Alert>
-      )}
-    </div>
+      <Textarea
+        aria-label="Cleanup prompt"
+        className="max-h-80 min-h-23"
+        maxLength={maxPrompt}
+        value={text}
+        onChange={(event) => prompt.set(event.target.value)}
+        onKeyDown={(event) => {
+          if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 's') {
+            event.preventDefault()
+            void prompt.save()
+          }
+        }}
+      />
+      <div className="flex min-h-7 items-center gap-1.5">
+        <Button
+          variant="ghost"
+          size="sm"
+          className="-ml-2"
+          disabled={text === defaultCleanupPrompt}
+          onClick={prompt.reset}
+        >
+          <RotateCcw />
+          Reset to default
+        </Button>
+        <span className="flex-1" />
+        {dirty && (
+          <Button variant="ghost" size="sm" onClick={prompt.discard}>
+            Discard
+          </Button>
+        )}
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <Button
+                size="sm"
+                disabled={!dirty || busy || !text.trim()}
+                onClick={() => {
+                  void prompt.save()
+                }}
+              />
+            }
+          >
+            Save
+          </TooltipTrigger>
+          <TooltipContent>
+            Save <Kbd>⌘S</Kbd>
+          </TooltipContent>
+        </Tooltip>
+      </div>
+    </section>
   )
 }

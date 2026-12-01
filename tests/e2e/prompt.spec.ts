@@ -17,12 +17,15 @@ test('prompt drafts survive navigation, save and reach cleanup; reset uses the s
 
     await configureCompatible(page, server.url, 'prompt-fixture-1234')
     await navigate(page, 'Cleanup')
+    await page.getByRole('tab', { name: 'Prompt and test', exact: true }).click()
+
+    const state = page.getByRole('status', { name: 'Prompt state' })
 
     await page
       .getByLabel('Cleanup prompt', { exact: true })
       .fill('Use short sentences and preserve OpenYap.')
 
-    await expect(page.getByRole('status')).toHaveText('Unsaved changes')
+    await expect(state).toHaveText('Unsaved')
     await captureEvidence(page, 'p8-prompt.png')
     await navigate(page, 'History')
     await navigate(page, 'Cleanup')
@@ -31,8 +34,8 @@ test('prompt drafts survive navigation, save and reach cleanup; reset uses the s
       'Use short sentences and preserve OpenYap.',
     )
 
-    await page.getByRole('button', { name: 'Save', exact: true }).last().click()
-    await expect(page.getByRole('status')).toHaveText('Saved')
+    await page.getByRole('button', { name: 'Save', exact: true }).click()
+    await expect(state).toHaveText('Saved')
     await dictate(await windowByTitle(app, 'OpenYap Pill'))
 
     await expect
@@ -52,6 +55,8 @@ test('prompt drafts survive navigation, save and reach cleanup; reset uses the s
       page.getByRole('heading', { name: 'Cleanup', exact: true, level: 1 }),
     ).toBeVisible()
 
+    await page.getByRole('tab', { name: 'Prompt and test', exact: true }).click()
+
     await expect(page.getByLabel('Cleanup prompt', { exact: true })).toHaveValue(
       'Use short sentences and preserve OpenYap.',
     )
@@ -63,7 +68,7 @@ test('prompt drafts survive navigation, save and reach cleanup; reset uses the s
     )
 
     await page.getByLabel('Cleanup prompt', { exact: true }).fill('  ')
-    await expect(page.getByRole('button', { name: 'Save', exact: true }).last()).toBeDisabled()
+    await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeDisabled()
   } finally {
     await restoreClipboard(app, clipboard)
     await cleanup(app, userData)
