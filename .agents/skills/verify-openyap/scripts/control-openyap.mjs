@@ -618,6 +618,62 @@ async function daemon(name, options) {
 
       return { layout, path: a.path ? out(a.path) : null }
     },
+    async resize(a) {
+      const width = Number(a.width)
+      const height = Number(a.height)
+
+      if (!Number.isInteger(width) || !Number.isInteger(height) || width < 1 || height < 1)
+        throw new Error('Give positive integer --width and --height')
+
+      return app.evaluate(
+        ({ BrowserWindow }, { width, height }) => {
+          const main = BrowserWindow.getAllWindows().find(
+            (window) => window.getTitle() === 'OpenYap',
+          )
+
+          if (!main) throw new Error('Main window missing')
+
+          main.setSize(width, height)
+
+          return { bounds: main.getBounds(), minimum: main.getMinimumSize() }
+        },
+        { width, height },
+      )
+    },
+    async 'loading-screenshot'(a) {
+      if (!a.path) throw new Error('Give --path for the loading screenshot')
+
+      const main = await page('main')
+      const time = Date.now()
+
+      await main.clock.install({ time })
+      await main.clock.pauseAt(time + 1)
+
+      try {
+        await main.reload()
+        await main.getByRole('status', { name: 'Loading history', exact: true }).waitFor()
+
+        await main.evaluate(() => {
+          for (const animation of document.getAnimations())
+            if (animation.effect?.getComputedTiming().iterations !== Infinity) animation.finish()
+        })
+
+        await mkdir(dirname(out(a.path)), { recursive: true })
+
+        const cdp = await main.context().newCDPSession(main)
+        const screenshot = await cdp.send('Page.captureScreenshot', { format: 'png' })
+
+        await cdp.detach()
+        await writeFile(out(a.path), Buffer.from(screenshot.data, 'base64'))
+
+        return {
+          path: out(a.path),
+          delay: 'renderer timers paused before the first history request',
+        }
+      } finally {
+        await main.clock.resume()
+      }
+    },
     async shell() {
       const main = await page('main')
 
@@ -991,6 +1047,8 @@ const usage = `control-openyap <command> [--instance default] [flags]
   wait-audio      the pill recorder has an audible fake-microphone signal
   drag            --dx <px> --dy <px>   drag the pill capsule
   shell                              inspect shell bounds, theme, sidebar and chart hover
+  resize --width px --height px       resize only this isolated main window, honoring its minimum
+  loading-screenshot --path file.png  reload with renderer timers paused, capture real History skeletons, resume
   configure-models [--roles Transcription,Cleanup] [--key <fixture key>]   fills Settings through the UI
   sessions        [--wait-state delivered] [--count n] [--timeout ms]      session states the pill received
   requests | files | settings | windows | grep-data --text t

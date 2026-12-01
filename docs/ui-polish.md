@@ -41,28 +41,28 @@ Tasks for the UI polish pull request on branch `t3/pill-history-ui`. The first r
 
 ## History: list
 
-- [ ] **H1.** Replace the current cards with separate cards grouped by day, with a footer of icons and values.
-- [ ] **H2.** Make Copy an icon. Show a check after a copy.
-- [ ] **H3.** Show relative dates with `date-fns`: "just now", "5 minutes ago", "5:35 PM", "Yesterday", "3 days ago", "a month ago".
-- [ ] **H4.** Show the exact date while the pointer or the keyboard focus is on the card.
-- [ ] **H5.** Show the word count, the cost, and the audio length. Hide each value that has no data.
-- [ ] **H6.** Keep the failed state, the recovered state, the cleanup error, and the retry actions.
+- [x] **H1.** Replace the current cards with separate cards grouped by day, with a footer of icons and values.
+- [x] **H2.** Make Copy an icon. Show a check after a copy.
+- [x] **H3.** Show relative dates with `date-fns`: "just now", "5 minutes ago", "5:35 PM", "Yesterday", "3 days ago", "a month ago".
+- [x] **H4.** Show the exact date while the pointer or the keyboard focus is on the card.
+- [x] **H5.** Show the word count, the cost, and the audio length. Hide each value that has no data.
+- [x] **H6.** Keep the failed state, the recovered state, the cleanup error, and the retry actions.
 
 ## History: card menu
 
-- [ ] **H7.** Add a three-dot menu with Re-transcribe, Reveal in Finder, and Delete.
-- [ ] **H8.** Name the reveal action for the system: "Reveal in Finder", "Show in Explorer", or "Show in file manager". Disable it when the card has no audio file.
-- [ ] **H9.** Delete removes the card and its audio file.
-- [ ] **H10.** Re-transcribe uses the kept audio and shows progress on the card.
-- [ ] **H11.** Show the Clean and Raw switch at the bottom of the card, in amber, only when the final text differs from the raw text. The raw view marks the words that cleanup removed and the words that it added.
+- [x] **H7.** Add a three-dot menu with Re-transcribe, Reveal in Finder, and Delete.
+- [x] **H8.** Name the reveal action for the system: "Reveal in Finder", "Show in Explorer", or "Show in file manager". Disable it when the card has no audio file.
+- [x] **H9.** Delete removes the card and its audio file.
+- [x] **H10.** Re-transcribe uses the kept audio and shows progress on the card.
+- [x] **H11.** Show the Clean and Raw switch at the bottom of the card, in amber, only when the final text differs from the raw text. The raw view marks the words that cleanup removed and the words that it added.
 
 ## History: toolbar
 
-- [ ] **H12.** Search the text of every dictation, not only the loaded page.
-- [ ] **H13.** Filter by the app that received the paste, and by project.
-- [ ] **H14.** Show the size of all audio files. Let the user delete the audio and keep the texts.
-- [ ] **H15.** Add **Clear all** with a confirmation step. It deletes the texts and the audio.
-- [ ] **H16.** Design the empty list and the empty search result. The loading state is the real card, with the same borders and icons, and a skeleton in place of each value.
+- [x] **H12.** Search the text of every dictation, not only the loaded page.
+- [x] **H13.** Filter by the app that received the paste, and by project.
+- [x] **H14.** Show the size of all audio files. Let the user delete the audio and keep the texts.
+- [x] **H15.** Add **Clear all** with a confirmation step. It deletes the texts and the audio.
+- [x] **H16.** Design the empty list and the empty search result. The loading state is the real card, with the same borders and icons, and a skeleton in place of each value.
 
 ## Data work behind the History page
 
