@@ -60,7 +60,7 @@ It is read-only. `ok` is true only when all checks pass: the app process is aliv
 
 ## Drive
 
-Pick a window with `--window main` (`settings` is an alias and remains the default) or `--window pill`. Narrow with `--card <aria-label>` (`Transcription`, `Cleanup`, `Projects`, `Hotkeys`, `Recording sound`) or `--group <name>` (`Toggle`, `Hold`). Then name the element with one of `--role <role> --name <name>`, `--label <label>`, `--testid <id>`, `--text <text>`, or `--css <selector>`. Names and labels match exactly unless you add `--loose`.
+Pick a window with `--window main` (`settings` is an alias and remains the default) or `--window pill`. Narrow with `--card <aria-label>` (`Appearance`, `Transcription`, `Cleanup`, `Projects`, `Hotkeys`, `Recording sound`) or `--group <name>` (`Toggle`, `Hold`). Then name the element with one of `--role <role> --name <name>`, `--label <label>`, `--testid <id>`, `--text <text>`, or `--css <selector>`. Names and labels match exactly unless you add `--loose`.
 
 ```sh
 $C click --card Transcription --role button --name "Load models"
@@ -80,11 +80,11 @@ Stable handles in this app:
 
 | Handle | Where |
 | --- | --- |
-| Cards `[data-slot="card"]` with `aria-label` `Transcription`, `Cleanup`, `Projects`, `Hotkeys`, `Recording sound` | Settings |
+| Cards `[data-slot="card"]` with `aria-label` `Appearance`, `Transcription`, `Cleanup`, `Projects`, `Hotkeys`, `Recording sound` | Settings |
 | Labels `Provider`, `Base URL`, `Stored key`, `New API key`, `Model` | model cards |
 | Buttons `Add key`, `Load models`, `Save`, `Clear`, and a `status` line (`Saved`, `Cleared`) | model cards |
 | Groups `Toggle`, `Hold`; test ids `toggle-shortcut`, `hold-shortcut`; buttons `Record`, `Cancel`, `Clear` | Hotkeys card |
-| Nav links `History`, `Dictionary`, `Prompt`, `Settings`, each with `aria-current=page` when selected | main window |
+| Nav links `History`, `Analytics`, `Dictionary`, `Prompt`, `Settings`, each with `aria-current=page` when selected | main window |
 | List `Dictations`, rows `[data-history-id]`, buttons `Retry`, `Clean again`, `Transcribe again`, `Copy`, `Expand text`, `Show less`. Pick one row's button with `--css '[data-history-id="<id>"] button:text-is("Copy")'` | History |
 | Label `Word`, buttons `Add word`, `Remove <word>` | Dictionary |
 | Label `Cleanup prompt`, buttons `Save`, `Reset to default`, status `Unsaved changes` | Prompt |
@@ -95,8 +95,11 @@ Stable handles in this app:
 | Buttons `Start recording`, `Cancel recording`, `Confirm recording` | pill |
 | `[data-session-id]` dots with `data-state`; notice `role=status` (setup) or `role=alert` (error) | pill |
 
+The sidebar button is named `Sidebar`, with `aria-expanded` describing whether it is pinned. Command+B / Control+B also toggles it. When hidden, hover `--testid sidebar-edge` and wait for `[data-slot="sidebar-wrapper"]` to have `data-peek=true` before capturing a peek. Tab from the sidebar button also opens a keyboard peek; Escape closes it and returns focus to the button.
+
 Commands that set up or read state:
 
+- `$C shell` waits for finite motion and reads the theme, sidebar state, focused control, card/page bounds, heading count, and chart bar opacity. It never changes app state.
 - `$C tray [--id toggle|history|settings|open|quit]` reads or clicks the captured tray menu. Prime the capture by starting and cancelling a recording from the pill first.
 - `$C configure-models [--roles Transcription,Cleanup] [--key <key>]` fills and saves the model cards through the Settings UI, pointed at the fake provider. Use it as a precondition for pill work. When Settings itself is under test, follow [features/model-settings.md](features/model-settings.md) step by step.
 - `$C wait-audio` waits until the current recording has an audible signal. Confirming earlier gives `No audio detected`.

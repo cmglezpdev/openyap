@@ -28,16 +28,16 @@ Tasks for the UI polish pull request on branch `t3/pill-history-ui`. The first r
 
 ## Shell
 
-- [ ] **S1.** Add an icon to each tab: History, Analytics, Dictionary, Prompt, and Settings.
-- [ ] **S2.** Add a button that hides the sidebar. Remember the choice between launches. Add the Command+B shortcut.
-- [ ] **S3.** Show the hidden sidebar as a floating card when the pointer reaches the left edge. It opens with a small bounce.
-- [ ] **S4.** Put the page inside one card. The sidebar sits on the background, not on a second card.
-- [ ] **S5.** Remove the Electron title bar. Place the window buttons inside the app and keep an area that drags the window.
-- [ ] **S6.** Keep the window buttons correct on Windows and Linux, where they are on the right.
-- [ ] **S7.** Keep the sliding tab marker, the page transition, and the icon animations from the prototype.
-- [ ] **S8.** Show the page title in the card header, larger than in the prototype.
-- [ ] **S9.** Add a background theme to Settings: gradient, graphite, or noise. The default is gradient, with a soft corner.
-- [ ] **S10.** Dim the other bars of an Analytics chart while the pointer is over one bar.
+- [x] **S1.** Add an icon to each tab: History, Analytics, Dictionary, Prompt, and Settings.
+- [x] **S2.** Add a button that hides the sidebar. Remember the choice between launches. Add the Command+B shortcut.
+- [x] **S3.** Show the hidden sidebar as a floating card when the pointer reaches the left edge. It opens with a small bounce.
+- [x] **S4.** Put the page inside one card. The sidebar sits on the background, not on a second card.
+- [x] **S5.** Remove the Electron title bar. Place the window buttons inside the app and keep an area that drags the window.
+- [x] **S6.** Keep the window buttons correct on Windows and Linux, where they are on the right.
+- [x] **S7.** Keep the sliding tab marker, the page transition, and the icon animations from the prototype.
+- [x] **S8.** Show the page title in the card header, larger than in the prototype.
+- [x] **S9.** Add a background theme to Settings: gradient, graphite, or noise. The default is gradient, with a soft corner.
+- [x] **S10.** Dim the other bars of an Analytics chart while the pointer is over one bar.
 
 ## History: list
 

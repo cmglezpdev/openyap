@@ -502,6 +502,57 @@ async function daemon(name, options) {
 
       return { path: a.path ? out(a.path) : null, snapshot: text }
     },
+    async shell() {
+      const main = await page('main')
+
+      await main.evaluate(async () => {
+        await Promise.all(
+          document
+            .getAnimations()
+            .filter((animation) => animation.effect?.getComputedTiming().iterations !== Infinity)
+            .map((animation) => animation.finished.catch(() => {})),
+        )
+      })
+
+      return main.evaluate(() => {
+        const shell = document.querySelector('[data-slot="sidebar-wrapper"]')
+        const card = document.querySelector('[data-slot="sidebar-inset"]')
+        const nav = document.querySelector('[aria-label="Main"]')
+        const active = document.querySelector('.shell-page:not([hidden])')
+
+        const bounds = (element) => {
+          if (!element) return null
+
+          const { x, y, width, height } = element.getBoundingClientRect()
+
+          return {
+            x,
+            y,
+            width,
+            height,
+            scrollWidth: element.scrollWidth,
+            clientWidth: element.clientWidth,
+          }
+        }
+
+        return {
+          theme: document.documentElement.dataset.theme,
+          pinned: shell?.getAttribute('data-pinned'),
+          peek: shell?.getAttribute('data-peek'),
+          title: document.querySelector('h1')?.textContent,
+          headingCount: document.querySelectorAll('h1').length,
+          focused:
+            document.activeElement?.getAttribute('aria-label') ??
+            document.activeElement?.textContent,
+          card: bounds(card),
+          nav: bounds(nav),
+          page: bounds(active),
+          bars: [...document.querySelectorAll('.analytics-chart .recharts-bar-rectangle')].map(
+            (bar) => ({ opacity: getComputedStyle(bar).opacity, hovered: bar.matches(':hover') }),
+          ),
+        }
+      })
+    },
     async screenshot(a) {
       if (!a.path) throw new Error('--path is required')
 
@@ -823,6 +874,7 @@ const usage = `control-openyap <command> [--instance default] [flags]
   wait            [--state visible|hidden] [--count n] [--has-text t] [--text-is t] [--value-is t] [--attr-is name=value] [--enabled] [--disabled] [--timeout ms]
   wait-audio      the pill recorder has an audible fake-microphone signal
   drag            --dx <px> --dy <px>   drag the pill capsule
+  shell                              inspect shell bounds, theme, sidebar and chart hover
   configure-models [--roles Transcription,Cleanup] [--key <fixture key>]   fills Settings through the UI
   sessions        [--wait-state delivered] [--count n] [--timeout ms]      session states the pill received
   requests | files | settings | windows | grep-data --text t
