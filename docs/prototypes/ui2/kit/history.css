@@ -1,0 +1,90 @@
+/* History stand-in. Numbers from src/renderer/app/history. */
+.hs-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.hs-bar .input-group {
+  flex: 1;
+  min-width: 130px;
+}
+.hs-day {
+  margin: 20px 0 8px;
+  padding-left: 2px;
+  color: var(--muted-foreground);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 500;
+}
+.hs-day:first-child {
+  margin-top: 8px;
+}
+.hs-item {
+  margin-bottom: 8px;
+}
+.hs-top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 18px;
+  margin-bottom: 6px;
+  padding-right: 56px;
+  color: var(--muted-foreground);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.hs-exact {
+  opacity: 0;
+  translate: -8px 0;
+  transition:
+    opacity 420ms var(--out),
+    translate 420ms var(--out);
+}
+.hs-actions {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: flex;
+  gap: 2px;
+  opacity: 0;
+  transition: opacity 160ms;
+}
+.hs-item:is(:hover, :focus-within) :is(.hs-exact, .hs-actions) {
+  opacity: 1;
+  translate: none;
+}
+.hs-text {
+  font-size: 14.5px;
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+.hs-text del {
+  color: var(--raw);
+  text-decoration: line-through;
+  text-decoration-color: color-mix(in oklab, var(--raw) 60%, transparent);
+}
+.hs-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--muted-foreground);
+  font-size: 12px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.hs-meta .icon {
+  width: 13px;
+  height: 13px;
+  opacity: 0.8;
+}
+.hs-item .toggle-group {
+  margin-left: auto;
+}
+@container page (max-width: 540px) {
+  .hs-bar {
+    flex-wrap: wrap;
+  }
+  .hs-bar .input-group {
+    flex-basis: 100%;
+  }
+}
