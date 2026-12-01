@@ -68,38 +68,36 @@ export async function configureCompatible(
   key: string,
   roles: readonly ('Transcription' | 'Cleanup')[] = ['Transcription', 'Cleanup'],
 ): Promise<void> {
-  for (const role of roles) {
-    const card = page.locator(`[data-slot="card"][aria-label="${role}"]`)
+  await page.evaluate(
+    async ({ url, key, roles }) => {
+      const added = await window.openyapApp.addKey({
+        name: 'E2E key',
+        key,
+        provider: 'openai-compatible',
+        baseUrl: url,
+      })
 
-    await card.getByLabel('Provider', { exact: true }).selectOption('openai-compatible')
-    await card.getByLabel('Base URL', { exact: true }).fill(url)
-    if (role === 'Transcription') {
-      await card.getByLabel('New API key', { exact: true }).fill(key)
-      await card.getByRole('button', { name: 'Add key', exact: true }).click()
+      if (!added.ok) throw new Error(added.error)
 
-      await expect
-        .poll(() =>
-          card
-            .getByLabel('New API key', { exact: true })
-            .evaluate((input) => input instanceof HTMLInputElement && input.value.length === 0),
-        )
-        .toBe(true)
-    } else
-      await card
-        .getByLabel('Stored key', { exact: true })
-        .selectOption({ label: `••••${key.slice(-4)}` })
+      for (const role of roles) {
+        const saved = await window.openyapApp.saveModelConfig({
+          role: role === 'Transcription' ? 'transcription' : 'cleanup',
+          config: {
+            provider: 'openai-compatible',
+            baseUrl: url,
+            keyRef: added.value.ref,
+            model: role === 'Transcription' ? 'whisper-1' : 'cleanup-model',
+          },
+        })
 
-    await card.getByRole('button', { name: 'Load models', exact: true }).click()
-    await expect(card.locator('datalist option')).toHaveCount(2)
+        if (!saved.ok) throw new Error(saved.error)
+      }
+    },
+    { url, key, roles },
+  )
 
-    await card
-      .getByLabel('Model', { exact: true })
-      .fill(role === 'Transcription' ? 'whisper-1' : 'cleanup-model')
-
-    await card.getByRole('button', { name: 'Save', exact: true }).click()
-    await expect(card.getByRole('status')).toHaveText('Saved')
-    await expect(card.getByRole('button', { name: 'Save', exact: true })).toBeEnabled()
-  }
+  await page.reload()
+  await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible()
 }
 
 export async function keyMatches(directory: string, key: string): Promise<string[]> {

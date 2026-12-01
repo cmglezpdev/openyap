@@ -1,76 +1,113 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
-import { BookA, ChartColumn, History, Settings, WandSparkles } from 'lucide-react'
+import {
+  AudioLines,
+  BookA,
+  ChartColumn,
+  History,
+  KeyRound,
+  Settings,
+  WandSparkles,
+} from 'lucide-react'
 import type { AppEventPayload } from '@shared/app-ipc'
+import { PageActionsSlot } from '@/components/page'
 import {
   Sidebar,
   SidebarContent,
   SidebarEdge,
+  SidebarFooter,
+  SidebarGroup,
   SidebarInset,
-  SidebarMarker,
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
+  SidebarNav,
   SidebarProvider,
   SidebarTrigger,
 } from '@/components/ui/sidebar'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { Kbd } from '@/components/ui/kbd'
 import { Toaster } from '@/components/ui/sonner'
+import { useSettings } from '@/settings-context'
 import { toast } from 'sonner'
 
-const tabs = [
-  {
-    value: 'history',
+type AppPage = AppEventPayload<'navigate'>
+
+const pages = {
+  history: {
     label: 'History',
     description: 'Your dictations, newest first.',
     Icon: History,
   },
-  {
-    value: 'analytics',
+  analytics: {
     label: 'Analytics',
-    description: 'Provider requests recorded on this Mac. Costs come from the provider, in USD.',
+    description: 'Words, time and cost of the requests from this Mac.',
     Icon: ChartColumn,
   },
-  {
-    value: 'dictionary',
+  dictionary: {
     label: 'Dictionary',
     description: 'Names and words that the cleanup model must spell correctly.',
     Icon: BookA,
   },
-  {
-    value: 'prompt',
-    label: 'Prompt',
-    description: 'Tell the cleanup model how to edit your dictation.',
+  speech: {
+    label: 'Speech to text',
+    description: 'The model that turns your voice into text.',
+    Icon: AudioLines,
+  },
+  cleanup: {
+    label: 'Cleanup',
+    description: 'The model and the prompt that edit your dictation.',
     Icon: WandSparkles,
   },
-  {
-    value: 'settings',
+  keys: {
+    label: 'API keys',
+    description: 'Named keys for the providers you use. They stay on this Mac.',
+    Icon: KeyRound,
+  },
+  settings: {
     label: 'Settings',
-    description: 'Appearance, models, hotkeys, and sounds.',
+    description: 'Appearance, hotkeys, sound and projects.',
     Icon: Settings,
   },
-] as const
+} satisfies Record<AppPage, unknown>
 
-export function Shell({
-  page,
-  children,
-}: {
-  page: AppEventPayload<'navigate'> | null
-  children: ReactNode
-}) {
+const groups: { label: string; pages: AppPage[] }[] = [
+  { label: 'Workspace', pages: ['history', 'analytics', 'dictionary'] },
+  { label: 'Models', pages: ['speech', 'cleanup', 'keys'] },
+]
+
+const mac = document.documentElement.dataset.platform === 'darwin'
+
+function PageLink({ value, active }: { value: AppPage; active: boolean }) {
+  const { label, Icon } = pages[value]
+
+  return (
+    <SidebarMenuItem>
+      <SidebarMenuButton
+        render={<a href={`#${value}`} />}
+        aria-current={active ? 'page' : undefined}
+        isActive={active}
+      >
+        <Icon
+          key={String(active)}
+          className={`tab-icon ${value} ${active ? 'play' : ''}`}
+          aria-hidden="true"
+        />
+        <span>{label}</span>
+      </SidebarMenuButton>
+    </SidebarMenuItem>
+  )
+}
+
+export function Shell({ page, children }: { page: AppPage | null; children: ReactNode }) {
+  const { save } = useSettings()
   const [open, setOpen] = useState(document.documentElement.dataset.sidebarOpen !== 'false')
   const [peek, setPeek] = useState(false)
+  const [actions, setActions] = useState<HTMLElement | null>(null)
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const nav = useRef<HTMLElement>(null)
   const trigger = useRef<HTMLButtonElement>(null)
-
-  const activeIndex = Math.max(
-    0,
-    tabs.findIndex((tab) => tab.value === page),
-  )
-
-  const { label: title, description } = tabs[activeIndex] ?? tabs[0]
+  const { label: title, description } = pages[page ?? 'history']
 
   function later(value: boolean, delay: number) {
     clearTimeout(timer.current)
@@ -87,28 +124,33 @@ export function Shell({
     setPeek(false)
     setOpen(value)
 
-    void window.openyapApp
-      .saveSidebarOpen({ sidebarOpen: value })
-      .then((reply) => {
-        if (!reply.ok) toast.error(reply.error)
-      })
-      .catch(() => toast.error('Could not save sidebar preference'))
+    void save(
+      () => window.openyapApp.saveSidebarOpen({ sidebarOpen: value }),
+      'Could not save sidebar preference',
+    ).then((reply) => {
+      if (!reply.ok) toast.error(reply.error)
+    })
   }
 
-  useEffect(() => {
-    function escape(event: KeyboardEvent) {
-      if (event.key !== 'Escape') return
-
-      clearTimeout(timer.current)
-      setPeek(false)
-      if (nav.current?.contains(document.activeElement)) trigger.current?.focus()
+  const shortcut = useEffectEvent((event: KeyboardEvent) => {
+    if (event.key === ',' && (event.metaKey || event.ctrlKey)) {
+      event.preventDefault()
+      location.hash = 'settings'
     }
 
-    window.addEventListener('keydown', escape)
+    if (event.key !== 'Escape') return
+
+    clearTimeout(timer.current)
+    setPeek(false)
+    if (nav.current?.contains(document.activeElement)) trigger.current?.focus()
+  })
+
+  useEffect(() => {
+    window.addEventListener('keydown', shortcut)
 
     return () => {
       clearTimeout(timer.current)
-      window.removeEventListener('keydown', escape)
+      window.removeEventListener('keydown', shortcut)
     }
   }, [])
 
@@ -128,8 +170,7 @@ export function Shell({
             }
           />
           <TooltipContent side="bottom" align="start">
-            {open ? 'Hide sidebar' : 'Pin sidebar'}{' '}
-            <Kbd>{document.documentElement.dataset.platform === 'darwin' ? '⌘B' : 'Ctrl+B'}</Kbd>
+            {open ? 'Hide sidebar' : 'Pin sidebar'} <Kbd>{mac ? '⌘B' : 'Ctrl+B'}</Kbd>
           </TooltipContent>
         </Tooltip>
         <SidebarEdge onPointerEnter={() => later(true, 60)} onPointerLeave={leave} />
@@ -147,38 +188,41 @@ export function Shell({
             if (!event.currentTarget.contains(event.relatedTarget)) later(false, 0)
           }}
         >
-          <SidebarContent>
-            <nav ref={nav} aria-label="Main" id="main-navigation" className="relative">
-              <SidebarMarker style={{ transform: `translateY(${activeIndex * 40}px)` }} />
+          <SidebarNav ref={nav} aria-label="Main" id="main-navigation">
+            <SidebarContent>
+              {groups.map((group) => (
+                <SidebarGroup key={group.label} label={group.label}>
+                  <SidebarMenu>
+                    {group.pages.map((value) => (
+                      <PageLink key={value} value={value} active={page === value} />
+                    ))}
+                  </SidebarMenu>
+                </SidebarGroup>
+              ))}
+            </SidebarContent>
+            <SidebarFooter>
               <SidebarMenu>
-                {tabs.map(({ value, label, Icon }) => (
-                  <SidebarMenuItem key={value}>
-                    <SidebarMenuButton
-                      render={<a href={`#${value}`} />}
-                      aria-current={page === value ? 'page' : undefined}
-                      isActive={page === value}
-                    >
-                      <Icon
-                        key={`${value}-${page === value}`}
-                        className={`tab-icon ${value} ${page === value ? 'play' : ''}`}
-                        aria-hidden="true"
-                      />
-                      <span>{label}</span>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
-                ))}
+                <PageLink value="settings" active={page === 'settings'} />
               </SidebarMenu>
-            </nav>
-          </SidebarContent>
+            </SidebarFooter>
+          </SidebarNav>
         </Sidebar>
         <SidebarInset>
-          <header className="h-18.5 shrink-0 px-6 pt-3.75 transition-[padding-left] duration-480 ease-spring group-data-[pinned=false]/sidebar-wrapper:pl-33.5 [html:not([data-platform=darwin])_&]:pr-37.5 [html:not([data-platform=darwin])_&]:group-data-[pinned=false]/sidebar-wrapper:pl-13">
-            <h1 className="m-0 text-xl leading-6.5 font-semibold tracking-[-0.02em]">{title}</h1>
-            <p className="mt-0.75 truncate text-sm leading-4.5 text-muted-foreground">
-              {description}
-            </p>
+          <header className="page-gutter flex min-h-18.5 shrink-0 items-start gap-4 px-(--gutter) pt-3.75 transition-[padding-left] duration-480 ease-spring group-data-[pinned=false]/sidebar-wrapper:pl-[max(--spacing(33.5),var(--gutter))] [html:not([data-platform=darwin])_&]:pr-37.5 [html:not([data-platform=darwin])_&]:group-data-[pinned=false]/sidebar-wrapper:pl-[max(--spacing(13),var(--gutter))]">
+            <div key={title} className="min-w-0 flex-1 animate-title">
+              <h1 className="m-0 text-xl leading-6.5 font-semibold tracking-[-0.02em]">{title}</h1>
+              <p className="mt-0.75 truncate text-sm leading-4.5 text-muted-foreground">
+                {description}
+              </p>
+            </div>
+            <div
+              ref={setActions}
+              className="flex min-h-8 shrink-0 items-center gap-2 pt-1 [-webkit-app-region:no-drag] empty:hidden"
+            />
           </header>
-          <div className="flex min-h-0 flex-1 flex-col overflow-hidden">{children}</div>
+          <div className="page-gutter flex min-h-0 flex-1 flex-col overflow-hidden">
+            <PageActionsSlot value={actions}>{children}</PageActionsSlot>
+          </div>
         </SidebarInset>
         <Toaster />
       </SidebarProvider>

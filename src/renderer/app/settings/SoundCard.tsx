@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import type { SettingsView } from '@shared/app-ipc'
 import { recordingSound, recordingSoundLabels } from '@shared/sounds'
 import type { RecordingSound } from '@shared/sounds'
 import { createSoundPlayer } from '@renderer/sounds/player'
@@ -8,17 +7,11 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Label } from '@/components/ui/label'
+import { useSettings } from '@/settings-context'
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 
-export function SoundCard({
-  sound,
-  pauseMedia,
-  onSaved,
-}: {
-  sound: RecordingSound
-  pauseMedia: boolean
-  onSaved(settings: SettingsView): void
-}) {
+export function SoundCard({ sound, pauseMedia }: { sound: RecordingSound; pauseMedia: boolean }) {
+  const settings = useSettings()
   const [mediaEnabled, setMediaEnabled] = useState(pauseMedia)
   const [player] = useState(createSoundPlayer)
   const [saving, setSaving] = useState(false)
@@ -29,18 +22,14 @@ export function SoundCard({
     setSaving(true)
     setError('')
 
-    try {
-      const reply = await window.openyapApp.saveRecordingSound({
-        recordingSound: recordingSound.parse(value),
-      })
+    const reply = await settings.save(
+      () => window.openyapApp.saveRecordingSound({ recordingSound: recordingSound.parse(value) }),
+      'Could not save the recording sound',
+    )
 
-      if (reply.ok) onSaved(reply.value)
-      else setError(reply.error)
-    } catch {
-      setError('Could not save the recording sound')
-    } finally {
-      setSaving(false)
-    }
+    if (!reply.ok) setError(reply.error)
+
+    setSaving(false)
   }
 
   async function savePauseMedia(value: boolean): Promise<void> {
@@ -48,20 +37,17 @@ export function SoundCard({
     setSaving(true)
     setError('')
 
-    try {
-      const reply = await window.openyapApp.savePauseMedia({ pauseMedia: value })
+    const reply = await settings.save(
+      () => window.openyapApp.savePauseMedia({ pauseMedia: value }),
+      'Could not save the media setting',
+    )
 
-      if (reply.ok) onSaved(reply.value)
-      else {
-        setMediaEnabled(pauseMedia)
-        setError(reply.error)
-      }
-    } catch {
+    if (!reply.ok) {
       setMediaEnabled(pauseMedia)
-      setError('Could not save the media setting')
-    } finally {
-      setSaving(false)
+      setError(reply.error)
     }
+
+    setSaving(false)
   }
 
   async function preview(): Promise<void> {
@@ -79,7 +65,7 @@ export function SoundCard({
   }
 
   return (
-    <Card aria-label="Recording sound" className="md:col-span-2">
+    <Card aria-label="Recording sound">
       <CardHeader>
         <CardTitle>Recording sound</CardTitle>
       </CardHeader>

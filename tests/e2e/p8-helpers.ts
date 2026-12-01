@@ -14,5 +14,5 @@ export async function navigate(page: Page, name: string): Promise<void> {
     .getByRole('link', { name, exact: true })
     .click()
 
-  await expect(page.getByRole('heading', { name, exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name, exact: true, level: 1 })).toBeVisible()
 }

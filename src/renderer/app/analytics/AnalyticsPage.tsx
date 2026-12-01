@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from 'react'
-import type { UsageEntry } from '@shared/usage'
 import { Breakdown } from '@/analytics/components/Breakdown'
 import { ComparisonPanel } from '@/analytics/components/ComparisonPanel'
 import type { ComparisonBy } from '@/analytics/components/ComparisonPanel'
@@ -23,11 +22,10 @@ import { emptyFilters, filterRequests } from '@/analytics/domain/filters'
 import type { Granularity, Metric, UsageFilters } from '@/analytics/domain/types'
 import { targetBreakdown, wordsSeries } from '@/analytics/domain/words'
 import { measureComputation } from '@/analytics/performance'
+import { useUsage } from '@/lib/use-usage'
 
 export function AnalyticsPage() {
-  const [entries, setEntries] = useState<UsageEntry[]>([])
-  const [loaded, setLoaded] = useState(false)
-  const [error, setError] = useState('')
+  const { entries, loaded, error } = useUsage()
   const [filters, setFilters] = useState<UsageFilters>(emptyFilters)
   const [metric, setMetric] = useState<TimelineMetric>('requests')
   const [granularity, setGranularity] = useState<Granularity>('day')
@@ -35,55 +33,6 @@ export function AnalyticsPage() {
   const [compareBy, setCompareBy] = useState<ComparisonBy>('model')
   const [compareMetric, setCompareMetric] = useState<Metric>('requests')
   const [limit, setLimit] = useState(50)
-
-  useEffect(() => {
-    let active = true
-    let version = 0
-    let timer: ReturnType<typeof setTimeout> | undefined
-
-    async function refresh(ticket: number): Promise<void> {
-      performance.mark('openyap:analytics:request')
-
-      try {
-        const reply = await window.openyapApp.listUsage()
-
-        if (!active || ticket !== version) return
-
-        performance.mark('openyap:analytics:received')
-        if (reply.ok) {
-          setEntries(reply.value)
-          setLoaded(true)
-          setError('')
-        } else setError(reply.error)
-      } catch {
-        if (active && ticket === version) setError('Could not load usage')
-      }
-    }
-
-    const off = window.openyapApp.onUsageChanged(() => {
-      const ticket = ++version
-
-      clearTimeout(timer)
-      if (!document.hidden)
-        timer = setTimeout(() => {
-          void refresh(ticket)
-        }, 30)
-    })
-
-    const visible = () => {
-      if (!document.hidden) void refresh(++version)
-    }
-
-    document.addEventListener('visibilitychange', visible)
-    void refresh(version)
-
-    return () => {
-      active = false
-      off()
-      clearTimeout(timer)
-      document.removeEventListener('visibilitychange', visible)
-    }
-  }, [])
 
   const data = useMemo(
     () =>
@@ -134,7 +83,7 @@ export function AnalyticsPage() {
   )
 
   return (
-    <main className="space-y-5 px-6 pb-7 pt-2" data-analytics-ready={loaded}>
+    <div className="space-y-5" data-analytics-ready={loaded}>
       <p className="text-sm text-muted-foreground">
         Elapsed is the whole provider call, from request to full text.
       </p>
@@ -219,6 +168,6 @@ export function AnalyticsPage() {
           setLimit(limit + 50)
         }}
       />
-    </main>
+    </div>
   )
 }

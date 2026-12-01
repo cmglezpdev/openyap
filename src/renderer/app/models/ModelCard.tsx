@@ -4,27 +4,19 @@ import type { SettingsView } from '@shared/app-ipc'
 import type { ModelInfo } from '@shared/providers'
 import type { ModelDraft } from '@shared/model-draft'
 import { baseUrl, keyRef, providerKind } from '@shared/settings'
-import type { ModelConfig, ModelRole } from '@shared/settings'
+import type { ModelRole } from '@shared/settings'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
+import { useSettings } from '@/settings-context'
 import { baseUrlError, changeDraftSource, configFromDraft, draftFromConfig } from './form'
 
-export function ModelCard({
-  role,
-  config,
-  keys,
-  onSaved,
-  onKeyAdded,
-}: {
-  role: ModelRole
-  config: ModelConfig | null
-  keys: SettingsView['keys']
-  onSaved(settings: SettingsView): void
-  onKeyAdded(key: SettingsView['keys'][number]): void
-}) {
+export function ModelCard({ role, settings }: { role: ModelRole; settings: SettingsView }) {
+  const { keys } = settings
+  const config = settings.models[role]
+  const { save: saveSettings, addKey: onKeyAdded } = useSettings()
   const id = useId()
   const [draft, setDraft] = useState(() => draftFromConfig(config))
   const [newKey, setNewKey] = useState('')
@@ -86,7 +78,11 @@ export function ModelCard({
     setMessage('')
 
     try {
-      const reply = await window.openyapApp.addKey({ key: newKey, ...source })
+      const reply = await window.openyapApp.addKey({
+        name: `Key ${newKey.trim().slice(-4)}`,
+        key: newKey,
+        ...source,
+      })
 
       if (reply.ok) {
         onKeyAdded(reply.value)
@@ -106,38 +102,31 @@ export function ModelCard({
     setBusy(true)
     setMessage('')
 
-    try {
-      const reply = await window.openyapApp.saveModelConfig({ role, config: complete })
+    const reply = await saveSettings(
+      () => window.openyapApp.saveModelConfig({ role, config: complete }),
+      'Could not save model',
+    )
 
-      if (reply.ok) {
-        onSaved(reply.value)
-        setMessage('Saved')
-      } else setMessage(reply.error)
-    } catch {
-      setMessage('Could not save model')
-    } finally {
-      setBusy(false)
-    }
+    setMessage(reply.ok ? 'Saved' : reply.error)
+    setBusy(false)
   }
 
   async function clear(): Promise<void> {
     setBusy(true)
     setMessage('')
 
-    try {
-      const reply = await window.openyapApp.saveModelConfig({ role, config: null })
+    const reply = await saveSettings(
+      () => window.openyapApp.saveModelConfig({ role, config: null }),
+      'Could not clear model',
+    )
 
-      if (reply.ok) {
-        onSaved(reply.value)
-        setDraft(draftFromConfig(null))
-        setModels([])
-        setMessage('Cleared')
-      } else setMessage(reply.error)
-    } catch {
-      setMessage('Could not clear model')
-    } finally {
-      setBusy(false)
+    if (reply.ok) {
+      setDraft(draftFromConfig(null))
+      setModels([])
     }
+
+    setMessage(reply.ok ? 'Cleared' : reply.error)
+    setBusy(false)
   }
 
   return (

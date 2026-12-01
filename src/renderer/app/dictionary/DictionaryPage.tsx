@@ -1,30 +1,19 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { requests } from '@shared/app-ipc'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { useSettings } from '@/settings-context'
 
 export function DictionaryPage() {
-  const [words, setWords] = useState<string[]>([])
+  const settings = useSettings()
+  const [draft, setDraft] = useState<string[] | null>(null)
   const [word, setWord] = useState('')
   const [error, setError] = useState('')
-  const [ready, setReady] = useState(false)
   const [busy, setBusy] = useState(false)
-
-  useEffect(() => {
-    void window.openyapApp
-      .getSettings()
-      .then((reply) => {
-        if (reply.ok) {
-          setWords(reply.value.dictionary)
-          setReady(true)
-        } else setError(reply.error)
-      })
-      .catch(() => {
-        setError('Could not load dictionary')
-      })
-  }, [])
+  const ready = settings.settings !== null
+  const words = draft ?? settings.settings?.dictionary ?? []
 
   async function save(next: string[], added = false): Promise<void> {
     const parsed = requests.saveDictionary.input.safeParse({ dictionary: next })
@@ -35,32 +24,24 @@ export function DictionaryPage() {
       return
     }
 
-    const previous = words
-
-    setWords(next)
+    setDraft(next)
     setBusy(true)
     setError('')
 
-    try {
-      const reply = await window.openyapApp.saveDictionary(parsed.data)
+    const reply = await settings.save(
+      () => window.openyapApp.saveDictionary(parsed.data),
+      'Could not save dictionary',
+    )
 
-      if (!reply.ok) {
-        setWords(previous)
-        setError(reply.error)
-      } else {
-        setWords(reply.value.dictionary)
-        if (added) setWord('')
-      }
-    } catch {
-      setWords(previous)
-      setError('Could not save dictionary')
-    } finally {
-      setBusy(false)
-    }
+    if (!reply.ok) setError(reply.error)
+    else if (added) setWord('')
+
+    setDraft(null)
+    setBusy(false)
   }
 
   return (
-    <main className="space-y-5 px-6 pb-7 pt-2">
+    <div className="space-y-5 pt-1">
       <form
         className="flex max-w-lg items-end gap-2"
         onSubmit={(event) => {
@@ -114,6 +95,6 @@ export function DictionaryPage() {
           </li>
         ))}
       </ul>
-    </main>
+    </div>
   )
 }

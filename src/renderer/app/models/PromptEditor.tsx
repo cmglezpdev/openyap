@@ -1,30 +1,19 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { requests } from '@shared/app-ipc'
 import { defaultCleanupPrompt } from '@shared/settings'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
+import { useSettings } from '@/settings-context'
 
-export function PromptPage() {
-  const [saved, setSaved] = useState<string | null>(null)
-  const [draft, setDraft] = useState('')
+export function PromptEditor() {
+  const settings = useSettings()
+  const saved = settings.settings?.cleanupPrompt ?? null
+  const [edited, setDraft] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-
-  useEffect(() => {
-    void window.openyapApp
-      .getSettings()
-      .then((reply) => {
-        if (reply.ok) {
-          setSaved(reply.value.cleanupPrompt)
-          setDraft(reply.value.cleanupPrompt)
-        } else setError(reply.error)
-      })
-      .catch(() => {
-        setError('Could not load prompt')
-      })
-  }, [])
+  const draft = edited ?? saved ?? ''
 
   async function save(): Promise<void> {
     const parsed = requests.saveCleanupPrompt.input.safeParse({ cleanupPrompt: draft })
@@ -38,22 +27,19 @@ export function PromptPage() {
     setBusy(true)
     setError('')
 
-    try {
-      const reply = await window.openyapApp.saveCleanupPrompt(parsed.data)
+    const reply = await settings.save(
+      () => window.openyapApp.saveCleanupPrompt(parsed.data),
+      'Could not save prompt',
+    )
 
-      if (reply.ok) {
-        setSaved(reply.value.cleanupPrompt)
-        setDraft(reply.value.cleanupPrompt)
-      } else setError(reply.error)
-    } catch {
-      setError('Could not save prompt')
-    } finally {
-      setBusy(false)
-    }
+    if (reply.ok) setDraft(null)
+    else setError(reply.error)
+
+    setBusy(false)
   }
 
   return (
-    <main className="space-y-5 px-6 pb-7 pt-2">
+    <div className="space-y-5">
       <div className="grid gap-2">
         <Label htmlFor="cleanup-prompt">Cleanup prompt</Label>
         <Textarea
@@ -93,6 +79,6 @@ export function PromptPage() {
           <AlertDescription>{error}</AlertDescription>
         </Alert>
       )}
-    </main>
+    </div>
   )
 }

@@ -104,6 +104,61 @@ function SidebarContent({ className, ...props }: React.ComponentProps<'div'>) {
   )
 }
 
+// The scrolling groups and the footer. One marker glides behind the current link of both.
+function SidebarNav({ className, children, ...props }: React.ComponentProps<'nav'>) {
+  return (
+    <nav
+      data-slot="sidebar-nav"
+      className={cn('flex size-full flex-col marker-scope', className)}
+      {...props}
+    >
+      <span
+        aria-hidden="true"
+        data-slot="sidebar-marker"
+        className="nav-marker marker rounded-lg bg-selected shadow-[inset_0_1px_0_var(--border)] duration-300 ease-smooth"
+      />
+      {children}
+    </nav>
+  )
+}
+
+function SidebarFooter({ className, ...props }: React.ComponentProps<'div'>) {
+  return (
+    <div
+      data-slot="sidebar-footer"
+      data-sidebar="footer"
+      className={cn('shrink-0 pt-1', className)}
+      {...props}
+    />
+  )
+}
+
+function SidebarGroup({
+  label,
+  className,
+  children,
+  ...props
+}: React.ComponentProps<'div'> & { label: string }) {
+  return (
+    <div
+      role="group"
+      aria-label={label}
+      data-slot="sidebar-group"
+      data-sidebar="group"
+      className={cn('not-first:mt-3.5', className)}
+      {...props}
+    >
+      <div
+        aria-hidden="true"
+        className="h-7 px-2.25 text-xs leading-7 text-muted-foreground/82"
+      >
+        {label}
+      </div>
+      {children}
+    </div>
+  )
+}
+
 function SidebarTrigger({ className, onClick, ...props }: React.ComponentProps<typeof Button>) {
   const { toggleSidebar } = useSidebar()
   return (
@@ -133,7 +188,7 @@ function SidebarInset({ className, ...props }: React.ComponentProps<'div'>) {
     <div
       data-slot="sidebar-inset"
       className={cn(
-        'shell-card absolute inset-2 left-47 z-2 flex min-w-0 flex-col overflow-hidden rounded-xl bg-card shadow-window transition-[left] duration-480 ease-spring group-data-[pinned=false]/sidebar-wrapper:left-2',
+        'shell-card @container/card absolute inset-2 left-47 z-2 flex min-w-0 flex-col overflow-hidden rounded-xl bg-card shadow-window transition-[left] duration-480 ease-spring group-data-[pinned=false]/sidebar-wrapper:left-2',
         className,
       )}
       {...props}
@@ -157,7 +212,7 @@ function SidebarMenuItem({ className, ...props }: React.ComponentProps<'li'>) {
     <li
       data-slot="sidebar-menu-item"
       data-sidebar="menu-item"
-      className={cn('relative', className)}
+      className={cn('not-last:mb-1', className)}
       {...props}
     />
   )
@@ -175,7 +230,7 @@ function SidebarMenuButton({
     props: mergeProps<'button'>(
       {
         className: cn(
-          'press relative mb-1 flex h-9 w-full items-center gap-3.5 overflow-hidden rounded-lg px-2.25 py-0 text-left text-[14px] whitespace-nowrap text-muted-foreground ring-sidebar-ring outline-hidden hover:bg-sidebar-accent hover:text-foreground focus-visible:ring-2 disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-active:text-foreground [&_svg]:size-4.5 [&_svg]:shrink-0 [&_svg]:overflow-visible [&_svg]:stroke-[1.75] [&>span:last-child]:truncate',
+          'press flex h-9 w-full items-center gap-3.5 overflow-hidden rounded-lg px-2.25 py-0 text-left text-[14px] whitespace-nowrap text-muted-foreground ring-sidebar-ring outline-hidden hover:bg-sidebar-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-inset disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-active:marker-anchor data-active:bg-transparent data-active:text-foreground [&_svg]:size-4.5 [&_svg]:shrink-0 [&_svg]:overflow-visible [&_svg]:stroke-[1.75] [&>span:last-child]:truncate',
           className,
         ),
       },
@@ -200,29 +255,17 @@ function SidebarEdge({ className, ...props }: React.ComponentProps<'div'>) {
   )
 }
 
-function SidebarMarker({ className, ...props }: React.ComponentProps<'span'>) {
-  return (
-    <span
-      data-slot="sidebar-marker"
-      aria-hidden="true"
-      className={cn(
-        'nav-marker absolute inset-x-0 top-0 h-9 rounded-lg bg-selected shadow-[inset_0_1px_0_var(--border)] transition-[transform,height] duration-300 ease-smooth motion-reduce:transition-none',
-        className,
-      )}
-      {...props}
-    />
-  )
-}
-
 export {
   Sidebar,
   SidebarContent,
   SidebarEdge,
+  SidebarFooter,
+  SidebarGroup,
   SidebarInset,
-  SidebarMarker,
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
+  SidebarNav,
   SidebarProvider,
   SidebarTrigger,
   useSidebar,

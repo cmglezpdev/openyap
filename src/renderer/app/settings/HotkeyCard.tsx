@@ -1,9 +1,9 @@
 import { useEffect, useEffectEvent, useState } from 'react'
-import type { SettingsView } from '@shared/app-ipc'
 import { formatShortcut, shortcutFromKeyboard } from '@shared/hotkeys'
 import type { HotkeyAction, Hotkeys, Shortcut } from '@shared/hotkeys'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { useSettings } from '@/settings-context'
 
 const rows: { action: HotkeyAction; title: string; hint: string }[] = [
   { action: 'toggle', title: 'Toggle', hint: 'Press once to start recording and again to stop.' },
@@ -17,13 +17,8 @@ const rows: { action: HotkeyAction; title: string; hint: string }[] = [
 type LayoutMap = ReadonlyMap<string, string>
 type KeyboardApi = { keyboard?: { getLayoutMap(): Promise<LayoutMap> } }
 
-export function HotkeyCard({
-  hotkeys,
-  onSaved,
-}: {
-  hotkeys: Hotkeys
-  onSaved(settings: SettingsView): void
-}) {
+export function HotkeyCard({ hotkeys }: { hotkeys: Hotkeys }) {
+  const settings = useSettings()
   const [recording, setRecording] = useState<HotkeyAction | null>(null)
   const [layout, setLayout] = useState<LayoutMap>(new Map())
   const [message, setMessage] = useState<{ action: HotkeyAction; text: string } | null>(null)
@@ -48,20 +43,16 @@ export function HotkeyCard({
     async (action: HotkeyAction, shortcut: Shortcut | null): Promise<void> => {
       setBusy(true)
 
-      try {
-        const reply = await window.openyapApp.saveHotkeys({
-          hotkeys: { ...hotkeys, [action]: shortcut },
-        })
+      const reply = await settings.save(
+        () =>
+          window.openyapApp.saveHotkeys({
+            hotkeys: { ...hotkeys, [action]: shortcut },
+          }),
+        'Could not save the shortcut',
+      )
 
-        if (reply.ok) {
-          onSaved(reply.value)
-          setMessage(null)
-        } else setMessage({ action, text: reply.error })
-      } catch {
-        setMessage({ action, text: 'Could not save the shortcut' })
-      } finally {
-        setBusy(false)
-      }
+      setMessage(reply.ok ? null : { action, text: reply.error })
+      setBusy(false)
     },
   )
 
@@ -137,7 +128,7 @@ export function HotkeyCard({
   }, [recording])
 
   return (
-    <Card aria-label="Hotkeys" className="md:col-span-2">
+    <Card aria-label="Hotkeys">
       <CardHeader>
         <CardTitle>Hotkeys</CardTitle>
       </CardHeader>

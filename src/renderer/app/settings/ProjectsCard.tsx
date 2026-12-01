@@ -1,19 +1,14 @@
 import { useState } from 'react'
 import { requests } from '@shared/app-ipc'
-import type { SettingsView } from '@shared/app-ipc'
 import type { DictatedApp } from '@shared/history'
 import type { ProjectRule } from '@shared/project-rules'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { useSettings } from '@/settings-context'
 
-export function ProjectsCard({
-  rules,
-  onSaved,
-}: {
-  rules: ProjectRule[]
-  onSaved(settings: SettingsView): void
-}) {
+export function ProjectsCard({ rules }: { rules: ProjectRule[] }) {
+  const settings = useSettings()
   const [draft, setDraft] = useState(rules)
   const [apps, setApps] = useState<DictatedApp[]>([])
   const [busy, setBusy] = useState(false)
@@ -50,23 +45,21 @@ export function ProjectsCard({
 
     setBusy(true)
 
-    try {
-      const reply = await window.openyapApp.saveProjectRules(parsed.data)
+    const reply = await settings.save(
+      () => window.openyapApp.saveProjectRules(parsed.data),
+      'Could not save project rules',
+    )
 
-      if (reply.ok) {
-        setDraft(reply.value.projectRules)
-        onSaved(reply.value)
-        setMessage('Saved')
-      } else setError(reply.error)
-    } catch {
-      setError('Could not save project rules')
-    } finally {
-      setBusy(false)
-    }
+    if (reply.ok) {
+      setDraft(reply.value.projectRules)
+      setMessage('Saved')
+    } else setError(reply.error)
+
+    setBusy(false)
   }
 
   return (
-    <Card aria-label="Projects" className="md:col-span-2">
+    <Card aria-label="Projects">
       <CardHeader>
         <CardTitle>Projects</CardTitle>
       </CardHeader>
