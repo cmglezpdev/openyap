@@ -1,10 +1,8 @@
 // Mechanical part of the shadcn audit. Read-only. Run from the repo root:
-//   node .agents/skills/shadcn-audit/check.mjs [--base <commit>] [--vendor] <files...>
+//   node .agents/skills/shadcn-audit/check.mjs [--base <commit>] <files...>
 // Prints one line per finding and exits 1 when there is any.
-import { execFile, execFileSync } from 'node:child_process'
+import { execFileSync } from 'node:child_process'
 import { globSync, readFileSync } from 'node:fs'
-import { basename } from 'node:path'
-import { promisify } from 'node:util'
 import { parseSync } from 'vite'
 
 const app = 'src/renderer/app'
@@ -63,7 +61,6 @@ const motion =
   /^(?:animation|transition|transform|scale|rotate|translate|opacity|-webkit-app-region|will-change|--tw-(?:ease|duration))/
 
 const args = process.argv.slice(2)
-const vendor = args.includes('--vendor')
 const at = args.indexOf('--base')
 const base = at === -1 ? null : args[at + 1]
 const files = args.filter((arg, i) => !arg.startsWith('--') && (at === -1 || i !== at + 1))
@@ -171,8 +168,33 @@ for (const file of globSync(`${app}/**/*.tsx`).filter((file) => !file.startsWith
   })
 }
 
+// Their size and shape are the content: a placeholder line, a chart, an icon.
+const free = /^(?:Skeleton|ChartContainer)$/
+
+const layoutText =
+  /^text-(?:left|center|right|justify|start|end|wrap|nowrap|balance|pretty|ellipsis|clip)$/
+
+const look =
+  /^(?:bg|text|font|leading|tracking|border|rounded|shadow|ring|outline|fill|stroke|decoration|p|px|py|pt|pr|pb|pl|from|via|to)(?:-|$)/
+
+const controlSize = /^(?:h|size|min-h|max-h)-/
+const control = /^(?:.*(?:Button|Trigger|Item|Action|Cancel)|Input|Checkbox|Badge|NativeSelect)$/
+
+// The part of a class that repaints the component. Position, margin, width and grid are layout.
+function repaints(tag, name) {
+  const utility = name
+    .replace(/^(?:(?:\[[^\]]*\]|[^:[\]]+(?:\[[^\]]*\])?):)*/, '')
+    .replace(/^-/, '')
+
+  if (/(?:^|:)(?:\[&|\*)/.test(name)) return true
+  if (layoutText.test(utility)) return false
+
+  return look.test(utility) || (control.test(tag) && controlSize.test(utility))
+}
+
 function checkTsx(file) {
   const { program, text } = parse(file)
+  const imported = fromUi(program)
 
   const line = (node) => text.slice(0, node.start).split('\n').length
 
@@ -200,6 +222,21 @@ function checkTsx(file) {
         )
       if (native && name === 'title')
         report(file, line(prop), 'title-hint', 'title attribute. Use Tooltip.')
+      if (name === 'className' && imported.has(tag) && !free.test(tag)) {
+        const painted = strings(prop.value)
+          .join(' ')
+          .split(/\s+/)
+          .filter((item) => item && repaints(tag, item))
+
+        if (painted.length)
+          report(
+            file,
+            line(prop),
+            'call-site-look',
+            `${tag} is repainted with "${painted.join(' ')}". Move it to a variant of ${tag}.`,
+          )
+      }
+
       if (
         (name === 'className' || name === 'style') &&
         strings(prop.value).some((s) => colour.test(s))
@@ -316,64 +353,10 @@ function checkCss(file) {
   }
 }
 
-// A component file that differs from what the shadcn CLI writes.
-async function checkVendor(names) {
-  const run = promisify(execFile)
-
-  // Quotes, spacing, trailing commas and 'use client' change with the CLI version, not by hand.
-  const plain = (text) => text.replace(/["'`;,\s]/g, '').replace(/^useclient$/, '')
-
-  for (const name of names) {
-    const file = `${ui}/${name}.tsx`
-    let stdout
-
-    try {
-      stdout = (
-        await run('pnpm', ['dlx', 'shadcn@latest', 'add', name, '--diff', file], {
-          maxBuffer: 1 << 26,
-        })
-      ).stdout
-    } catch (error) {
-      report(file, 1, 'vendor', `could not compare with the CLI: ${String(error).split('\n')[0]}`)
-      continue
-    }
-
-    const lines = stdout.split('\n').map((line) => line.replace(/^│\s?│?\s?/, ''))
-
-    const pick = (sign) =>
-      lines
-        .filter((line) => line.startsWith(sign) && !line.startsWith(sign.repeat(3)))
-        .map((line) => line.slice(1))
-
-    const mine = pick('-')
-    const theirs = pick('+')
-    const words = (list) => new Set(list.flatMap((line) => line.split(/[\s"'`]+/)).filter(Boolean))
-    const [a, b] = [words(mine), words(theirs)]
-    const same = plain(mine.join('')) === plain(theirs.join(''))
-    const extra = [...a].filter((word) => !b.has(word) && plain(word))
-    const missing = [...b].filter((word) => !a.has(word) && plain(word))
-
-    if (!same && (extra.length || missing.length))
-      report(
-        file,
-        1,
-        'vendor',
-        `added by hand: ${extra.join(' ') || 'nothing'} | removed by hand: ${missing.join(' ') || 'nothing'}`,
-      )
-  }
-}
-
 for (const file of files.filter((file) => !file.startsWith(ui))) {
   if (file.endsWith('.tsx')) checkTsx(file)
   if (file.endsWith('.css')) checkCss(file)
 }
-
-if (vendor)
-  await checkVendor(
-    globSync(`${ui}/*.tsx`)
-      .map((file) => basename(file, '.tsx'))
-      .sort(),
-  )
 
 for (const { file, line, kind, age, text } of findings)
   console.log(`${file}:${line} [${kind}] ${text} (${age})`)

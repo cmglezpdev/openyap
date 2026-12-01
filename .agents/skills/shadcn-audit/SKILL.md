@@ -1,19 +1,19 @@
 ---
 name: shadcn-audit
-description: "Audit changed app window files for hand-made UI that a shadcn/ui component should replace, and for CSS that restyles shadcn components outside their variants and theme tokens. A script checks what is mechanical, and two Sonnet reviewers read each block of files independently. Run only when the user asks, with /shadcn-audit (Claude Code) or $shadcn-audit (Codex). Optional argument: `all` for the whole app window, or file paths."
+description: "Audit changed app window files for hand-made UI that a shadcn/ui component should replace, and for components repainted outside `components/ui`. A script checks what is mechanical, and two Sonnet reviewers read each block of files independently. Run only when the user asks, with /shadcn-audit (Claude Code) or $shadcn-audit (Codex). Optional argument: `all` for the whole app window, or file paths."
 disable-model-invocation: true
 ---
 
 # shadcn audit
 
-The aim is one way to build each control: a shadcn/ui component, styled by its variants and by the theme tokens in `globals.css`. Then a new theme changes every page, and a refactor changes one component. The report must hold no false positives: every finding in it comes from the script, from two independent reviewers, or from one reviewer whose evidence you checked.
+The aim is one way to build each control: the component in `components/ui`. It starts as a shadcn/ui component and we edit it freely, so it holds its own look, motion, variants and sizes. Screens use it and never repaint it, and colours come from the tokens in `globals.css`. Then a new look is one edit in one file. The report must hold no false positives: every finding in it comes from the script, from two independent reviewers, or from one reviewer whose evidence you checked.
 
 You orchestrate. Do not read the audited files yourself, except the lines a single reviewer cites (step 5). Do not edit files.
 
 ## What is out of scope
 
 - `src/renderer/pill/`. The pill is a 30 px floating window with its own drawing, its own CSS and no Tailwind, so that it starts fast. It shares no component with the app window.
-- `src/renderer/app/components/ui/`, except in the vendor check (step 2).
+- What `src/renderer/app/components/ui/` looks like, and how it differs from what the shadcn CLI writes. Those files are ours.
 
 ## 1. Scope
 
@@ -29,10 +29,10 @@ With `all`, audit every file from `git ls-files 'src/renderer/app/*.tsx' 'src/re
 
 ## 2. Script
 
-Run it from the repo root. Leave out `--base` when the base is `none`. `--vendor` asks the shadcn CLI for its version of each component and needs the network (about 40 seconds).
+Run it from the repo root. Leave out `--base` when the base is `none`.
 
 ```sh
-node .agents/skills/shadcn-audit/check.mjs --base "$base" --vendor <every file in scope>
+node .agents/skills/shadcn-audit/check.mjs --base "$base" <every file in scope>
 ```
 
 It prints one line per finding and marks it `new` (this branch wrote the line) or `already-there`:
@@ -45,7 +45,7 @@ It prints one line per finding and marks it `new` (this branch wrote the line) o
 | `colour`         | A colour literal in `className`, in `style`, or in CSS outside a token block (`:root`, `[data-theme='...']`).                                                                                                                             |
 | `control-css`    | A CSS rule whose subject is a shadcn component: its `data-slot`, a class that the app puts on it, or an icon inside it.                                                                                                                   |
 | `app-wide-css`   | A CSS rule on every instance of a component (`[data-slot='x']` alone) that sets more than motion. Motion, such as the press and popup springs, is allowed there. A look belongs to a token or to a variant.                               |
-| `vendor`         | A file in `components/ui` that differs from what the CLI writes. The next `shadcn add` would erase the difference.                                                                                                                         |
+| `call-site-look` | A class on a component, where it is used, that sets colour, text, border, radius, shadow, padding, control height, or anything inside the component. Position, margin, width and grid are layout and allowed. |
 
 A `raw-control` `<label>` around one shadcn control, with no state of its own, still counts: FieldLabel or Label does that job.
 
@@ -95,4 +95,4 @@ Finish with: "Reply `apply` to migrate these findings, or name the ones to leave
 
 ## Applying
 
-Migrate one component or one file at a time. The window must look the same after it: compare screenshots from the `verify-openyap` skill before and after. Move a look to the place that owns it, in this order: a theme token, a variant or size the component already has, a small component in the feature folder that wraps the shadcn one, Tailwind classes at the call site. Delete the CSS rule in the same change, because CSS outside a layer overrides every Tailwind class.
+Migrate one component at a time. Compare screenshots from the `verify-openyap` skill before and after. Move a look to the place that owns it, in this order: a token, the base of the component, a variant or size of the component, a new component in `components/ui`. Prefer one shared look over a new variant, and say which pixels change. Delete the CSS rule in the same change, because CSS outside a layer overrides every Tailwind class.

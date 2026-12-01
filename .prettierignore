@@ -4,6 +4,6 @@ test-results
 playwright-report
 docs/evidence
 native
-# Vendored by `pnpm dlx shadcn@latest add`. Keep them as the CLI writes them.
+# Written by `pnpm dlx shadcn@latest add` and then edited. Keep the CLI's format, so its diffs stay readable.
 src/renderer/app/components/ui
 *.md
