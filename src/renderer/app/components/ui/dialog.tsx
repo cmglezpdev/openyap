@@ -29,7 +29,7 @@ function DialogOverlay({
     <DialogPrimitive.Backdrop
       data-slot="dialog-overlay"
       className={cn(
-        "fixed inset-0 isolate z-50 bg-background/60 duration-100 supports-backdrop-filter:backdrop-blur-xs",
+        "fixed inset-0 isolate z-50 animate-overlay bg-background/60 backdrop-blur-xs transition-opacity duration-120 [-webkit-app-region:no-drag] data-ending-style:opacity-0",
         className
       )}
       {...props}
@@ -37,13 +37,22 @@ function DialogOverlay({
   )
 }
 
+const dialogSizes = {
+  sm: "max-w-[min(--spacing(96),calc(100%-2rem))]",
+  md: "max-w-[min(--spacing(130),calc(100%-2rem))]",
+  lg: "max-w-[min(--spacing(180),calc(100%-2rem))]",
+  xl: "max-w-[min(--spacing(240),calc(100%-2rem))]",
+}
+
 function DialogContent({
   className,
   children,
   showCloseButton = true,
+  size = "sm",
   ...props
 }: DialogPrimitive.Popup.Props & {
   showCloseButton?: boolean
+  size?: keyof typeof dialogSizes
 }) {
   return (
     <DialogPortal>
@@ -51,7 +60,8 @@ function DialogContent({
       <DialogPrimitive.Popup
         data-slot="dialog-content"
         className={cn(
-          "popup fixed top-1/2 left-1/2 z-50 grid w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-4 rounded-xl bg-popover p-4 text-sm text-popover-foreground ring-1 ring-foreground/10 duration-100 outline-none sm:max-w-sm",
+          "popup fixed top-1/2 left-1/2 z-50 flex max-h-[calc(100%-2rem)] w-full -translate-x-1/2 -translate-y-1/2 flex-col gap-4 overflow-hidden rounded-xl bg-popover p-4 text-sm text-popover-foreground shadow-dialog outline-none",
+          dialogSizes[size],
           className
         )}
         {...props}
@@ -82,7 +92,21 @@ function DialogHeader({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="dialog-header"
-      className={cn("flex flex-col gap-2", className)}
+      className={cn("flex shrink-0 flex-col gap-2 pr-7", className)}
+      {...props}
+    />
+  )
+}
+
+// The part that scrolls when the dialog is taller than the window.
+function DialogBody({ className, ...props }: React.ComponentProps<"div">) {
+  return (
+    <div
+      data-slot="dialog-body"
+      className={cn(
+        "-mx-4 min-h-0 overflow-y-auto px-4 py-0.5 [scrollbar-color:var(--input)_transparent] [scrollbar-width:thin]",
+        className
+      )}
       {...props}
     />
   )
@@ -100,7 +124,7 @@ function DialogFooter({
     <div
       data-slot="dialog-footer"
       className={cn(
-        "-mx-4 -mb-4 flex flex-col-reverse gap-2 rounded-b-xl border-t bg-muted/50 p-4 sm:flex-row sm:justify-end",
+        "-mx-4 -mb-4 flex shrink-0 justify-end gap-2 rounded-b-xl border-t bg-muted/50 p-4",
         className
       )}
       {...props}
@@ -146,6 +170,7 @@ function DialogDescription({
 
 export {
   Dialog,
+  DialogBody,
   DialogClose,
   DialogContent,
   DialogDescription,

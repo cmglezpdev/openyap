@@ -97,7 +97,10 @@ test('every page is drawn in black and gray and the sidebar marker sits on the c
       const box = await link.boundingBox()
 
       expect(Math.abs((await markerTop(page)) - (box?.y ?? -1))).toBeLessThan(1)
-      await captureEvidence(page, `p10-${name.toLowerCase().replaceAll(' ', '-')}.png`, { animations: 'disabled' })
+
+      await captureEvidence(page, `p10-${name.toLowerCase().replaceAll(' ', '-')}.png`, {
+        animations: 'disabled',
+      })
     }
   } finally {
     await h.close()

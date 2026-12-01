@@ -3,7 +3,7 @@ import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "cn"
 
 const toggleVariants = cva(
-  "group/toggle inline-flex items-center justify-center gap-1 rounded-lg text-sm font-medium whitespace-nowrap press outline-none hover:bg-muted hover:text-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 aria-pressed:bg-muted data-[state=on]:bg-muted dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  "group/toggle inline-flex items-center justify-center gap-1 rounded-lg text-sm font-medium whitespace-nowrap press outline-none hover:bg-muted hover:text-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 aria-pressed:bg-muted data-[state=on]:bg-muted dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-3.5",
   {
     variants: {
       variant: {
@@ -11,7 +11,7 @@ const toggleVariants = cva(
         outline:
           "border border-border bg-transparent hover:bg-input/30 aria-pressed:border-ring aria-pressed:bg-accent",
         segmented:
-          "bg-transparent text-muted-foreground hover:bg-transparent aria-pressed:bg-transparent aria-pressed:text-foreground aria-pressed:[anchor-name:--segment] data-[tone=raw]:text-raw data-[tone=raw]:hover:text-raw",
+          "bg-transparent text-muted-foreground hover:bg-transparent aria-pressed:bg-transparent aria-pressed:text-foreground aria-pressed:marker-anchor aria-pressed:data-[tone=raw]:text-raw",
       },
       size: {
         default:
@@ -22,6 +22,14 @@ const toggleVariants = cva(
         lg: "h-9 min-w-9 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2",
       },
     },
+    compoundVariants: [
+      {
+        variant: "segmented",
+        size: "default",
+        className: "h-7 min-w-7 rounded-sm",
+      },
+      { variant: "segmented", size: "sm", className: "h-6.5 rounded-sm text-xs" },
+    ],
     defaultVariants: {
       variant: "default",
       size: "default",

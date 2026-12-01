@@ -78,23 +78,44 @@ const groups: { label: string; pages: AppPage[] }[] = [
 
 const mac = document.documentElement.dataset.platform === 'darwin'
 
-function PageLink({ value, active }: { value: AppPage; active: boolean }) {
+function PageLink({
+  value,
+  active,
+  shortcut,
+}: {
+  value: AppPage
+  active: boolean
+  shortcut?: string
+}) {
   const { label, Icon } = pages[value]
+
+  const link = (
+    <SidebarMenuButton
+      render={<a href={`#${value}`} />}
+      aria-current={active ? 'page' : undefined}
+      isActive={active}
+    >
+      <Icon
+        key={String(active)}
+        className={`tab-icon ${value} ${active ? 'play' : ''}`}
+        aria-hidden="true"
+      />
+      <span>{label}</span>
+    </SidebarMenuButton>
+  )
 
   return (
     <SidebarMenuItem>
-      <SidebarMenuButton
-        render={<a href={`#${value}`} />}
-        aria-current={active ? 'page' : undefined}
-        isActive={active}
-      >
-        <Icon
-          key={String(active)}
-          className={`tab-icon ${value} ${active ? 'play' : ''}`}
-          aria-hidden="true"
-        />
-        <span>{label}</span>
-      </SidebarMenuButton>
+      {shortcut ? (
+        <Tooltip>
+          <TooltipTrigger delay={500} render={link} />
+          <TooltipContent side="right">
+            {label} <Kbd>{shortcut}</Kbd>
+          </TooltipContent>
+        </Tooltip>
+      ) : (
+        link
+      )}
     </SidebarMenuItem>
   )
 }
@@ -202,7 +223,11 @@ export function Shell({ page, children }: { page: AppPage | null; children: Reac
             </SidebarContent>
             <SidebarFooter>
               <SidebarMenu>
-                <PageLink value="settings" active={page === 'settings'} />
+                <PageLink
+                  value="settings"
+                  active={page === 'settings'}
+                  shortcut={mac ? '⌘,' : 'Ctrl+,'}
+                />
               </SidebarMenu>
             </SidebarFooter>
           </SidebarNav>

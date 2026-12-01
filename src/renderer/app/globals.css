@@ -30,8 +30,22 @@
   --shadow-lift: 0 10px 22px -12px var(--floating-shadow);
   --animate-popup: popup-open 420ms var(--spring-soft);
   --animate-peek: sidebar-peek 480ms var(--spring-soft);
+  --shadow-popover:
+    0 0 0 1px color-mix(in oklab, var(--foreground) 10%, transparent),
+    0 4px 6px -1px rgb(0 0 0 / 10%), 0 14px 32px -8px var(--floating-shadow);
+  --shadow-dialog:
+    0 0 0 1px color-mix(in oklab, var(--foreground) 10%, transparent),
+    0 24px 60px var(--floating-shadow);
+  --shadow-thumb: 0 0 0 1px var(--border), 0 1px 4px var(--floating-shadow);
+  --shadow-thumb-hover:
+    0 0 0 4px color-mix(in oklab, var(--foreground) 12%, transparent),
+    0 1px 4px var(--floating-shadow);
+  --shadow-thumb-focus: 0 0 0 4px color-mix(in oklab, var(--ring) 50%, transparent);
   --shadow-scrolled: 0 1px var(--border), 0 10px 18px -12px var(--floating-shadow);
   --animate-title: rise 300ms var(--out);
+  --animate-swap: swap 320ms var(--out);
+  --animate-slide: slide 300ms var(--out);
+  --animate-overlay: crossfade 140ms ease;
   --animate-crossfade: crossfade 220ms ease;
   --animate-shimmer: shimmer 1.6s linear infinite;
   --color-background: var(--background);
@@ -170,6 +184,14 @@
   transition-property: top, left, width, height, background-color;
   transition-duration: 420ms;
   transition-timing-function: var(--spring-soft);
+}
+
+/* The children rise in one after another. The last one starts before 240ms. */
+@utility stagger {
+  & > * {
+    animation: rise 280ms var(--out) backwards;
+    animation-delay: min(240ms, (sibling-index() - 1) * 24ms);
+  }
 }
 
 /* The space at both sides of a page. It keeps the content at 1180px in a wide window. */
@@ -387,6 +409,19 @@ textarea,
   from {
     opacity: 0;
     translate: 0 6px;
+  }
+}
+@keyframes swap {
+  from {
+    opacity: 0;
+    filter: blur(4px);
+    transform: translateX(var(--swap-from, 0));
+  }
+}
+@keyframes slide {
+  from {
+    opacity: 0;
+    transform: translateX(var(--slide-from, 0));
   }
 }
 @keyframes crossfade {

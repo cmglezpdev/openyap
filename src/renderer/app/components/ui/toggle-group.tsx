@@ -42,8 +42,8 @@ function ToggleGroup({
       data-orientation={orientation}
       style={{ "--gap": spacing } as React.CSSProperties}
       className={cn(
-        "group/toggle-group relative flex [anchor-scope:--segment] w-fit flex-row items-center gap-[--spacing(var(--gap))] rounded-lg data-[size=sm]:rounded-[min(var(--radius-md),10px)] data-vertical:flex-col data-vertical:items-stretch",
-        variant === "segmented" && "isolate gap-0 rounded-md bg-input/30 p-0.5",
+        "group/toggle-group relative flex w-fit flex-row items-center gap-[--spacing(var(--gap))] rounded-lg data-[size=sm]:rounded-[min(var(--radius-md),10px)] data-vertical:flex-col data-vertical:items-stretch",
+        variant === "segmented" && "marker-scope gap-0 rounded-md bg-input/30 p-0.5 data-[size=sm]:rounded-md",
         className
       )}
       {...props}
@@ -58,13 +58,13 @@ function ToggleGroup({
   )
 }
 
-// Slides behind the pressed item, which carries the --segment anchor.
+// Glides behind the pressed item.
 function ToggleGroupThumb() {
   return (
     <span
       aria-hidden="true"
       data-slot="toggle-group-thumb"
-      className="absolute inset-y-0.5 left-[anchor(left)] -z-1 w-[anchor-size(width)] rounded-sm bg-selected transition-[left,width,background-color] duration-420 ease-spring [position-anchor:--segment] group-has-[[data-tone=raw][aria-pressed=true]]/toggle-group:bg-raw/25"
+      className="marker rounded-sm bg-selected group-has-[[data-tone=raw][aria-pressed=true]]/toggle-group:bg-raw/25"
     />
   )
 }

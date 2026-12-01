@@ -1,7 +1,7 @@
-import { XIcon } from "lucide-react"
+import { XIcon } from 'lucide-react'
 
-import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
 
 // A value that can be removed, such as an active filter.
 function Chip({
@@ -9,7 +9,7 @@ function Chip({
   removeLabel,
   onRemove,
   ...props
-}: Omit<React.ComponentProps<typeof Badge>, "variant"> & {
+}: Omit<React.ComponentProps<typeof Badge>, 'variant'> & {
   removeLabel: string
   onRemove: () => void
 }) {

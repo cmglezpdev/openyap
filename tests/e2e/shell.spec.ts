@@ -79,3 +79,58 @@ test('no drag area covers a control, with the sidebar pinned and hidden', async 
     await server.close()
   }
 })
+
+test('the sidebar groups every page, keeps Settings at the bottom and fits the smallest window', async () => {
+  const userData = await temporaryUserData()
+  const app = await launch(userData)
+
+  try {
+    const page = await windowByTitle(app, 'OpenYap')
+    const nav = page.getByRole('navigation', { name: 'Main' })
+
+    const names = async (group: string) =>
+      (await nav.getByRole('group', { name: group }).getByRole('link').allTextContents()).map(
+        (name) => name.trim(),
+      )
+
+    await expect(page.getByRole('heading', { name: 'Speech to text', level: 1 })).toBeVisible()
+    expect(await names('Workspace')).toEqual(['History', 'Analytics', 'Dictionary'])
+    expect(await names('Models')).toEqual(['Speech to text', 'Cleanup', 'API keys'])
+
+    await app.evaluate(({ BrowserWindow }) => {
+      BrowserWindow.getAllWindows()
+        .find((window) => window.getTitle() === 'OpenYap')
+        ?.setSize(780, 540)
+    })
+
+    await expect.poll(() => page.evaluate(() => innerHeight)).toBe(540)
+
+    const boxes = await Promise.all(
+      (await nav.getByRole('link').all()).map((link) => link.boundingBox()),
+    )
+
+    expect(boxes).toHaveLength(7)
+
+    for (const [index, box] of boxes.entries()) {
+      const previous = boxes[index - 1]
+
+      expect(box?.y).toBeGreaterThanOrEqual(previous ? previous.y + previous.height : 64)
+      expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(540)
+    }
+
+    await navigate(page, 'History')
+    await page.keyboard.press('ControlOrMeta+Comma')
+    await expect(page.getByRole('heading', { name: 'Settings', level: 1 })).toBeVisible()
+
+    await expect(nav.getByRole('link', { name: 'Settings' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    )
+
+    expect(await page.evaluate(() => document.querySelectorAll('[aria-current=page]').length)).toBe(
+      1,
+    )
+  } finally {
+    await cleanup(app, userData)
+  }
+})
