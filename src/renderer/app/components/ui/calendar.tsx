@@ -52,7 +52,7 @@ function CalendarDay({
     <button
       ref={ref}
       className={cn(
-        'relative grid size-8.5 place-items-center rounded-[9px] text-sm tabular-nums press outline-none hover:bg-foreground/10 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none disabled:text-muted-foreground disabled:opacity-35',
+        'relative grid size-8.5 place-items-center rounded-[9px] text-sm tabular-nums press outline-0 hover:bg-foreground/10 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none disabled:text-muted-foreground disabled:opacity-35',
         (modifiers.start || modifiers.end) &&
           'bg-primary font-medium text-primary-foreground hover:bg-primary',
         modifiers.pending &&
@@ -207,6 +207,8 @@ function RangeCalendar({
           button_next: cn(arrow, 'right-0'),
           weekday:
             'h-6 w-8.5 p-0 align-top text-[11px] leading-5 font-normal text-muted-foreground',
+          // A cell of the next or the previous month is empty, so it has no band.
+          outside: 'invisible',
           day: 'relative h-9 w-8.5 p-0 pb-0.5 align-top before:absolute before:inset-x-0 before:top-px before:h-8 before:opacity-0 before:transition-opacity before:duration-120 first:before:rounded-l-[9px] last:before:rounded-r-[9px]',
         }}
         components={{
