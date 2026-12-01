@@ -9,7 +9,7 @@ import { SearchMatch } from '@/components/ui/command'
 import { ItemMedia } from '@/components/ui/item'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { cn } from '@/lib/utils'
-import { CopyText } from './CopyText'
+import { CopyText } from '@/components/copy-text'
 import type { CatalogModel } from './catalog'
 import {
   columnMoney,

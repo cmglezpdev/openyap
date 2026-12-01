@@ -1,7 +1,5 @@
-import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 import { AudioLines, ChevronRight, WandSparkles } from 'lucide-react'
-import { toast } from 'sonner'
 import { placeLabel } from '@/analytics/domain/rows'
 import type { UsageRow } from '@/analytics/domain/rows'
 import { exactTime, integer, latency, moneyExact } from '@/analytics/format'
@@ -9,43 +7,9 @@ import { modelName } from '@/analytics/models'
 import { Logo } from '@/components/logo'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
-import { CopyButton } from '@/components/ui/copy-button'
+import { CopyText } from '@/components/copy-text'
 import { labOf } from '@/lib/logos'
 import { cn } from '@/lib/utils'
-
-function CopyText({
-  text,
-  label,
-  size,
-}: {
-  text: string
-  label: string
-  size: 'icon-xs' | 'icon-2xs'
-}) {
-  const [copied, setCopied] = useState(false)
-
-  useEffect(() => {
-    if (!copied) return
-
-    const timer = setTimeout(() => setCopied(false), 1400)
-
-    return () => clearTimeout(timer)
-  }, [copied])
-
-  return (
-    <CopyButton
-      size={size}
-      aria-label={copied ? 'Copied' : label}
-      copied={copied}
-      onClick={() => {
-        navigator.clipboard
-          .writeText(text)
-          .then(() => setCopied(true))
-          .catch(() => toast.error('Could not copy'))
-      }}
-    />
-  )
-}
 
 function Fact({
   label,

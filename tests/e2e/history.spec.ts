@@ -392,12 +392,8 @@ test('history paginates newest first, expands text and preserves focus and scrol
       .getByRole('button', { name: 'Add rule', exact: true })
       .click()
 
-    await page.getByLabel('Bundle ID').click()
-
-    await expect(page.locator('#project-apps option')).toHaveAttribute(
-      'value',
-      'com.example.editor',
-    )
+    await page.getByRole('button', { name: 'App: none', exact: true }).click()
+    await expect(page.getByRole('option', { name: /Example Editor/ })).toBeVisible()
   } finally {
     await cleanup(app, userData)
   }
