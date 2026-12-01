@@ -4,9 +4,27 @@
 
 @custom-variant dark (&:is(.dark *));
 
+@theme {
+  --text-sm: 0.8125rem;
+  --text-sm--line-height: calc(1.25 / 0.8125);
+}
+
 @theme inline {
   --color-raw: var(--raw);
   --color-raw-surface: var(--raw-surface);
+  --color-surface: var(--surface);
+  --color-selected: var(--selected);
+  --ease-smooth: var(--out);
+  --ease-spring: var(--spring-soft);
+  --ease-pop: var(--spring);
+  --shadow-window: 0 0 0 1px var(--border), 0 8px 24px var(--shell-shadow);
+  --shadow-floating: 0 0 0 1px var(--border), 0 18px 44px var(--floating-shadow);
+  --shadow-tooltip: 0 0 0 1px var(--border), 0 4px 12px var(--shell-shadow);
+  --shadow-lift: 0 10px 22px -12px var(--floating-shadow);
+  --animate-popup: popup-open 420ms var(--spring-soft);
+  --animate-peek: sidebar-peek 480ms var(--spring-soft);
+  --animate-crossfade: crossfade 220ms ease;
+  --animate-shimmer: shimmer 1.6s linear infinite;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -49,8 +67,8 @@
 
 :root {
   --raw: oklch(0.79 0.13 75);
-  --raw-surface: color-mix(in oklab, var(--raw) 6%, var(--history-card));
-  --history-card: color-mix(in oklab, var(--foreground) 4%, var(--card));
+  --raw-surface: color-mix(in oklab, var(--raw) 6%, var(--surface));
+  --surface: color-mix(in oklab, var(--foreground) 4%, var(--card));
   color-scheme: dark;
   --radius: 0.625rem;
   --background: #0a0a0a;
@@ -84,6 +102,39 @@
   --sidebar-accent-foreground: oklch(0.985 0 0);
   --sidebar-border: oklch(1 0 0 / 10%);
   --sidebar-ring: oklch(0.556 0 0);
+}
+
+/* The spring that every pressable component shares. */
+@utility press {
+  transition:
+    scale 480ms var(--spring-soft),
+    background-color 160ms,
+    color 160ms,
+    border-color 160ms,
+    box-shadow 160ms;
+
+  &:active:not(:disabled, [data-disabled]) {
+    scale: 0.96;
+    transition-duration: 80ms;
+    transition-timing-function: var(--out);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    &:active:not(:disabled, [data-disabled]) {
+      scale: none;
+    }
+  }
+}
+
+/* The bounce that every popover, menu, tooltip and dialog shares. */
+@utility popup {
+  -webkit-app-region: no-drag;
+  transform-origin: var(--transform-origin, center);
+  animation: popup-open 420ms var(--spring-soft);
+
+  &[data-closed] {
+    animation: popup-close 120ms var(--out);
+  }
 }
 
 @layer base {
@@ -130,7 +181,7 @@
   --popover: #202020;
   --sidebar: transparent;
   --sidebar-accent: oklch(1 0 0 / 5%);
-  --nav-marker: oklch(1 0 0 / 9%);
+  --selected: oklch(1 0 0 / 9%);
   --edge-hint: oklch(1 0 0 / 28%);
   --shell-shadow: oklch(0 0 0 / 25%);
   --floating-shadow: oklch(0 0 0 / 60%);
@@ -333,7 +384,7 @@ textarea,
   inset: 0 0 auto;
   height: 36px;
   border-radius: 9px;
-  background: var(--nav-marker);
+  background: var(--selected);
   box-shadow: inset 0 1px 0 var(--border);
 }
 .shell .shell-card {
@@ -828,7 +879,7 @@ html:not([data-platform='darwin']) .shell[data-pinned='false'] .shell-header {
   min-height: 0;
   border: 1px solid var(--border);
   border-radius: 12px;
-  background: var(--history-card);
+  background: var(--surface);
   padding: 0;
   gap: 0;
   box-shadow: none;
@@ -958,7 +1009,7 @@ html:not([data-platform='darwin']) .shell[data-pinned='false'] .shell-header {
   gap: 2px;
   opacity: 0;
   transition: opacity 160ms;
-  background: var(--history-card);
+  background: var(--surface);
   border-radius: 8px;
 }
 .history-card[data-raw='true'] .history-actions {
@@ -1081,7 +1132,7 @@ html:not([data-platform='darwin']) .shell[data-pinned='false'] .shell-header {
   bottom: 2px;
   width: 52px;
   border-radius: 5px;
-  background: var(--nav-marker);
+  background: var(--selected);
   transition:
     width 420ms var(--spring-soft),
     transform 420ms var(--spring-soft),
@@ -1147,7 +1198,7 @@ html:not([data-platform='darwin']) .shell[data-pinned='false'] .shell-header {
   padding: 5px 0;
 }
 .history-loading [data-slot='skeleton'] {
-  background: color-mix(in oklab, var(--foreground) 13%, var(--history-card));
+  background: color-mix(in oklab, var(--foreground) 13%, var(--surface));
 }
 .history-placeholders {
   opacity: 0.45;
