@@ -78,6 +78,17 @@ export function ThemeOption(props: React.ComponentProps<typeof RadioGroupOption>
   )
 }
 
+// The ring that glides to the chosen ThemeOption. One step is an option's width plus the gap.
+export function ThemeIndicator({ at }: { at: number }) {
+  return (
+    <span
+      aria-hidden="true"
+      className="pointer-events-none absolute top-0 left-0 h-20.25 w-27 rounded-[9px] ring-2 ring-primary ring-offset-2 ring-offset-card transition-transform duration-300 ease-smooth"
+      style={{ transform: `translateX(${at * 124}px)` }}
+    />
+  )
+}
+
 export function SelectionCheck({ checked }: { checked: boolean }) {
   return (
     <span

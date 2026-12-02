@@ -11,7 +11,7 @@ import {
 import { FieldError } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
-import { cn } from '@/lib/utils'
+import { WordTag } from '@/components/ui/word-tag'
 import { plain } from './words'
 
 // Shorter words fit in the narrowest window, so a full board mounts few tooltips.
@@ -111,7 +111,7 @@ export function BoardChip({
 
   return (
     <>
-      <div
+      <WordTag
         ref={(element) => {
           node.current = element
           register(element)
@@ -140,13 +140,9 @@ export function BoardChip({
             startEdit()
           } else onKeyDown(event)
         }}
-        className={cn(
-          'group/word relative inline-flex h-8 max-w-full items-center gap-0.5 rounded-md border bg-foreground/4 pr-1 pl-3 text-sm outline-none select-none transition-colors duration-150 hover:border-input hover:bg-foreground/8 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card',
-          !hit && 'opacity-36',
-          selected &&
-            'border-primary bg-primary text-primary-foreground hover:border-primary hover:bg-primary/90',
-          editing && 'z-4 bg-popover pr-3 ring-1 ring-ring',
-        )}
+        selected={selected}
+        editing={editing}
+        dimmed={!hit}
       >
         {editing ? (
           <>
@@ -214,7 +210,7 @@ export function BoardChip({
             </Button>
           </>
         )}
-      </div>
+      </WordTag>
       {menu !== 'closed' && (
         <DropdownMenu
           open={menu === 'open'}

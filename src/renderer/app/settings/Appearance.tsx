@@ -9,6 +9,7 @@ import {
   SelectionCheck,
   SettingsRow,
   SettingsSection,
+  ThemeIndicator,
   ThemeOption,
 } from '@/components/ui/settings'
 import { useSettings } from '@/settings-context'
@@ -93,11 +94,7 @@ export function Appearance({ value }: { value: SettingsView['theme'] }) {
               }}
               className="relative my-1.5 grid-cols-3 gap-4"
             >
-              <span
-                aria-hidden="true"
-                className="pointer-events-none absolute top-0 left-0 h-20.25 w-27 rounded-[9px] ring-2 ring-primary ring-offset-2 ring-offset-card transition-transform duration-300 ease-smooth"
-                style={{ transform: `translateX(${theme.options.indexOf(value) * 124}px)` }}
-              />
+              <ThemeIndicator at={theme.options.indexOf(value)} />
               {theme.options.map((name) => (
                 <ThemeOption
                   key={name}
