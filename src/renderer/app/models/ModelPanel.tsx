@@ -407,7 +407,7 @@ export function ModelPanel({
               </Button>
             </EmptyContent>
           </Empty>
-        ) : list.status === 'ready' && !found.length ? (
+        ) : list.status === 'ready' && !shown.some((group) => group.models.length) ? (
           <Empty key="none" className="animate-title">
             <EmptyHeader>
               <EmptyMedia variant="icon">
