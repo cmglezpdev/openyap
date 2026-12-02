@@ -175,7 +175,12 @@ export const ActivityCalendar = memo(function ActivityCalendar({
         onPointerOver={(event) => setShown(cellOf(event.target))}
         onPointerLeave={() => setShown(null)}
         onFocus={(event) => {
-          if (event.target.matches(':focus-visible')) setShown(cellOf(event.target))
+          const cell = cellOf(event.target)
+          const day = cell?.getAttribute('data-day')
+
+          // A click focuses a cell too. The arrows start from it.
+          if (day) setFocus(day)
+          if (event.target.matches(':focus-visible')) setShown(cell)
         }}
         onBlur={() => setShown(null)}
         onKeyDown={press}
