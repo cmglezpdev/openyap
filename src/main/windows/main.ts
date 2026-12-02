@@ -7,6 +7,9 @@ import { background, showWindow } from './background'
 import type { SettingsStore } from '@main/storage/settings'
 import { mainWindowChrome } from './main-chrome'
 
+// Electron's DockHide returns early for one second after DockShow (shell/browser/browser_mac.mm).
+const dockShowGuardMs = 1100
+
 export function createMainWindow(resumeHotkeys: () => void, settings?: SettingsStore) {
   let window: BrowserWindow | null = null
   let quitting = false
@@ -15,10 +18,18 @@ export function createMainWindow(resumeHotkeys: () => void, settings?: SettingsS
   let pending: AppEventPayload<'navigate'> | undefined
   let hiding = false
   const listeners = new Set<() => void>()
+  let dockRetry: ReturnType<typeof setTimeout> | undefined
+
+  const hideDock = (): void => {
+    if (!window?.isVisible()) app.dock?.hide()
+  }
 
   // OpenYap lives in the menu bar: it shows in the Dock and the app switcher only while this window is visible.
+  // Electron ignores a Dock hide within a second of a Dock show, so a quick close hides it again after that second.
   const visibilityChanged = (): void => {
-    if (!window?.isVisible()) app.dock?.hide()
+    clearTimeout(dockRetry)
+    hideDock()
+    if (!window?.isVisible()) dockRetry = setTimeout(hideDock, dockShowGuardMs)
 
     for (const listener of listeners) listener()
   }

@@ -2,7 +2,11 @@ import { EventEmitter } from 'node:events'
 import { beforeEach, expect, test, vi } from 'vitest'
 
 const electron = vi.hoisted(
-  (): { windows: FakeWindow[]; app: EventEmitter | null; load: () => Promise<void> } => ({
+  (): {
+    windows: FakeWindow[]
+    app: (EventEmitter & { dock: { isVisible(): boolean; reset(): void } }) | null
+    load: () => Promise<void>
+  } => ({
     windows: [],
     app: null,
     load: async () => {},
@@ -20,7 +24,28 @@ type FakeWindow = EventEmitter & {
 
 vi.mock('electron', async () => {
   const { EventEmitter } = await import('node:events')
-  const app = Object.assign(new EventEmitter(), { isPackaged: true, quit() {} })
+  // The Dock follows Electron on macOS: a hide within one second of a show does nothing.
+  let shownAt = -Infinity
+  let dockVisible = false
+
+  const dock = {
+    show() {
+      shownAt = Date.now()
+      dockVisible = true
+
+      return Promise.resolve()
+    },
+    hide() {
+      if (Date.now() - shownAt >= 1000) dockVisible = false
+    },
+    isVisible: () => dockVisible,
+    reset() {
+      shownAt = -Infinity
+      dockVisible = false
+    },
+  }
+
+  const app = Object.assign(new EventEmitter(), { isPackaged: true, quit() {}, dock })
 
   class BrowserWindow extends EventEmitter {
     webContents = Object.assign(new EventEmitter(), { send: vi.fn(), setWindowOpenHandler() {} })
@@ -98,6 +123,7 @@ beforeEach(() => {
   electron.windows.length = 0
   electron.load = async () => {}
   electron.app?.removeAllListeners()
+  electron.app?.dock.reset()
 })
 
 function opened() {
@@ -226,4 +252,28 @@ test('visibility listeners follow the window as it opens, hides, and closes for 
   window.emit('leave-full-screen')
   window.webContents.emit('render-process-gone')
   expect(seen).toEqual([false, true, false, false])
+})
+
+test('the Dock shows while the window is open and hides again when it closes within a second', () => {
+  vi.useFakeTimers()
+
+  try {
+    const { main } = loaded()
+    const dock = electron.app?.dock
+
+    expect(dock?.isVisible()).toBe(true)
+    vi.advanceTimersByTime(200)
+    main.hide()
+    expect(dock?.isVisible()).toBe(true)
+    vi.advanceTimersByTime(1100)
+    expect(dock?.isVisible()).toBe(false)
+    main.open()
+    vi.advanceTimersByTime(200)
+    main.hide()
+    main.open()
+    vi.advanceTimersByTime(2000)
+    expect(dock?.isVisible()).toBe(true)
+  } finally {
+    vi.useRealTimers()
+  }
 })
