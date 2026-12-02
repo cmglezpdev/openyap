@@ -1,0 +1,189 @@
+import { useId, useRef, useState } from 'react'
+import type { FormEvent, ReactNode, RefObject } from 'react'
+import { ShieldCheck } from 'lucide-react'
+import { baseUrl, keyName, keySecret, providerKind } from '@shared/settings'
+import type { ProviderKind } from '@shared/settings'
+import { Logo } from '@/components/logo'
+import { Collapse } from '@/components/motion'
+import { Button } from '@/components/ui/button'
+import { Field, FieldError, FieldLabel } from '@/components/ui/field'
+import { Input } from '@/components/ui/input'
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
+import { useSettings } from '@/settings-context'
+import { nameTaken } from './keys'
+import type { Key } from './keys'
+
+type Values = { name: string; url: string; secret: string }
+type Problems = Partial<Record<keyof Values, string>>
+
+const firstIssue = (result: { success: boolean; error?: { issues: { message: string }[] } }) =>
+  result.error?.issues[0]?.message ?? ''
+
+function problemsOf(values: Values, provider: ProviderKind, keys: readonly Key[]): Problems {
+  const name =
+    firstIssue(keyName.safeParse(values.name)) ||
+    (nameTaken(values.name, keys) ? 'Another key has this name' : '')
+
+  const url =
+    provider === 'gateway'
+      ? ''
+      : values.url.trim()
+        ? firstIssue(baseUrl.safeParse(values.url))
+        : 'Enter a full URL, like https://api.openai.com/v1'
+
+  const secret = firstIssue(keySecret.safeParse(values.secret))
+
+  return { ...(name && { name }), ...(url && { url }), ...(secret && { secret }) }
+}
+
+/** Adds a key. */
+export function KeyForm({
+  wide = false,
+  onAdded,
+  onCancel,
+}: {
+  wide?: boolean
+  onAdded: (key: Key) => void
+  onCancel?: () => void
+}) {
+  const id = useId()
+  const { settings, addKey } = useSettings()
+  const [provider, setProvider] = useState<ProviderKind>('gateway')
+  const [values, setValues] = useState<Values>({ name: '', url: '', secret: '' })
+  const [problems, setProblems] = useState<Problems>({})
+  const [busy, setBusy] = useState(false)
+
+  const inputs: Record<keyof Values, RefObject<HTMLInputElement | null>> = {
+    name: useRef(null),
+    url: useRef(null),
+    secret: useRef(null),
+  }
+
+  function fail(next: Problems) {
+    setProblems(next)
+
+    const first = (['name', 'url', 'secret'] as const).find((field) => next[field])
+
+    if (first) inputs[first].current?.focus()
+  }
+
+  async function submit(event: FormEvent) {
+    event.preventDefault()
+
+    const found = problemsOf(values, provider, settings?.keys ?? [])
+
+    if (Object.keys(found).length) return fail(found)
+
+    setBusy(true)
+
+    const reply = await window.openyapApp
+      .addKey({
+        name: values.name,
+        key: values.secret,
+        provider,
+        baseUrl: provider === 'gateway' ? null : values.url,
+      })
+      .catch(() => ({ ok: false as const, error: 'Could not store the key' }))
+
+    setBusy(false)
+    if (!reply.ok)
+      return fail(
+        reply.error.includes('this name') ? { name: reply.error } : { secret: reply.error },
+      )
+
+    addKey(reply.value)
+    onAdded(reply.value)
+  }
+
+  function field(
+    name: keyof Values,
+    label: string,
+    placeholder: string,
+    more?: { type?: 'password'; autoFocus?: boolean },
+  ): ReactNode {
+    const problem = problems[name]
+
+    return (
+      <Field>
+        <FieldLabel size="sm" htmlFor={`${id}-${name}`}>
+          {label}
+        </FieldLabel>
+        <Input
+          ref={inputs[name]}
+          id={`${id}-${name}`}
+          autoComplete="off"
+          spellCheck={false}
+          placeholder={placeholder}
+          value={values[name]}
+          aria-invalid={Boolean(problem)}
+          aria-describedby={problem ? `${id}-${name}-problem` : undefined}
+          onChange={(event) => {
+            setValues({ ...values, [name]: event.target.value })
+            setProblems({ ...problems, [name]: undefined })
+          }}
+          {...more}
+        />
+        {problem && <FieldError id={`${id}-${name}-problem`}>{problem}</FieldError>}
+      </Field>
+    )
+  }
+
+  return (
+    <form
+      noValidate
+      onSubmit={(event) => {
+        void submit(event)
+      }}
+    >
+      <Field>
+        <FieldLabel size="sm" id={`${id}-provider`}>
+          Provider
+        </FieldLabel>
+        <ToggleGroup
+          variant="outline"
+          aria-labelledby={`${id}-provider`}
+          className="grid w-full grid-cols-2"
+          value={[provider]}
+          onValueChange={([next]) => {
+            if (!next) return
+
+            setProvider(providerKind.parse(next))
+            setProblems({})
+          }}
+        >
+          <ToggleGroupItem value="gateway">
+            <Logo id="vercel" className="size-3.5" />
+            Vercel AI Gateway
+          </ToggleGroupItem>
+          <ToggleGroupItem value="openai-compatible">
+            <Logo id="generic" className="size-3.5" />
+            OpenAI-compatible
+          </ToggleGroupItem>
+        </ToggleGroup>
+      </Field>
+      <div className={wide ? 'mt-3.5 grid grid-cols-2 gap-2' : 'mt-3.5 grid gap-3.5'}>
+        {field('name', 'Name', provider === 'gateway' ? 'Personal gateway' : 'Groq', {
+          autoFocus: true,
+        })}
+        {field('secret', 'API key', 'Paste the key', { type: 'password' })}
+      </div>
+      <Collapse open={provider !== 'gateway'} className="-mx-1 px-1 pt-3.5 pb-1">
+        {field('url', 'Base URL', 'https://api.groq.com/openai/v1')}
+      </Collapse>
+      <div className="mt-3.5 flex items-center gap-2">
+        <span className="flex min-w-0 flex-1 items-center gap-1.5 text-xs text-muted-foreground">
+          <ShieldCheck className="size-3.25 shrink-0" aria-hidden="true" />
+          Encrypted with the macOS Keychain
+        </span>
+        {onCancel && (
+          <Button variant="ghost" size="sm" onClick={onCancel}>
+            Cancel
+          </Button>
+        )}
+        <Button type="submit" size="sm" disabled={busy}>
+          Add key
+        </Button>
+      </div>
+    </form>
+  )
+}

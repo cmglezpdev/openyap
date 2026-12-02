@@ -38,6 +38,7 @@ async function seeded() {
   const app = await launch(userData)
   const page = await windowByTitle(app, 'OpenYap')
 
+  await page.evaluate(() => window.openyapApp.saveDictionary({ dictionary: ['OpenYap'] }))
   await configureCompatible(page, server.url, 'p10-pages-key-5678')
 
   return {
@@ -76,12 +77,15 @@ test('every page is drawn in black and gray and the sidebar marker sits on the c
   try {
     const { page } = h
 
-    await navigate(page, 'Dictionary')
-    await page.getByLabel('Word', { exact: true }).fill('OpenYap')
-    await page.getByLabel('Word', { exact: true }).press('Enter')
-    await expect(page.getByRole('button', { name: 'Remove OpenYap', exact: true })).toBeVisible()
-
-    for (const name of ['History', 'Dictionary', 'Prompt', 'Settings']) {
+    for (const name of [
+      'History',
+      'Analytics',
+      'Dictionary',
+      'Speech to text',
+      'Cleanup',
+      'API keys',
+      'Settings',
+    ]) {
       await navigate(page, name)
       await page.locator('.page-enter:visible').evaluate((element) => element.scrollTo(0, 0))
       await page.waitForTimeout(450)
@@ -92,8 +96,14 @@ test('every page is drawn in black and gray and the sidebar marker sits on the c
 
       const box = await link.boundingBox()
 
-      expect(Math.abs((await markerTop(page)) - (box?.y ?? -1))).toBeLessThan(1)
-      await captureEvidence(page, `p10-${name.toLowerCase()}.png`, { animations: 'disabled' })
+      // The marker slides to the link, which can take longer than 450 ms on a slow machine.
+      await expect
+        .poll(async () => Math.abs((await markerTop(page)) - (box?.y ?? -1)))
+        .toBeLessThan(1)
+
+      await captureEvidence(page, `p10-${name.toLowerCase().replaceAll(' ', '-')}.png`, {
+        animations: 'disabled',
+      })
     }
   } finally {
     await h.close()
@@ -145,7 +155,7 @@ test('showing a page fades, blurs and scales it in over 300 ms and the marker sl
     ])
 
     expect(started[0]?.target).toContain('shell-page')
-    await expect.poll(() => running(page)).toContain('transform')
+    await expect.poll(() => running(page)).toContain('top')
     await expect.poll(() => markerTop(page)).not.toBe(before)
     await expect.poll(() => running(page)).toEqual([])
 
@@ -166,7 +176,7 @@ test('reduced motion shows pages and the marker at once', async () => {
     await page.emulateMedia({ reducedMotion: 'reduce' })
     await navigate(page, 'History')
     await page.waitForTimeout(100)
-    await navigate(page, 'Prompt')
+    await navigate(page, 'Settings')
     expect(await running(page)).toEqual([])
   } finally {
     await h.close()

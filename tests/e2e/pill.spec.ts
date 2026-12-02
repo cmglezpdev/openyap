@@ -2,6 +2,7 @@ import { captureEvidence } from './evidence'
 import { readFile, readdir, stat } from 'node:fs/promises'
 import { join } from 'node:path'
 import { expect, test } from '@playwright/test'
+import type { Page } from '@playwright/test'
 import { configuredCapture } from './configured-capture'
 import {
   audioAudible,
@@ -247,7 +248,7 @@ test('denied microphone permission cancels capture and displays the blocked stat
   }
 })
 
-test('permission handlers allow only pill audio and deny camera and main-window audio', async () => {
+test('permission handlers allow audio in both windows and deny the camera', async () => {
   const userData = await temporaryUserData()
   const fixture = await configuredCapture(userData, true, false)
   const app = fixture.app
@@ -256,37 +257,27 @@ test('permission handlers allow only pill audio and deny camera and main-window 
     const pill = await windowByTitle(app, 'OpenYap Pill')
     const main = await windowByTitle(app, 'OpenYap')
 
-    const camera = await pill.evaluate(async () => {
-      try {
-        const stream = await navigator.mediaDevices.getUserMedia({ video: true })
+    const request = (page: Page, constraints: MediaStreamConstraints) =>
+      page.evaluate(async (wanted) => {
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia(wanted)
 
-        stream.getTracks().forEach((track) => {
-          track.stop()
-        })
+          stream.getTracks().forEach((track) => {
+            track.stop()
+          })
 
-        return 'granted'
-      } catch (error) {
-        return error instanceof DOMException ? error.name : 'unknown'
-      }
-    })
+          return 'granted'
+        } catch (error) {
+          return error instanceof DOMException ? error.name : 'unknown'
+        }
+      }, constraints)
 
-    expect(camera).toBe('NotAllowedError')
+    for (const page of [pill, main]) {
+      expect(await request(page, { video: true })).toBe('NotAllowedError')
+      expect(await request(page, { audio: true, video: true })).toBe('NotAllowedError')
+      expect(await request(page, { audio: true })).toBe('granted')
+    }
 
-    const otherWindow = await main.evaluate(async () => {
-      try {
-        const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
-
-        stream.getTracks().forEach((track) => {
-          track.stop()
-        })
-
-        return 'granted'
-      } catch (error) {
-        return error instanceof DOMException ? error.name : 'unknown'
-      }
-    })
-
-    expect(otherWindow).toBe('NotAllowedError')
     await pill.getByRole('button').click()
     await audioStarted(pill)
     await audioAudible(pill)

@@ -220,7 +220,7 @@ async function daemon(name, options) {
   function locate(root, a) {
     let scope = root
 
-    if (a.card) scope = scope.locator(`[data-slot="card"][aria-label="${a.card}"]`)
+    if (a.section) scope = scope.locator(`section[aria-label="${a.section}"]`)
     if (a.group) scope = scope.getByRole('group', { name: a.group, exact: true })
     if (a.role)
       return scope.getByRole(a.role, a.name === undefined ? {} : { name: a.name, exact: !a.loose })
@@ -230,7 +230,7 @@ async function daemon(name, options) {
     if (a.css) return scope.locator(a.css)
     if (scope === root)
       throw new Error(
-        'Give a target: --role [--name], --label, --testid, --text, --css, --card or --group',
+        'Give a target: --role [--name], --label, --testid, --text, --css, --section or --group',
       )
 
     return scope
@@ -343,7 +343,11 @@ async function daemon(name, options) {
       }
     },
     async click(a) {
-      await locate(await page(a.window), a).click({ timeout: timeout(a), force: Boolean(a.force) })
+      await locate(await page(a.window), a).click({
+        timeout: timeout(a),
+        force: Boolean(a.force),
+        button: a.button ?? 'left',
+      })
 
       return {}
     },
@@ -487,7 +491,7 @@ async function daemon(name, options) {
       return {}
     },
     async snapshot(a) {
-      const targeted = ['card', 'group', 'role', 'label', 'testid', 'text', 'css'].some(
+      const targeted = ['section', 'group', 'role', 'label', 'testid', 'text', 'css'].some(
         (key) => a[key] !== undefined,
       )
 
@@ -719,9 +723,10 @@ async function daemon(name, options) {
           card: bounds(card),
           nav: bounds(nav),
           page: bounds(active),
-          bars: [...document.querySelectorAll('.analytics-chart .recharts-bar-rectangle')].map(
-            (bar) => ({ opacity: getComputedStyle(bar).opacity, hovered: bar.matches(':hover') }),
-          ),
+          bars: [...document.querySelectorAll('[data-slot="chart-bar"]')].map((bar) => ({
+            opacity: getComputedStyle(bar).opacity,
+            hovered: bar.matches(':hover'),
+          })),
         }
       })
     },
@@ -854,39 +859,46 @@ async function daemon(name, options) {
 
       return {}
     },
-    // Runs the same Settings clicks as tests/e2e/provider-helpers.ts configureCompatible, against the daemon's fake provider.
+    // Saves over IPC, as tests/e2e/provider-helpers.ts does, against the daemon's fake provider.
     async 'configure-models'(a) {
-      const settings = await page('settings')
-
-      await settings.getByRole('link', { name: 'Settings', exact: true }).click()
-
+      const main = await page('main')
       const key = a.key ?? 'verify-fixture-key-4321'
       const roles = String(a.roles ?? 'Transcription,Cleanup').split(',')
 
-      for (const [index, role] of roles.entries()) {
-        const card = settings.locator(`[data-slot="card"][aria-label="${role}"]`)
+      await main.evaluate(
+        async ({ key, roles, baseUrl }) => {
+          const value = (reply) => {
+            if (!reply.ok) throw new Error(reply.error)
 
-        await card.getByLabel('Provider', { exact: true }).selectOption('openai-compatible')
-        await card.getByLabel('Base URL', { exact: true }).fill(provider.url)
-        if (index === 0) {
-          await card.getByLabel('New API key', { exact: true }).fill(key)
-          await card.getByRole('button', { name: 'Add key', exact: true }).click()
-          await expect(card.getByLabel('New API key', { exact: true })).toHaveValue('')
-        } else
-          await card
-            .getByLabel('Stored key', { exact: true })
-            .selectOption({ label: `••••${key.slice(-4)}` })
+            return reply.value
+          }
 
-        await card.getByRole('button', { name: 'Load models', exact: true }).click()
-        await expect(card.locator('datalist option')).toHaveCount(2)
+          const provider = 'openai-compatible'
+          const name = `Verify ${key.slice(-4)}`
+          const { keys } = value(await window.openyapApp.getSettings())
 
-        await card
-          .getByLabel('Model', { exact: true })
-          .fill(role === 'Transcription' ? 'whisper-1' : 'cleanup-model')
+          const { ref } =
+            keys.find((stored) => stored.name === name) ??
+            value(await window.openyapApp.addKey({ name, key, provider, baseUrl }))
 
-        await card.getByRole('button', { name: 'Save', exact: true }).click()
-        await expect(card.getByRole('status')).toHaveText('Saved')
-      }
+          for (const role of roles)
+            value(
+              await window.openyapApp.saveModelConfig({
+                role: role.toLowerCase(),
+                config: {
+                  provider,
+                  baseUrl,
+                  keyRef: ref,
+                  model: role === 'Transcription' ? 'whisper-1' : 'cleanup-model',
+                },
+              }),
+            )
+        },
+        { key, roles, baseUrl: provider.url },
+      )
+
+      await main.reload()
+      await expect(main.getByRole('navigation', { name: 'Main' })).toBeVisible()
 
       return { roles, key, providerUrl: provider.url }
     },
@@ -944,6 +956,7 @@ async function daemon(name, options) {
       args: [
         '.',
         `--user-data-dir=${userData}`,
+        '--mute-audio',
         '--use-fake-device-for-media-stream',
         '--use-fake-ui-for-media-stream',
       ],
@@ -1036,9 +1049,9 @@ const usage = `control-openyap <command> [--instance default] [flags]
   doctor   read-only health report, exit 1 when the instance is not worth driving
   stop     close the app, delete the user-data directory, keep the artifacts
 
-  Target flags: --window main|settings|pill (default settings), --card <aria-label>, --group <name>,
+  Target flags: --window main|settings|pill (default settings), --section <aria-label>, --group <name>,
                 then one of --role <role> [--name <name>] | --label <label> | --testid <id> | --text <text> | --css <selector>
-  click | hover   [--force]
+  click | hover   [--force]   click also takes [--button left|right]
   fill            --value <text>
   select          --value <option value> | --option-label <label>
   press | keydown | keyup   --key <Playwright key>, sent to --window
@@ -1049,7 +1062,7 @@ const usage = `control-openyap <command> [--instance default] [flags]
   shell                              inspect shell bounds, theme, sidebar and chart hover
   resize --width px --height px       resize only this isolated main window, honoring its minimum
   loading-screenshot --path file.png  reload with renderer timers paused, capture real History skeletons, resume
-  configure-models [--roles Transcription,Cleanup] [--key <fixture key>]   fills Settings through the UI
+  configure-models [--roles Transcription,Cleanup] [--key <fixture key>]   saves a key and models, then reloads the main window
   sessions        [--wait-state delivered] [--count n] [--timeout ms]      session states the pill received
   requests | files | settings | windows | grep-data --text t
   clipboard       [--equals t]   length and SHA-256 of the system clipboard text, never the text itself

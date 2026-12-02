@@ -2,6 +2,13 @@
 @import 'tw-animate-css';
 @import 'shadcn/tailwind.css';
 
+/* Registered, so it becomes a length where it is set and every descendant gets the same one. */
+@property --gutter {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 24px;
+}
+
 @custom-variant dark (&:is(.dark *));
 
 @theme {
@@ -23,7 +30,22 @@
   --shadow-lift: 0 10px 22px -12px var(--floating-shadow);
   --animate-popup: popup-open 420ms var(--spring-soft);
   --animate-peek: sidebar-peek 480ms var(--spring-soft);
+  --shadow-popover:
+    0 0 0 1px color-mix(in oklab, var(--foreground) 10%, transparent),
+    0 4px 6px -1px rgb(0 0 0 / 10%), 0 14px 32px -8px var(--floating-shadow);
+  --shadow-dialog:
+    0 0 0 1px color-mix(in oklab, var(--foreground) 10%, transparent),
+    0 24px 60px var(--floating-shadow);
+  --shadow-thumb: 0 0 0 1px var(--border), 0 1px 4px var(--floating-shadow);
+  --shadow-thumb-hover:
+    0 0 0 4px color-mix(in oklab, var(--foreground) 12%, transparent),
+    0 1px 4px var(--floating-shadow);
+  --shadow-thumb-focus: 0 0 0 4px color-mix(in oklab, var(--ring) 50%, transparent);
   --shadow-scrolled: 0 1px var(--border), 0 10px 18px -12px var(--floating-shadow);
+  --animate-title: rise 300ms var(--out);
+  --animate-swap: swap 320ms var(--out);
+  --animate-slide: slide 300ms var(--out);
+  --animate-overlay: crossfade 140ms ease;
   --animate-crossfade: crossfade 220ms ease;
   --animate-shimmer: shimmer 1.6s linear infinite;
   --color-background: var(--background);
@@ -138,6 +160,45 @@
   }
 }
 
+/* A highlight that glides behind the element that carries marker-anchor, inside a marker-scope. */
+@utility marker-scope {
+  position: relative;
+  isolation: isolate;
+  anchor-scope: --marker;
+}
+
+@utility marker-anchor {
+  anchor-name: --marker;
+}
+
+@utility marker {
+  position: absolute;
+  top: anchor(top);
+  left: anchor(left);
+  z-index: -1;
+  width: anchor-size(width);
+  height: anchor-size(height);
+  pointer-events: none;
+  position-anchor: --marker;
+  position-visibility: anchors-valid;
+  transition-property: top, left, width, height, background-color;
+  transition-duration: 420ms;
+  transition-timing-function: var(--spring-soft);
+}
+
+/* The children rise in one after another. The last one starts before 240ms. */
+@utility stagger {
+  & > * {
+    animation: rise 280ms var(--out) backwards;
+    animation-delay: min(240ms, (sibling-index() - 1) * 24ms);
+  }
+}
+
+/* The space at both sides of a page. It keeps the content at 1180px in a wide window. */
+@utility page-gutter {
+  --gutter: max(24px, calc((100cqw - 1180px) / 2));
+}
+
 /* Text that shimmers while its work runs. */
 @utility text-shimmer {
   color: transparent;
@@ -198,6 +259,9 @@
   --shell-shadow: oklch(0 0 0 / 25%);
   --floating-shadow: oklch(0 0 0 / 60%);
   --preview-line: oklch(1 0 0 / 16%);
+  --preview-close: #ff5f57;
+  --preview-minimize: #febc2e;
+  --preview-maximize: #28c840;
   --out: cubic-bezier(0.16, 1, 0.3, 1);
   --spring-soft: linear(
     0,
@@ -281,6 +345,7 @@ body {
   height: 60px;
   -webkit-app-region: drag;
   z-index: 5;
+  pointer-events: none;
 }
 button,
 a,
@@ -343,6 +408,25 @@ textarea,
     scale: 0.96;
   }
 }
+@keyframes rise {
+  from {
+    opacity: 0;
+    translate: 0 6px;
+  }
+}
+@keyframes swap {
+  from {
+    opacity: 0;
+    filter: blur(4px);
+    transform: translateX(var(--swap-from, 0));
+  }
+}
+@keyframes slide {
+  from {
+    opacity: 0;
+    transform: translateX(var(--slide-from, 0));
+  }
+}
 @keyframes crossfade {
   from {
     opacity: 0;
@@ -362,12 +446,6 @@ textarea,
     transform: translateX(-28px) scale(0.98);
   }
 }
-.analytics-chart .recharts-bar-rectangle {
-  transition: opacity 180ms var(--out);
-}
-.analytics-chart:has(.recharts-bar-rectangle:hover) .recharts-bar-rectangle:not(:hover) {
-  opacity: 0.28;
-}
 .tab-icon {
   transform-box: fill-box;
   transform-origin: center;
@@ -381,6 +459,7 @@ textarea,
   animation: icon-kick 620ms var(--spring);
 }
 .tab-icon.play.analytics path {
+  transform-box: fill-box;
   transform-origin: center bottom;
   animation: icon-grow 520ms var(--spring) backwards;
 }
@@ -394,16 +473,33 @@ textarea,
   transform-origin: 5px 21px;
   animation: icon-tilt 560ms var(--spring);
 }
-.tab-icon.play.dictionary path:nth-child(n + 3) {
-  animation: icon-draw 420ms var(--out) 120ms backwards;
+.tab-icon.play.dictionary path:nth-child(n + 2) {
+  stroke-dasharray: 30;
+  animation: icon-dash 620ms var(--out) 80ms backwards;
 }
-.tab-icon.play.prompt {
+.tab-icon.play.speech path {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: icon-grow 560ms var(--spring) backwards;
+}
+.tab-icon.play.speech path:nth-child(2n) {
+  animation-delay: 60ms;
+}
+.tab-icon.play.speech path:nth-child(3n) {
+  animation-delay: 120ms;
+}
+.tab-icon.play.cleanup {
   transform-origin: 3px 21px;
   animation: icon-wave 620ms var(--spring);
 }
-.tab-icon.play.prompt path:nth-child(n + 3) {
+.tab-icon.play.cleanup path:nth-child(n + 3) {
+  transform-box: fill-box;
   transform-origin: center;
   animation: icon-pop 520ms var(--spring) 160ms backwards;
+}
+.tab-icon.play.keys {
+  transform-origin: 70% 30%;
+  animation: icon-key 720ms var(--spring);
 }
 .tab-icon.play.settings {
   animation: icon-gear 700ms var(--spring);
@@ -428,9 +524,9 @@ textarea,
     transform: rotate(-11deg);
   }
 }
-@keyframes icon-draw {
+@keyframes icon-dash {
   from {
-    stroke-dashoffset: 1;
+    stroke-dashoffset: 30;
     opacity: 0;
   }
 }
@@ -443,6 +539,11 @@ textarea,
   from {
     transform: scale(0) rotate(45deg);
     opacity: 0;
+  }
+}
+@keyframes icon-key {
+  from {
+    transform: rotate(-34deg);
   }
 }
 @keyframes icon-gear {

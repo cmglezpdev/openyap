@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { expect, test } from '@playwright/test'
+import { navigate } from './p8-helpers'
 import { cleanup, launch, temporaryUserData, windowByTitle } from './helpers'
 
 test('pause media defaults on, saves on change, and survives a reload', async () => {
@@ -9,7 +10,10 @@ test('pause media defaults on, saves on change, and survives a reload', async ()
 
   try {
     const page = await windowByTitle(app, 'OpenYap')
-    const checkbox = page.getByRole('checkbox', { name: 'Pause media while recording' })
+
+    await navigate(page, 'Settings')
+
+    const checkbox = page.getByRole('switch', { name: 'Pause media while recording' })
 
     await expect(checkbox).toBeChecked()
     await checkbox.uncheck()

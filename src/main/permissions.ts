@@ -1,25 +1,46 @@
 import { app, systemPreferences } from 'electron'
-import type { BrowserWindow } from 'electron'
+import type { BrowserWindow, WebContents } from 'electron'
 
-export function installPermissions(pill: BrowserWindow): void {
+export function installPermissions(pill: BrowserWindow, getMain: () => BrowserWindow | null): void {
   const contents = pill.webContents
-  const trusted = (url: string): boolean => url === contents.getURL()
+  const withoutHash = (url: string): string => url.split('#')[0] ?? ''
+
+  const trusted = (sender: WebContents | null, url: string): boolean => {
+    if (!sender || sender.isDestroyed() || !url) return false
+    if (sender === contents) return url === contents.getURL()
+
+    const main = getMain()
+
+    return (
+      main !== null &&
+      !main.isDestroyed() &&
+      sender === main.webContents &&
+      withoutHash(url) === withoutHash(sender.getURL())
+    )
+  }
+
+  // Copy buttons of the app window. It is write only: a page cannot read the clipboard.
+  const copies = (sender: WebContents | null, permission: string): boolean =>
+    permission === 'clipboard-sanitized-write' && sender !== contents
 
   contents.session.setPermissionCheckHandler(
     (sender, permission, _origin, details) =>
-      sender === contents &&
-      permission === 'media' &&
+      (copies(sender, permission) || (permission === 'media' && details.mediaType === 'audio')) &&
       details.isMainFrame &&
-      details.mediaType === 'audio' &&
-      trusted(details.requestingUrl ?? ''),
+      trusted(sender, details.requestingUrl ?? ''),
   )
 
   contents.session.setPermissionRequestHandler((sender, permission, callback, details) => {
+    if (copies(sender, permission)) {
+      callback(details.isMainFrame && trusted(sender, details.requestingUrl))
+
+      return
+    }
+
     if (
-      sender !== contents ||
       permission !== 'media' ||
       !details.isMainFrame ||
-      !trusted(details.requestingUrl) ||
+      !trusted(sender, details.requestingUrl) ||
       !('mediaTypes' in details) ||
       details.mediaTypes?.length !== 1 ||
       details.mediaTypes[0] !== 'audio'

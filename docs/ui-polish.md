@@ -1,6 +1,6 @@
 # UI polish tasks
 
-Tasks for the UI polish pull request on branch `t3/pill-history-ui`. The first round covers the pill, the History page, and the main window shell. Later rounds cover Analytics, Dictionary, Prompt, and Settings.
+Tasks for the UI polish pull requests. The first round, on `t3/pill-history-ui`, covers the pill, the History page, and the main window shell. The second round, on `t3/pages-redesign`, covers the sidebar groups, Analytics, Dictionary, the model pages, and Settings.
 
 ## Rules for every task
 
@@ -18,6 +18,13 @@ Tasks for the UI polish pull request on branch `t3/pill-history-ui`. The first r
 | Pill | [ui1-pill.html](prototypes/ui1-pill.html) | B, taller, with larger text. Shimmer and three bouncing dots replace the "…". |
 | Shell | [ui1-shell.html](prototypes/ui1-shell.html) | B, with a larger page title. Themes: gradient (default), graphite, and noise. |
 | History | [ui1-history.html](prototypes/ui1-history.html) | B, cozy, with amber for the raw text. |
+| Sidebar groups | [ui2-app.html](prototypes/ui2-app.html#nav=1&page=analytics) | Navigation 1: Workspace, Models, and Settings at the bottom. |
+| Analytics | [ui2-app.html](prototypes/ui2-app.html#nav=1&page=analytics) | A, overview then detail. |
+| Dictionary | [ui2-app.html](prototypes/ui2-app.html#nav=1&page=dictionary) | A, board. |
+| Speech to text, Cleanup, API keys | [ui2-app.html](prototypes/ui2-app.html#nav=1&page=cleanup) | A, list first. Prompt and test are a tab of Cleanup. |
+| Settings | [ui2-app.html](prototypes/ui2-app.html#nav=1&page=appearance) | A, macOS rows on one page. |
+
+The `ui2` prototype is built from [prototypes/ui2](prototypes/ui2) with `node docs/prototypes/ui2/build.mjs`. It keeps the rejected variants for history.
 
 ## Pill
 
@@ -90,4 +97,9 @@ Tasks for the UI polish pull request on branch `t3/pill-history-ui`. The first r
 | Can the user undo "Delete audio"? | No. The button asks for confirmation. |
 | How does the time read inside a day group? | Relative for today. The hour for other days, so "Yesterday" does not repeat under its own heading. |
 | Which Clear all confirmation? | A dialog. Press-and-hold is hard to discover. |
+| Why does the sidebar list the three model pages instead of one Models page with tabs? | One click to each, and the sidebar is not half empty. Move them into one page when the Workspace group grows. |
+| Does a prompt test count in Analytics? | No. Its result shows its own time and cost. Dictated test audio does not count either. |
+| Does OpenYap still remove keys that no model uses? | No. Keys have names and stay until the user deletes them. Delete has Undo. |
+| Where do model prices come from? | The public Vercel AI Gateway list. A compatible server has no prices, so the list shows a dash. |
+| What left Analytics? | Text search, the record ID filter, cumulative cost, year groups, and the comparison by kind. |
 | What does Re-transcribe replace? | The text of the same card. It never pastes. Its cost adds to the card. |

@@ -1,63 +1,75 @@
 import { useEffect, useState } from 'react'
+import type { ComponentType } from 'react'
 import { Shell } from './Shell'
+import { Page } from './components/page'
 import { Alert, AlertAction, AlertDescription } from './components/ui/alert'
 import { Button } from './components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from './components/ui/card'
 import { appPage } from '@shared/app-ipc'
 import type { AppEventPayload } from '@shared/app-ipc'
+import { closePopups } from '@/lib/close-popups'
 import { AnalyticsPage } from '@/analytics/AnalyticsPage'
+import { DictionaryPage } from './dictionary/DictionaryPage'
 import { HistoryPage } from './history/HistoryPage'
-import { DictionaryPage } from './DictionaryPage'
-import { PromptPage } from './PromptPage'
+import { CleanupPage } from './models/CleanupPage'
+import { KeysPage } from './models/KeysPage'
+import { SpeechPage } from './models/SpeechPage'
+import { useSettings } from './settings-context'
 import { SettingsPage } from './settings/SettingsPage'
 
+type AppPage = AppEventPayload<'navigate'>
+
+const pages: Record<AppPage, ComponentType> = {
+  history: HistoryPage,
+  analytics: AnalyticsPage,
+  dictionary: DictionaryPage,
+  speech: SpeechPage,
+  cleanup: CleanupPage,
+  keys: KeysPage,
+  settings: SettingsPage,
+}
+
+const hashPage = () => appPage.safeParse(location.hash.slice(1)).data ?? null
+
 export function App() {
+  const { settings, error: settingsError } = useSettings()
   const [accessibility, setAccessibility] = useState<'granted' | 'denied' | null>(null)
+  // The first answer stays, so clearing the model later does not bring onboarding back.
   const [configured, setConfigured] = useState<boolean | null>(null)
   const [granted, setGranted] = useState(false)
-  const [page, setPage] = useState<AppEventPayload<'navigate'> | null>(null)
-  const [visited, setVisited] = useState<Set<AppEventPayload<'navigate'>>>(new Set())
+  const [page, setPage] = useState(hashPage)
+  const [visited, setVisited] = useState<Set<AppPage>>(new Set())
   const showPages = granted || configured
 
+  if (configured === null && (settings || settingsError))
+    setConfigured(settings ? settings.models.transcription !== null : false)
+  if (page && !visited.has(page)) setVisited(new Set([...visited, page]))
+
   useEffect(() => {
-    let active = true
-
-    const navigate = (value: AppEventPayload<'navigate'>): void => {
-      location.hash = value
-    }
-
     const refresh = (): void => {
-      const parsed = appPage.safeParse(location.hash.slice(1))
+      const next = hashPage()
 
-      if (!parsed.success) return
+      if (!next) return
 
-      setPage(parsed.data)
-      setVisited((previous) => new Set([...previous, parsed.data]))
+      closePopups()
+      setPage(next)
     }
 
-    const off = window.openyapApp.onNavigate(navigate)
+    const off = window.openyapApp.onNavigate((value) => {
+      location.hash = value
+    })
 
     window.addEventListener('hashchange', refresh)
-    if (appPage.safeParse(location.hash.slice(1)).success) refresh()
-
-    void window.openyapApp
-      .getSettings()
-      .then((reply) => reply.ok && reply.value.models.transcription !== null)
-      .catch(() => false)
-      .then((configured) => {
-        if (!active) return
-
-        setConfigured(configured)
-        if (!appPage.safeParse(location.hash.slice(1)).success)
-          navigate(configured ? 'history' : 'settings')
-      })
 
     return () => {
-      active = false
       off()
       window.removeEventListener('hashchange', refresh)
     }
   }, [])
+
+  useEffect(() => {
+    if (configured !== null && !hashPage()) location.hash = configured ? 'history' : 'speech'
+  }, [configured])
 
   const [error, setError] = useState('')
 
@@ -110,9 +122,11 @@ export function App() {
       })
   }
 
-  const alert = error && (
+  const problem = error || settingsError
+
+  const alert = problem && (
     <Alert variant="destructive">
-      <AlertDescription>{error}</AlertDescription>
+      <AlertDescription>{problem}</AlertDescription>
     </Alert>
   )
 
@@ -121,7 +135,7 @@ export function App() {
     return (
       <Shell page={page}>
         {(accessibility === 'denied' || alert) && (
-          <div className="space-y-2 px-6 pt-2">
+          <div className="space-y-2 px-(--gutter) pt-1 pb-2">
             {accessibility === 'denied' && (
               <Alert role="status">
                 <AlertDescription>
@@ -138,31 +152,17 @@ export function App() {
             {alert}
           </div>
         )}
-        {visited.has('settings') && (
-          <div hidden={page !== 'settings'} className="page-enter shell-page">
-            <SettingsPage />
-          </div>
-        )}
-        {visited.has('dictionary') && (
-          <div hidden={page !== 'dictionary'} className="page-enter shell-page">
-            <DictionaryPage />
-          </div>
-        )}
-        {visited.has('prompt') && (
-          <div hidden={page !== 'prompt'} className="page-enter shell-page">
-            <PromptPage />
-          </div>
-        )}
-        {visited.has('analytics') && (
-          <div hidden={page !== 'analytics'} className="page-enter shell-page">
-            <AnalyticsPage />
-          </div>
-        )}
-        {visited.has('history') && (
-          <div hidden={page !== 'history'} className="page-enter shell-page">
-            <HistoryPage active={page === 'history'} />
-          </div>
-        )}
+        {appPage.options.map((name) => {
+          const Content = pages[name]
+
+          return (
+            visited.has(name) && (
+              <Page key={name} active={page === name}>
+                <Content />
+              </Page>
+            )
+          )
+        })}
       </Shell>
     )
 

@@ -1,0 +1,6 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+reviews:
+  # Prototypes are throwaway mockups that only need to look right, and evidence is captured output.
+  path_filters:
+    - '!docs/prototypes/**'
+    - '!docs/evidence/**'

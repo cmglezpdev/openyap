@@ -24,10 +24,25 @@ const sounds: Record<Exclude<RecordingSound, 'off'>, Record<SoundCue, string>> =
 export function createSoundPlayer() {
   let context: AudioContext | undefined
   const buffers = new Map<string, Promise<AudioBuffer>>()
+  const sources = new Set<AudioBufferSourceNode>()
+  let generation = 0
 
   return {
+    stop(): void {
+      generation++
+      for (const source of sources) source.stop()
+      sources.clear()
+    },
+    dispose(): void {
+      generation++
+      for (const source of sources) source.stop()
+      sources.clear()
+      void context?.close()
+    },
     async play(sound: RecordingSound, cue: SoundCue): Promise<void> {
       if (sound === 'off') return
+
+      const current = generation
 
       const audio = (context ??= new AudioContext())
       const asset = sounds[sound][cue]
@@ -43,6 +58,9 @@ export function createSoundPlayer() {
       }
 
       const [decoded] = await Promise.all([buffer, audio.resume()])
+
+      if (current !== generation) return
+
       const source = audio.createBufferSource()
 
       source.buffer = decoded
@@ -50,12 +68,14 @@ export function createSoundPlayer() {
 
       const ended = new Promise<void>((resolve) => {
         source.onended = () => {
+          sources.delete(source)
           source.disconnect()
           resolve()
         }
       })
 
       source.start()
+      sources.add(source)
       performance.mark(`openyap:sound:${cue}:${sound}`)
       await ended
     },

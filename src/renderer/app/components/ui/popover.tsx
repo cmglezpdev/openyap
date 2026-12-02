@@ -16,8 +16,12 @@ function PopoverContent({
   alignOffset = 0,
   side = "bottom",
   sideOffset = 4,
+  flush = false,
   ...props
-}: PopoverPrimitive.Popup.Props &
+}: PopoverPrimitive.Popup.Props & {
+  /** No padding and no width of its own, for a Command, a calendar or a list. */
+  flush?: boolean
+} &
   Pick<
     PopoverPrimitive.Positioner.Props,
     "align" | "alignOffset" | "side" | "sideOffset"
@@ -29,12 +33,15 @@ function PopoverContent({
         alignOffset={alignOffset}
         side={side}
         sideOffset={sideOffset}
+        // A popup that is too tall scrolls. It never goes to the left or the right of its button.
+        collisionAvoidance={{ fallbackAxisSide: "none" }}
         className="isolate z-50"
       >
         <PopoverPrimitive.Popup
           data-slot="popover-content"
           className={cn(
-            "popup z-50 flex max-h-(--available-height) w-72 flex-col gap-2.5 overflow-y-auto rounded-lg bg-popover p-3.5 text-sm text-popover-foreground shadow-md ring-1 ring-foreground/10 outline-hidden duration-100 data-[side=bottom]:slide-in-from-top-2 data-[side=inline-end]:slide-in-from-left-2 data-[side=inline-start]:slide-in-from-right-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2",
+            "popup z-50 flex max-h-(--available-height) flex-col overflow-y-auto rounded-lg bg-popover text-sm text-popover-foreground shadow-popover outline-hidden [scrollbar-color:var(--input)_transparent] [scrollbar-width:thin]",
+            !flush && "w-72 gap-2.5 p-3.5",
             className
           )}
           {...props}

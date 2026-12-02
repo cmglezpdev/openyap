@@ -4,7 +4,7 @@ import { app, clipboard, nativeTheme, shell } from 'electron'
 import { registerAppIpc, sendApp } from './app-ipc'
 import { createHistoryManagement } from './history-management'
 import { recordingPath, removeReleasedAudio } from './audio-files'
-import { createAppHandlers, pruneUnusedKeys } from './app-handlers'
+import { createAppHandlers } from './app-handlers'
 import { providers } from './providers'
 import { connectCapture } from './capture'
 import { createHotkeyConfig } from './hotkey-config'
@@ -17,6 +17,7 @@ import { createSettingsStore } from './storage/settings'
 import { startInBackground } from './windows/background'
 import { createPill, loadPill } from './windows/pill'
 import { createMainWindow } from './windows/main'
+import { installPermissions } from './permissions'
 import { createTray } from './windows/tray'
 
 startInBackground()
@@ -47,10 +48,6 @@ void app.whenReady().then(async () => {
     console.error('Migrating key bindings failed', error)
   })
 
-  await pruneUnusedKeys(settings, secrets).catch((error) => {
-    console.error('Pruning unused keys failed', error)
-  })
-
   const hotkeys = createHotkeyConfig({ settings, platform })
 
   const resumeHotkeys = (): void => {
@@ -59,13 +56,15 @@ void app.whenReady().then(async () => {
 
   const main = createMainWindow(resumeHotkeys, settings)
 
+  installPermissions(pill, main.get)
+
   const { dictation, actions, toggle } = connectCapture(
     pill,
     userData,
     settings,
     secrets,
     () => {
-      main.open('settings')
+      main.open('speech')
     },
     platform,
     history,

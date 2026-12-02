@@ -1,63 +1,20 @@
-import { useEffect, useState } from 'react'
-import type { SettingsView } from '@shared/app-ipc'
-import { Alert, AlertDescription } from '@/components/ui/alert'
-import { HotkeyCard } from './HotkeyCard'
-import { ModelCard } from './ModelCard'
-import { ProjectsCard } from './ProjectsCard'
-import { AppearanceCard } from './AppearanceCard'
-import { SoundCard } from './SoundCard'
+import { useSettings } from '@/settings-context'
+import { Appearance } from './Appearance'
+import { Hotkeys } from './Hotkeys'
+import { Sound } from './Sound'
+import { Projects } from './Projects'
 
 export function SettingsPage() {
-  const [settings, setSettings] = useState<SettingsView | null>(null)
-  const [error, setError] = useState('')
+  const { settings } = useSettings()
 
-  useEffect(() => {
-    void window.openyapApp
-      .getSettings()
-      .then((reply) => {
-        if (reply.ok) setSettings(reply.value)
-        else setError(reply.error)
-      })
-      .catch(() => {
-        setError('Could not load settings')
-      })
-  }, [])
+  if (!settings) return null
 
   return (
-    <main className="px-6 pb-7 pt-2">
-      {error && (
-        <Alert variant="destructive">
-          <AlertDescription>{error}</AlertDescription>
-        </Alert>
-      )}
-      {settings && (
-        <div className="grid gap-5 md:grid-cols-2">
-          <AppearanceCard value={settings.theme} onSaved={setSettings} />
-          {(['transcription', 'cleanup'] as const).map((role) => (
-            <ModelCard
-              key={role}
-              role={role}
-              config={settings.models[role]}
-              keys={settings.keys}
-              onSaved={setSettings}
-              onKeyAdded={(key) => {
-                setSettings((current) => current && { ...current, keys: [...current.keys, key] })
-              }}
-            />
-          ))}
-          <ProjectsCard rules={settings.projectRules} onSaved={setSettings} />
-          <HotkeyCard hotkeys={settings.hotkeys} onSaved={setSettings} />
-          <SoundCard
-            sound={settings.recordingSound}
-            pauseMedia={settings.pauseMedia}
-            onSaved={setSettings}
-          />
-        </div>
-      )}
-      <p className="mt-5 text-xs text-muted-foreground">
-        API keys are encrypted with macOS Keychain. Dictated text is pasted into the focused app.
-        Your clipboard is restored afterward.
-      </p>
-    </main>
+    <div className="mt-2.5 grid gap-10">
+      <Appearance value={settings.theme} />
+      <Hotkeys hotkeys={settings.hotkeys} />
+      <Sound sound={settings.recordingSound} pauseMedia={settings.pauseMedia} />
+      <Projects rules={settings.projectRules} />
+    </div>
   )
 }

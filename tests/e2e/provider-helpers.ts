@@ -2,6 +2,7 @@ import { readdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { expect } from '@playwright/test'
 import type { ElectronApplication, Page } from '@playwright/test'
+import type { ProviderKind } from '@shared/settings'
 
 export async function saveClipboard(app: ElectronApplication) {
   const saved = await app.evaluate(async ({ clipboard }) =>
@@ -62,44 +63,57 @@ export async function restoreClipboard(
   }, saved)
 }
 
+/** Saves a key and models over IPC, so no page has to look a certain way, and reloads the window. */
+export async function configureModels(
+  page: Page,
+  source: { provider: ProviderKind; baseUrl: string | null },
+  key: string,
+  models: { transcription?: string; cleanup?: string },
+): Promise<void> {
+  await page.evaluate(
+    async ({ source, key, models }) => {
+      const added = await window.openyapApp.addKey({ name: 'E2E key', key, ...source })
+
+      if (!added.ok) throw new Error(added.error)
+
+      for (const role of ['transcription', 'cleanup'] as const) {
+        const model = models[role]
+
+        if (!model) continue
+
+        const saved = await window.openyapApp.saveModelConfig({
+          role,
+          config:
+            source.provider === 'gateway'
+              ? { provider: 'gateway', baseUrl: null, keyRef: added.value.ref, model }
+              : {
+                  provider: 'openai-compatible',
+                  baseUrl: source.baseUrl,
+                  keyRef: added.value.ref,
+                  model,
+                },
+        })
+
+        if (!saved.ok) throw new Error(saved.error)
+      }
+    },
+    { source, key, models },
+  )
+
+  await page.reload()
+  await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible()
+}
+
 export async function configureCompatible(
   page: Page,
   url: string,
   key: string,
   roles: readonly ('Transcription' | 'Cleanup')[] = ['Transcription', 'Cleanup'],
 ): Promise<void> {
-  for (const role of roles) {
-    const card = page.locator(`[data-slot="card"][aria-label="${role}"]`)
-
-    await card.getByLabel('Provider', { exact: true }).selectOption('openai-compatible')
-    await card.getByLabel('Base URL', { exact: true }).fill(url)
-    if (role === 'Transcription') {
-      await card.getByLabel('New API key', { exact: true }).fill(key)
-      await card.getByRole('button', { name: 'Add key', exact: true }).click()
-
-      await expect
-        .poll(() =>
-          card
-            .getByLabel('New API key', { exact: true })
-            .evaluate((input) => input instanceof HTMLInputElement && input.value.length === 0),
-        )
-        .toBe(true)
-    } else
-      await card
-        .getByLabel('Stored key', { exact: true })
-        .selectOption({ label: `••••${key.slice(-4)}` })
-
-    await card.getByRole('button', { name: 'Load models', exact: true }).click()
-    await expect(card.locator('datalist option')).toHaveCount(2)
-
-    await card
-      .getByLabel('Model', { exact: true })
-      .fill(role === 'Transcription' ? 'whisper-1' : 'cleanup-model')
-
-    await card.getByRole('button', { name: 'Save', exact: true }).click()
-    await expect(card.getByRole('status')).toHaveText('Saved')
-    await expect(card.getByRole('button', { name: 'Save', exact: true })).toBeEnabled()
-  }
+  await configureModels(page, { provider: 'openai-compatible', baseUrl: url }, key, {
+    ...(roles.includes('Transcription') ? { transcription: 'whisper-1' } : {}),
+    ...(roles.includes('Cleanup') ? { cleanup: 'cleanup-model' } : {}),
+  })
 }
 
 export async function keyMatches(directory: string, key: string): Promise<string[]> {

@@ -27,7 +27,8 @@ Version 0.1 includes:
 - Two independent model configurations, one for transcription and one for cleanup. Each has its own provider kind, base URL, key, and model.
 - The target app of each dictation, and the project when OpenYap can infer it from the window title.
 - A model picker filled from each provider's model list.
-- A configurable cleanup prompt and a dictionary of custom words.
+- A configurable cleanup prompt with a test, and a dictionary of custom words.
+- Named API keys that each role chooses from.
 - Pause and resume of system media.
 - A history of dictations and an analytics dashboard.
 
@@ -314,7 +315,7 @@ Result: yes, without the fallback, but not with the candidate. The CoreAudio fla
 
 Added after a manual test of the first version:
 
-- [x] Without a transcription model, the pill is disabled and records nothing. Hover shows `Set up a transcription API key in Settings first.` A toggle shows the same hint for 6 s, and a click opens Settings. Saving a transcription model enables the pill with no restart. Evidence: `the pill is disabled on first launch, shows setup help, records nothing, and enables when transcription is saved` in `tests/e2e/notices.spec.ts`, passed, and `an unconfigured transcription rejects toggle, starts no session, and shows the setup notice` in `src/main/capture-controller.test.ts`, passed. See [disabled](evidence/p4-pill-disabled.png) and [hint](evidence/p4-pill-setup-popup.png).
+- [x] Without a transcription model, the pill is disabled and records nothing. Hover shows `Choose a speech to text model first.` A toggle shows the same hint for 6 s, and a click opens Speech to text. Saving a transcription model enables the pill with no restart. Evidence: `the pill is disabled on first launch, shows setup help, records nothing, and enables when transcription is saved` in `tests/e2e/notices.spec.ts`, passed, and `an unconfigured transcription rejects toggle, starts no session, and shows the setup notice` in `src/main/capture-controller.test.ts`, passed. See [disabled](evidence/p4-pill-disabled.png) and [hint](evidence/p4-pill-setup-popup.png).
 - [x] Without a cleanup model, the raw transcript is delivered with no error and the audio stays. Evidence: `src/main/capture-controller.test.ts`. The updated expectation in `tests/e2e/notices.spec.ts` has not been run for this change.
 - [x] A failed cleanup delivers the raw transcript, shows the error, and keeps the audio. Evidence: `a failed cleanup delivers the raw transcript, reports the cleanup error, and keeps the audio` in `src/main/capture-controller.test.ts`, passed. No live test covers this case.
 - [x] A failed transcription or delivery shows an `Error` popup above the pill and keeps the audio. Evidence: `a transcription provider error shows the Error popup with its reason and keeps the audio` in `tests/e2e/notices.spec.ts`, passed. See [the popup](evidence/p4-pill-error-popup.png). Microphone and save errors use the same popup.
@@ -323,7 +324,7 @@ Added after a manual test of the first version:
 
 Added after the review before merge:
 
-- [x] An invalid `settings.json` is moved aside and never costs a stored key. Evidence: `invalid settings survive launch, pill drag, quit, and relaunch without losing keys` in `src/main/app-handlers.test.ts`, passed. Keys with no model that uses them are now kept until a later launch that has at least one model saved.
+- [x] An invalid `settings.json` is moved aside and never costs a stored key. Evidence: `invalid settings survive launch, pill drag, quit, and relaunch without losing keys` in `src/main/app-handlers.test.ts`, passed. Keys with no model that uses them stay until the user deletes them. The test that deletes them at launch is gone.
 - [x] One key that cannot be decrypted does not block Settings. Evidence: `listing new keys never decrypts and legacy unreadable keys do not hide healthy keys` in `src/main/secrets/store.test.ts` and `an unreadable key stays visible and can be replaced while Save and Clear succeed` in `tests/e2e/settings.spec.ts`, passed.
 - [x] The pill returns to its exact place after a notice closes at a screen edge. Evidence: `a notice resize returns the pill to its exact anchor at screen edges` and `a drag moves the window even when the size comes from its current bounds` in `src/main/windows/position.test.ts`, passed. Not seen on a real screen edge.
 - [x] Changing the provider or the base URL clears the selected key, and Gateway accepts no base URL. Evidence: `changing provider or base URL clears the selected stored key until explicitly reselected` in `src/renderer/app/settings/form.test.ts` and `Gateway IPC rejects a custom base URL for listing and saving before provider access` in `src/main/app-handlers.test.ts`, passed. A key is still not bound to one host. P8 has that box.

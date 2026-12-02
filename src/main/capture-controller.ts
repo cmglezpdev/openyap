@@ -10,7 +10,7 @@ export const noticeLifetimeMs = 6000
 
 const setupNotice: PillNotice = {
   kind: 'setup',
-  message: 'Set up a transcription API key in Settings first.',
+  message: 'Choose a speech to text model first.',
 }
 
 export type PillSnapshot = Pick<PillEvents, 'sessions' | 'notice' | 'configured' | 'recordingSound'>

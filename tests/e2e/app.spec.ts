@@ -37,7 +37,7 @@ test('closing hides the main window and activating shows the same page while the
   try {
     const window = await windowByTitle(app, 'OpenYap')
 
-    await window.getByRole('link', { name: 'Prompt', exact: true }).click()
+    await window.getByRole('link', { name: 'API keys', exact: true }).click()
 
     await app.evaluate(({ BrowserWindow }) => {
       BrowserWindow.getAllWindows()
@@ -72,7 +72,7 @@ test('closing hides the main window and activating shows the same page while the
 
     const reopened = await windowByTitle(app, 'OpenYap')
 
-    await expect(reopened.getByRole('heading', { name: 'Prompt', exact: true })).toBeVisible()
+    await expect(reopened.getByRole('heading', { name: 'API keys', exact: true })).toBeVisible()
 
     await expect
       .poll(() =>

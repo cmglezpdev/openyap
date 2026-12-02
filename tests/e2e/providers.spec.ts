@@ -20,6 +20,7 @@ import {
   restoreClipboard,
   saveClipboard,
 } from './provider-helpers'
+import { navigate } from './p8-helpers'
 
 const exec = promisify(execFile)
 
@@ -156,51 +157,35 @@ test('with a real Gateway key, record a sentence that contains a dictionary word
   try {
     const page = await windowByTitle(app, 'OpenYap')
 
-    for (const role of ['Transcription', 'Cleanup']) {
-      const card = page.locator(`[data-slot="card"][aria-label="${role}"]`)
+    await navigate(page, 'API keys')
+    await page.getByRole('button', { name: 'Add key', exact: true }).click()
+    await page.getByLabel('Name', { exact: true }).fill('Live gateway')
+    await page.getByLabel('API key', { exact: true }).fill(key)
 
-      await card.getByLabel('Provider', { exact: true }).selectOption('gateway')
-      if (role === 'Transcription') {
-        await card.getByLabel('New API key', { exact: true }).fill(key)
-        await card.getByRole('button', { name: 'Add key', exact: true }).click()
+    await page
+      .getByRole('region', { name: 'New key' })
+      .getByRole('button', { name: 'Add key', exact: true })
+      .click()
 
-        await expect
-          .poll(() =>
-            card
-              .getByLabel('New API key', { exact: true })
-              .evaluate((input) => input instanceof HTMLInputElement && input.value.length === 0),
-          )
-          .toBe(true)
-      } else
-        await card
-          .getByLabel('Stored key', { exact: true })
-          .selectOption({ label: `••••${key.slice(-4)}` })
+    await expect(page.getByText(`••••${key.slice(-4)}`)).toBeVisible()
 
-      await card.getByRole('button', { name: 'Load models', exact: true }).click()
-
-      await expect
-        .poll(() => card.locator('datalist option').count(), { timeout: 30_000 })
-        .toBeGreaterThan(0)
-
-      const ids = await card
-        .locator('datalist option')
-        .evaluateAll((options) => options.map((option) => option.getAttribute('value') ?? ''))
-
+    for (const role of ['Speech to text', 'Cleanup'] as const) {
       const requested =
-        role === 'Transcription'
+        role === 'Speech to text'
           ? process.env.OPENYAP_TRANSCRIPTION_MODEL
           : process.env.OPENYAP_CLEANUP_MODEL
 
-      const preferred = role === 'Transcription' ? 'openai/whisper-1' : 'openai/gpt-4o-mini'
-      const model = requested ?? (ids.includes(preferred) ? preferred : ids[0])
+      const model =
+        requested ?? (role === 'Speech to text' ? 'openai/whisper-1' : 'openai/gpt-4o-mini')
 
-      if (!model || !ids.includes(model))
-        throw new Error(`Requested ${role} model is absent from the live Gateway list`)
+      await navigate(page, role)
 
+      const row = page.locator(`.shell-page:not([hidden]) [data-model="${model}"]`)
+
+      await expect(row).toBeAttached({ timeout: 30_000 })
       console.log(`${role} live Gateway model: ${model}`)
-      await card.getByLabel('Model', { exact: true }).fill(model)
-      await card.getByRole('button', { name: 'Save', exact: true }).click()
-      await expect(card.getByRole('status')).toHaveText('Saved')
+      await row.getByRole('radio').click()
+      await expect(row.getByRole('radio')).toBeChecked()
     }
 
     const pill = await windowByTitle(app, 'OpenYap Pill')

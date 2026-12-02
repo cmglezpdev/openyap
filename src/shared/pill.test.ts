@@ -44,7 +44,7 @@ test('the expanded notice is capped at ten lines and a setup hint always shows i
 
   const setup: PillNotice = {
     kind: 'setup',
-    message: 'Set up a transcription API key in Settings first.',
+    message: 'Choose a speech to text model first.',
   }
 
   expect(noticeExpanded(setup, false)).toBe(true)

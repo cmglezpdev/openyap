@@ -15,6 +15,8 @@ const alertVariants = cva(
         default: "",
         inline:
           "rounded-none border-0 bg-transparent p-0 text-xs *:data-[slot=alert-description]:text-xs *:[svg:not([class*='size-'])]:size-3.5",
+        // One line inside a card.
+        sm: "flex min-h-8 items-center gap-1.5 rounded-[7px] border-0 bg-foreground/6 py-1 pr-1 pl-2 text-xs has-data-[slot=alert-action]:gap-x-1.5 has-[>svg]:gap-x-1.5 *:data-[slot=alert-description]:flex-1 *:data-[slot=alert-description]:text-xs *:data-[slot=alert-description]:text-current *:[svg]:translate-y-0 *:[svg:not([class*='size-'])]:size-3.25",
       },
     },
     defaultVariants: {

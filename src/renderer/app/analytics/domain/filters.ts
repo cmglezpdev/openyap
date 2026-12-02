@@ -1,119 +1,134 @@
-import { localDate, nextDay } from '@/analytics/domain/dates'
-import type { NumberFilter, UsageFilters } from '@/analytics/domain/types'
-import type { UsageRecord } from '@shared/usage'
+import type { UsageRow } from '@/analytics/domain/rows'
 
-export function emptyFilters(): UsageFilters {
-  const range = (): NumberFilter => ({ operator: 'between', min: '', max: '' })
+export const numberKeys = ['cost', 'audio', 'latency', 'words'] as const
+
+export type NumberKey = (typeof numberKeys)[number]
+
+/** Both ends belong to the range. An open end is Infinity. */
+export type NumberRange = [low: number, high: number]
+
+export const numberOf: Record<NumberKey, (row: UsageRow) => number | null> = {
+  cost: (row) => row.costUsd,
+  audio: (row) => row.audioSeconds,
+  latency: (row) => row.elapsedMs,
+  words: (row) => row.words,
+}
+
+export type UsageFilters = {
+  kind: 'all' | 'transcription' | 'cleanup'
+  costAvailability: 'all' | 'known' | 'unknown'
+  models: string[]
+  apps: string[]
+  projects: string[]
+  ranges: Partial<Record<NumberKey, NumberRange>>
+}
+
+export type ListFilter = 'models' | 'apps' | 'projects'
+
+const listValue: Record<ListFilter, (row: UsageRow) => string> = {
+  models: (row) => row.model,
+  apps: (row) => row.app,
+  projects: (row) => row.project,
+}
+
+export const emptyFilters = (): UsageFilters => ({
+  kind: 'all',
+  costAvailability: 'all',
+  models: [],
+  apps: [],
+  projects: [],
+  ranges: {},
+})
+
+// A request without the value is never inside a range.
+function inRange(value: number | null, range: NumberRange | undefined): boolean {
+  return !range || (value !== null && value >= range[0] && value <= range[1])
+}
+
+export function filterRequests(rows: UsageRow[], filters: UsageFilters): UsageRow[] {
+  if (!filterCount(filters)) return rows
+
+  return rows.filter(
+    (row) =>
+      (filters.kind === 'all' || row.kind === filters.kind) &&
+      (filters.costAvailability === 'all' ||
+        (filters.costAvailability === 'known') === (row.costUsd !== null)) &&
+      (!filters.models.length || filters.models.includes(row.model)) &&
+      (!filters.apps.length || filters.apps.includes(row.app)) &&
+      (!filters.projects.length || filters.projects.includes(row.project)) &&
+      numberKeys.every((key) => inRange(numberOf[key](row), filters.ranges[key])),
+  )
+}
+
+export function filterCount(filters: UsageFilters): number {
+  return (
+    Number(filters.kind !== 'all') +
+    Number(filters.costAvailability !== 'all') +
+    filters.models.length +
+    filters.apps.length +
+    filters.projects.length +
+    Object.keys(filters.ranges).length
+  )
+}
+
+export function toggleFilter(filters: UsageFilters, key: ListFilter, value: string): UsageFilters {
+  const list = filters[key]
 
   return {
-    from: '',
-    to: '',
-    kind: 'all',
-    models: [],
-    query: '',
-    identifier: '',
-    costAvailability: 'all',
-    cost: range(),
-    audio: range(),
-    elapsed: range(),
+    ...filters,
+    [key]: list.includes(value) ? list.filter((item) => item !== value) : [...list, value],
   }
 }
 
-export function filterErrors(filters: UsageFilters): string[] {
-  const errors: string[] = []
+/** Null removes the range. */
+export function withRange(
+  filters: UsageFilters,
+  key: NumberKey,
+  range: NumberRange | null,
+): UsageFilters {
+  const ranges = { ...filters.ranges }
 
-  if (filters.from && filters.to && filters.from > filters.to)
-    errors.push('The start date must be on or before the end date.')
+  if (range) ranges[key] = range
+  else delete ranges[key]
 
-  for (const [label, range] of [
-    ['Cost', filters.cost],
-    ['Audio', filters.audio],
-    ['Elapsed', filters.elapsed],
-  ] as const) {
-    const values = range.operator === 'between' ? [range.min, range.max] : [range.min]
+  return { ...filters, ranges }
+}
 
-    if (
-      values.some((value) => value !== '' && (!Number.isFinite(Number(value)) || Number(value) < 0))
-    )
-      errors.push(`${label}: use positive numbers or zero.`)
+/** Counts per value in the rows, most used first. The chosen values stay even without rows. */
+export function listCounts(
+  rows: UsageRow[],
+  key: ListFilter,
+  chosen: string[],
+): [value: string, count: number][] {
+  const counts = new Map<string, number>()
 
-    if (
-      range.operator === 'between' &&
-      range.min !== '' &&
-      range.max !== '' &&
-      Number(range.min) > Number(range.max)
-    )
-      errors.push(`${label}: the minimum exceeds the maximum.`)
+  for (const row of rows) {
+    const value = listValue[key](row)
+
+    counts.set(value, (counts.get(value) ?? 0) + 1)
   }
 
-  return errors
+  for (const value of chosen) if (!counts.has(value)) counts.set(value, 0)
+
+  return [...counts].sort((a, b) => b[1] - a[1])
 }
 
-function matchesNumber(value: number | null, filter: NumberFilter): boolean {
-  const { operator, min, max } = filter
+/** A round top for a slider that holds every value. */
+export function niceTop(max: number): number {
+  const power = 10 ** Math.floor(Math.log10(max || 1))
+  const step = [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10].find((item) => item * power >= max) ?? 10
 
-  if (min === '' && (operator !== 'between' || max === '')) return true
-  if (value === null) return false
-  if (operator === 'gt') return value > Number(min)
-  if (operator === 'lt') return value < Number(min)
-
-  return (min === '' || value >= Number(min)) && (max === '' || value <= Number(max))
+  return Number((step * power).toPrecision(6))
 }
 
-export function filterRequests<T extends UsageRecord>(requests: T[], filters: UsageFilters): T[] {
-  if (filterErrors(filters).length) return []
+export function histogram(values: number[], top: number, size: number): number[] {
+  const bins = new Array<number>(size).fill(0)
 
-  const from = filters.from ? localDate(filters.from).getTime() : -Infinity
-  const to = filters.to ? nextDay(localDate(filters.to)).getTime() : Infinity
-  const query = filters.query.trim().toLocaleLowerCase()
-  const identifier = filters.identifier.trim()
+  for (const value of values) {
+    const index = Math.min(size - 1, Math.floor((value / top) * size))
 
-  return requests.filter((row) => {
-    const timestamp = new Date(row.createdAt).getTime()
-
-    return (
-      timestamp >= from &&
-      timestamp < to &&
-      (filters.kind === 'all' || row.kind === filters.kind) &&
-      (!filters.models.length || filters.models.includes(row.model)) &&
-      (!query || row.text.toLocaleLowerCase().includes(query)) &&
-      (!identifier || String(row.id) === identifier) &&
-      (filters.costAvailability === 'all' ||
-        (filters.costAvailability === 'known' ? row.costUsd !== null : row.costUsd === null)) &&
-      matchesNumber(row.costUsd, filters.cost) &&
-      matchesNumber(row.audioSeconds, filters.audio) &&
-      matchesNumber(row.elapsedMs, filters.elapsed)
-    )
-  })
-}
-
-export function activeFilterLabels(filters: UsageFilters): string[] {
-  const labels: string[] = []
-
-  if (filters.from || filters.to)
-    labels.push(`${filters.from || 'Start'} → ${filters.to || 'Today'}`)
-
-  if (filters.kind !== 'all')
-    labels.push(filters.kind === 'transcription' ? 'Transcription' : 'Cleanup')
-
-  if (filters.models.length) labels.push(`${filters.models.length} model(s)`)
-  if (filters.query.trim()) labels.push(`Text: ${filters.query.trim()}`)
-  if (filters.identifier.trim()) labels.push(`ID: ${filters.identifier.trim()}`)
-
-  if (filters.costAvailability !== 'all')
-    labels.push(filters.costAvailability === 'known' ? 'With cost' : 'Without cost')
-
-  for (const [label, range] of [
-    ['USD', filters.cost],
-    ['Audio, s', filters.audio],
-    ['Elapsed, ms', filters.elapsed],
-  ] as const) {
-    if (range.operator === 'between' && (range.min || range.max))
-      labels.push(`${label}: ${range.min || '0'} to ${range.max || '∞'}`)
-
-    if (range.operator !== 'between' && range.min)
-      labels.push(`${label} ${range.operator === 'gt' ? '>' : '<'} ${range.min}`)
+    bins[index] = (bins[index] ?? 0) + 1
   }
 
-  return labels
+  return bins
 }

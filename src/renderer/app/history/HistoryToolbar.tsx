@@ -3,7 +3,9 @@ import { HardDrive, ListFilter, Search, Trash2, X } from 'lucide-react'
 import { toast } from 'sonner'
 import type { HistoryQuery } from '@shared/history'
 import type { RequestOutput } from '@shared/app-ipc'
+import { StickyBar } from '@/components/page'
 import { Badge } from '@/components/ui/badge'
+import { Chip } from '@/components/ui/chip'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -170,8 +172,6 @@ export function HistoryToolbar({
   refresh,
 }: Props) {
   const input = useRef<HTMLInputElement>(null)
-  const toolbar = useRef<HTMLDivElement>(null)
-  const [scrolled, setScrolled] = useState(false)
   const [clear, setClear] = useState(false)
   const [clearing, setClearing] = useState(false)
   const count = query.apps.length + query.projects.length
@@ -205,24 +205,8 @@ export function HistoryToolbar({
     return () => window.removeEventListener('keydown', shortcut)
   }, [active])
 
-  useEffect(() => {
-    const scroll = toolbar.current?.closest('.shell-page')
-
-    if (!scroll) return
-
-    const update = () => setScrolled(scroll.scrollTop > 4)
-
-    scroll.addEventListener('scroll', update, { passive: true })
-
-    return () => scroll.removeEventListener('scroll', update)
-  }, [])
-
   return (
-    <div
-      ref={toolbar}
-      data-scrolled={scrolled}
-      className="sticky top-0 z-6 -mx-6 bg-card px-6 pt-3.5 pb-2.5 transition-shadow duration-200 data-[scrolled=true]:shadow-scrolled max-[780px]:-mx-4.5 max-[780px]:px-4.5"
-    >
+    <StickyBar>
       <div className="flex items-center gap-2 max-[780px]:flex-wrap">
         <InputGroup className="min-w-32.5 flex-1 max-[780px]:basis-full">
           <InputGroupAddon>
@@ -346,30 +330,22 @@ export function HistoryToolbar({
       {count > 0 && (
         <div className="flex flex-wrap items-center gap-1.5 pt-2.5">
           {query.apps.map((id) => (
-            <Badge key={id} variant="chip">
+            <Chip
+              key={id}
+              removeLabel={`Remove ${filters.apps.find((app) => app.bundleId === id)?.appName ?? id} filter`}
+              onRemove={() => toggle('apps', id)}
+            >
               {filters.apps.find((app) => app.bundleId === id)?.appName ?? id}
-              <Button
-                variant="ghost"
-                size="icon-2xs"
-                aria-label={`Remove ${filters.apps.find((app) => app.bundleId === id)?.appName ?? id} filter`}
-                onClick={() => toggle('apps', id)}
-              >
-                <X />
-              </Button>
-            </Badge>
+            </Chip>
           ))}
           {query.projects.map((project) => (
-            <Badge key={project} variant="chip">
+            <Chip
+              key={project}
+              removeLabel={`Remove ${project} filter`}
+              onRemove={() => toggle('projects', project)}
+            >
               {project}
-              <Button
-                variant="ghost"
-                size="icon-2xs"
-                aria-label={`Remove ${project} filter`}
-                onClick={() => toggle('projects', project)}
-              >
-                <X />
-              </Button>
-            </Badge>
+            </Chip>
           ))}
           <Button variant="ghost" size="sm" onClick={() => change({ apps: [], projects: [] })}>
             Clear filters
@@ -377,6 +353,6 @@ export function HistoryToolbar({
           <span className="ml-auto text-xs text-muted-foreground">{total} dictations</span>
         </div>
       )}
-    </div>
+    </StickyBar>
   )
 }

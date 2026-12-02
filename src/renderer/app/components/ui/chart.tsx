@@ -1,370 +1,174 @@
-import * as React from "react"
-import { cn } from "cn"
-import * as RechartsPrimitive from "recharts"
-import type { TooltipValueType } from "recharts"
+import * as React from 'react'
+import { createPortal } from 'react-dom'
+import type { BarShapeProps } from 'recharts'
+import { cn } from 'cn'
 
-// Format: { THEME_NAME: CSS_SELECTOR }
-const THEMES = { light: "", dark: ".dark" } as const
-
-const INITIAL_DIMENSION = { width: 320, height: 200 } as const
-type TooltipNameType = number | string
-
-export type ChartConfig = Record<
-  string,
-  {
-    label?: React.ReactNode
-    icon?: React.ComponentType
-  } & (
-    | { color?: string; theme?: never }
-    | { color?: never; theme: Record<keyof typeof THEMES, string> }
-  )
->
-
-type ChartContextProps = {
-  config: ChartConfig
-}
-
-const ChartContext = React.createContext<ChartContextProps | null>(null)
-
-function useChart() {
-  const context = React.useContext(ChartContext)
-
-  if (!context) {
-    throw new Error("useChart must be used within a <ChartContainer />")
-  }
-
-  return context
-}
-
+// Measures its width for the recharts chart that it draws. Set data-dim to dim every bar without data-on.
 function ChartContainer({
-  id,
   className,
   children,
-  config,
-  initialDimension = INITIAL_DIMENSION,
   ...props
-}: React.ComponentProps<"div"> & {
-  config: ChartConfig
-  children: React.ComponentProps<
-    typeof RechartsPrimitive.ResponsiveContainer
-  >["children"]
-  initialDimension?: {
-    width: number
-    height: number
-  }
+}: Omit<React.ComponentProps<'div'>, 'children' | 'ref'> & {
+  children: (width: number) => React.ReactNode
 }) {
-  const uniqueId = React.useId()
-  const chartId = `chart-${id ?? uniqueId.replace(/:/g, "")}`
+  const ref = React.useRef<HTMLDivElement>(null)
+  const [width, setWidth] = React.useState(0)
+
+  React.useLayoutEffect(() => {
+    const element = ref.current
+
+    if (!element) return
+
+    // A hidden page has no width, and its chart keeps the last one.
+    const measure = () => setWidth((last) => element.clientWidth || last)
+    const observer = new ResizeObserver(measure)
+
+    measure()
+    observer.observe(element)
+
+    return () => observer.disconnect()
+  }, [])
 
   return (
-    <ChartContext.Provider value={{ config }}>
-      <div
-        data-slot="chart"
-        data-chart={chartId}
-        className={cn(
-          "flex aspect-video justify-center text-xs [&_.recharts-cartesian-axis-tick_text]:fill-muted-foreground [&_.recharts-cartesian-grid_line[stroke='#ccc']]:stroke-border/50 [&_.recharts-curve.recharts-tooltip-cursor]:stroke-border [&_.recharts-dot[stroke='#fff']]:stroke-transparent [&_.recharts-layer]:outline-hidden [&_.recharts-polar-grid_[stroke='#ccc']]:stroke-border [&_.recharts-radial-bar-background-sector]:fill-muted [&_.recharts-rectangle.recharts-tooltip-cursor]:fill-muted [&_.recharts-reference-line_[stroke='#ccc']]:stroke-border [&_.recharts-sector]:outline-hidden [&_.recharts-sector[stroke='#fff']]:stroke-transparent [&_.recharts-surface]:outline-hidden",
-          className
-        )}
-        {...props}
-      >
-        <ChartStyle id={chartId} config={config} />
-        <RechartsPrimitive.ResponsiveContainer
-          initialDimension={initialDimension}
-        >
-          {children}
-        </RechartsPrimitive.ResponsiveContainer>
-      </div>
-    </ChartContext.Provider>
+    <div
+      ref={ref}
+      data-slot="chart"
+      className={cn(
+        'group/chart relative rounded-sm text-[11px] outline-none focus-visible:ring-3 focus-visible:ring-ring/50 [&_text]:fill-muted-foreground [&_text]:tabular-nums [&_text[data-strong]]:fill-foreground [&_.recharts-cartesian-grid_line]:stroke-foreground/7 [&_.recharts-cartesian-grid-horizontal_line:first-child]:stroke-border [&_.recharts-surface]:overflow-visible [&_.recharts-surface]:outline-none',
+        className
+      )}
+      {...props}
+    >
+      {width > 0 && children(width)}
+    </div>
   )
 }
 
-const ChartStyle = ({ id, config }: { id: string; config: ChartConfig }) => {
-  const colorConfig = Object.entries(config).filter(
-    ([, config]) => config.theme ?? config.color
-  )
-
-  if (!colorConfig.length) {
-    return null
-  }
+// A bar for the shape of a recharts Bar. It grows from the base line, and an empty one is a short dash.
+function ChartBar({
+  x,
+  y,
+  width,
+  height,
+  index,
+  count,
+}: BarShapeProps & { count: number }) {
+  const base = y + height
+  const empty = height === 0
+  const size = empty ? 2 : Math.max(2, height)
 
   return (
-    <style
-      dangerouslySetInnerHTML={{
-        __html: Object.entries(THEMES)
-          .map(
-            ([theme, prefix]) => `
-${prefix} [data-chart=${id}] {
-${colorConfig
-  .map(([key, itemConfig]) => {
-    const color =
-      itemConfig.theme?.[theme as keyof typeof itemConfig.theme] ??
-      itemConfig.color
-    return color ? `  --color-${key}: ${color};` : null
-  })
-  .join("\n")}
-}
-`
-          )
-          .join("\n"),
-      }}
+    <rect
+      data-slot="chart-bar"
+      data-index={index}
+      x={x}
+      width={width}
+      rx={empty ? 1 : 3}
+      className={cn(
+        '[transition:height_520ms_var(--out)_var(--delay),y_520ms_var(--out)_var(--delay),opacity_160ms,fill_160ms] [height:var(--size)] [y:var(--top)] starting:[height:3px] starting:[y:var(--base)]',
+        empty
+          ? 'fill-foreground/12 data-on:fill-chart-3'
+          : // The lower corners stay square, below the edge of the clip.
+            'fill-chart-1 [clip-path:inset(0_0_3px)] group-data-dim/chart:not-data-on:opacity-36'
+      )}
+      style={
+        {
+          '--top': `${base - size}px`,
+          '--size': `${empty ? size : size + 3}px`,
+          '--base': `${base}px`,
+          '--delay': `${Math.round((index / count) * 220)}ms`,
+        } as React.CSSProperties
+      }
     />
   )
 }
 
-const ChartTooltip = RechartsPrimitive.Tooltip
+type ChartTipContent = {
+  value: string
+  label: string
+  rows?: readonly (readonly [name: string, text: string])[]
+}
 
-function ChartTooltipContent({
-  active,
-  payload,
-  className,
-  indicator = "dot",
-  hideLabel = false,
-  hideIndicator = false,
-  label,
-  labelFormatter,
-  labelClassName,
-  formatter,
-  color,
-  nameKey,
-  labelKey,
-}: React.ComponentProps<typeof RechartsPrimitive.Tooltip> &
-  React.ComponentProps<"div"> & {
-    hideLabel?: boolean
-    hideIndicator?: boolean
-    indicator?: "line" | "dot" | "dashed"
-    nameKey?: string
-    labelKey?: string
-  } & Omit<
-    RechartsPrimitive.DefaultTooltipContentProps<
-      TooltipValueType,
-      TooltipNameType
-    >,
-    "accessibilityLayer"
-  >) {
-  const { config } = useChart()
-
-  const tooltipLabel = React.useMemo(() => {
-    if (hideLabel || !payload?.length) {
-      return null
-    }
-
-    const [item] = payload
-    const key = `${labelKey ?? item?.dataKey ?? item?.name ?? "value"}`
-    const itemConfig = getPayloadConfigFromPayload(config, item, key)
-    const value =
-      !labelKey && typeof label === "string"
-        ? (config[label]?.label ?? label)
-        : itemConfig?.label
-
-    if (labelFormatter) {
-      return (
-        <div className={cn("font-medium", labelClassName)}>
-          {labelFormatter(value, payload)}
-        </div>
+// One tooltip for the marks of a chart. It opens at once and glides from mark to mark.
+function ChartTip({
+  anchor,
+  content,
+  onClose,
+}: {
+  anchor: Element | null
+  content: ChartTipContent | null
+  onClose: () => void
+}) {
+  return anchor && content
+    ? createPortal(
+        <ChartTipPopup anchor={anchor} content={content} onClose={onClose} />,
+        document.body
       )
-    }
-
-    if (!value) {
-      return null
-    }
-
-    return <div className={cn("font-medium", labelClassName)}>{value}</div>
-  }, [
-    label,
-    labelFormatter,
-    payload,
-    hideLabel,
-    labelClassName,
-    config,
-    labelKey,
-  ])
-
-  if (!active || !payload?.length) {
-    return null
-  }
-
-  const nestLabel = payload.length === 1 && indicator !== "dot"
-
-  return (
-    <div
-      className={cn(
-        "grid min-w-32 items-start gap-1.5 rounded-lg border border-border/50 bg-background px-2.5 py-1.5 text-xs shadow-xl",
-        className
-      )}
-    >
-      {!nestLabel ? tooltipLabel : null}
-      <div className="grid gap-1.5">
-        {payload
-          .filter((item) => item.type !== "none")
-          .map((item, index) => {
-            const key = `${nameKey ?? item.name ?? item.dataKey ?? "value"}`
-            const itemConfig = getPayloadConfigFromPayload(config, item, key)
-            const indicatorColor = color ?? item.payload?.fill ?? item.color
-
-            return (
-              <div
-                key={index}
-                className={cn(
-                  "flex w-full flex-wrap items-stretch gap-2 [&>svg]:h-2.5 [&>svg]:w-2.5 [&>svg]:text-muted-foreground",
-                  indicator === "dot" && "items-center"
-                )}
-              >
-                {formatter && item?.value !== undefined && item.name ? (
-                  formatter(item.value, item.name, item, index, item.payload)
-                ) : (
-                  <>
-                    {itemConfig?.icon ? (
-                      <itemConfig.icon />
-                    ) : (
-                      !hideIndicator && (
-                        <div
-                          className={cn(
-                            "shrink-0 rounded-[2px] border-(--color-border) bg-(--color-bg)",
-                            {
-                              "h-2.5 w-2.5": indicator === "dot",
-                              "w-1": indicator === "line",
-                              "w-0 border-[1.5px] border-dashed bg-transparent":
-                                indicator === "dashed",
-                              "my-0.5": nestLabel && indicator === "dashed",
-                            }
-                          )}
-                          style={
-                            {
-                              "--color-bg": indicatorColor,
-                              "--color-border": indicatorColor,
-                            } as React.CSSProperties
-                          }
-                        />
-                      )
-                    )}
-                    <div
-                      className={cn(
-                        "flex flex-1 justify-between leading-none",
-                        nestLabel ? "items-end" : "items-center"
-                      )}
-                    >
-                      <div className="grid gap-1.5">
-                        {nestLabel ? tooltipLabel : null}
-                        <span className="text-muted-foreground">
-                          {itemConfig?.label ?? item.name}
-                        </span>
-                      </div>
-                      {item.value != null && (
-                        <span className="font-mono font-medium text-foreground tabular-nums">
-                          {typeof item.value === "number"
-                            ? item.value.toLocaleString()
-                            : String(item.value)}
-                        </span>
-                      )}
-                    </div>
-                  </>
-                )}
-              </div>
-            )
-          })}
-      </div>
-    </div>
-  )
+    : null
 }
 
-const ChartLegend = RechartsPrimitive.Legend
+function ChartTipPopup({
+  anchor,
+  content,
+  onClose,
+}: {
+  anchor: Element
+  content: ChartTipContent
+  onClose: () => void
+}) {
+  const ref = React.useRef<HTMLDivElement>(null)
+  const close = React.useEffectEvent(onClose)
 
-function ChartLegendContent({
-  className,
-  hideIcon = false,
-  payload,
-  verticalAlign = "bottom",
-  nameKey,
-}: React.ComponentProps<"div"> & {
-  hideIcon?: boolean
-  nameKey?: string
-} & RechartsPrimitive.DefaultLegendContentProps) {
-  const { config } = useChart()
+  React.useLayoutEffect(() => {
+    const tip = ref.current
 
-  if (!payload?.length) {
-    return null
-  }
+    if (!tip) return
+
+    const mark = anchor.getBoundingClientRect()
+    const left = mark.left + mark.width / 2 - tip.offsetWidth / 2
+    const above = mark.top - tip.offsetHeight - 8
+    const first = !tip.style.transform
+
+    if (first) tip.style.transition = 'none'
+    tip.style.transform = `translate(${Math.round(
+      Math.max(8, Math.min(left, innerWidth - tip.offsetWidth - 8))
+    )}px, ${Math.round(above < 8 ? mark.bottom + 8 : above)}px)`
+
+    if (first) {
+      void tip.offsetHeight
+      tip.style.transition = ''
+    }
+  }, [anchor, content])
+
+  React.useEffect(() => {
+    const scrolled = () => close()
+
+    window.addEventListener('scroll', scrolled, true)
+
+    return () => window.removeEventListener('scroll', scrolled, true)
+  }, [])
 
   return (
     <div
-      className={cn(
-        "flex items-center justify-center gap-4",
-        verticalAlign === "top" ? "pb-3" : "pt-3",
-        className
-      )}
+      ref={ref}
+      role="presentation"
+      data-slot="chart-tip"
+      className="pointer-events-none fixed top-0 left-0 z-60 grid w-max max-w-65 animate-crossfade gap-px rounded-md bg-popover px-2.5 py-1.75 text-xs text-popover-foreground shadow-tooltip transition-transform duration-180 ease-smooth"
     >
-      {payload
-        .filter((item) => item.type !== "none")
-        .map((item, index) => {
-          const key = `${nameKey ?? item.dataKey ?? "value"}`
-          const itemConfig = getPayloadConfigFromPayload(config, item, key)
-
-          return (
-            <div
-              key={index}
-              className={cn(
-                "flex items-center gap-1.5 [&>svg]:h-3 [&>svg]:w-3 [&>svg]:text-muted-foreground"
-              )}
-            >
-              {itemConfig?.icon && !hideIcon ? (
-                <itemConfig.icon />
-              ) : (
-                <div
-                  className="h-2 w-2 shrink-0 rounded-[2px]"
-                  style={{
-                    backgroundColor: item.color,
-                  }}
-                />
-              )}
-              {itemConfig?.label}
+      <b className="text-sm font-medium">{content.value}</b>
+      <span className="text-muted-foreground">{content.label}</span>
+      {content.rows && content.rows.length > 0 && (
+        <dl className="mt-1.25 grid gap-px border-t pt-1.25">
+          {content.rows.map(([name, text]) => (
+            <div key={name} className="flex justify-between gap-4">
+              <dt className="text-muted-foreground">{name}</dt>
+              <dd className="tabular-nums">{text}</dd>
             </div>
-          )
-        })}
+          ))}
+        </dl>
+      )}
     </div>
   )
 }
 
-function getPayloadConfigFromPayload(
-  config: ChartConfig,
-  payload: unknown,
-  key: string
-) {
-  if (typeof payload !== "object" || payload === null) {
-    return undefined
-  }
-
-  const payloadPayload =
-    "payload" in payload &&
-    typeof payload.payload === "object" &&
-    payload.payload !== null
-      ? payload.payload
-      : undefined
-
-  let configLabelKey: string = key
-
-  if (
-    key in payload &&
-    typeof payload[key as keyof typeof payload] === "string"
-  ) {
-    configLabelKey = payload[key as keyof typeof payload] as string
-  } else if (
-    payloadPayload &&
-    key in payloadPayload &&
-    typeof payloadPayload[key as keyof typeof payloadPayload] === "string"
-  ) {
-    configLabelKey = payloadPayload[
-      key as keyof typeof payloadPayload
-    ] as string
-  }
-
-  return configLabelKey in config ? config[configLabelKey] : config[key]
-}
-
-export {
-  ChartContainer,
-  ChartTooltip,
-  ChartTooltipContent,
-  ChartLegend,
-  ChartLegendContent,
-  ChartStyle,
-}
+export { ChartContainer, ChartBar, ChartTip, type ChartTipContent }

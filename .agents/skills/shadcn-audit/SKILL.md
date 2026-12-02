@@ -74,7 +74,7 @@ Model: Claude Sonnet at high effort.
 
 ## 5. Consensus
 
-Each reviewer returns finding lines (format in `reviewer.md`). Two findings from the two reviewers of a block match when they name the same file and their line ranges overlap or lie within 3 lines of each other.
+Each reviewer returns finding lines (format in `reviewer.md`). Two findings from the two reviewers of a block match when they name the same file, the same kind and the same component, and their line ranges overlap or lie within 3 lines of each other.
 
 - Both reviewers report it: confirmed. If they suggest different fixes, read the cited lines and keep the fix whose evidence holds.
 - One reviewer reports it: check it yourself. Read the cited lines of the audited file, of `globals.css` and of `components/ui`, and apply the rules in `reviewer.md`, including its list of what is not a finding and `accepted.md`. Keep it only if the evidence holds exactly as written. Otherwise drop it.

@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import { History, SearchX } from 'lucide-react'
 import { toast } from 'sonner'
 import type { HistoryEntry } from '@shared/app-ipc'
+import { usePage } from '@/components/page'
 import { Button } from '@/components/ui/button'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import {
@@ -19,7 +20,8 @@ import { HistorySkeleton } from './HistorySkeleton'
 import { HistoryToolbar } from './HistoryToolbar'
 import { historyAction, useHistory } from './use-history'
 
-export function HistoryPage({ active }: { active: boolean }) {
+export function HistoryPage() {
+  const { active } = usePage()
   const data = useHistory(active)
   const [clearing, setClearing] = useState(false)
   const list = useRef<HTMLDivElement>(null)
@@ -72,7 +74,7 @@ export function HistoryPage({ active }: { active: boolean }) {
   }
 
   return (
-    <main className="px-6 pb-8 max-[780px]:px-4.5" aria-busy={clearing}>
+    <div aria-busy={clearing}>
       <HistoryToolbar {...data} active={active} onClear={clear} />
       {data.error && (
         <Alert variant="destructive">
@@ -127,6 +129,6 @@ export function HistoryPage({ active }: { active: boolean }) {
           Show more
         </Button>
       )}
-    </main>
+    </div>
   )
 }

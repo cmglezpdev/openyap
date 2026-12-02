@@ -116,20 +116,28 @@ export async function harness(kind = 'textedit', providerOptions = {}, { configu
 
     const page = await window('OpenYap')
 
-    await expect(page.getByRole('heading', { name: 'Settings', exact: true })).toBeVisible()
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
 
-    if (configure) {
-      const card = page.locator('[data-slot="card"][aria-label="Transcription"]')
+    if (configure)
+      await page.evaluate(async (baseUrl) => {
+        const provider = 'openai-compatible'
 
-      await card.getByLabel('Provider', { exact: true }).selectOption('openai-compatible')
-      await card.getByLabel('Base URL', { exact: true }).fill(server.url)
-      await card.getByLabel('New API key', { exact: true }).fill('local-paste-fixture-key-9876')
-      await card.getByRole('button', { name: 'Add key', exact: true }).click()
-      await expect(card.getByLabel('New API key', { exact: true })).toHaveValue('')
-      await card.getByLabel('Model', { exact: true }).fill('whisper-1')
-      await card.getByRole('button', { name: 'Save', exact: true }).click()
-      await expect(card.getByRole('status')).toHaveText('Saved')
-    }
+        const added = await window.openyapApp.addKey({
+          name: 'Paste fixture',
+          key: 'local-paste-fixture-key-9876',
+          provider,
+          baseUrl,
+        })
+
+        if (!added.ok) throw new Error(added.error)
+
+        const saved = await window.openyapApp.saveModelConfig({
+          role: 'transcription',
+          config: { provider, baseUrl, keyRef: added.value.ref, model: 'whisper-1' },
+        })
+
+        if (!saved.ok) throw new Error(saved.error)
+      }, server.url)
 
     const pill = await window('OpenYap Pill')
 

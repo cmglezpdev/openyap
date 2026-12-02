@@ -5,7 +5,7 @@ description: Launch and drive the real OpenYap macOS dictation app (Electron Set
 
 # Verify OpenYap
 
-OpenYap is an Electron app for macOS with two windows: `OpenYap` (History, Dictionary, Prompt, Settings, or Accessibility onboarding) and `OpenYap Pill` (the floating capsule that records). This skill drives the built app with `scripts/control-openyap.mjs`, a Playwright Electron driver. Read [features/README.md](features/README.md) and the matching feature file before you drive a feature.
+OpenYap is an Electron app for macOS with two windows: `OpenYap` (History, Analytics, Dictionary, Speech to text, Cleanup, API keys, Settings, or Accessibility onboarding) and `OpenYap Pill` (the floating capsule that records). This skill drives the built app with `scripts/control-openyap.mjs`, a Playwright Electron driver. Read [features/README.md](features/README.md) and the matching feature file before you drive a feature.
 
 All commands run from the repo root. In this file `C` means:
 
@@ -21,7 +21,7 @@ Every command prints JSON with `ok` and exits 1 when `ok` is false. `$C help` li
 - It runs in the background, as `pnpm test:e2e` does: no Dock icon, no focus change, both windows invisible and click-through. Screenshots still work.
 - `OPENYAP_PLATFORM=clipboard-only` replaces the paste keystroke. A delivery writes the text to the system clipboard and the app restores the old clipboard about 80 ms later. Nothing is pasted into the user's focused app.
 - The microphone is Chromium's fake device, which plays a steady tone. No macOS microphone prompt appears.
-- Audio output is real. The recording start and stop sounds can be heard unless the sound is set to `Off` (see [features/sound.md](features/sound.md)).
+- Chromium is launched with `--mute-audio`, so the recording sounds and previews are silent. Set the sound to `Off` anyway when a recipe records (see [features/sound.md](features/sound.md)).
 - Transcription and cleanup requests go to a local fake provider (`src/main/providers/test-server.ts`) that the driver starts on a random port. This is the only mock, and it sits at the app's real network boundary.
 - API keys are encrypted with the real macOS Keychain through `safeStorage`.
 
@@ -35,7 +35,7 @@ pnpm build                       # also builds the Swift helper, about 1 minute 
 $C launch
 ```
 
-`launch` returns when the app is usable: the user-data path is confirmed, both windows exist, and the Settings renderer has drawn `main`. It prints `run`, `appPid`, `userData`, `providerUrl`, and the `artifacts` folder. A first launch has no models, so the pill is disabled until you configure Transcription.
+`launch` returns when the app is usable: the user-data path is confirmed, both windows exist, and the Settings renderer has drawn `main`. It prints `run`, `appPid`, `userData`, `providerUrl`, and the `artifacts` folder. A first launch has no models, so the pill is disabled until you configure Transcription, and the main window opens on Speech to text.
 
 Launch flags:
 
@@ -60,17 +60,16 @@ It is read-only. `ok` is true only when all checks pass: the app process is aliv
 
 ## Drive
 
-Pick a window with `--window main` (`settings` is an alias and remains the default) or `--window pill`. Narrow with `--card <aria-label>` (`Appearance`, `Transcription`, `Cleanup`, `Projects`, `Hotkeys`, `Recording sound`) or `--group <name>` (`Toggle`, `Hold`). Then name the element with one of `--role <role> --name <name>`, `--label <label>`, `--testid <id>`, `--text <text>`, or `--css <selector>`. Names and labels match exactly unless you add `--loose`.
+Pick a window with `--window main` (`settings` is an alias and remains the default) or `--window pill`. Narrow with `--section <aria-label>` (the Settings sections `Appearance`, `Hotkeys`, `Sound`, `Projects`) or `--group <name>` (`Toggle`, `Hold`, `Project rule <n>`). Then name the element with one of `--role <role> --name <name>`, `--label <label>`, `--testid <id>`, `--text <text>`, or `--css <selector>`. Names and labels match exactly unless you add `--loose`. `click` takes `--button right` to open a context menu.
 
 ```sh
-$C click --card Transcription --role button --name "Load models"
-$C fill --card Transcription --label "Base URL" --value "http://127.0.0.1:1234"
-$C select --card Transcription --label Provider --value openai-compatible
-$C select --card Cleanup --label "Stored key" --option-label "••••4321"
+$C click --role button --name "Add a key to start"
+$C fill --label "Base URL" --value "http://127.0.0.1:1234"
+$C click --role radio --name "whisper-1, OpenAI, No price listed"
 $C press --key "Alt+Shift+KeyL"            # keydown / keyup for a lone modifier
-$C wait --card Transcription --role status --text-is Saved
+$C wait --role status --name "Prompt state" --text-is Saved
 $C wait --window pill --css '[data-state="recording"]' --count 1
-$C text --group Toggle --testid toggle-shortcut
+$C attr --group Toggle --testid toggle-shortcut --attr aria-label
 $C click --window pill --role button --name "Start recording"
 ```
 
@@ -80,20 +79,21 @@ Stable handles in this app:
 
 | Handle | Where |
 | --- | --- |
-| Cards `[data-slot="card"]` with `aria-label` `Appearance`, `Transcription`, `Cleanup`, `Projects`, `Hotkeys`, `Recording sound` | Settings |
-| Labels `Provider`, `Base URL`, `Stored key`, `New API key`, `Model` | model cards |
-| Buttons `Add key`, `Load models`, `Save`, `Clear`, and a `status` line (`Saved`, `Cleared`) | model cards |
-| Groups `Toggle`, `Hold`; test ids `toggle-shortcut`, `hold-shortcut`; buttons `Record`, `Cancel`, `Clear` | Hotkeys card |
-| Nav links `History`, `Analytics`, `Dictionary`, `Prompt`, `Settings`, each with `aria-current=page` when selected | main window |
+| Regions `Appearance`, `Hotkeys`, `Sound`, `Projects`, each with an `h2`; radiogroup `Theme` with radios `Gradient`, `Graphite`, `Noise` | Settings |
+| Region `In use`, buttons `Add a key to start`, `Key: <name>, <server>`, `Reload the list`, `Remove the model` or `Turn off cleanup`; radiogroup `Speech to text models` or `Cleanup models`, rows `[data-model="<id>"]` with a `radio`; textbox `Search models`; combobox `Sort by: …` | Speech to text, and Cleanup with the tab `Model` |
+| Key form: buttons `Vercel AI Gateway`, `OpenAI-compatible`, `Add key`; labels `Name`, `API key`, `Base URL` | dialog `New API key`, and region `New key` in API keys |
+| Buttons `Add key`, `Rename <name>`, `Actions for <name>`; menu items `Rename`, `Replace key…`, `Use for …`, `Delete`; links `Open Speech to text`, `Open Cleanup` on a used key | API keys |
+| Groups `Toggle`, `Hold`; test ids `toggle-shortcut`, `hold-shortcut` (button named `Toggle: Option + D. Change`, text `Press keys` while it records); buttons `Cancel recording`, `Clear Toggle`, `Clear Hold`, `Reset to defaults`, `Use <shortcut> for Hold` | Hotkeys |
+| Navigation `Main` with groups `Workspace` (`History`, `Analytics`, `Dictionary`) and `Models` (`Speech to text`, `Cleanup`, `API keys`), then `Settings` at the bottom; each link has `aria-current=page` when selected | main window |
 | List `Dictations`, rows `[data-history-id]`, buttons `Retry`, `Clean again`, `Transcribe again`, `Copy`, `Expand text`, `Show less`. Pick one row's button with `--css '[data-history-id="<id>"] button:text-is("Copy")'` | History |
-| Label `Word`, buttons `Add word`, `Remove <word>` | Dictionary |
-| Label `Cleanup prompt`, buttons `Save`, `Reset to default`, status `Unsaved changes` | Prompt |
-| Card `Projects`, groups `Project rule <n>`, labels `Bundle ID`, `Window title pattern`, buttons `Add rule`, `Save projects`, `Remove project rule <n>` | Settings |
-| Combobox `Recording sound`, button `Play`, checkbox `Pause media while recording` | `Recording sound` card |
-| Heading `Settings`; text `Let OpenYap paste where you type`; button `Allow Accessibility`; banner text `OpenYap cannot paste without Accessibility permission` | Settings, onboarding, or the banner after a revoke |
+| Textbox `Add or find a word`; listbox `Dictionary words` with an `option` for each word; buttons `Remove <word>` (on hover), `Undo`, `Newest`, `A to Z`; textbox `Edit <word>`; context menu `Actions for <word>` with `Edit`, `Copy`, `Delete` | Dictionary |
+| Label `Cleanup prompt`, buttons `Save`, `Discard`, `Reset to default`, status `Prompt state` (`Saved`, `Unsaved`); label `Text to clean`, buttons `Dictate`, `Run`, region `Result`, radiogroup `Last runs` | Cleanup, tab `Prompt and test` |
+| Region `Projects`, groups `Project rule <n>` holding a row button named by its app, buttons `App: <name>` (opens combobox `App or bundle ID` and options such as `Use <bundle ID>`), labels `Window title pattern` and `Try a window title`, buttons `Add rule`, `Done`, `Delete rule`, `Undo` | Settings |
+| Radiogroup `Recording sound` with radios `Felt` to `Off`, buttons `Play <sound>`; switch `Pause media while recording` | Sound |
+| Text `Let OpenYap paste where you type`; button `Allow Accessibility`; banner text `OpenYap cannot paste without Accessibility permission` | onboarding, or the banner after a revoke |
 | `.capsule` with `data-presentation` (`idle`, `recording`, `processing`), `data-configured`, `aria-disabled` | pill |
 | Buttons `Start recording`, `Cancel recording`, `Confirm recording` | pill |
-| `[data-session-id]` dots with `data-state`; notice `role=status` (setup) or `role=alert` (error) | pill |
+| `[data-session-id]` dots with `data-state`; notice `role=status` (setup, `Choose a speech to text model first.`) or `role=alert` (error) | pill |
 
 The sidebar button is named `Sidebar`, with `aria-expanded` describing whether it is pinned. Command+B / Control+B also toggles it. When hidden, hover `--testid sidebar-edge` and wait for `[data-slot="sidebar-wrapper"]` to have `data-peek=true` before capturing a peek. Tab from the sidebar button also opens a keyboard peek; Escape closes it and returns focus to the button.
 
@@ -101,7 +101,7 @@ Commands that set up or read state:
 
 - `$C shell` waits for finite motion and reads the theme, sidebar state, focused control, card/page bounds, heading count, and chart bar opacity. It never changes app state.
 - `$C tray [--id toggle|history|settings|open|quit]` reads or clicks the captured tray menu. Prime the capture by starting and cancelling a recording from the pill first.
-- `$C configure-models [--roles Transcription,Cleanup] [--key <key>]` fills and saves the model cards through the Settings UI, pointed at the fake provider. Use it as a precondition for pill work. When Settings itself is under test, follow [features/model-settings.md](features/model-settings.md) step by step.
+- `$C configure-models [--roles Transcription,Cleanup] [--key <key>]` saves a key and the models over IPC, pointed at the fake provider, and reloads the main window. Use it as a precondition for pill work. When the model pages are under test, follow [features/model-settings.md](features/model-settings.md) step by step.
 - `$C wait-audio` waits until the current recording has an audible signal. Confirming earlier gives `No audio detected`.
 - `$C sessions [--wait-state delivered] [--count n]` returns every session state the pill received (`recording`, `transcribing`, `cleaning`, `ready`, `delivering`, `delivered`, `cancelled`, `failed`) with `rawText`, `finalText`, `target`, plus notices.
 - `$C requests` lists the requests the fake provider received.

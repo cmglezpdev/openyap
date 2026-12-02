@@ -110,45 +110,50 @@ try {
 
   const page = await windowByTitle('OpenYap')
 
-  for (const role of ['Transcription', 'Cleanup']) {
-    const card = page.locator(`[data-slot="card"][aria-label="${role}"]`)
+  const chosen = await page.evaluate(
+    async ({ key, requested }) => {
+      const value = (reply) => {
+        if (!reply.ok) throw new Error(reply.error)
 
-    if (role === 'Transcription') {
-      await card.getByLabel('New API key', { exact: true }).fill(key)
-      await card.getByRole('button', { name: 'Add key', exact: true }).click()
-      await expect(card.getByLabel('New API key', { exact: true })).toHaveValue('')
-    } else
-      await card
-        .getByLabel('Stored key', { exact: true })
-        .selectOption({ label: `••••${key.slice(-4)}` })
+        return reply.value
+      }
 
-    await card.getByRole('button', { name: 'Load models', exact: true }).click()
+      const source = { provider: 'gateway', baseUrl: null }
+      const { ref } = value(await window.openyapApp.addKey({ name: 'Measured', key, ...source }))
+      const listed = value(await window.openyapApp.listModels({ ...source, keyRef: ref }))
 
-    await expect
-      .poll(() => card.locator('datalist option').count(), { timeout: 30_000 })
-      .toBeGreaterThan(0)
+      const preferred = { transcription: 'openai/whisper-1', cleanup: 'openai/gpt-4o-mini' }
+      const chosen = {}
 
-    const ids = await card
-      .locator('datalist option')
-      .evaluateAll((options) => options.map((option) => option.value))
+      for (const role of ['transcription', 'cleanup']) {
+        const ids = listed.filter((model) => model.role === role).map((model) => model.id)
+        const model = requested[role] ?? (ids.includes(preferred[role]) ? preferred[role] : ids[0])
 
-    const requested =
-      role === 'Transcription'
-        ? process.env.OPENYAP_TRANSCRIPTION_MODEL
-        : process.env.OPENYAP_CLEANUP_MODEL
+        if (!model || !ids.includes(model))
+          throw new Error(`Requested ${role} model is absent from the live Gateway list`)
 
-    const preferred = role === 'Transcription' ? 'openai/whisper-1' : 'openai/gpt-4o-mini'
-    const model = requested ?? (ids.includes(preferred) ? preferred : ids[0])
+        value(
+          await window.openyapApp.saveModelConfig({
+            role,
+            config: { ...source, keyRef: ref, model },
+          }),
+        )
 
-    if (!model || !ids.includes(model))
-      throw new Error(`Requested ${role} model is absent from the live Gateway list`)
+        chosen[role] = model
+      }
 
-    await card.getByLabel('Model', { exact: true }).fill(model)
-    await card.getByRole('button', { name: 'Save', exact: true }).click()
-    await expect(card.getByRole('status')).toHaveText('Saved')
-    await expect(card.getByRole('button', { name: 'Save', exact: true })).toBeEnabled()
-    console.log(`${role}: gateway ${model}`)
-  }
+      return chosen
+    },
+    {
+      key,
+      requested: {
+        transcription: process.env.OPENYAP_TRANSCRIPTION_MODEL,
+        cleanup: process.env.OPENYAP_CLEANUP_MODEL,
+      },
+    },
+  )
+
+  for (const [role, model] of Object.entries(chosen)) console.log(`${role}: gateway ${model}`)
 
   const pill = await windowByTitle('OpenYap Pill')
 

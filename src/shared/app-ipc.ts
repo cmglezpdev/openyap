@@ -6,12 +6,26 @@ import { sessionId } from './session'
 import { keyBinding } from './key-binding'
 import { hotkeysSchema } from './hotkeys'
 import { recordingSound } from './sounds'
-import { baseUrl, keyRef, modelConfig, modelRole, providerKind, settingsSchema } from './settings'
+import {
+  baseUrl,
+  cleanupPrompt,
+  keyName,
+  keyRef,
+  keySecret,
+  modelConfig,
+  modelRole,
+  providerKind,
+  settingsSchema,
+} from './settings'
+import { maxAudioBytes } from './ipc'
 import { modelInfo } from './providers'
 
 export const keyView = z
   .object({
     ref: keyRef,
+    name: keyName,
+    baseUrl,
+    createdAt: z.iso.datetime().nullable(),
     lastFour: z.string().length(4).nullable(),
     binding: keyBinding.nullable(),
   })
@@ -60,7 +74,16 @@ export const historyEntry = z
   .strict()
 
 export type HistoryEntry = z.infer<typeof historyEntry>
-export const appPage = z.enum(['settings', 'dictionary', 'prompt', 'history', 'analytics'])
+
+export const appPage = z.enum([
+  'history',
+  'analytics',
+  'dictionary',
+  'speech',
+  'cleanup',
+  'keys',
+  'settings',
+])
 
 export const appEvents = {
   usageChanged: z.undefined(),
@@ -77,7 +100,7 @@ export const requests = {
   getSettings: { input: z.undefined(), output: settingsView },
   addKey: {
     input: z
-      .object({ key: z.string().trim().min(5).max(8192), provider: providerKind, baseUrl })
+      .object({ name: keyName, key: keySecret, provider: providerKind, baseUrl })
       .strict()
       .refine(
         (value) => value.provider !== 'gateway' || value.baseUrl === null,
@@ -85,6 +108,15 @@ export const requests = {
       ),
     output: keyView,
   },
+  renameKey: { input: z.object({ ref: keyRef, name: keyName }).strict(), output: settingsView },
+  replaceKey: { input: z.object({ ref: keyRef, key: keySecret }).strict(), output: settingsView },
+  /** Roles that use the key switch to `replacement`, or lose their model when it is null. */
+  deleteKey: {
+    input: z.object({ ref: keyRef, replacement: keyRef.nullable() }).strict(),
+    output: settingsView,
+  },
+  /** Undoes a delete of this run: the key and the roles that still have what the delete left. */
+  restoreKey: { input: z.object({ ref: keyRef }).strict(), output: settingsView },
   saveModelConfig: {
     input: z.object({ role: modelRole, config: modelConfig.nullable() }).strict(),
     output: settingsView,
@@ -102,8 +134,32 @@ export const requests = {
   },
   suspendHotkeys: { input: z.object({ suspended: z.boolean() }).strict(), output: z.undefined() },
   saveCleanupPrompt: {
-    input: z.object({ cleanupPrompt: z.string().trim().min(1).max(20000) }).strict(),
+    input: z.object({ cleanupPrompt }).strict(),
     output: settingsView,
+  },
+  /** Runs the saved cleanup model and dictionary with an unsaved prompt. It records no usage. */
+  testCleanup: {
+    input: z.object({ text: z.string().trim().min(1).max(20000), prompt: cleanupPrompt }).strict(),
+    output: z
+      .object({
+        text: z.string(),
+        elapsedMs: z.number().nonnegative(),
+        inputTokens: z.number().nonnegative().nullable(),
+        outputTokens: z.number().nonnegative().nullable(),
+        costUsd: z.number().nonnegative().nullable(),
+      })
+      .strict(),
+  },
+  /** Transcribes audio from the app window with the saved model. It records no usage. */
+  transcribeSample: {
+    input: z
+      .object({
+        audio: z
+          .instanceof(Uint8Array)
+          .refine((bytes) => bytes.byteLength > 0 && bytes.byteLength <= maxAudioBytes),
+      })
+      .strict(),
+    output: z.object({ text: z.string() }).strict(),
   },
   saveDictionary: {
     input: z
@@ -158,7 +214,7 @@ export const requests = {
   copyHistoryText: { input: z.object({ id: sessionId }).strict(), output: z.undefined() },
   listModels: {
     input: z
-      .object({ provider: providerKind, baseUrl, keyRef })
+      .object({ provider: providerKind, baseUrl, keyRef: keyRef.nullable() })
       .strict()
       .refine(
         (value) => value.provider !== 'gateway' || value.baseUrl === null,
