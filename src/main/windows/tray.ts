@@ -8,11 +8,16 @@ import { trayModel } from './tray-model'
 export function createTray({
   dictation,
   toggle,
-  open,
+  main,
 }: {
   dictation: Dictation
   toggle(): void
-  open(page?: AppEventPayload<'navigate'>): void
+  main: {
+    open(page?: AppEventPayload<'navigate'>): void
+    hide(): void
+    visible(): boolean
+    onVisibility(listener: () => void): () => void
+  }
 }) {
   const image = background
     ? nativeImage.createEmpty()
@@ -27,7 +32,7 @@ export function createTray({
   let previous = ''
 
   const rebuild = (): void => {
-    const model = trayModel(dictation.getState().sessions)
+    const model = trayModel(dictation.getState().sessions, main.visible())
     const serialized = JSON.stringify(model)
 
     if (serialized === previous) return
@@ -47,16 +52,19 @@ export function createTray({
                 toggle()
                 break
               case 'analytics':
-                open('analytics')
+                main.open('analytics')
                 break
               case 'history':
-                open('history')
+                main.open('history')
                 break
               case 'settings':
-                open('settings')
+                main.open('settings')
                 break
               case 'open':
-                open()
+                main.open()
+                break
+              case 'hide':
+                main.hide()
                 break
               case 'quit':
                 app.quit()
@@ -71,9 +79,11 @@ export function createTray({
   rebuild()
 
   const off = dictation.subscribe(rebuild)
+  const offVisibility = main.onVisibility(rebuild)
 
   app.once('will-quit', () => {
     off()
+    offVisibility()
     tray.destroy()
   })
 

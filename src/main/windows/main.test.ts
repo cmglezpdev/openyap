@@ -34,8 +34,11 @@ vi.mock('electron', async () => {
     }
 
     show() {
+      const hidden = !this.visible
+
       this.visible = true
       this.shows++
+      if (hidden) this.emit('show')
     }
 
     showInactive() {
@@ -44,7 +47,14 @@ vi.mock('electron', async () => {
 
     focus() {}
     hide() {
+      const shown = this.visible
+
       this.visible = false
+      if (shown) this.emit('hide')
+    }
+
+    isVisible() {
+      return this.visible
     }
 
     isFullScreen() {
@@ -202,4 +212,18 @@ test('closing again while full screen is still ending hides the window, and leav
   main.open()
   window.emit('leave-full-screen')
   expect(window.visible).toBe(true)
+})
+
+test('visibility listeners follow the window as it opens, hides, and closes for good', () => {
+  const { main, window } = loaded()
+  const seen: boolean[] = []
+
+  main.onVisibility(() => seen.push(main.visible()))
+  main.hide()
+  main.open()
+  window.fullScreen = true
+  main.hide()
+  window.emit('leave-full-screen')
+  window.webContents.emit('render-process-gone')
+  expect(seen).toEqual([false, true, false, false])
 })

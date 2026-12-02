@@ -14,6 +14,14 @@ export function createMainWindow(resumeHotkeys: () => void, settings?: SettingsS
   let loaded = false
   let pending: AppEventPayload<'navigate'> | undefined
   let hiding = false
+  const listeners = new Set<() => void>()
+
+  // OpenYap lives in the menu bar: it shows in the Dock and the app switcher only while this window is visible.
+  const visibilityChanged = (): void => {
+    if (!window?.isVisible()) app.dock?.hide()
+
+    for (const listener of listeners) listener()
+  }
 
   app.on('before-quit', () => {
     quitting = true
@@ -105,21 +113,19 @@ export function createMainWindow(resumeHotkeys: () => void, settings?: SettingsS
       created.destroy()
     })
 
+    created.on('show', visibilityChanged)
+    created.on('hide', visibilityChanged)
+
     created.once('closed', () => {
       window = null
       resumeHotkeys()
+      visibilityChanged()
     })
 
     created.on('blur', resumeHotkeys)
     created.webContents.on('did-start-loading', resumeHotkeys)
 
     created.once('ready-to-show', () => {
-      if (process.env.OPENYAP_PERF === '1') {
-        process.stdout.write(`OPENYAP_READY_TO_SHOW ${Date.now()}\n`, () => app.quit())
-
-        return
-      }
-
       ready = true
       showWindow(created)
     })
@@ -141,5 +147,15 @@ export function createMainWindow(resumeHotkeys: () => void, settings?: SettingsS
         .catch(loadFailed)
   }
 
-  return { open, get: () => window }
+  return {
+    open,
+    hide: () => window?.close(),
+    get: () => window,
+    visible: () => window?.isVisible() ?? false,
+    onVisibility(listener: () => void) {
+      listeners.add(listener)
+
+      return () => listeners.delete(listener)
+    },
+  }
 }
