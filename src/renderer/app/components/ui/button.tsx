@@ -21,7 +21,7 @@ const buttonVariants = cva(
           "text-muted-foreground hover:bg-muted/50 hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground",
         destructive:
           "bg-destructive/10 text-destructive hover:bg-destructive/20 focus-visible:border-destructive/40 focus-visible:ring-destructive/20 dark:bg-destructive/20 dark:hover:bg-destructive/30 dark:focus-visible:ring-destructive/40",
-        "board-remove": "rounded-full! bg-[var(--dictionary-remove)] text-foreground shadow-[0_0_0_2px_var(--card),0_2px_5px_var(--floating-shadow)] hover:bg-destructive hover:text-primary-foreground opacity-0 scale-40 group-hover/word:opacity-100 group-hover/word:scale-100 group-focus-within/word:opacity-100 group-focus-within/word:scale-100 motion-reduce:transition-none",
+        "board-remove": "text-current opacity-50 hover:bg-foreground/10 hover:opacity-100 group-aria-selected/word:hover:bg-primary-foreground/15",
         // Opens a part of the page under it, such as more filters.
         expander: "text-foreground hover:text-foreground/80",
         link: "text-primary underline-offset-4 hover:underline",

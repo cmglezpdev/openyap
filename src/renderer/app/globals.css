@@ -89,11 +89,6 @@
 }
 
 :root {
-  --dictionary-dot: color-mix(in oklab, var(--foreground) 8%, transparent);
-  --dictionary-chip-top: color-mix(in oklab, var(--foreground) 13%, var(--card));
-  --dictionary-chip-bottom: color-mix(in oklab, var(--foreground) 8%, var(--card));
-  --dictionary-chip-shine: color-mix(in oklab, var(--foreground) 9%, transparent);
-  --dictionary-remove: color-mix(in oklab, var(--foreground) 22%, var(--card));
   --raw: oklch(0.79 0.13 75);
   --raw-surface: color-mix(in oklab, var(--raw) 6%, var(--surface));
   --surface: color-mix(in oklab, var(--foreground) 4%, var(--card));

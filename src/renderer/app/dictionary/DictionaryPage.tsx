@@ -377,7 +377,7 @@ function DictionaryBoard({ initial }: { initial: string[] }) {
         <div
           ref={board}
           data-testid="dictionary-board"
-          className={`min-h-0 flex-1 overflow-auto px-4 pt-4.5 pb-6 ${words.length && !noMatch ? 'bg-[radial-gradient(circle,var(--dictionary-dot)_1px,transparent_1.3px)] bg-size-[20px_20px] bg-position-[-2px_-2px]' : ''}`}
+          className={`min-h-0 flex-1 overflow-auto px-4 pt-4.5 pb-6`}
           onClick={(event) => {
             if (event.target === event.currentTarget) setSelected([])
           }}
@@ -402,14 +402,13 @@ function DictionaryBoard({ initial }: { initial: string[] }) {
               role="listbox"
               aria-label="Dictionary words"
               aria-multiselectable="true"
-              className={`relative flex flex-wrap ${words.length <= 40 ? 'gap-3' : 'gap-2.5'}`}
+              className="relative flex flex-wrap gap-2"
             >
               {shown.map((word) => (
                 <BoardChip
                   key={word}
                   word={word}
                   query={needle}
-                  roomy={words.length <= 40}
                   selected={selection.includes(word)}
                   targets={selection.length > 1 && selection.includes(word) ? selection : [word]}
                   tabIndex={-1}

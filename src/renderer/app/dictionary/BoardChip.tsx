@@ -41,7 +41,6 @@ function ChipLabel({ word, children }: { word: string; children: ReactNode }) {
 export function BoardChip({
   word,
   query,
-  roomy,
   selected,
   targets,
   tabIndex,
@@ -56,7 +55,6 @@ export function BoardChip({
 }: {
   word: string
   query: string
-  roomy: boolean
   selected: boolean
   /** The words that the menu acts on. */
   targets: string[]
@@ -143,11 +141,11 @@ export function BoardChip({
           } else onKeyDown(event)
         }}
         className={cn(
-          'group/word relative inline-flex h-9 max-w-full items-center rounded-[calc(var(--radius)*1.1)] bg-linear-to-b from-(--dictionary-chip-top) to-(--dictionary-chip-bottom) px-3.5 text-[14px] font-medium tracking-[-0.01em] shadow-[inset_0_1px_0_var(--dictionary-chip-shine),0_0_0_1px_var(--border),0_2px_5px_-1px_var(--floating-shadow)] outline-none select-none transition-[translate,scale,opacity,box-shadow] duration-420 ease-spring hover:-translate-y-0.5 hover:shadow-[inset_0_1px_0_var(--dictionary-chip-shine),0_0_0_1px_var(--input),0_8px_14px_-5px_var(--floating-shadow)] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card active:scale-96 motion-reduce:transform-none motion-reduce:transition-none',
-          roomy && 'h-10.5 rounded-[calc(var(--radius)*1.3)] px-4.5 text-[15px]',
+          'group/word relative inline-flex h-8 max-w-full items-center gap-0.5 rounded-md border bg-foreground/4 pr-1 pl-3 text-sm outline-none select-none transition-colors duration-150 hover:border-input hover:bg-foreground/8 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card',
           !hit && 'opacity-36',
-          selected && 'from-primary to-primary text-primary-foreground',
-          editing && 'z-4 translate-none from-popover to-popover ring-1 ring-ring',
+          selected &&
+            'border-primary bg-primary text-primary-foreground hover:border-primary hover:bg-primary/90',
+          editing && 'z-4 bg-popover pr-3 ring-1 ring-ring',
         )}
       >
         {editing ? (
@@ -206,7 +204,6 @@ export function BoardChip({
               variant="board-remove"
               size="icon-2xs"
               tabIndex={-1}
-              className="absolute -top-1.75 -right-1.75"
               aria-label={`Remove ${word}`}
               onClick={(event) => {
                 event.stopPropagation()
