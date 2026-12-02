@@ -14,6 +14,8 @@ import {
   SettingsRow,
   SettingsSection,
   SoundOption,
+  SoundRow,
+  SoundWaves,
 } from '@/components/ui/settings'
 import { animate } from '@/lib/motion'
 import { usePage } from '@/components/page'
@@ -183,11 +185,7 @@ export function Sound({ sound, pauseMedia }: { sound: RecordingSound; pauseMedia
           className="gap-0"
         >
           {recordingSound.options.map((value) => (
-            <div
-              key={value}
-              data-playing={playing?.sound === value ? playing.cue : undefined}
-              className="group/sound flex items-center pr-2 not-first:border-t hover:bg-foreground/3"
-            >
+            <SoundRow key={value} playing={playing?.sound === value}>
               <SoundOption
                 value={value}
                 aria-label={recordingSoundLabels[value]}
@@ -201,9 +199,7 @@ export function Sound({ sound, pauseMedia }: { sound: RecordingSound; pauseMedia
                   {value === sound && <Saved visible={saved.visible} />}
                 </span>
                 {value !== 'off' && (
-                  <span
-                    className={`flex gap-4.5 group-hover/sound:text-foreground group-data-[playing]/sound:text-foreground ${value === sound ? 'text-foreground' : 'text-muted-foreground/60'}`}
-                  >
+                  <SoundWaves selected={value === sound}>
                     <Wave
                       sound={value}
                       cue="start"
@@ -214,7 +210,7 @@ export function Sound({ sound, pauseMedia }: { sound: RecordingSound; pauseMedia
                       cue="stop"
                       playing={playing?.sound === value && playing.cue === 'stop'}
                     />
-                  </span>
+                  </SoundWaves>
                 )}
               </SoundOption>
               {value !== 'off' && (
@@ -238,7 +234,7 @@ export function Sound({ sound, pauseMedia }: { sound: RecordingSound; pauseMedia
                   )}
                 </Button>
               )}
-            </div>
+            </SoundRow>
           ))}
         </RadioGroup>
       </ItemGroup>

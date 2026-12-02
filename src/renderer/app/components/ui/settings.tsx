@@ -121,6 +121,31 @@ export function KeyCap({ down, children }: { down?: boolean; children: ReactNode
   )
 }
 
+// One recording sound: the radio option plus its play button. `playing` lights the waves.
+export function SoundRow({ playing, children }: { playing: boolean; children: ReactNode }) {
+  return (
+    <div
+      data-playing={playing ? '' : undefined}
+      className="group/sound flex items-center pr-2 not-first:border-t hover:bg-foreground/3"
+    >
+      {children}
+    </div>
+  )
+}
+
+export function SoundWaves({ selected, children }: { selected: boolean; children: ReactNode }) {
+  return (
+    <span
+      className={cn(
+        'flex gap-4.5 group-hover/sound:text-foreground group-data-[playing]/sound:text-foreground',
+        selected ? 'text-foreground' : 'text-muted-foreground/60',
+      )}
+    >
+      {children}
+    </span>
+  )
+}
+
 export function SoundOption(props: React.ComponentProps<typeof RadioGroupOption>) {
   return (
     <RadioGroupOption
