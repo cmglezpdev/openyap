@@ -30,8 +30,8 @@ export function createMainWindow(resumeHotkeys: () => void, settings?: SettingsS
     }
 
     const created = new BrowserWindow({
-      width: 1000,
-      height: 700,
+      width: 1010,
+      height: 725,
       title: APP_NAME,
       minWidth: 780,
       minHeight: 540,
