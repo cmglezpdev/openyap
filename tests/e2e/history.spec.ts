@@ -447,19 +447,26 @@ test('History searches all rows, filters, switches raw text, deletes with Undo, 
     await expect(notes).toHaveAttribute('aria-checked', 'true')
     await page.keyboard.press('Escape')
     await expect(rows).toHaveCount(1)
-    await rows.getByRole('button', { name: 'Raw transcript', exact: true }).click()
 
-    // The thumb slides to the pressed item and ends on it.
+    // The thumb slides to the pressed item and ends on it. The listener records the slide even
+    // when it ends before the test looks.
     const thumb = rows.locator('[data-slot="toggle-group-thumb"]')
 
-    expect(
-      await thumb.evaluate((element) =>
-        element
-          .getAnimations()
-          .map((animation) => (animation as CSSTransition).transitionProperty)
-          .sort(),
-      ),
-    ).toEqual(expect.arrayContaining(['left', 'width']))
+    await thumb.evaluate((element) => {
+      const slid: string[] = []
+
+      Object.assign(window, { slid })
+
+      element.addEventListener('transitionrun', (event) =>
+        slid.push((event as TransitionEvent).propertyName),
+      )
+    })
+
+    await rows.getByRole('button', { name: 'Raw transcript', exact: true }).click()
+
+    await expect
+      .poll(() => page.evaluate(() => (window as unknown as { slid: string[] }).slid))
+      .toEqual(expect.arrayContaining(['left', 'width']))
 
     await thumb.evaluate((element) =>
       Promise.all(element.getAnimations().map((animation) => animation.finished)),
