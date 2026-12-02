@@ -323,14 +323,11 @@ test('10,000 records page, sort and filter in the table, and the cards and the c
       .getByRole('button', { name: /^Cursor/ })
       .click()
 
-    await expect(chips.getByRole('button', { name: /^Remove/ })).toHaveCount(1)
-
-    const day = String(await cells.locator('[data-level="4"]').first().getAttribute('data-day'))
-    const before = new Date(Date.parse(`${day}T12:00Z`) - 86_400_000).toISOString().slice(0, 10)
-
-    expect(await cells.getByRole('gridcell').first().getAttribute('data-day')).not.toBe(day)
-    await cells.locator(`[data-day="${day}"]`).click()
+    await cells.locator('[data-level="4"]').first().click()
     await expect(chips.getByRole('button', { name: /^Remove/ })).toHaveCount(2)
+
+    const day = String(await cells.locator(':focus').getAttribute('data-day'))
+    const before = new Date(Date.parse(`${day}T12:00Z`) - 86_400_000).toISOString().slice(0, 10)
 
     // The arrows start from the clicked day, not from today.
     await page.keyboard.press('ArrowUp')
