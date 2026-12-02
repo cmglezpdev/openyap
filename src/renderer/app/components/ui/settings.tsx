@@ -1,5 +1,6 @@
 import { useRef, type ReactNode } from 'react'
 import { cn } from 'cn'
+import type { Settings } from '@shared/settings'
 import { CheckIcon } from 'lucide-react'
 import { Button } from './button'
 import { RadioGroupOption } from './radio-group'
@@ -248,5 +249,40 @@ export function RuleGrip(props: React.ComponentProps<typeof Button>) {
       size="icon-xs"
       className="cursor-grab touch-none active:cursor-grabbing"
     />
+  )
+}
+
+
+export function PillDockOption({
+  dock,
+  ...props
+}: Omit<React.ComponentProps<typeof RadioGroupOption>, 'value' | 'children'> & {
+  dock: Extract<Settings['pillPosition'], string>
+}) {
+  return (
+    <RadioGroupOption
+      {...props}
+      value={dock}
+      aria-label={dock[0]?.toUpperCase() + dock.slice(1)}
+      className="group/dock block rounded-lg text-center outline-none press focus-visible:ring-3 focus-visible:ring-ring/50"
+    >
+      <span
+        aria-hidden="true"
+        className="relative block h-15 w-22 overflow-hidden rounded-lg border bg-surface shadow-sm transition-[transform,box-shadow] duration-300 ease-spring group-hover/dock:-translate-y-0.5 group-data-checked/dock:ring-2 group-data-checked/dock:ring-primary group-data-checked/dock:ring-offset-2 group-data-checked/dock:ring-offset-card"
+      >
+        <span className="absolute inset-x-0 top-0 h-3 border-b bg-muted/40" />
+        <span
+          className={cn(
+            'absolute bottom-2 flex h-2.5 w-6 items-center justify-center gap-0.5 rounded-full bg-foreground/70 shadow-sm transition-[left,right,transform] duration-300 ease-spring',
+            dock === 'left' && 'left-2',
+            dock === 'center' && 'left-1/2 -translate-x-1/2',
+            dock === 'right' && 'right-2',
+          )}
+        >
+          {[0, 1, 2].map((dot) => <i key={dot} className="size-0.5 rounded-full bg-background" />)}
+        </span>
+      </span>
+      <span className="mt-2 block text-xs capitalize text-muted-foreground group-data-checked/dock:text-foreground">{dock}</span>
+    </RadioGroupOption>
   )
 }

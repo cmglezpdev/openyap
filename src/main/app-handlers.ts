@@ -54,6 +54,8 @@ export function createAppHandlers({
       projectRules,
       theme,
       sidebarOpen,
+      pillPosition,
+      hideIdlePill,
     } = settings.get()
 
     return {
@@ -66,6 +68,8 @@ export function createAppHandlers({
       cleanupPrompt,
       dictionary,
       projectRules,
+      pillPosition: typeof pillPosition === 'string' ? pillPosition : 'custom',
+      hideIdlePill,
       keys: await secrets.list(),
     }
   }
@@ -222,6 +226,16 @@ export function createAppHandlers({
     },
     async savePauseMedia({ pauseMedia }) {
       await settings.update({ pauseMedia })
+
+      return getSettings()
+    },
+    async savePillPosition({ pillPosition }) {
+      await settings.update({ pillPosition })
+
+      return getSettings()
+    },
+    async saveHideIdlePill({ hideIdlePill }) {
+      await settings.update({ hideIdlePill })
 
       return getSettings()
     },

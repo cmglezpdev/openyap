@@ -993,3 +993,66 @@ test('undo with a name collision fails without overwriting another key and can b
     await rm(directory, { recursive: true, force: true })
   }
 })
+
+test('pill preferences round trip through IPC and dragged positions appear as custom', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'openyap-pill-settings-'))
+
+  try {
+    const { settings, handlers } = await keyTestEnvironment(directory)
+
+    expect(await handlers.getSettings(undefined)).toMatchObject({
+      pillPosition: 'center',
+      hideIdlePill: false,
+    })
+
+    for (const pillPosition of ['left', 'center', 'right']) {
+      expect(await handleAppRequest(handlers, 'savePillPosition', { pillPosition })).toMatchObject({
+        ok: true,
+        value: { pillPosition, hideIdlePill: false },
+      })
+
+      expect((await createSettingsStore(directory)).get().pillPosition).toBe(pillPosition)
+    }
+
+    expect(
+      await handleAppRequest(handlers, 'saveHideIdlePill', { hideIdlePill: true }),
+    ).toMatchObject({
+      ok: true,
+      value: { pillPosition: 'right', hideIdlePill: true },
+    })
+
+    await settings.update({ pillPosition: { x: 120, y: 500 } })
+
+    expect(await handlers.getSettings(undefined)).toMatchObject({
+      pillPosition: 'custom',
+      hideIdlePill: true,
+    })
+
+    expect((await createSettingsStore(directory)).get()).toMatchObject({
+      pillPosition: { x: 120, y: 500 },
+      hideIdlePill: true,
+    })
+
+    for (const pillPosition of ['custom', 'top', null, { x: 1, y: 2 }]) {
+      expect(await handleAppRequest(handlers, 'savePillPosition', { pillPosition })).toMatchObject({
+        ok: false,
+      })
+    }
+
+    expect(
+      await handleAppRequest(handlers, 'savePillPosition', { pillPosition: 'left', extra: true }),
+    ).toMatchObject({ ok: false })
+
+    expect(
+      await handleAppRequest(handlers, 'saveHideIdlePill', { hideIdlePill: 'false' }),
+    ).toMatchObject({ ok: false })
+
+    expect(
+      await handleAppRequest(handlers, 'saveHideIdlePill', { hideIdlePill: false, extra: true }),
+    ).toMatchObject({ ok: false })
+
+    expect(settings.get()).toMatchObject({ pillPosition: { x: 120, y: 500 }, hideIdlePill: true })
+  } finally {
+    await rm(directory, { recursive: true, force: true })
+  }
+})
