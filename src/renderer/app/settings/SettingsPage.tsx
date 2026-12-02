@@ -3,6 +3,7 @@ import type { SettingsView } from '@shared/app-ipc'
 import { HotkeyCard } from './HotkeyCard'
 import { ModelCard } from './ModelCard'
 import { ProjectsCard } from './ProjectsCard'
+import { AppearanceCard } from './AppearanceCard'
 import { SoundCard } from './SoundCard'
 
 export function SettingsPage() {
@@ -22,11 +23,7 @@ export function SettingsPage() {
   }, [])
 
   return (
-    <main className="min-h-screen bg-background px-8 py-8">
-      <h1 className="text-2xl font-semibold tracking-tight">Settings</h1>
-      <p className="mt-2 mb-6 text-sm text-muted-foreground">
-        Choose a model for transcription and a model to clean up your words.
-      </p>
+    <main className="px-6 pb-7 pt-2">
       {error && (
         <p role="alert" className="text-sm text-destructive">
           {error}
@@ -34,6 +31,7 @@ export function SettingsPage() {
       )}
       {settings && (
         <div className="grid gap-5 md:grid-cols-2">
+          <AppearanceCard value={settings.theme} onSaved={setSettings} />
           {(['transcription', 'cleanup'] as const).map((role) => (
             <ModelCard
               key={role}

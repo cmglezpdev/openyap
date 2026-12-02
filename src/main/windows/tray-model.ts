@@ -15,7 +15,7 @@ export function trayModel(sessions: readonly Session[]) {
       : [
           {
             id: 'status',
-            label: presentation.kind === 'recording' ? 'Recording…' : presentation.label,
+            label: presentation.kind === 'recording' ? 'Recording…' : `${presentation.label}…`,
             enabled: false,
           },
         ]),

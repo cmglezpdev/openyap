@@ -1,10 +1,11 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
+import { Shell } from './Shell'
 import { Button } from './components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from './components/ui/card'
 import { appPage } from '@shared/app-ipc'
 import type { AppEventPayload } from '@shared/app-ipc'
 import { AnalyticsPage } from '@/analytics/AnalyticsPage'
-import { HistoryPage } from './HistoryPage'
+import { HistoryPage } from './history/HistoryPage'
 import { DictionaryPage } from './DictionaryPage'
 import { PromptPage } from './PromptPage'
 import { SettingsPage } from './settings/SettingsPage'
@@ -15,16 +16,7 @@ export function App() {
   const [granted, setGranted] = useState(false)
   const [page, setPage] = useState<AppEventPayload<'navigate'> | null>(null)
   const [visited, setVisited] = useState<Set<AppEventPayload<'navigate'>>>(new Set())
-  const links = useRef<Partial<Record<AppEventPayload<'navigate'>, HTMLAnchorElement | null>>>({})
-  const [marker, setMarker] = useState<{ top: number; height: number } | null>(null)
   const showPages = granted || configured
-
-  // One marker slides to the active link. It is placed from the link, so the sidebar can change.
-  useLayoutEffect(() => {
-    const link = showPages && page ? links.current[page] : null
-
-    if (link) setMarker({ top: link.offsetTop, height: link.offsetHeight })
-  }, [page, showPages])
 
   useEffect(() => {
     let active = true
@@ -126,83 +118,54 @@ export function App() {
   // Losing the permission later must not take history or an unsaved draft away.
   if (showPages)
     return (
-      <div className="flex h-screen bg-background">
-        <nav aria-label="Main" className="relative w-40 shrink-0 border-r p-4 pt-9">
-          {marker && (
-            <span
-              aria-hidden="true"
-              className="nav-marker absolute inset-x-4 top-0 rounded-md bg-muted"
-              style={{ height: marker.height, transform: `translateY(${marker.top}px)` }}
-            />
-          )}
-          {(['history', 'analytics', 'dictionary', 'prompt', 'settings'] as const).map((value) => (
-            <a
-              key={value}
-              ref={(element) => {
-                links.current[value] = element
-              }}
-              href={`#${value}`}
-              aria-current={page === value ? 'page' : undefined}
-              className={`relative mb-1 block rounded-md px-3 py-2 text-sm capitalize ${page === value ? 'font-medium' : 'text-muted-foreground hover:text-foreground'}`}
-            >
-              {value.charAt(0).toUpperCase() + value.slice(1)}
-            </a>
-          ))}
-        </nav>
-        <div className="flex min-w-0 flex-1 flex-col">
-          {(accessibility === 'denied' || alert) && (
-            <div className="space-y-2 border-b p-4">
-              {accessibility === 'denied' && (
-                <div role="status" className="flex items-center justify-between gap-4 text-sm">
-                  <p>
-                    OpenYap cannot paste without Accessibility permission. Your dictations stay in
-                    History, where you can copy them.
-                  </p>
-                  <Button variant="secondary" onClick={requestAccessibility}>
-                    Allow Accessibility
-                  </Button>
-                </div>
-              )}
-              {alert}
-            </div>
-          )}
-          {visited.has('settings') && (
-            <div hidden={page !== 'settings'} className="page-enter min-h-0 flex-1 overflow-y-auto">
-              <SettingsPage />
-            </div>
-          )}
-          {visited.has('dictionary') && (
-            <div
-              hidden={page !== 'dictionary'}
-              className="page-enter min-h-0 flex-1 overflow-y-auto"
-            >
-              <DictionaryPage />
-            </div>
-          )}
-          {visited.has('prompt') && (
-            <div hidden={page !== 'prompt'} className="page-enter min-h-0 flex-1 overflow-y-auto">
-              <PromptPage />
-            </div>
-          )}
-          {visited.has('analytics') && (
-            <div
-              hidden={page !== 'analytics'}
-              className="page-enter min-h-0 flex-1 overflow-y-auto"
-            >
-              <AnalyticsPage />
-            </div>
-          )}
-          {visited.has('history') && (
-            <div hidden={page !== 'history'} className="page-enter min-h-0 flex-1 overflow-y-auto">
-              <HistoryPage />
-            </div>
-          )}
-        </div>
-      </div>
+      <Shell page={page}>
+        {(accessibility === 'denied' || alert) && (
+          <div className="space-y-2 border-b p-4">
+            {accessibility === 'denied' && (
+              <div role="status" className="flex items-center justify-between gap-4 text-sm">
+                <p>
+                  OpenYap cannot paste without Accessibility permission. Your dictations stay in
+                  History, where you can copy them.
+                </p>
+                <Button variant="secondary" onClick={requestAccessibility}>
+                  Allow Accessibility
+                </Button>
+              </div>
+            )}
+            {alert}
+          </div>
+        )}
+        {visited.has('settings') && (
+          <div hidden={page !== 'settings'} className="page-enter shell-page">
+            <SettingsPage />
+          </div>
+        )}
+        {visited.has('dictionary') && (
+          <div hidden={page !== 'dictionary'} className="page-enter shell-page">
+            <DictionaryPage />
+          </div>
+        )}
+        {visited.has('prompt') && (
+          <div hidden={page !== 'prompt'} className="page-enter shell-page">
+            <PromptPage />
+          </div>
+        )}
+        {visited.has('analytics') && (
+          <div hidden={page !== 'analytics'} className="page-enter shell-page">
+            <AnalyticsPage />
+          </div>
+        )}
+        {visited.has('history') && (
+          <div hidden={page !== 'history'} className="page-enter shell-page">
+            <HistoryPage active={page === 'history'} />
+          </div>
+        )}
+      </Shell>
     )
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-background p-8">
+    <main className="onboarding flex min-h-screen items-center justify-center p-8">
+      <div className="window-drag" aria-hidden="true" />
       <Card className="w-full max-w-lg">
         <CardHeader>
           <CardTitle>Let OpenYap paste where you type</CardTitle>

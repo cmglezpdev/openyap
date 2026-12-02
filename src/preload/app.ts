@@ -39,12 +39,22 @@ contextBridge.exposeInMainWorld('openyapApp', {
   saveHotkeys: request('saveHotkeys'),
   saveRecordingSound: request('saveRecordingSound'),
   savePauseMedia: request('savePauseMedia'),
+  saveTheme: request('saveTheme'),
+  saveSidebarOpen: request('saveSidebarOpen'),
   suspendHotkeys: request('suspendHotkeys'),
   listModels: request('listModels'),
   saveCleanupPrompt: request('saveCleanupPrompt'),
   saveDictionary: request('saveDictionary'),
   saveProjectRules: request('saveProjectRules'),
   listHistory: request('listHistory'),
+  listHistoryFilters: request('listHistoryFilters'),
+  historyStorage: request('historyStorage'),
+  deleteHistoryEntry: request('deleteHistoryEntry'),
+  undoDeleteHistoryEntry: request('undoDeleteHistoryEntry'),
+  clearHistory: request('clearHistory'),
+  deleteHistoryAudio: request('deleteHistoryAudio'),
+  revealHistoryAudio: request('revealHistoryAudio'),
+
   listUsage: request('listUsage'),
   onUsageChanged: subscribe('usageChanged'),
   listDictatedApps: request('listDictatedApps'),
@@ -53,3 +63,41 @@ contextBridge.exposeInMainWorld('openyapApp', {
   onHistoryChanged: subscribe('historyChanged'),
   onNavigate: bufferLatest(subscribe('navigate')),
 } satisfies OpenYapApp)
+
+// Apply launch settings at the first document element, before any visible paint.
+if (typeof document !== 'undefined') {
+  const appearance = () => {
+    const html = document.documentElement
+
+    if (!html) return false
+
+    const appearance: unknown = ipcRenderer.sendSync('openyap:app:appearance')
+
+    const theme =
+      appearance && typeof appearance === 'object' && 'theme' in appearance
+        ? appearance.theme
+        : 'gradient'
+
+    html.dataset.theme = theme === 'graphite' || theme === 'noise' ? theme : 'gradient'
+    html.dataset.platform = process.platform
+
+    html.dataset.sidebarOpen = String(
+      !(
+        appearance &&
+        typeof appearance === 'object' &&
+        'sidebarOpen' in appearance &&
+        appearance.sidebarOpen === false
+      ),
+    )
+
+    return true
+  }
+
+  if (!appearance()) {
+    const observer = new MutationObserver(() => {
+      if (appearance()) observer.disconnect()
+    })
+
+    observer.observe(document, { childList: true })
+  }
+}

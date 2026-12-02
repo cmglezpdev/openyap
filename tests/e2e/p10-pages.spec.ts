@@ -107,8 +107,7 @@ test('showing a page fades, blurs and scales it in over 300 ms and the marker sl
     const { page } = h
 
     await navigate(page, 'History')
-    await page.waitForTimeout(450)
-    expect(await running(page)).toEqual([])
+    await expect.poll(() => running(page)).toEqual([])
 
     const before = await markerTop(page)
 
@@ -121,7 +120,10 @@ test('showing a page fades, blurs and scales it in over 300 ms and the marker sl
       page.evaluate(() =>
         document
           .getAnimations()
-          .filter((animation) => animation instanceof CSSAnimation)
+          .filter(
+            (animation) =>
+              animation instanceof CSSAnimation && animation.animationName === 'page-enter',
+          )
           .map((animation) => ({
             name: (animation as CSSAnimation).animationName,
             duration: animation.effect?.getComputedTiming().duration,
@@ -142,11 +144,10 @@ test('showing a page fades, blurs and scales it in over 300 ms and the marker sl
       }),
     ])
 
-    expect(started[0]?.target).toContain('overflow-y-auto')
+    expect(started[0]?.target).toContain('shell-page')
     await expect.poll(() => running(page)).toContain('transform')
     await expect.poll(() => markerTop(page)).not.toBe(before)
-    await page.waitForTimeout(450)
-    expect(await running(page)).toEqual([])
+    await expect.poll(() => running(page)).toEqual([])
 
     // Settings hides again and shows again with a fresh animation.
     await navigate(page, 'History')

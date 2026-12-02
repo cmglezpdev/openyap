@@ -1,6 +1,7 @@
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
+import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { NumberRange } from '@/analytics/components/NumberRange'
 import { SelectControl } from '@/analytics/components/SelectControl'
 import { datePreset } from '@/analytics/domain/dates'
@@ -133,11 +134,11 @@ export function FiltersPanel({
         />
         <label className="flex flex-col gap-1 text-xs text-muted-foreground">
           Models
-          <select
+          <NativeSelect
             multiple
             aria-label="Models"
             value={filters.models}
-            className="h-20 rounded-lg border bg-background px-3 py-2 text-sm text-foreground"
+            className="text-foreground [&>select]:h-20 [&>select]:pr-2.5 [&>svg]:hidden"
             onChange={(event) => {
               update(
                 'models',
@@ -146,9 +147,9 @@ export function FiltersPanel({
             }}
           >
             {models.map((model) => (
-              <option key={model}>{model}</option>
+              <NativeSelectOption key={model}>{model}</NativeSelectOption>
             ))}
-          </select>
+          </NativeSelect>
         </label>
         <Button
           variant="secondary"
@@ -160,46 +161,50 @@ export function FiltersPanel({
           Reset filters
         </Button>
       </div>
-      <details className="rounded-lg border p-3">
-        <summary className="cursor-pointer text-sm">Advanced filters</summary>
-        <div className="mt-3 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-          <NumberRange
-            label="Cost, USD"
-            value={filters.cost}
-            onChange={(value) => {
-              update('cost', value)
-            }}
-          />
-          <NumberRange
-            label="Audio seconds"
-            value={filters.audio}
-            onChange={(value) => {
-              update('audio', value)
-            }}
-          />
-          <NumberRange
-            label="Elapsed, ms"
-            value={filters.elapsed}
-            onChange={(value) => {
-              update('elapsed', value)
-            }}
-          />
-          <label className="flex flex-col gap-1 text-xs text-muted-foreground">
-            Record ID
-            <Input
-              inputMode="numeric"
-              placeholder="Exact ID"
-              value={filters.identifier}
-              onChange={(event) => {
-                update('identifier', event.target.value)
+      <Collapsible className="rounded-lg border p-3">
+        <CollapsibleTrigger render={<Button variant="ghost" className="h-auto p-0 text-sm" />}>
+          Advanced filters
+        </CollapsibleTrigger>
+        <CollapsibleContent>
+          <div className="mt-3 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+            <NumberRange
+              label="Cost, USD"
+              value={filters.cost}
+              onChange={(value) => {
+                update('cost', value)
               }}
             />
-          </label>
-        </div>
-        <p className="mt-3 text-xs text-muted-foreground">
-          Ranges exclude requests with no recorded value. Audio seconds exclude cleanup requests.
-        </p>
-      </details>
+            <NumberRange
+              label="Audio seconds"
+              value={filters.audio}
+              onChange={(value) => {
+                update('audio', value)
+              }}
+            />
+            <NumberRange
+              label="Elapsed, ms"
+              value={filters.elapsed}
+              onChange={(value) => {
+                update('elapsed', value)
+              }}
+            />
+            <label className="flex flex-col gap-1 text-xs text-muted-foreground">
+              Record ID
+              <Input
+                inputMode="numeric"
+                placeholder="Exact ID"
+                value={filters.identifier}
+                onChange={(event) => {
+                  update('identifier', event.target.value)
+                }}
+              />
+            </label>
+          </div>
+          <p className="mt-3 text-xs text-muted-foreground">
+            Ranges exclude requests with no recorded value. Audio seconds exclude cleanup requests.
+          </p>
+        </CollapsibleContent>
+      </Collapsible>
       <p className="text-xs text-muted-foreground" data-testid="filter-count">
         {number(count)} of {number(total)} requests
       </p>

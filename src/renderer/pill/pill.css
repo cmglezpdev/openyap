@@ -71,7 +71,7 @@ body,
     0 2px 8px #00000066,
     inset 0 1px 0 #ffffff12;
   font:
-    500 12px -apple-system,
+    500 13px -apple-system,
     BlinkMacSystemFont,
     sans-serif;
   user-select: none;
@@ -152,8 +152,8 @@ body,
   flex-shrink: 0;
   display: grid;
   place-items: center;
-  width: 22px;
-  height: 22px;
+  width: 24px;
+  height: 24px;
   padding: 5px;
   border: 0;
   border-radius: 50%;
@@ -243,12 +243,25 @@ body,
 }
 .processing-content {
   justify-content: center;
+  /* 13px inside the 1px border makes 14px from the outer edge. */
+  padding: 0 13px;
+}
+.processing-status {
+  width: 100%;
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: baseline;
+  gap: 2.5px;
 }
 .status-label {
+  flex: 1;
+  min-width: 0;
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
   color: #a8a8a8;
+}
+.processing-content[data-active='true'] .status-letter {
+  animation: letter-in 100ms var(--out) both;
+  animation-delay: calc(var(--i) * 25ms);
 }
 /* The loops run only while the content is on screen, so an idle pill runs no animation. */
 .processing-content[data-active='true'] .status-label {
@@ -285,7 +298,6 @@ body,
   justify-content: center;
   flex-wrap: wrap;
   gap: 3px;
-  max-width: 156px;
 }
 .session-dots.single {
   opacity: 0;
@@ -384,11 +396,19 @@ body,
 }
 @keyframes bounce {
   from {
-    transform: translateY(1.5px);
+    transform: none;
     opacity: 0.4;
   }
   to {
-    transform: translateY(-1.5px);
+    transform: translateY(-3px);
+    opacity: 1;
+  }
+}
+@keyframes letter-in {
+  from {
+    opacity: 0;
+  }
+  to {
     opacity: 1;
   }
 }

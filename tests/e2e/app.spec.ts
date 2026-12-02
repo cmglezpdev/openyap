@@ -9,7 +9,7 @@ test('the built app opens a dark OpenYap window', async () => {
     const window = await windowByTitle(app, 'OpenYap')
 
     await expect(window.locator('main')).toBeVisible()
-    await expect(window.locator('body')).toHaveCSS('background-color', 'rgb(10, 10, 10)')
+    await expect(window.locator('body')).toHaveCSS('background-color', 'rgb(21, 21, 21)')
 
     await expect
       .poll(() =>

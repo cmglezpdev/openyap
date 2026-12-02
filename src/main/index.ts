@@ -1,8 +1,9 @@
 import { createPlatform } from './platform/select'
 import { join } from 'node:path'
-import { app, clipboard, nativeTheme } from 'electron'
+import { app, clipboard, nativeTheme, shell } from 'electron'
 import { registerAppIpc, sendApp } from './app-ipc'
-import { removeReleasedAudio } from './audio-files'
+import { createHistoryManagement } from './history-management'
+import { recordingPath, removeReleasedAudio } from './audio-files'
 import { createAppHandlers, pruneUnusedKeys } from './app-handlers'
 import { providers } from './providers'
 import { connectCapture } from './capture'
@@ -56,7 +57,7 @@ void app.whenReady().then(async () => {
     hotkeys.suspend(false)
   }
 
-  const main = createMainWindow(resumeHotkeys)
+  const main = createMainWindow(resumeHotkeys, settings)
 
   const { dictation, actions, toggle } = connectCapture(
     pill,
@@ -70,9 +71,20 @@ void app.whenReady().then(async () => {
     history,
     usage,
     () => {
+      historyManagement.flush()
       database.close()
     },
   )
+
+  const historyManagement = createHistoryManagement({
+    history,
+    usage,
+    actions,
+    recordingPath: (id) => recordingPath(join(userData, 'recordings'), id),
+    showItemInFolder: shell.showItemInFolder,
+  })
+
+  app.once('before-quit', historyManagement.flush)
 
   createTray({ dictation, toggle, open: main.open })
   loadPill(pill)
@@ -87,6 +99,7 @@ void app.whenReady().then(async () => {
       hotkeys,
       history,
       historyWarning,
+      historyManagement,
       usage,
       actions,
       copyText: (text) => clipboard.writeText(text),

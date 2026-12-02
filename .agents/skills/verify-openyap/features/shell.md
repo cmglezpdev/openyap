@@ -1,0 +1,41 @@
+# Main window shell
+
+The workspace keeps one content card beside the sidebar. Hiding the sidebar expands the card, and the sidebar peeks over it from the left edge. Appearance offers Gradient, Graphite, and Noise backgrounds.
+
+## Sub-features
+
+- `shell-navigation` preserves named links, hashes, mounted drafts, one page heading, and the sliding marker.
+- `shell-pinning` saves the sidebar choice and toggles with Sidebar or Command+B / Control+B.
+- `shell-peek` opens at the left edge or when keyboard focus enters navigation, then hides on exit or Escape.
+- `shell-themes` saves the chosen theme and restores it on reload before visible paint.
+- `shell-chart-hover` dims other bars in the hovered chart and keeps its tooltip.
+
+## How to get to it (user POV)
+
+- Open the app, then use History, Analytics, Dictionary, Prompt, or Settings in Main navigation.
+- Click Sidebar beside the native window buttons, or press Command+B on macOS and Control+B elsewhere.
+- With the sidebar hidden, move to the left edge or Tab from Sidebar into navigation.
+- Open Settings, then Appearance, and choose Gradient, Graphite, or Noise.
+
+## Driving it with control-openyap
+
+Preconditions: Build, `$C launch`, `$C doctor`, then set Recording sound to Off before recording.
+
+- **Pin.** `$C click --role button --name Sidebar`; `$C wait --role button --name Sidebar --attr-is aria-expanded=false`; `$C shell`. Card x is 8, width is 984 at the default 1000 px window. `$C press --key Meta+b` pins it on macOS. The expanded card x is 188, width is 804.
+- **Pointer peek.** Hide it, then `$C hover --testid sidebar-edge`; `$C wait --css '[data-slot="sidebar-wrapper"]' --attr-is data-peek=true`; `$C shell`; `$C screenshot --path shell/peek.png`. Hover the Graphite button in Appearance to leave it, then wait for data-peek=false. The header is a drag region, so move the pointer to content, not the heading.
+- **Keyboard peek.** Pin it, then click Sidebar to hide it and `$C wait --role button --name Sidebar --attr-is aria-expanded=false`. Run `$C press --key Tab`, then wait for data-peek=true. `$C shell` reports History focused. `$C press --key Escape` hides it and returns focus to Sidebar.
+- **Themes.** `$C click --role link --name Settings`, then `$C click --card Appearance --role button --name Noise`; `$C wait --css html --attr-is data-theme=noise`; `$C settings`; `$C reload`; repeat the wait. Repeat for Gradient and Graphite. Capture each theme pinned, hidden, and peeking.
+- **Mounted draft.** In Prompt, fill Cleanup prompt, navigate to History and back. The draft is unchanged. `$C shell` reports one h1 with the current page name.
+- **Chart.** Configure both models, record and deliver one dictation, navigate to Analytics, then select Compare by = kind. Hover `$C hover --css '[aria-label="Requests by kind"] .recharts-bar-rectangle >> nth=1'`; `$C shell` reports opacity 1 on the hovered comparison bar and 0.28 on its sibling. The timeline bar stays at 1. Capture `$C screenshot --path analytics/hover.png` with the tooltip visible.
+- **Proof.** Keep settings reads, shell measurements, screenshots, and actions.jsonl. Stop the instance after the run.
+
+## Gotchas
+
+- Proven on `4ed72e2` with run `shell-smoke-20261201-033430`: the theme/sidebar matrix, keyboard peek, Escape, reload persistence, retained Prompt draft, Analytics hover, and request dialog. All PNGs were inspected.
+
+- The isolated app is invisible and does not draw native traffic lights into renderer screenshots. Native macOS placement and Windows/Linux caption colors are checked by the pure mainWindowChrome tests. This does not prove native caption controls on Windows or Linux.
+- The launch replaces paste with clipboard-only delivery, the microphone with a fake tone, providers with local fake HTTP, and the Accessibility grant with a simulated state.
+- A screenshot disables animation, but the edge peek starts after a short delay. Always wait for data-peek=true first.
+- Appearance is a toggle group. Pick its named button; it is not a native select.
+- The content scrolls inside the card. Full-page screenshots do not expand that scroll container; hover a chart or control to bring it into view.
+- Reduced motion disables animation and press scaling. The same controls, focus paths, and persisted state remain available.

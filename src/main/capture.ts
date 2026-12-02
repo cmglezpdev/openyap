@@ -14,7 +14,7 @@ import type { SecretStore } from './secrets/store'
 import { createDictation } from './dictation/dictation'
 import { createMediaControl } from './media-control'
 import { createCaptureController } from './capture-controller'
-import { recordingPath, removeAudio } from './audio-files'
+import { recordingPath } from './audio-files'
 import { registerPillIpc, sendPill } from './ipc'
 import { shutDown } from './shutdown'
 import { installPermissions } from './permissions'
@@ -75,7 +75,6 @@ export function connectCapture(
     pipeline,
     settings,
     recordingPath: (id) => recordingPath(recordings, id),
-    removeAudio,
   })
 
   const media = createMediaControl({ dictation, settings, platform })
@@ -96,7 +95,6 @@ export function connectCapture(
   const controller = createCaptureController({
     dictation,
     settings,
-    removeAudio,
     sendCommand: (command) => {
       sendPill(pill, 'captureCommand', command)
     },

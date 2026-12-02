@@ -502,6 +502,229 @@ async function daemon(name, options) {
 
       return { path: a.path ? out(a.path) : null, snapshot: text }
     },
+    async 'pill-layout'(a) {
+      const pill = await page('pill')
+
+      if (a.motion) {
+        if (!['reduce', 'no-preference'].includes(a.motion))
+          throw new Error('Use --motion reduce or no-preference')
+
+        await pill.emulateMedia({ reducedMotion: a.motion })
+      }
+
+      if (a.label)
+        await pill.waitForFunction(
+          (label) =>
+            document.querySelector('.status-label')?.getAttribute('aria-label') === label &&
+            document.querySelector('.capsule')?.getAttribute('data-presentation') === 'processing',
+          a.label,
+          { polling: 'raf', timeout: timeout(a) },
+        )
+
+      if (a.path)
+        await pill.evaluate(() => {
+          for (const animation of document.getAnimations())
+            if (animation.effect?.getTiming().iterations !== Infinity) animation.finish()
+        })
+
+      const layout = await pill.locator('.capsule').evaluate((capsule) => {
+        const box = capsule.getBoundingClientRect()
+        const label = capsule.querySelector('.status-label')
+        const working = capsule.querySelector('.working')
+
+        const labelWidths = ['Transcribing', 'Cleaning up', 'Pasting'].map((text) => {
+          const probe = document.createElement('span')
+
+          probe.style.cssText = `position:absolute;visibility:hidden;display:inline-block;font:${getComputedStyle(capsule).font}`
+
+          for (const letter of text) {
+            const span = document.createElement('span')
+
+            span.textContent = letter
+            probe.append(span)
+          }
+
+          document.body.append(probe)
+
+          const width = probe.getBoundingClientRect().width
+
+          probe.remove()
+
+          return { text, width }
+        })
+
+        const base = {
+          labelWidths,
+          animations: document
+            .getAnimations()
+            .filter((animation) => animation.playState === 'running')
+            .map((animation) =>
+              animation instanceof CSSAnimation
+                ? animation.animationName
+                : animation.constructor.name,
+            ),
+          letterDelays: [...capsule.querySelectorAll('.status-letter')].map(
+            (letter) => getComputedStyle(letter).animationDelay,
+          ),
+          lettersVisible: [...capsule.querySelectorAll('.status-letter')].every(
+            (letter) => getComputedStyle(letter).opacity === '1',
+          ),
+          presentation: capsule.getAttribute('data-presentation'),
+          width: box.width,
+          height: box.height,
+          bottomGap: innerHeight - box.bottom,
+          viewport: { width: innerWidth, height: innerHeight },
+        }
+
+        if (base.presentation !== 'processing' || !label || !working) return base
+
+        const marker = document.createElement('span')
+
+        marker.style.cssText = 'display:inline-block;width:0;height:0;vertical-align:baseline'
+        marker.setAttribute('aria-hidden', 'true')
+        label.append(marker)
+
+        const baseline = marker.getBoundingClientRect().bottom
+        const text = label.getBoundingClientRect()
+        const dots = working.getBoundingClientRect()
+
+        marker.remove()
+
+        return {
+          ...base,
+          label: label.textContent,
+          font: getComputedStyle(label).font,
+          textWidth: text.width,
+          leftMargin: text.left - box.left,
+          rightMargin: box.right - dots.right,
+          labelDotsGap: dots.left - text.right,
+          baseline,
+          dotsBottom: dots.bottom,
+          baselineOffset: dots.bottom - baseline,
+        }
+      })
+
+      if (a.path) {
+        await mkdir(dirname(out(a.path)), { recursive: true })
+
+        const cdp = await pill.context().newCDPSession(pill)
+        const screenshot = await cdp.send('Page.captureScreenshot', { format: 'png' })
+
+        await cdp.detach()
+        await writeFile(out(a.path), Buffer.from(screenshot.data, 'base64'))
+        await writeFile(out(`${a.path}.json`), `${JSON.stringify(layout, null, 2)}\n`)
+        await commands.snapshot({ window: 'pill', path: `${a.path}.aria.txt` })
+      }
+
+      return { layout, path: a.path ? out(a.path) : null }
+    },
+    async resize(a) {
+      const width = Number(a.width)
+      const height = Number(a.height)
+
+      if (!Number.isInteger(width) || !Number.isInteger(height) || width < 1 || height < 1)
+        throw new Error('Give positive integer --width and --height')
+
+      return app.evaluate(
+        ({ BrowserWindow }, { width, height }) => {
+          const main = BrowserWindow.getAllWindows().find(
+            (window) => window.getTitle() === 'OpenYap',
+          )
+
+          if (!main) throw new Error('Main window missing')
+
+          main.setSize(width, height)
+
+          return { bounds: main.getBounds(), minimum: main.getMinimumSize() }
+        },
+        { width, height },
+      )
+    },
+    async 'loading-screenshot'(a) {
+      if (!a.path) throw new Error('Give --path for the loading screenshot')
+
+      const main = await page('main')
+      const time = Date.now()
+
+      await main.clock.install({ time })
+      await main.clock.pauseAt(time + 1)
+
+      try {
+        await main.reload()
+        await main.getByRole('status', { name: 'Loading history', exact: true }).waitFor()
+
+        await main.evaluate(() => {
+          for (const animation of document.getAnimations())
+            if (animation.effect?.getComputedTiming().iterations !== Infinity) animation.finish()
+        })
+
+        await mkdir(dirname(out(a.path)), { recursive: true })
+
+        const cdp = await main.context().newCDPSession(main)
+        const screenshot = await cdp.send('Page.captureScreenshot', { format: 'png' })
+
+        await cdp.detach()
+        await writeFile(out(a.path), Buffer.from(screenshot.data, 'base64'))
+
+        return {
+          path: out(a.path),
+          delay: 'renderer timers paused before the first history request',
+        }
+      } finally {
+        await main.clock.resume()
+      }
+    },
+    async shell() {
+      const main = await page('main')
+
+      await main.evaluate(async () => {
+        await Promise.all(
+          document
+            .getAnimations()
+            .filter((animation) => animation.effect?.getComputedTiming().iterations !== Infinity)
+            .map((animation) => animation.finished.catch(() => {})),
+        )
+      })
+
+      return main.evaluate(() => {
+        const shell = document.querySelector('[data-slot="sidebar-wrapper"]')
+        const card = document.querySelector('[data-slot="sidebar-inset"]')
+        const nav = document.querySelector('[aria-label="Main"]')
+        const active = document.querySelector('.shell-page:not([hidden])')
+
+        const bounds = (element) => {
+          if (!element) return null
+
+          const { x, y, width, height } = element.getBoundingClientRect()
+
+          return {
+            x,
+            y,
+            width,
+            height,
+            scrollWidth: element.scrollWidth,
+            clientWidth: element.clientWidth,
+          }
+        }
+
+        return {
+          theme: document.documentElement.dataset.theme,
+          pinned: shell?.getAttribute('data-pinned'),
+          peek: shell?.getAttribute('data-peek'),
+          title: document.querySelector('h1')?.textContent,
+          headingCount: document.querySelectorAll('h1').length,
+          focused:
+            document.activeElement?.getAttribute('aria-label') ??
+            document.activeElement?.textContent,
+          card: bounds(card),
+          nav: bounds(nav),
+          page: bounds(active),
+          bars: [...document.querySelectorAll('.analytics-chart .recharts-bar-rectangle')].map(
+            (bar) => ({ opacity: getComputedStyle(bar).opacity, hovered: bar.matches(':hover') }),
+          ),
+        }
+      })
+    },
     async screenshot(a) {
       if (!a.path) throw new Error('--path is required')
 
@@ -823,11 +1046,15 @@ const usage = `control-openyap <command> [--instance default] [flags]
   wait            [--state visible|hidden] [--count n] [--has-text t] [--text-is t] [--value-is t] [--attr-is name=value] [--enabled] [--disabled] [--timeout ms]
   wait-audio      the pill recorder has an audible fake-microphone signal
   drag            --dx <px> --dy <px>   drag the pill capsule
+  shell                              inspect shell bounds, theme, sidebar and chart hover
+  resize --width px --height px       resize only this isolated main window, honoring its minimum
+  loading-screenshot --path file.png  reload with renderer timers paused, capture real History skeletons, resume
   configure-models [--roles Transcription,Cleanup] [--key <fixture key>]   fills Settings through the UI
   sessions        [--wait-state delivered] [--count n] [--timeout ms]      session states the pill received
   requests | files | settings | windows | grep-data --text t
   clipboard       [--equals t]   length and SHA-256 of the system clipboard text, never the text itself
   snapshot        [target] [--path file]   ARIA snapshot, path is relative to the run's artifact folder
+  pill-layout     [--label text] [--path file.png] [--motion reduce|no-preference]   capsule dimensions, margins, dot baseline
   screenshot      --path file [--full-page]
   reload | close-window | activate | set-accessibility --value granted|denied
 `

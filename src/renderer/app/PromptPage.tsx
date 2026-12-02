@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { requests } from '@shared/app-ipc'
 import { defaultCleanupPrompt } from '@shared/settings'
+import { Textarea } from '@/components/ui/textarea'
 import { Button } from './components/ui/button'
 
 export function PromptPage() {
@@ -50,14 +51,10 @@ export function PromptPage() {
   }
 
   return (
-    <main className="space-y-5 p-8">
-      <h1 className="text-2xl font-semibold">Prompt</h1>
-      <p className="text-sm text-muted-foreground">
-        Tell the cleanup model how to edit your dictation.
-      </p>
+    <main className="space-y-5 px-6 pb-7 pt-2">
       <div className="grid gap-2 text-sm">
         <label htmlFor="cleanup-prompt">Cleanup prompt</label>
-        <textarea
+        <Textarea
           id="cleanup-prompt"
           className="min-h-64 w-full rounded-md border bg-transparent p-3 outline-none focus-visible:ring-2 focus-visible:ring-ring"
           value={draft}

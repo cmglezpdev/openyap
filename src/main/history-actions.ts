@@ -5,14 +5,18 @@ import type { History, HistoryRow } from './storage/history'
 import type { SettingsStore } from './storage/settings'
 
 export function availableActions(row: HistoryRow): HistoryAction[] {
-  if (row.state === 'failed' && row.step === 'transcribing') return ['retry']
+  if (row.state === 'failed' && row.step === 'transcribing')
+    return row.audioPath || row.rawText !== null ? ['retry'] : []
 
-  const settled = row.state === 'failed' || row.state === 'delivered' || row.state === 'recovered'
+  const settled =
+    row.state === 'delivered' ||
+    row.state === 'recovered' ||
+    (row.state === 'failed' && row.cleanupError !== null)
 
-  if (!settled || row.cleanupError === null) return []
+  if (!settled) return []
 
   return [
-    ...(row.rawText ? ['clean' as const] : []),
+    ...(row.cleanupError !== null && row.rawText ? ['clean' as const] : []),
     ...(row.audioPath ? ['transcribe' as const] : []),
   ]
 }
@@ -23,7 +27,6 @@ export function createHistoryActions(deps: {
   pipeline: ReturnType<typeof createPipeline>
   settings: SettingsStore
   recordingPath(id: SessionId): string
-  removeAudio(path: string): Promise<void>
 }) {
   const busy = new Set<SessionId>()
   const listeners = new Set<() => void>()
@@ -80,7 +83,7 @@ export function createHistoryActions(deps: {
       if (!row || !availableActions(row).includes(action))
         throw new Error('This action is not available for this dictation')
       if (busy.has(id)) throw new Error('This dictation is already being processed')
-      if (action !== 'retry' && !deps.settings.get().models.cleanup)
+      if (action === 'clean' && !deps.settings.get().models.cleanup)
         throw new Error('Cleanup model is not configured')
 
       busy.add(id)
@@ -97,12 +100,16 @@ export function createHistoryActions(deps: {
         let cleanupError: string | null = null
 
         try {
-          const cleaned = await deps.pipeline.clean({ sessionId: id, rawText })
+          const cleaned = deps.settings.get().models.cleanup
+            ? await deps.pipeline.clean({ sessionId: id, rawText })
+            : rawText
 
           if (!cleaned.trim()) throw new Error('Cleanup returned no text')
 
           finalText = cleaned
         } catch (error) {
+          if (action === 'transcribe') throw error
+
           cleanupError = error instanceof Error ? error.message : String(error)
         }
 
@@ -110,13 +117,7 @@ export function createHistoryActions(deps: {
           rawText,
           finalText,
           cleanupError,
-          audioPath: cleanupError !== null ? row.audioPath : null,
         })
-
-        if (cleanupError === null && row.audioPath !== null)
-          await deps.removeAudio(deps.recordingPath(id)).catch((error) => {
-            console.error('Deleting history audio failed', error)
-          })
       } finally {
         busy.delete(id)
         changed()

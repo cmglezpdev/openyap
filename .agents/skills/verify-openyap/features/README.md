@@ -41,6 +41,8 @@ Keep implementation details out of the map. Name only user paths, stable handles
 
 ## Features
 
+- [Main window shell](./shell.md) covers themes, sidebar pinning, edge and keyboard peek, page headers, and chart hover.
+
 - [Dictation](./dictation.md) covers record, confirm, transcription, cleanup, delivery, cancel, and overlapping recordings.
 - [Model settings](./model-settings.md) covers provider, base URL, API keys, model listing, save, and clear for Transcription and Cleanup.
 - [Hotkeys](./hotkeys.md) covers recording, rejecting, clearing, and persisting the Toggle and Hold shortcuts.
@@ -59,4 +61,5 @@ Only recipes run end to end through `control-openyap` are listed here. Add a lin
 
 - All eleven features: every recipe bullet, on commit `eecb84a`, run `default-20261130-041118`. Each file's first Gotcha names what was not run: `Show more` in History, Quit OpenYap in the tray, and the History handoff in onboarding.
 - `dictation`: `Record` through `Proof`, on commit `9049e55`.
-- `history`: Configure through Proof, run `default-20261130-031023`; one failed row became Ready to copy, audio removed, clipboard fingerprint unchanged, no new session.
+- `history`: Configure through Proof, run `default-20261130-031023`; one failed row became Ready to copy, clipboard fingerprint unchanged, no new session. That historical run removed audio; the current contract retains it.
+- `shell`: all three themes pinned, hidden, and peeking; keyboard peek, Escape, persistence after reload, retained Prompt draft, chart hover, Advanced filters, and request dialog. Verified on `4ed72e2`, run `shell-smoke-20261201-033430`. The pure chrome test checked the Windows and Linux caption options. No native Windows or Linux window was opened.

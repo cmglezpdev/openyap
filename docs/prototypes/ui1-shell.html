@@ -1,0 +1,1734 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>OpenYap ui1 shell prototype (throwaway)</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --foreground: oklch(0.985 0 0);
+        --card: oklch(0.205 0 0);
+        --muted: oklch(0.269 0 0);
+        --muted-foreground: oklch(0.708 0 0);
+        --border: oklch(1 0 0 / 10%);
+        --ring: oklch(0.708 0 0);
+        --out: cubic-bezier(0.16, 1, 0.3, 1);
+        --spring: linear(
+          0,
+          0.009,
+          0.035 2.1%,
+          0.141 4.4%,
+          0.723 12.9%,
+          0.938 16.7%,
+          1.017,
+          1.077,
+          1.121,
+          1.149 24.3%,
+          1.159,
+          1.163,
+          1.161,
+          1.154 29.9%,
+          1.129 32.8%,
+          1.051 39.6%,
+          1.017 43.1%,
+          0.991,
+          0.977 51%,
+          0.974 53.8%,
+          0.975 57.1%,
+          0.997 69.8%,
+          1.003 76.9%,
+          1.004 83.8%,
+          1
+        );
+        --shell: 380ms; /* every sidebar/card layout move shares this duration */
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        overflow-x: hidden;
+      }
+      body {
+        background: #101012;
+        color: var(--foreground);
+        font:
+          14px/1.45 -apple-system,
+          BlinkMacSystemFont,
+          sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+      button,
+      input,
+      textarea {
+        font: inherit;
+        color: inherit;
+      }
+      :focus {
+        outline: none;
+      }
+      :focus-visible {
+        outline: 2px solid var(--ring);
+        outline-offset: 2px;
+      }
+      .sr {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+      }
+
+      /* ---------- control bar ---------- */
+      .bar {
+        padding: 14px 20px 12px;
+        max-width: 1160px;
+        margin: 0 auto;
+      }
+      .row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px 12px;
+        align-items: center;
+        margin-bottom: 8px;
+      }
+      .grp {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 5px;
+        align-items: center;
+      }
+      .grp > span {
+        color: #8d8d8d;
+        font-size: 12px;
+        margin-right: 2px;
+      }
+      button.t {
+        font-size: 12px;
+        padding: 4px 9px;
+        border-radius: 999px;
+        border: 1px solid #ffffff24;
+        background: transparent;
+        color: #a8a8a8;
+        cursor: pointer;
+        transition:
+          transform 160ms var(--out),
+          color 160ms;
+      }
+      button.t:hover {
+        color: #fff;
+      }
+      button.t:active {
+        transform: scale(0.95);
+      }
+      button.t[aria-pressed='true'] {
+        background: #ededed;
+        color: #0a0a0a;
+        border-color: transparent;
+      }
+      button.t.v {
+        font-size: 13px;
+        font-weight: 600;
+        padding: 6px 14px;
+      }
+      button.t kbd {
+        font:
+          10px ui-monospace,
+          monospace;
+        opacity: 0.55;
+        margin-left: 6px;
+      }
+      .desc {
+        margin: 0;
+        font-size: 12.5px;
+        color: #b4b4b4;
+        max-width: 100ch;
+        min-height: 54px;
+      }
+      .desc b {
+        color: #fff;
+        font-weight: 600;
+      }
+
+      /* ---------- stage and window ---------- */
+      .stage {
+        margin: 0 auto 20px;
+        max-width: 1120px;
+        padding: 34px 0;
+        border-radius: 18px;
+        overflow: hidden;
+        background:
+          radial-gradient(90% 80% at 12% 8%, #8c86a8 0%, transparent 60%),
+          radial-gradient(80% 90% at 90% 12%, #5f7f93 0%, transparent 60%),
+          radial-gradient(100% 80% at 60% 110%, #a08a80 0%, transparent 65%), #3d4152;
+      }
+      .stage[data-os='win'] {
+        background:
+          radial-gradient(60% 80% at 50% 108%, #6ea3d6 0%, transparent 70%),
+          radial-gradient(60% 60% at 18% 30%, #3f5f86 0%, transparent 70%), #24344c;
+      }
+      .fit {
+        margin: 0 auto;
+      }
+      .win {
+        position: relative;
+        width: 1000px;
+        height: 700px;
+        transform-origin: 0 0;
+        border-radius: 12px;
+        overflow: hidden;
+        background: #0a0a0a;
+        box-shadow:
+          0 0 0 0.5px #000,
+          0 24px 60px #0000008c,
+          0 6px 18px #00000059;
+        user-select: none;
+        --ly: 22px;
+        --top: 44px;
+        --side-t: 44px;
+        --side-w: 172px;
+        --card-l: 188px;
+        --crumb-x: 216px;
+        --cardbg: var(--card);
+      }
+      .win::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        box-shadow:
+          inset 0 0 0 1px #ffffff1c,
+          inset 0 1px 0 #ffffff12;
+        pointer-events: none;
+        z-index: 30;
+      }
+      .win[data-os='win'] {
+        border-radius: 8px;
+        font-family:
+          'Segoe UI',
+          -apple-system,
+          sans-serif;
+        --ly: 20px;
+        --top: 40px;
+        --side-t: 40px;
+      }
+      .win[data-v='b'][data-os='mac'] {
+        --ly: 26px;
+        --top: 8px;
+        --side-t: 48px;
+        --crumb-x: 212px;
+      }
+      .win[data-v='a'] {
+        --side-t: 40px;
+      }
+      .win[data-v='a'][data-os='win'] {
+        --side-t: 36px;
+      }
+
+      .win[data-v='a'][data-side='rail'],
+      .win[data-v='c'][data-side='rail'] {
+        --side-w: 44px;
+        --card-l: 60px;
+        --crumb-x: 142px;
+      }
+      .win[data-v='b'][data-side='rail'] {
+        --card-l: 8px;
+        --crumb-x: 142px;
+      }
+      .win[data-os='win'][data-side='rail'] {
+        --crumb-x: 60px;
+      }
+      .win[data-v='c'][data-os='win'][data-side='rail'] {
+        --crumb-x: 88px;
+      }
+      .win[data-v='c'][data-peek='1'] {
+        --side-w: 172px;
+      }
+
+      /* background tone */
+      .bgl {
+        position: absolute;
+        inset: 0;
+        background: #0a0a0a;
+      }
+      .win[data-bg='graphite'] .bgl {
+        background: #171717;
+      }
+      .win[data-bg='graphite'] {
+        --cardbg: #222;
+      }
+      .win[data-bg='radial'] .bgl {
+        background: radial-gradient(85% 95% at 0% 0%, #343434 0%, #1a1a1a 42%, #0a0a0a 100%);
+      }
+      .win[data-bg='radial'] {
+        --cardbg: #161616;
+      }
+      .win[data-bg='noise'] .bgl {
+        background: #090909;
+      }
+      .win[data-bg='noise'] {
+        --cardbg: #1b1b1b;
+      }
+      .win[data-bg='noise'] .bgl::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        opacity: 0.075;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
+      }
+
+      /* ---------- traffic lights / windows buttons ---------- */
+      .lights {
+        position: absolute;
+        z-index: 20;
+        left: 23px;
+        top: calc(var(--ly) - 7px);
+        display: flex;
+        gap: 9px;
+      }
+      .lights i {
+        width: 14px;
+        height: 14px;
+        border-radius: 50%;
+        display: grid;
+        place-items: center;
+        box-shadow: inset 0 0 0 0.5px #00000040;
+      }
+      .lights i:nth-child(1) {
+        background: #ff5f57;
+      }
+      .lights i:nth-child(2) {
+        background: #febc2e;
+      }
+      .lights i:nth-child(3) {
+        background: #28c840;
+      }
+      .lights svg {
+        width: 8px;
+        height: 8px;
+        stroke: #0009;
+        stroke-width: 1.5;
+        fill: none;
+        opacity: 0;
+      }
+      .lights:hover svg {
+        opacity: 1;
+      }
+      .win[data-os='win'] .lights,
+      .win[data-os='mac'] .capt {
+        display: none;
+      }
+      .capt {
+        position: absolute;
+        z-index: 20;
+        right: 0;
+        top: 0;
+        display: flex;
+      }
+      .capt i {
+        width: 46px;
+        height: 40px;
+        display: grid;
+        place-items: center;
+        transition: background 120ms;
+      }
+      .capt i:hover {
+        background: #ffffff14;
+      }
+      .capt i:last-child:hover {
+        background: #c42b1c;
+      }
+      .capt svg {
+        width: 10px;
+        height: 10px;
+        stroke: #e6e6e6;
+        stroke-width: 1;
+        fill: none;
+      }
+
+      /* ---------- toggle ---------- */
+      .toggle {
+        position: absolute;
+        z-index: 19;
+        left: 98px;
+        top: calc(var(--ly) - 14px);
+        width: 28px;
+        height: 28px;
+        padding: 0;
+        border: 0;
+        border-radius: 8px;
+        background: transparent;
+        color: #a3a3a3;
+        display: grid;
+        place-items: center;
+        cursor: default;
+        transition:
+          transform 520ms var(--spring),
+          background 160ms,
+          color 160ms;
+      }
+      .win[data-os='win'] .toggle {
+        left: 16px;
+      }
+      .toggle:hover {
+        background: #ffffff12;
+        color: #fff;
+      }
+      .toggle:active {
+        transform: scale(0.86);
+        transition-duration: 80ms, 160ms, 160ms;
+        transition-timing-function: var(--out);
+      }
+      .toggle svg {
+        width: 17px;
+        height: 17px;
+      }
+      .toggle .pane {
+        fill: currentColor;
+        stroke: none;
+        opacity: 0.38;
+        transform-origin: 4px 12px;
+        transition:
+          transform 520ms var(--spring),
+          opacity 200ms;
+      }
+      .toggle .div {
+        transition: transform 520ms var(--spring);
+      }
+      .win[data-side='rail'] .toggle .pane {
+        transform: scaleX(0.1);
+        opacity: 0;
+      }
+      .win[data-side='rail'] .toggle .div {
+        transform: translateX(-1.5px);
+      }
+
+      /* ---------- title in the strip (B and C) ---------- */
+      .crumb {
+        position: absolute;
+        z-index: 6;
+        left: 0;
+        top: calc(var(--ly) - 14px);
+        height: 28px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 13px;
+        font-weight: 600;
+        pointer-events: none;
+        transform: translateX(var(--crumb-x));
+        transition: transform var(--shell) var(--out);
+      }
+      .crumb .root {
+        color: #8d8d8d;
+        font-weight: 500;
+        display: flex;
+        gap: 8px;
+        align-items: center;
+      }
+      .crumb .root em {
+        color: #5c5c5c;
+        font-style: normal;
+      }
+      .crumb .name {
+        display: inline-block;
+        transform-origin: 0 50%;
+      }
+      .win[data-v='a'] .crumb,
+      .win[data-v='b'] .crumb .root {
+        display: none;
+      }
+
+      /* ---------- sidebar: same geometry in every variant, icon centre always x=30 ---------- */
+      .side {
+        position: absolute;
+        z-index: 3;
+        left: 8px;
+        top: var(--side-t);
+        bottom: 8px;
+        width: var(--side-w);
+        padding: 4px;
+        border-radius: 12px;
+        border: 1px solid transparent;
+        margin: -1px;
+        transition:
+          width var(--shell) var(--out),
+          background 200ms,
+          border-color 200ms,
+          box-shadow 260ms;
+      }
+      .side {
+        margin: 0;
+        border: 0;
+      }
+      .side .in {
+        position: relative;
+        overflow: hidden;
+        height: 100%;
+        border-radius: 9px;
+      }
+      .marker {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 36px;
+        border-radius: 9px;
+        background: #ffffff17;
+        box-shadow: inset 0 1px 0 #ffffff0d;
+        transition:
+          transform 300ms var(--out),
+          height 300ms var(--out);
+      }
+      .tab {
+        position: relative;
+        display: block;
+        width: 100%;
+        height: 36px;
+        margin: 0 0 4px;
+        padding: 0;
+        border: 0;
+        border-radius: 9px;
+        background: transparent;
+        color: var(--muted-foreground);
+        text-align: left;
+        font-size: 14px;
+        cursor: default;
+        transition:
+          color 160ms,
+          background 160ms;
+      }
+      .tab:hover {
+        color: var(--foreground);
+        background: #ffffff0a;
+      }
+      .tab[aria-current] {
+        color: var(--foreground);
+        font-weight: 500;
+        background: transparent;
+      }
+      .tab:focus-visible {
+        outline-offset: -2px;
+      }
+      .tab .c {
+        display: block;
+        height: 36px;
+        transform-origin: 18px 50%;
+        transition: transform 520ms var(--spring);
+      }
+      .tab:active .c {
+        transform: scale(0.92);
+        transition: transform 80ms var(--out);
+      }
+      .tab svg {
+        position: absolute;
+        left: 9px;
+        top: 9px;
+        width: 18px;
+        height: 18px;
+        overflow: visible;
+      }
+      .tab .l {
+        position: absolute;
+        left: 41px;
+        top: 0;
+        line-height: 36px;
+        white-space: nowrap;
+        transition:
+          opacity 110ms ease,
+          transform 110ms ease;
+        opacity: 0;
+        transform: translateX(-8px);
+      }
+      .win[data-open='1'] .tab .l {
+        opacity: 1;
+        transform: none;
+        transition:
+          opacity 160ms ease calc(70ms + var(--i) * 16ms),
+          transform 380ms var(--out) calc(70ms + var(--i) * 16ms);
+      }
+      .ic {
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.75;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+
+      /* B: hides completely, floats on peek */
+      .win[data-v='b'] .side {
+        z-index: 1;
+        transition:
+          transform 300ms var(--out),
+          opacity 220ms ease,
+          background 200ms,
+          box-shadow 260ms,
+          z-index 0s 300ms,
+          visibility 0s;
+      }
+      .win[data-v='b'][data-side='rail'] .side {
+        transform: translateX(-28px) scale(0.98);
+        transform-origin: 0 20%;
+        opacity: 0;
+        visibility: hidden;
+        transition:
+          transform 200ms var(--out),
+          opacity 140ms ease,
+          background 200ms,
+          box-shadow 260ms,
+          z-index 0s 200ms,
+          visibility 0s 200ms;
+      }
+      .win[data-v='b'][data-side='rail'][data-peek='1'] .side {
+        transform: none;
+        opacity: 1;
+        visibility: visible;
+        z-index: 8;
+        transition:
+          transform 480ms var(--spring),
+          opacity 160ms ease,
+          z-index 0s,
+          visibility 0s;
+      }
+      /* floating skin shared by B peek, C always */
+      .win[data-v='c'] .side,
+      .win[data-v='b'][data-peek='1'] .side {
+        background: var(--cardbg);
+        box-shadow:
+          0 0 0 1px #ffffff14,
+          inset 0 1px 0 #ffffff0d;
+      }
+      .win[data-v='c'] .side {
+        border-radius: 12px;
+        z-index: 8;
+      }
+      .win[data-v='b'][data-peek='1'] .side,
+      .win[data-v='c'][data-peek='1'] .side {
+        background: color-mix(in oklab, var(--cardbg), white 5%);
+        box-shadow:
+          0 0 0 1px #ffffff1f,
+          inset 0 1px 0 #ffffff12,
+          0 18px 44px #000000a6,
+          0 4px 12px #00000073;
+      }
+      .win[data-v='b'][data-side='rail'] .side {
+        bottom: 18px;
+      }
+      .hot {
+        display: none;
+        position: absolute;
+        z-index: 7;
+        left: 0;
+        top: 48px;
+        bottom: 0;
+        width: 14px;
+      }
+      .win[data-v='b'][data-side='rail'] .hot {
+        display: block;
+      }
+      .hot::after {
+        content: '';
+        position: absolute;
+        left: 2.5px;
+        top: calc(50% - 46px);
+        width: 3px;
+        height: 44px;
+        border-radius: 3px;
+        background: #fff;
+        opacity: 0.28;
+        transition:
+          opacity 160ms,
+          transform 520ms var(--spring);
+      }
+      .win[data-peek='1'] .hot::after {
+        opacity: 0;
+        transform: scaleY(0.4);
+      }
+
+      /* ---------- content card ---------- */
+      .card {
+        position: absolute;
+        z-index: 2;
+        left: var(--card-l);
+        top: var(--top);
+        right: 8px;
+        bottom: 8px;
+        border-radius: 12px;
+        background: var(--cardbg);
+        box-shadow:
+          0 0 0 1px #ffffff14,
+          inset 0 1px 0 #ffffff0d,
+          0 8px 24px #00000040;
+        overflow: hidden;
+        transition: left var(--shell) var(--out);
+      }
+      .pages {
+        position: absolute;
+        inset: 0;
+      }
+      .win[data-v='b'][data-os='mac'] .pages {
+        top: 36px;
+        mask-image: linear-gradient(transparent, #000 12px);
+      }
+      .page {
+        position: absolute;
+        inset: 0;
+        overflow-y: auto;
+        padding: 26px 32px 32px;
+        animation: page-enter 300ms var(--out);
+        scrollbar-width: thin;
+        scrollbar-color: #ffffff24 transparent;
+      }
+      .page[hidden] {
+        display: none;
+      }
+      .win:not([data-v='a']) .page {
+        padding: 22px 28px 28px;
+      }
+      .win[data-v='b'][data-os='mac'] .page {
+        padding: 10px 24px 28px;
+      }
+      .win:not([data-v='a']) .page h1 {
+        display: none;
+      }
+      @keyframes page-enter {
+        from {
+          opacity: 0;
+          filter: blur(6px);
+          transform: scale(0.985);
+        }
+      }
+      h1 {
+        font-size: 24px;
+        line-height: 1.2;
+        font-weight: 600;
+        margin: 0 0 6px;
+        letter-spacing: -0.01em;
+      }
+      .sub {
+        margin: 0 0 20px;
+        color: var(--muted-foreground);
+        font-size: 13px;
+      }
+
+      /* tooltip: one capsule that slides between icons */
+      .tip {
+        position: absolute;
+        z-index: 25;
+        left: 0;
+        top: 0;
+        pointer-events: none;
+        transition: transform 200ms var(--out);
+      }
+      .tip span {
+        display: block;
+        white-space: nowrap;
+        padding: 4px 10px;
+        border-radius: 40px;
+        border: 1px solid #ffffff24;
+        background: #0b0b0b;
+        color: #ededed;
+        font:
+          500 12px/18px -apple-system,
+          sans-serif;
+        box-shadow:
+          0 6px 20px #00000059,
+          inset 0 1px 0 #ffffff12;
+        opacity: 0;
+        transform: scale(0.82);
+        transform-origin: 0 50%;
+        transition:
+          opacity 110ms ease,
+          transform 110ms ease;
+      }
+      .tip.on span {
+        opacity: 1;
+        transform: none;
+        transition:
+          opacity 160ms ease,
+          transform 480ms var(--spring);
+      }
+      .tip kbd {
+        font: inherit;
+        color: #8d8d8d;
+        margin-left: 6px;
+      }
+
+      /* drag overlay */
+      .drag,
+      .safe {
+        position: absolute;
+        pointer-events: none;
+        opacity: 0;
+        transition: opacity 160ms;
+        z-index: 5;
+      }
+      .win[data-drag='1'] .drag,
+      .win[data-drag='1'] .safe {
+        opacity: 1;
+      }
+      .drag {
+        background: repeating-linear-gradient(135deg, #3fb6ff42 0 6px, #3fb6ff20 6px 12px);
+        box-shadow: inset 0 0 0 1px #3fb6ff99;
+        transition:
+          opacity 160ms,
+          left var(--shell) var(--out),
+          width var(--shell) var(--out);
+      }
+      .drag b {
+        position: absolute;
+        right: 10px;
+        top: 50%;
+        transform: translateY(-50%);
+        font:
+          500 11px ui-monospace,
+          monospace;
+        color: #a9dcff;
+        background: #06202fcc;
+        padding: 1px 6px;
+        border-radius: 4px;
+        white-space: nowrap;
+      }
+      .d1 {
+        left: 0;
+        top: 0;
+        right: 0;
+        height: var(--top);
+      }
+      .win[data-os='win'] .d1 {
+        right: 138px;
+      }
+      .win[data-v='b'][data-os='mac'] .d1 {
+        height: 44px;
+      }
+      .d2 {
+        left: 8px;
+        width: var(--side-w);
+        top: calc(var(--side-t) + 212px);
+        bottom: 0;
+      }
+      .win[data-v='c'] .d2,
+      .win[data-v='b'][data-side='rail'] .d2 {
+        display: none;
+      }
+      .d2 b {
+        display: none;
+      }
+      .safe {
+        left: 18px;
+        top: calc(var(--ly) - 14px);
+        width: 70px;
+        height: 28px;
+        border: 1px dashed #ffd479;
+        border-radius: 6px;
+        z-index: 18;
+      }
+      .win[data-os='win'] .safe {
+        display: none;
+      }
+
+      /* ---------- page content ---------- */
+      .day {
+        font-size: 13px;
+        color: var(--muted-foreground);
+        margin: 0 0 8px;
+      }
+      .list {
+        border-radius: 14px;
+        box-shadow: 0 0 0 1px #ffffff14;
+        background: #ffffff08;
+        overflow: hidden;
+        margin-bottom: 22px;
+      }
+      .it {
+        position: relative;
+        padding: 14px 60px 14px 18px;
+        transition: background 160ms;
+      }
+      .it + .it {
+        border-top: 1px solid #ffffff0f;
+      }
+      .it:hover,
+      .it:focus-within {
+        background: #ffffff0a;
+      }
+      .it small {
+        display: block;
+        color: #8d8d8d;
+        font-size: 12px;
+        margin-bottom: 4px;
+      }
+      .it p {
+        margin: 0;
+        line-height: 1.5;
+        text-wrap: pretty;
+      }
+      .ib {
+        position: absolute;
+        right: 14px;
+        top: 12px;
+        width: 28px;
+        height: 28px;
+        border: 0;
+        padding: 0;
+        border-radius: 8px;
+        background: transparent;
+        color: #a3a3a3;
+        display: grid;
+        place-items: center;
+        opacity: 0;
+        transition:
+          opacity 160ms,
+          transform 520ms var(--spring),
+          background 160ms,
+          color 160ms;
+      }
+      .it:hover .ib,
+      .ib:focus-visible {
+        opacity: 1;
+      }
+      .ib:hover {
+        background: #ffffff14;
+        color: #fff;
+      }
+      .ib:active {
+        transform: scale(0.86);
+        transition-duration: 160ms, 80ms, 160ms, 160ms;
+      }
+      .ib svg {
+        width: 15px;
+        height: 15px;
+        grid-area: 1/1;
+        transition:
+          opacity 110ms,
+          transform 480ms var(--spring);
+      }
+      .ib .ok,
+      .ib.done .cp {
+        opacity: 0;
+        transform: scale(0.6);
+      }
+      .ib.done .ok {
+        opacity: 1;
+        transform: none;
+      }
+
+      .tiles {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 12px;
+        margin-bottom: 14px;
+      }
+      .tile,
+      .panel {
+        border-radius: 14px;
+        box-shadow: 0 0 0 1px #ffffff14;
+        background: #ffffff08;
+      }
+      .tile {
+        padding: 14px 16px;
+        transition: background 160ms;
+      }
+      .tile:hover {
+        background: #ffffff0f;
+      }
+      .tile span {
+        display: flex;
+        gap: 7px;
+        align-items: center;
+        color: var(--muted-foreground);
+        font-size: 12px;
+      }
+      .tile svg {
+        width: 14px;
+        height: 14px;
+      }
+      .tile b {
+        display: block;
+        font-size: 24px;
+        font-weight: 600;
+        letter-spacing: -0.02em;
+        margin-top: 6px;
+      }
+      .tile small {
+        font-size: 12px;
+        color: #8d8d8d;
+      }
+      .panel {
+        padding: 16px 18px 12px;
+      }
+      .panel h2 {
+        margin: 0;
+        font-size: 14px;
+        font-weight: 500;
+      }
+      .panel .m {
+        font-size: 12px;
+        color: #8d8d8d;
+        margin: 2px 0 6px;
+      }
+      .chart {
+        display: block;
+        width: 100%;
+        height: 236px;
+        overflow: visible;
+        border-radius: 8px;
+      }
+      .chart .gl {
+        stroke: #ffffff0f;
+      }
+      .chart text {
+        fill: #8d8d8d;
+        font-size: 11px;
+      }
+      .bar1 .rise {
+        transition: opacity 160ms;
+      }
+      .bar1 .rise {
+        transform-origin: 0 206px;
+        animation: rise 520ms var(--spring) calc(60ms + var(--i) * 18ms) backwards;
+      }
+      @keyframes rise {
+        from {
+          transform: scaleY(0);
+        }
+      }
+      .bar1 path {
+        fill: #9a9a9a;
+        transition: fill 160ms;
+      }
+      .bar1 .hit {
+        fill: transparent;
+      }
+      .chart.hov .bar1:not(.on) .rise {
+        opacity: 0.38;
+      }
+      .bar1.on path {
+        fill: #fafafa;
+      }
+      .bar1 .val {
+        opacity: 0;
+        transform: translateY(4px) scale(0.6);
+        transform-box: fill-box;
+        transform-origin: 50% 100%;
+        transition:
+          opacity 110ms,
+          transform 110ms;
+      }
+      .bar1.on .val {
+        opacity: 1;
+        transform: none;
+        transition:
+          opacity 160ms,
+          transform 480ms var(--spring);
+      }
+      .bar1 .val text {
+        fill: #0a0a0a;
+        font-weight: 600;
+        text-anchor: middle;
+      }
+      .bar1 .val rect {
+        fill: #ededed;
+      }
+      .bar1.on .dl {
+        fill: #fafafa;
+      }
+
+      .field {
+        display: flex;
+        gap: 8px;
+        margin-bottom: 16px;
+      }
+      .inp {
+        flex: 1;
+        min-width: 0;
+        background: #ffffff0a;
+        border: 1px solid oklch(1 0 0 / 15%);
+        border-radius: 10px;
+        padding: 8px 12px;
+        user-select: text;
+      }
+      textarea.inp {
+        width: 100%;
+        height: 250px;
+        resize: none;
+        line-height: 1.6;
+        display: block;
+      }
+      .btn {
+        border: 0;
+        border-radius: 10px;
+        background: #ebebeb;
+        color: #171717;
+        font-weight: 500;
+        padding: 8px 16px;
+        transition:
+          transform 520ms var(--spring),
+          background 160ms;
+      }
+      .btn:hover {
+        background: #fff;
+      }
+      .btn:active {
+        transform: scale(0.95);
+        transition: transform 160ms var(--out);
+      }
+      .btn.s {
+        background: var(--muted);
+        color: #fafafa;
+      }
+      .btn.s:hover {
+        background: #333;
+      }
+      .kv {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        padding: 12px 18px;
+        min-height: 52px;
+      }
+      .kv + .kv {
+        border-top: 1px solid #ffffff0f;
+      }
+      .kv small {
+        display: block;
+        color: #8d8d8d;
+        font-size: 12px;
+      }
+      .kv kbd {
+        font:
+          500 12px -apple-system,
+          sans-serif;
+        background: #ffffff12;
+        border: 1px solid #ffffff1c;
+        border-radius: 6px;
+        padding: 3px 8px;
+      }
+      .sw {
+        width: 36px;
+        height: 22px;
+        border-radius: 22px;
+        border: 0;
+        padding: 0;
+        background: #3a3a3a;
+        position: relative;
+        transition: background 200ms;
+        flex: none;
+      }
+      .sw::after {
+        content: '';
+        position: absolute;
+        left: 3px;
+        top: 3px;
+        width: 16px;
+        height: 16px;
+        border-radius: 16px;
+        background: #cfcfcf;
+        transition:
+          transform 480ms var(--spring),
+          width 160ms var(--out),
+          background 160ms;
+      }
+      .sw[aria-checked='true'] {
+        background: #e6e6e6;
+      }
+      .sw[aria-checked='true']::after {
+        transform: translateX(14px);
+        background: #0a0a0a;
+      }
+      .sw:active::after {
+        width: 19px;
+      }
+      .sw[aria-checked='true']:active::after {
+        transform: translateX(11px);
+      }
+
+      /* ---------- one-shot icon motion ---------- */
+      .ic g,
+      .ic path {
+        transform-box: view-box;
+      }
+      .play.history .hand {
+        transform-origin: 12px 12px;
+        animation: turnback 760ms var(--out);
+      }
+      .play.history .arc {
+        transform-origin: 12px 12px;
+        animation: kick 620ms var(--spring);
+      }
+      @keyframes turnback {
+        from {
+          transform: rotate(360deg);
+        }
+      }
+      @keyframes kick {
+        from {
+          transform: rotate(38deg);
+        }
+      }
+      .play.analytics .b {
+        transform-origin: 12px 17px;
+        animation: grow 520ms var(--spring) calc(var(--n) * 70ms) backwards;
+      }
+      @keyframes grow {
+        from {
+          transform: scaleY(0.05);
+        }
+      }
+      .play.dictionary .bk {
+        transform-origin: 5px 21px;
+        animation: tilt 560ms var(--spring);
+      }
+      @keyframes tilt {
+        from {
+          transform: rotate(-11deg);
+        }
+      }
+      .play.dictionary .a {
+        stroke-dasharray: 1;
+        animation: draw 420ms var(--out) 120ms backwards;
+      }
+      .play.dictionary .a2 {
+        animation-delay: 300ms;
+      }
+      @keyframes draw {
+        from {
+          stroke-dashoffset: 1;
+          opacity: 0;
+        }
+      }
+      .play.prompt .w {
+        transform-origin: 3px 21px;
+        animation: wave 620ms var(--spring);
+      }
+      @keyframes wave {
+        from {
+          transform: rotate(-16deg);
+        }
+      }
+      .play.prompt .s {
+        transform-origin: var(--o);
+        animation: pop 520ms var(--spring) calc(80ms + var(--n) * 80ms) backwards;
+      }
+      @keyframes pop {
+        from {
+          transform: scale(0) rotate(45deg);
+          opacity: 0;
+        }
+      }
+      .play.settings .g {
+        transform-origin: 12px 12px;
+        animation: gear 700ms var(--spring);
+      }
+      @keyframes gear {
+        from {
+          transform: rotate(-60deg);
+        }
+      }
+
+      .rm *,
+      .rm *::before,
+      .rm *::after {
+        animation: none !important;
+        transition: none !important;
+      }
+      .rm .tab:active .c,
+      .rm .toggle:active,
+      .rm .ib:active,
+      .rm .btn:active,
+      .rm button.t:active {
+        transform: none;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          animation: none !important;
+          transition: none !important;
+        }
+      }
+      .boot *,
+      .boot *::after {
+        transition: none !important;
+      }
+    </style>
+  </head>
+  <body class="boot">
+    <div class="bar">
+      <div class="row"><div class="grp" data-axis="v"></div></div>
+      <div class="row">
+        <div class="grp" data-axis="sidebar"><span>Barra</span></div>
+        <div class="grp" data-axis="os"><span>Plataforma</span></div>
+        <div class="grp" data-axis="bg"><span>Fondo</span></div>
+        <div class="grp" data-axis="drag"></div>
+        <div class="grp" data-axis="rm"></div>
+      </div>
+      <p class="desc" id="desc" aria-live="polite"></p>
+    </div>
+    <div class="stage" id="stage">
+      <div class="fit" id="fit">
+        <div class="win" id="win">
+          <div class="bgl"></div>
+          <div class="drag d1"><b>arrastrar ventana</b></div>
+          <div class="drag d2"></div>
+          <div class="safe"></div>
+          <div class="lights" aria-hidden="true">
+            <i
+              ><svg viewBox="0 0 8 8"><path d="M1.5 1.5l5 5M6.5 1.5l-5 5" /></svg></i
+            ><i
+              ><svg viewBox="0 0 8 8"><path d="M1 4h6" /></svg></i
+            ><i
+              ><svg viewBox="0 0 8 8"><path d="M1 4h6M4 1v6" /></svg
+            ></i>
+          </div>
+          <div class="capt" aria-hidden="true">
+            <i
+              ><svg viewBox="0 0 10 10"><path d="M0 5.5h10" /></svg></i
+            ><i
+              ><svg viewBox="0 0 10 10"><rect x=".5" y=".5" width="9" height="9" rx="1" /></svg></i
+            ><i
+              ><svg viewBox="0 0 10 10"><path d="M.5.5l9 9M9.5.5l-9 9" /></svg
+            ></i>
+          </div>
+          <button class="toggle" id="toggle" aria-label="Sidebar" aria-controls="nav">
+            <svg class="ic" viewBox="0 0 24 24">
+              <path class="pane" d="M4 5a1 1 0 0 1 1-1h4v16H5a1 1 0 0 1-1-1z" />
+              <rect width="18" height="18" x="3" y="3" rx="2" />
+              <path class="div" d="M9 3v18" />
+            </svg>
+          </button>
+          <div class="crumb" aria-hidden="true">
+            <span class="root">OpenYap <em>/</em></span
+            ><span class="name" id="name"></span>
+          </div>
+          <div class="hot" id="hot"></div>
+          <nav class="side" id="nav" aria-label="Main">
+            <div class="in" id="tabs">
+              <span class="marker" id="marker" aria-hidden="true"></span>
+            </div>
+          </nav>
+          <main class="card"><div class="pages" id="pages"></div></main>
+          <div class="tip" id="tip" role="tooltip"><span></span></div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      const $ = (s) => document.querySelector(s)
+      const TABS = [
+        [
+          'history',
+          'History',
+          '<g class="arc"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></g><path class="hand" d="M12 7v5l4 2"/>',
+        ],
+        [
+          'analytics',
+          'Analytics',
+          '<path d="M3 3v16a2 2 0 0 0 2 2h16"/><path class="b" style="--n:2" d="M18 17V9"/><path class="b" style="--n:1" d="M13 17V5"/><path class="b" style="--n:0" d="M8 17v-3"/>',
+        ],
+        [
+          'dictionary',
+          'Dictionary',
+          '<g class="bk"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20"/><path class="a" pathLength="1" d="m8 13 4-7 4 7"/><path class="a a2" pathLength="1" d="M9.1 11h5.7"/></g>',
+        ],
+        [
+          'prompt',
+          'Prompt',
+          '<g class="w"><path d="m21.64 3.64-1.28-1.28a1.21 1.21 0 0 0-1.72 0L2.36 18.64a1.21 1.21 0 0 0 0 1.72l1.28 1.28a1.2 1.2 0 0 0 1.72 0L21.64 5.36a1.2 1.2 0 0 0 0-1.72"/><path d="m14 7 3 3"/></g><g class="s" style="--o:5px 8px;--n:1"><path d="M5 6v4"/><path d="M7 8H3"/></g><g class="s" style="--o:19px 16px;--n:2"><path d="M19 14v4"/><path d="M21 16h-4"/></g><g class="s" style="--o:10px 3px;--n:0"><path d="M10 2v2"/><path d="M11 3H9"/></g>',
+        ],
+        [
+          'settings',
+          'Settings',
+          '<g class="g"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"/><circle cx="12" cy="12" r="3"/></g>',
+        ],
+      ]
+      const svg = (inner, c = '') =>
+        `<svg class="ic ${c}" viewBox="0 0 24 24" aria-hidden="true">${inner}</svg>`
+      const COPY =
+        svg(
+          '<rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>',
+          'cp',
+        ) + svg('<path d="M20 6 9 17l-5-5"/>', 'ok')
+
+      const AXES = {
+        v: [
+          ['a', 'A · Tarjeta + riel', '1'],
+          ['b', 'B · Oculta + asomarse', '2'],
+          ['c', 'C · Dos tarjetas', '3'],
+        ],
+        sidebar: [
+          ['expanded', 'Abierta'],
+          ['rail', 'Colapsada'],
+        ],
+        os: [
+          ['mac', 'macOS'],
+          ['win', 'Windows'],
+        ],
+        bg: [
+          ['black', 'Casi negro'],
+          ['graphite', 'Grafito'],
+          ['radial', 'Degradado'],
+          ['noise', 'Ruido'],
+        ],
+        drag: [['1', 'Mostrar zona de arrastre']],
+        rm: [['1', 'Reduced motion']],
+      }
+      const DESC = {
+        a: [
+          'La barra va directa sobre el fondo y la página es una tarjeta. Al colapsar quedan solo los iconos, con tooltip al pasar el ratón.',
+          'Los semáforos y el botón viven en una franja de 44 px que cruza toda la ventana. Al colapsar no se mueven: quedan encima de la esquina de la tarjeta, nunca dentro del riel.',
+        ],
+        b: [
+          'La barra se oculta entera y la tarjeta ocupa todo el ancho. Acerca el ratón al borde izquierdo para asomarla. El botón o ⌘B la fijan.',
+          'No hay franja: abierta, los semáforos están sobre la barra; oculta, quedan dentro de la cabecera de la tarjeta (36 px) y el título se coloca a su derecha. El panel asomado empieza debajo de ellos.',
+        ],
+        c: [
+          'Barra y página son dos tarjetas separadas. Colapsada, el riel se expande por encima al pasar el ratón, sin mover la página.',
+          'Misma franja de 44 px, que además lleva el título. Al colapsar, los semáforos y el botón no se mueven y el título se acerca a ellos, así la franja no queda vacía.',
+        ],
+      }
+      const WIN = {
+        a: 'Windows: el botón ocupa la columna de los iconos y los botones de ventana van a la derecha de la franja (40 px).',
+        b: 'Windows: los botones nativos ocupan la esquina, por eso aquí la tarjeta baja a 40 px y la cabecera pasa a ser una franja.',
+        c: 'Windows: el botón ocupa la columna de los iconos, el título queda a su lado y los botones de ventana a la derecha.',
+      }
+
+      const DEF = {
+        v: 'a',
+        sidebar: 'expanded',
+        os: 'mac',
+        bg: 'black',
+        drag: '0',
+        rm: matchMedia('(prefers-reduced-motion: reduce)').matches ? '1' : '0',
+        tab: 'history',
+      }
+      const read = () => {
+        const p = new URLSearchParams(location.hash.slice(1)),
+          s = { ...DEF }
+        for (const k in s) if (p.has(k)) s[k] = p.get(k)
+        return s
+      }
+      let S = read(),
+        peek = false
+
+      /* ---------- static pages ---------- */
+      const row = (t, m, x) =>
+        `<div class="it"><small>${t} · ${m}</small><p>${x}</p><button class="ib" aria-label="Copy">${COPY}</button></div>`
+      const sw = (n, d, on) =>
+        `<div class="kv"><div>${n}<small>${d}</small></div><button class="sw" role="switch" aria-checked="${on}" aria-label="${n}"></button></div>`
+      const kv = (n, d, v) => `<div class="kv"><div>${n}<small>${d}</small></div>${v}</div>`
+      const DATA = [
+        ['17', 420],
+        ['18', 910],
+        ['19', 640],
+        ['20', 1180],
+        ['21', 260],
+        ['22', 140],
+        ['23', 980],
+        ['24', 1340],
+        ['25', 1120],
+        ['26', 760],
+        ['27', 1490],
+        ['28', 330],
+        ['29', 210],
+        ['30', 1265],
+      ]
+      const chart = () => {
+        const base = 206,
+          max = 1500,
+          h = (v) => (v / max) * 170
+        const gl = [0, 500, 1000, 1500]
+          .map(
+            (v) =>
+              `<line class="gl" x1="40" x2="100%" y1="${base - h(v)}" y2="${base - h(v)}"/><text x="30" y="${base - h(v) + 4}" text-anchor="end">${v ? v.toLocaleString('en') : 0}</text>`,
+          )
+          .join('')
+        return (
+          `<svg class="chart" id="chart" tabindex="0" role="img" aria-label="Words per day, November 17 to 30. Highest: 1,490 on November 27. Use the arrow keys to read each day.">${gl}` +
+          DATA.map(([d, v], i) => {
+            const H = h(v),
+              w = 11
+            return `<svg x="${4 + ((i + 0.5) / DATA.length) * 96}%" overflow="visible"><g class="bar1" data-i="${i}" style="--i:${i}"><rect class="hit" x="-30" y="14" width="60" height="222"/><g class="rise"><path d="M${-w} ${base}v${-(H - 4)}a4 4 0 0 1 4-4h${2 * w - 8}a4 4 0 0 1 4 4v${H - 4}z"/></g><text class="dl" x="0" y="226" text-anchor="middle">${d}</text><g class="val"><rect x="-23" y="${base - H - 27}" width="46" height="20" rx="10"/><text x="0" y="${base - H - 13}">${v.toLocaleString('en')}</text></g></g></svg>`
+          }).join('') +
+          '</svg>'
+        )
+      }
+      const tile = (i, n, v, s) =>
+        `<div class="tile"><span>${svg(i)}${n}</span><b>${v}</b><small>${s}</small></div>`
+      const PAGES = {
+        history: `<h1>History</h1><p class="sub">Your latest dictations, newest first.</p>
+    <p class="day">Today</p><div class="list">${row('6:57 PM', 'Code · openyap', 'Quiero que la barra lateral se pueda colapsar y que queden solo los iconos, y que todo el sistema parezca estar dentro de una tarjeta.')}${row('6:41 PM', 'Slack', 'Perfecto, lo reviso esta tarde y te confirmo antes de las ocho.')}${row('5:43 PM', 'Code · nativo', 'Me parece bien el cambio, pero no le veo mucho sentido. ¿Qué pasa si cambio el nombre de la variable de entrada? Si copio y pego, ¿cómo quedaría eso?')}</div>
+    <p class="day">Yesterday</p><div class="list">${row('11:20 PM', 'Notes', 'Ideas for the next release: keep the audio after delivery, add search, and group the list by day.')}${row('4:08 PM', 'Mail', 'Hola Marta, te adjunto el informe con las correcciones que hablamos. Dime si ves algo más.')}${row('10:12 AM', 'Code · openyap', 'Añade una prueba para el caso en que el micrófono se desconecta a mitad de la grabación.')}</div>`,
+        analytics: `<h1>Analytics</h1><p class="sub">What you dictated in the last 14 days.</p>
+    <div class="tiles">${tile('<path d="M21 5H3"/><path d="M15 12H3"/><path d="M17 19H3"/>', 'Words', '11,045', '164 dictations')}${tile('<line x1="10" x2="14" y1="2" y2="2"/><line x1="12" x2="15" y1="14" y2="11"/><circle cx="12" cy="14" r="8"/>', 'Audio', '1 h 18 min', '141 words per minute')}${tile('<path d="M13.744 17.736a6 6 0 1 1-7.48-7.48"/><path d="M15 6h1v4"/><path d="m6.134 14.768.866-.5 2 3.464"/><circle cx="16" cy="8" r="6"/>', 'Cost', '$0.84', '$0.005 per dictation')}</div>
+    <div class="panel"><h2>Words per day</h2><p class="m">November 17 to 30</p>${chart()}</div>`,
+        dictionary: `<h1>Dictionary</h1><p class="sub">Names and terms that OpenYap must spell correctly.</p>
+    <div class="field"><input class="inp" aria-label="New word" placeholder="Add a word" /><button class="btn">Add</button></div>
+    <div class="list">${['OpenYap', 'Playwright', 'shadcn', 'betasitosterol', 'Tailwind', 'nativo', 'Finasicoria'].map((w) => kv(w, 'Added in November', '')).join('')}</div>`,
+        prompt: `<h1>Prompt</h1><p class="sub">Instructions for the model that cleans each transcript.</p>
+    <textarea class="inp" aria-label="Prompt">Clean the transcript. Keep the language of the speaker.
+Remove filler words and false starts.
+Fix punctuation, capitals, and obvious recognition errors.
+Keep code names, file names, and commands exactly as spoken.
+Do not add information. Return only the final text.</textarea><div class="field" style="margin-top:14px"><button class="btn">Save</button><button class="btn s">Restore default</button></div>`,
+        settings: `<h1>Settings</h1><p class="sub">Dictation, models, and the app.</p>
+    <p class="day">Dictation</p><div class="list">${kv('Shortcut', 'Press it once to start and again to stop', '<kbd>⌥ Space</kbd>')}${kv('Microphone', 'System default', '<kbd>MacBook Pro</kbd>')}${sw('Clean the transcript', 'Run the prompt before pasting', true)}${sw('Play sounds', 'A short sound at start and stop', false)}</div>
+    <p class="day">App</p><div class="list">${sw('Open at login', 'OpenYap starts in the menu bar', true)}${sw('Show the pill when idle', 'Keep the small capsule on screen', true)}</div>`,
+      }
+
+      /* ---------- build ---------- */
+      for (const [axis, opts] of Object.entries(AXES)) {
+        const g = document.querySelector(`[data-axis=${axis}]`)
+        for (const [val, label, key] of opts) {
+          const b = document.createElement('button')
+          b.className = 't' + (axis === 'v' ? ' v' : '')
+          b.innerHTML = label + (key ? `<kbd>${key}</kbd>` : '')
+          b.dataset.val = val
+          b.onclick = () => set({ [axis]: opts.length === 1 ? (S[axis] === '1' ? '0' : '1') : val })
+          g.append(b)
+        }
+      }
+      TABS.forEach(([id, label, icon], i) => {
+        const b = document.createElement('button')
+        b.className = 'tab'
+        b.dataset.id = id
+        b.style.setProperty('--i', i)
+        b.innerHTML = `<span class="c">${svg(icon, id)}<span class="l">${label}</span></span>`
+        b.onclick = () => {
+          set({ tab: id })
+          play(b)
+        }
+        $('#tabs').append(b)
+        const p = document.createElement('section')
+        p.className = 'page'
+        p.id = 'p-' + id
+        p.innerHTML = PAGES[id]
+        p.hidden = true
+        p.setAttribute('aria-label', label)
+        $('#pages').append(p)
+      })
+      function play(b) {
+        const s = b.querySelector('svg')
+        s.classList.remove('play')
+        void s.getBoundingClientRect()
+        s.classList.add('play')
+        clearTimeout(s._t)
+        s._t = setTimeout(() => s.classList.remove('play'), 1100)
+      }
+
+      const win = $('#win')
+      let shownTab
+      function set(patch) {
+        if ('sidebar' in patch || 'v' in patch) peek = false
+        S = { ...S, ...patch }
+        history.replaceState(null, '', '#' + new URLSearchParams(S))
+        render()
+      }
+      function setPeek(on) {
+        if (peek !== on) {
+          peek = on
+          render()
+        }
+      }
+      function render() {
+        const canPeek = S.sidebar === 'rail' && S.v !== 'a'
+        if (!canPeek) peek = false
+        Object.assign(win.dataset, {
+          v: S.v,
+          side: S.sidebar,
+          os: S.os,
+          bg: S.bg,
+          drag: S.drag,
+          peek: peek ? '1' : '0',
+          open: S.v === 'b' || S.sidebar === 'expanded' || peek ? '1' : '0',
+        })
+        $('#stage').dataset.os = S.os
+        document.body.classList.toggle('rm', S.rm === '1')
+        for (const g of document.querySelectorAll('[data-axis]'))
+          for (const b of g.querySelectorAll('button'))
+            b.setAttribute('aria-pressed', S[g.dataset.axis] === b.dataset.val)
+        $('#desc').innerHTML =
+          `${DESC[S.v][0]}<br><b>Al colapsar:</b> ${S.os === 'win' ? WIN[S.v] : DESC[S.v][1]}`
+        $('#toggle').setAttribute('aria-expanded', S.sidebar === 'expanded')
+        document.querySelectorAll('.tab').forEach((b) => {
+          const on = b.dataset.id === S.tab
+          on ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')
+          if (on) $('#marker').style.transform = `translateY(${b.offsetTop}px)`
+        })
+        if (shownTab !== S.tab) {
+          const name = $('#name'),
+            label = TABS.find((t) => t[0] === S.tab)[1]
+          document.querySelectorAll('.page').forEach((p) => (p.hidden = p.id !== 'p-' + S.tab))
+          if (shownTab && S.rm !== '1') {
+            name.getAnimations().forEach((a) => a.cancel())
+            name.animate(
+              [
+                { opacity: 1, transform: 'none' },
+                { opacity: 0, transform: 'scale(.82)' },
+              ],
+              { duration: 110, easing: 'ease' },
+            ).onfinish = () => {
+              name.textContent = label
+              name.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160, easing: 'ease' })
+              name.animate([{ transform: 'scale(.82)' }, { transform: 'none' }], {
+                duration: 480,
+                easing: getComputedStyle(document.documentElement).getPropertyValue('--spring'),
+              })
+            }
+          } else name.textContent = label
+          shownTab = S.tab
+        }
+        hideTip()
+      }
+
+      /* ---------- toggle, shortcuts, peek ---------- */
+      $('#toggle').onclick = () => set({ sidebar: S.sidebar === 'expanded' ? 'rail' : 'expanded' })
+      addEventListener('keydown', (e) => {
+        if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'b') {
+          e.preventDefault()
+          $('#toggle').click()
+          return
+        }
+        if (e.key === 'Escape') {
+          setPeek(false)
+          hideTip()
+        }
+        if (e.target.closest('input,textarea') || e.metaKey || e.ctrlKey || e.altKey) return
+        if ('123'.includes(e.key)) set({ v: 'abc'[+e.key - 1] })
+      })
+      let timer
+      const later = (on, ms) => {
+        clearTimeout(timer)
+        timer = setTimeout(() => setPeek(on), ms)
+      }
+      $('#hot').addEventListener('pointerenter', () => later(true, 60))
+      $('#hot').addEventListener('pointerleave', (e) => {
+        if (!$('#nav').contains(e.relatedTarget)) later(false, 220)
+      })
+      $('#nav').addEventListener('pointerenter', () => {
+        if (S.v === 'c' && S.sidebar === 'rail') later(true, 110)
+        else clearTimeout(timer)
+      })
+      $('#nav').addEventListener('pointerleave', (e) => {
+        if (e.relatedTarget !== $('#hot')) later(false, S.v === 'b' ? 220 : 140)
+      })
+      $('#nav').addEventListener('focusin', (e) => {
+        if (S.v === 'c' && S.sidebar === 'rail' && e.target.matches(':focus-visible')) {
+          clearTimeout(timer)
+          setPeek(true)
+        }
+      })
+      $('#nav').addEventListener('focusout', (e) => {
+        if (!$('#nav').contains(e.relatedTarget) && !$('#nav').matches(':hover')) later(false, 0)
+      })
+
+      /* ---------- tooltip ---------- */
+      const tip = $('#tip'),
+        tipS = tip.firstElementChild
+      let tipT,
+        warm = 0
+      function showTip(html, x, y, now) {
+        clearTimeout(tipT)
+        const go = () => {
+          const was = tip.classList.contains('on')
+          tipS.innerHTML = html
+          if (!was) {
+            tip.style.transition = 'none'
+          }
+          tip.style.transform = `translate(${x}px, ${y}px)`
+          if (!was) {
+            void tip.offsetWidth
+            tip.style.transition = ''
+          }
+          tip.classList.add('on')
+          warm = performance.now()
+        }
+        now || tip.classList.contains('on') || performance.now() - warm < 400
+          ? go()
+          : (tipT = setTimeout(go, 260))
+      }
+      function hideTip() {
+        clearTimeout(tipT)
+        if (tip.classList.contains('on')) warm = performance.now()
+        tip.classList.remove('on')
+      }
+      const railTip = (b, now) => {
+        if (S.v === 'a' && S.sidebar === 'rail')
+          showTip(b.textContent, 60, $('#nav').offsetTop + 4 + b.offsetTop + 4, now)
+      }
+      document.querySelectorAll('.tab').forEach((b) => {
+        b.addEventListener('pointerenter', () => railTip(b))
+        b.addEventListener('focus', () => b.matches(':focus-visible') && railTip(b, true))
+        b.addEventListener('blur', hideTip)
+        b.addEventListener('pointerleave', hideTip)
+      })
+      const tog = $('#toggle')
+      tog.addEventListener('pointerenter', () =>
+        showTip(
+          `${S.sidebar === 'expanded' ? (S.v === 'b' ? 'Hide sidebar' : 'Collapse sidebar') : S.v === 'b' ? 'Pin sidebar' : 'Expand sidebar'}<kbd>${S.os === 'mac' ? '⌘B' : 'Ctrl+B'}</kbd>`,
+          tog.offsetLeft,
+          tog.offsetTop + 34,
+        ),
+      )
+      tog.addEventListener('pointerleave', hideTip)
+
+      /* ---------- page interactions ---------- */
+      document
+        .querySelectorAll('.sw')
+        .forEach(
+          (b) =>
+            (b.onclick = () =>
+              b.setAttribute('aria-checked', b.getAttribute('aria-checked') !== 'true')),
+        )
+      document.querySelectorAll('.ib').forEach(
+        (b) =>
+          (b.onclick = () => {
+            b.classList.add('done')
+            setTimeout(() => b.classList.remove('done'), 1200)
+          }),
+      )
+      const ch = $('#chart'),
+        bars = [...ch.querySelectorAll('.bar1')]
+      let hi = -1
+      const mark = (i) => {
+        hi = i
+        ch.classList.toggle('hov', i >= 0)
+        bars.forEach((b, j) => b.classList.toggle('on', j === i))
+      }
+      ch.addEventListener('pointermove', (e) => {
+        const b = e.target.closest('.bar1')
+        if (b) mark(+b.dataset.i)
+      })
+      ch.addEventListener('pointerleave', () => mark(-1))
+      ch.addEventListener('blur', () => mark(-1))
+      ch.addEventListener('keydown', (e) => {
+        const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key]
+        if (d) {
+          e.preventDefault()
+          mark(Math.max(0, Math.min(bars.length - 1, hi < 0 ? bars.length - 1 : hi + d)))
+        }
+      })
+
+      /* ---------- fit ---------- */
+      function fit() {
+        const k = Math.min(1, (document.documentElement.clientWidth - 40) / 1000)
+        win.style.transform = k < 1 ? `scale(${k})` : ''
+        $('#fit').style.cssText = `width:${1000 * k}px;height:${700 * k}px`
+      }
+      addEventListener('resize', fit)
+      addEventListener('hashchange', () => {
+        S = read()
+        render()
+      })
+      fit()
+      render()
+      requestAnimationFrame(() =>
+        requestAnimationFrame(() => document.body.classList.remove('boot')),
+      )
+    </script>
+  </body>
+</html>

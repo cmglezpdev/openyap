@@ -58,11 +58,7 @@ export function DictionaryPage() {
   }
 
   return (
-    <main className="space-y-5 p-8">
-      <h1 className="text-2xl font-semibold">Dictionary</h1>
-      <p className="text-sm text-muted-foreground">
-        Add names and words you use often to help the cleanup model spell them correctly.
-      </p>
+    <main className="space-y-5 px-6 pb-7 pt-2">
       <form
         className="flex max-w-lg items-end gap-2"
         onSubmit={(event) => {

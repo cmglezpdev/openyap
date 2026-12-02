@@ -86,7 +86,6 @@ export function createCaptureController(deps: {
   settings: Pick<SettingsStore, 'get' | 'subscribe'>
   sendCommand(command: CaptureCommand): void
   saveAudio: Parameters<typeof createRecorder>[0]['saveAudio']
-  removeAudio(path: string): Promise<void>
   publish(snapshot: PillSnapshot): void
 }) {
   const notices = createNoticeQueue(publish)
@@ -126,10 +125,6 @@ export function createCaptureController(deps: {
         notices.push({
           kind: 'error',
           message: `Cleanup failed: ${session.cleanupError}. The raw transcript was pasted.`,
-        })
-      } else if (last && 'audioPath' in last) {
-        void deps.removeAudio(last.audioPath).catch(() => {
-          notices.push({ kind: 'error', message: 'Could not delete audio recording' })
         })
       }
     }

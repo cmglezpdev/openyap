@@ -1,3 +1,4 @@
+import { Checkbox } from '@/components/ui/checkbox'
 import { Bar, BarChart, CartesianGrid, Line, LineChart, XAxis, YAxis } from 'recharts'
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart'
 import type { ChartConfig } from '@/components/ui/chart'
@@ -117,11 +118,10 @@ export function TimelinePanel({
         />
         {metric === 'cost' && (
           <label className="flex items-center gap-2 pb-2 text-xs text-muted-foreground">
-            <input
-              type="checkbox"
+            <Checkbox
               checked={cumulative}
-              onChange={(event) => {
-                onCumulative(event.target.checked)
+              onCheckedChange={(checked) => {
+                onCumulative(checked)
               }}
             />
             Cumulative
@@ -131,7 +131,7 @@ export function TimelinePanel({
       {points.length ? (
         <ChartContainer
           config={config}
-          className="mt-4 h-52 w-full aspect-auto"
+          className="analytics-chart mt-4 h-52 w-full aspect-auto"
           aria-label={`${metricLabels[metric]} by ${periodNames[granularity]}`}
         >
           {asLine ? (

@@ -1,5 +1,7 @@
 import { expect, test } from 'vitest'
 import {
+  capsuleSize,
+  processingLabels,
   noticeExpanded,
   noticeHeight,
   noticeTextHeight,
@@ -15,12 +17,12 @@ const error = (message: string): PillNotice => ({ kind: 'error', message })
 test('every window side carries the motion margin around the capsule', () => {
   expect(pillWindowSize(idle)).toEqual({
     width: 104 + 2 * windowMargin,
-    height: 26 + 2 * windowMargin,
+    height: 30 + 2 * windowMargin,
   })
 
   expect(pillWindowSize({ kind: 'recording', id: 'a' as never })).toEqual({
     width: 128 + 2 * windowMargin,
-    height: 32 + 2 * windowMargin + 8,
+    height: 36 + 2 * windowMargin + 8,
   })
 })
 
@@ -58,5 +60,18 @@ test('the notice text never grows past the room the window reserves for it', () 
 
       expect(room).toBe(noticeTextHeight(notice, noticeExpanded(notice, hovered)) + 18)
     }
+  }
+})
+
+test('each processing label reserves its own width before rendering', () => {
+  for (const status of Object.values(processingLabels)) {
+    const presentation = { kind: 'processing', state: 'transcribing', ...status } as const
+
+    expect(capsuleSize(presentation)).toEqual({ width: status.width, height: 34 })
+
+    expect(pillWindowSize(presentation)).toEqual({
+      width: Math.ceil(status.width) + 2 * windowMargin,
+      height: 34 + 2 * windowMargin + 8,
+    })
   }
 })

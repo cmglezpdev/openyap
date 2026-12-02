@@ -3,6 +3,7 @@ import type { SettingsView } from '@shared/app-ipc'
 import { recordingSound, recordingSoundLabels } from '@shared/sounds'
 import type { RecordingSound } from '@shared/sounds'
 import { createSoundPlayer } from '@renderer/sounds/player'
+import { Checkbox } from '@/components/ui/checkbox'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
@@ -111,12 +112,11 @@ export function SoundCard({
           </Button>
         </div>
         <label className="flex items-center gap-2 text-sm">
-          <input
-            type="checkbox"
+          <Checkbox
             checked={mediaEnabled}
             disabled={saving}
-            onChange={(event) => {
-              void savePauseMedia(event.target.checked)
+            onCheckedChange={(checked) => {
+              void savePauseMedia(checked)
             }}
           />
           Pause media while recording

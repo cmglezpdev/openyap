@@ -9,6 +9,9 @@ export const keyRef = z.custom<KeyRef>(
   (value): value is KeyRef => typeof value === 'string' && /^[a-f0-9-]{36}$/.test(value),
 )
 
+export const theme = z.enum(['gradient', 'graphite', 'noise'])
+export type Theme = z.infer<typeof theme>
+
 export const providerKind = z.enum(['openai-compatible', 'gateway'])
 export const modelRole = z.enum(['transcription', 'cleanup'])
 
@@ -75,6 +78,8 @@ export const settingsSchema = z
     hotkeys: hotkeysSchema.default(defaultHotkeys),
     recordingSound: recordingSound.default(defaultRecordingSound),
     pauseMedia: z.boolean().default(true),
+    theme: theme.default('gradient'),
+    sidebarOpen: z.boolean().default(true),
   })
   .strict()
 

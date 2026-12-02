@@ -5,16 +5,16 @@ const primary = { x: 0, y: 25, width: 1440, height: 875 }
 const left = { x: -1920, y: 0, width: 1920, height: 1080 }
 
 test('default pill position is bottom center of the primary work area', () => {
-  expect(pillPosition(null, [primary, left], primary)).toEqual({ x: 656, y: 834 })
+  expect(pillPosition(null, [primary, left], primary)).toEqual({ x: 656, y: 830 })
 })
 
 test('saved position stays on its connected display and clamps fully inside it', () => {
   expect(pillPosition({ x: -900, y: 800 }, [primary, left], primary)).toEqual({ x: -900, y: 800 })
-  expect(pillPosition({ x: -40, y: 1050 }, [primary, left], primary)).toEqual({ x: -128, y: 1030 })
+  expect(pillPosition({ x: -40, y: 1050 }, [primary, left], primary)).toEqual({ x: -128, y: 1026 })
 })
 
 test('a removed display restores to the nearest connected work area', () => {
-  expect(pillPosition({ x: -900, y: 1500 }, [primary], primary)).toEqual({ x: 0, y: 850 })
+  expect(pillPosition({ x: -900, y: 1500 }, [primary], primary)).toEqual({ x: 0, y: 846 })
 })
 
 test('expanded presentations clamp their full width and height to a connected display', () => {
@@ -53,16 +53,34 @@ test('a drag moves the window even when the size comes from its current bounds',
 })
 
 test('a window that must grow does so at once and one that must shrink waits', () => {
-  const idle = { width: 128, height: 50 }
-  const recording = { width: 152, height: 64 }
+  const idle = { width: 128, height: 54 }
+  const recording = { width: 152, height: 68 }
 
   expect(sizeStep(idle, recording)).toEqual({ now: recording, later: null })
   expect(sizeStep(recording, idle)).toEqual({ now: recording, later: idle })
   expect(sizeStep(recording, recording)).toEqual({ now: recording, later: null })
 
   // Wider but shorter: take the larger of each side now, settle on the wanted size later.
-  expect(sizeStep({ width: 152, height: 50 }, { width: 128, height: 64 })).toEqual({
-    now: { width: 152, height: 64 },
-    later: { width: 128, height: 64 },
+  expect(sizeStep({ width: 152, height: 54 }, { width: 128, height: 68 })).toEqual({
+    now: { width: 152, height: 68 },
+    later: { width: 128, height: 68 },
   })
+})
+
+test('each label resize keeps the capsule bottom at the saved anchor', async () => {
+  const { pillBoundsFromAnchor } = await import('./position')
+  const { pillWindowSize, processingLabels } = await import('@shared/pill')
+  const anchor = pillPosition(null, [primary], primary)
+
+  for (const status of Object.values(processingLabels)) {
+    const bounds = pillBoundsFromAnchor(
+      anchor,
+      pillWindowSize({ kind: 'processing', state: 'transcribing', ...status }),
+      [primary],
+      primary,
+    )
+
+    expect(bounds.y + bounds.height).toBe(anchor.y + pillSize.height)
+    expect(bounds.x + bounds.width).toBeLessThanOrEqual(primary.x + primary.width)
+  }
 })

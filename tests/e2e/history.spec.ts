@@ -72,7 +72,7 @@ for (const restart of [false, true])
       await expect(row.getByRole('button', { name: 'Retry', exact: true })).toHaveCount(0)
       if (!restart) await captureEvidence(page, 'p8-history-recovered.png')
 
-      await expect.poll(() => readdir(join(userData, 'recordings'))).toEqual([])
+      await expect.poll(() => readdir(join(userData, 'recordings'))).toHaveLength(1)
 
       expect(
         server.requests.filter((request) => request.path.endsWith('/audio/transcriptions')),
@@ -94,7 +94,7 @@ for (const restart of [false, true])
     }
   })
 
-for (const action of ['Clean again', 'Transcribe again'])
+for (const action of ['Clean again', 'Re-transcribe'])
   test(`cleanup failure delivers raw text and ${action} updates history without a delivery`, async () => {
     const userData = await temporaryUserData()
 
@@ -120,7 +120,7 @@ for (const action of ['Clean again', 'Transcribe again'])
 
       const row = page.locator('[data-history-id]')
 
-      await expect(row.getByRole('status')).toHaveText('Delivered')
+      await expect(row.getByRole('status')).toHaveCount(0)
       await expect(row).toContainText('raw original')
       await expect(row).toContainText('Cleanup failed: HTTP 400: Cleanup unavailable')
 
@@ -143,18 +143,22 @@ for (const action of ['Clean again', 'Transcribe again'])
 
       options.cleanupError = undefined
       options.rawText = 'retranscribed text'
-      await row.getByRole('button', { name: action, exact: true }).click()
+      if (action === 'Re-transcribe') {
+        await row.getByRole('button', { name: 'Dictation actions' }).click()
+        await page.getByRole('menuitem', { name: 'Re-transcribe', exact: true }).click()
+      } else await row.getByRole('button', { name: action, exact: true }).click()
+
       await expect(row).toContainText('Clean replacement.')
       await expect(row.getByText('Cleanup failed:', { exact: false })).toHaveCount(0)
-      await expect(row.getByRole('status')).toHaveText('Delivered')
+      await expect(row.getByRole('status')).toHaveCount(0)
       await expect(row).toHaveCount(1)
       expect(await clipboardWrites(app)).toEqual([])
       expect(await pill.evaluate(() => [...Reflect.get(window, 'redoSessions')])).toEqual([])
-      await expect.poll(() => readdir(join(userData, 'recordings'))).toEqual([])
+      await expect.poll(() => readdir(join(userData, 'recordings'))).toHaveLength(1)
 
       expect(
         server.requests.filter((request) => request.path.endsWith('/audio/transcriptions')),
-      ).toHaveLength(action === 'Transcribe again' ? 2 : 1)
+      ).toHaveLength(action === 'Re-transcribe' ? 2 : 1)
 
       await row.getByRole('button', { name: 'Copy', exact: true }).click()
       await expect(row.getByRole('status')).toHaveText('Copied')
@@ -192,10 +196,12 @@ test('a failed Transcribe again shows its reason and keeps the cleanup failure',
 
     await expect(row).toContainText('Cleanup failed: HTTP 400: Cleanup unavailable')
     options.transcriptionError = 'Transcription unavailable'
-    await row.getByRole('button', { name: 'Transcribe again', exact: true }).click()
-    await expect(row.getByRole('alert')).toContainText('Transcription unavailable')
+    await row.getByRole('button', { name: 'Dictation actions' }).click()
+    await page.getByRole('menuitem', { name: 'Re-transcribe', exact: true }).click()
+    await expect(page.locator('[data-sonner-toast]')).toContainText('Transcription unavailable')
     await expect(row).toContainText('Cleanup failed: HTTP 400: Cleanup unavailable')
-    await expect(row.getByRole('button', { name: 'Transcribe again', exact: true })).toBeEnabled()
+    await row.getByRole('button', { name: 'Dictation actions' }).click()
+    await expect(page.getByRole('menuitem', { name: 'Re-transcribe', exact: true })).toBeEnabled()
   } finally {
     await restoreClipboard(app, clipboard)
     await cleanup(app, userData)
@@ -233,7 +239,7 @@ test('the text of a failed delivery can be copied, and History offers no paste',
     const row = page.locator('[data-history-id]')
 
     await expect(row).toContainText('Paste failed')
-    await expect(row.getByRole('button')).toHaveText(['Copy'])
+    await expect(row.getByRole('button', { name: 'Retry', exact: true })).toHaveCount(0)
     await row.getByRole('button', { name: 'Copy', exact: true }).click()
     await expect(row.getByRole('status')).toHaveText('Copied')
 
@@ -333,7 +339,7 @@ test('history paginates newest first, expands text and preserves focus and scrol
 
     await expect(rows).toHaveCount(50)
     await expect(rows.first()).toContainText('Dictation 50')
-    await expect(rows.first()).toContainText('Example Editor · OpenYap')
+    await expect(rows.first()).toContainText('Example Editor / OpenYap')
     await captureEvidence(page, 'p8-history.png')
     await rows.first().getByRole('button', { name: 'Expand text', exact: true }).click()
 
@@ -349,6 +355,13 @@ test('history paginates newest first, expands text and preserves focus and scrol
 
     await copy.scrollIntoViewIfNeeded()
     await copy.focus()
+
+    // Focus lifts the card, so its position is stable only after the transition.
+    await rows
+      .last()
+      .evaluate((row) =>
+        Promise.all(row.getAnimations({ subtree: true }).map((animation) => animation.finished)),
+      )
 
     const before = await copy.boundingBox()
     const { db: changed } = openDatabase(userData)
@@ -387,5 +400,123 @@ test('history paginates newest first, expands text and preserves focus and scrol
     )
   } finally {
     await cleanup(app, userData)
+  }
+})
+
+test('History searches all rows, filters, switches raw text, deletes with Undo, and clears', async () => {
+  const userData = await temporaryUserData()
+  const { db } = openDatabase(userData)
+  const history = createHistory(db)
+
+  for (let i = 0; i < 53; i++)
+    history.record({
+      id: sessionId.parse(crypto.randomUUID()),
+      seq: i,
+      startedAt: Date.now() - i * 1000,
+      state: 'delivered',
+      audioPath: 'removed.webm',
+      rawText: `um ${i === 52 ? 'needle' : 'ordinary'} raw ${i}`,
+      finalText: `${i === 52 ? 'needle' : 'ordinary'} clean ${i}.`,
+      cleanupError: null,
+      target: {
+        bundleId: i === 52 ? 'com.example.notes' : 'com.example.editor',
+        appName: i === 52 ? 'Notes' : 'Editor',
+        project: i === 52 ? 'Personal' : 'OpenYap',
+        windowTitle: 'Test',
+      },
+    })
+  db.close()
+
+  const app = await launch(userData)
+
+  try {
+    const page = await windowByTitle(app, 'OpenYap')
+
+    await navigate(page, 'History')
+
+    const rows = page.locator('ul[aria-label="Dictations"] > li[data-history-id]')
+
+    await expect(rows).toHaveCount(50)
+    await page.keyboard.press('Meta+f')
+    await expect(page.getByRole('textbox', { name: 'Search dictations' })).toBeFocused()
+    await page.getByRole('textbox', { name: 'Search dictations' }).fill('needle')
+    await expect(rows).toHaveCount(1)
+    await expect(rows).toContainText('needle clean 52.')
+    await page.getByRole('button', { name: 'Clear search' }).click()
+    await page.getByRole('button', { name: 'Filter', exact: true }).click()
+    await page.getByRole('checkbox', { name: 'Notes' }).check()
+    await page.keyboard.press('Escape')
+    await expect(rows).toHaveCount(1)
+    await rows.getByRole('button', { name: 'Raw transcript', exact: true }).click()
+    expect((await rows.locator('del').allTextContents()).join('')).toContain('um')
+    expect((await rows.locator('del').allTextContents()).join('')).toContain('raw')
+    expect((await rows.locator('ins').allTextContents()).join('')).toContain('clean')
+    await rows.getByRole('button', { name: 'Dictation actions' }).click()
+    await page.getByRole('menuitem', { name: 'Delete', exact: true }).click()
+    await expect(rows).toHaveCount(0)
+    await expect(page.getByText('Dictation deleted', { exact: true })).toBeVisible()
+    await page.getByRole('button', { name: 'Undo', exact: true }).click()
+    await expect(rows).toHaveCount(1)
+    await page.getByRole('textbox', { name: 'Search dictations' }).fill('nothing matches')
+    await expect(page.getByText('No dictations found', { exact: true })).toBeVisible()
+    await page.getByRole('button', { name: 'Clear filters', exact: true }).last().click()
+    await expect(rows).toHaveCount(50)
+    await page.getByRole('button', { name: 'Clear all', exact: true }).click()
+    await expect(page.getByRole('alertdialog')).toContainText('53 dictations')
+    await expect(page.getByRole('alertdialog')).toContainText('texts and audio')
+    await page.getByRole('button', { name: 'Delete everything', exact: true }).click()
+    await expect(rows).toHaveCount(0)
+    await expect(page.getByText('No dictations yet.', { exact: true })).toBeVisible()
+    await page.reload()
+    await expect(rows).toHaveCount(0)
+  } finally {
+    await cleanup(app, userData)
+  }
+})
+
+test('deleting audio asks for confirmation, keeps text and disables audio actions', async () => {
+  const userData = await temporaryUserData()
+
+  const server = await providerServer('openai-compatible', {
+    rawText: 'um keep words',
+    finalText: 'Keep words.',
+  })
+
+  const app = await launch(userData)
+  const clipboard = await saveClipboard(app)
+
+  try {
+    const page = await windowByTitle(app, 'OpenYap')
+
+    await configureCompatible(page, server.url, 'audio-fixture-1234')
+    await navigate(page, 'History')
+    await dictate(await windowByTitle(app, 'OpenYap Pill'))
+
+    const row = page.locator('[data-history-id]')
+
+    await expect(row).toContainText('Keep words.')
+    await expect.poll(() => readdir(join(userData, 'recordings'))).toHaveLength(1)
+    await page.getByRole('button', { name: 'Audio storage', exact: true }).click()
+    await page.getByRole('button', { name: 'Delete audio, keep texts', exact: true }).click()
+    await expect(page.getByText('You cannot undo this.', { exact: false })).toBeVisible()
+    expect(await readdir(join(userData, 'recordings'))).toHaveLength(1)
+    await page.getByRole('button', { name: 'Delete audio', exact: true }).click()
+    await expect.poll(() => readdir(join(userData, 'recordings'))).toHaveLength(0)
+    await page.keyboard.press('Escape')
+    await expect(row).toContainText('Keep words.')
+    await row.getByRole('button', { name: 'Dictation actions' }).click()
+    await expect(page.getByRole('menuitem', { name: 'Re-transcribe', exact: false })).toBeDisabled()
+
+    await expect(
+      page.getByRole('menuitem', { name: 'Reveal in Finder', exact: false }),
+    ).toBeDisabled()
+
+    await page.keyboard.press('Escape')
+    await page.reload()
+    await expect(row).toContainText('Keep words.')
+  } finally {
+    await restoreClipboard(app, clipboard)
+    await cleanup(app, userData)
+    await server.close()
   }
 })

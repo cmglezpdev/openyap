@@ -2,13 +2,14 @@ import { useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
 import type { CSSProperties, PointerEvent, Ref } from 'react'
 import {
   barCount,
-  capsuleSizes,
+  capsuleSize,
   indicators,
   noticeExpanded,
   noticeTextHeight,
   noticeWidth,
   pillWindowSize,
   presentationOf,
+  processingLabels,
 } from '@shared/pill'
 import type { PillNotice, Presentation } from '@shared/pill'
 import type { Session } from '@shared/session'
@@ -36,7 +37,7 @@ function watchViewportHeight(notify: () => void): () => void {
   }
 }
 
-// The CSS staggers each idle dot by its position.
+// The CSS staggers dots and letters by their position.
 const position = (index: number): CSSProperties => ({ ['--i' as string]: index })
 
 function Cross() {
@@ -152,10 +153,18 @@ function Content({
       )
     case 'processing':
       return (
-        <>
-          <span className="status-label">{label}</span>
+        <span className="processing-status">
+          <span className="status-label" role="status" aria-label={label} key={label}>
+            <span aria-hidden="true">
+              {Array.from(label, (letter, index) => (
+                <span className="status-letter" key={index} style={position(index)}>
+                  {letter}
+                </span>
+              ))}
+            </span>
+          </span>
           <Working />
-        </>
+        </span>
       )
   }
 }
@@ -181,9 +190,9 @@ export function PillView({
     sessions.filter((session) => indicators[session.state].kind === 'processing'),
   )
 
-  const label = processing.kind === 'processing' ? processing.label : 'Pasting…'
+  const label = processing.kind === 'processing' ? processing.label : processingLabels.pasting.label
   const kinds: readonly Presentation['kind'][] = ['idle', 'recording', 'processing']
-  const size = capsuleSizes[presentation.kind]
+  const size = capsuleSize(presentation)
   const interactiveBody = presentation.kind !== 'recording'
 
   // Main grows the window when the pointer arrives. The full text waits until the window has the
@@ -225,7 +234,11 @@ export function PillView({
         <Notice key={`${notice.kind}:${notice.message}`} notice={notice} expanded={expanded} />
       )}
       {active.length > 0 && (
-        <div className={`session-dots ${active.length === 1 ? 'single' : ''}`} aria-live="polite">
+        <div
+          className={`session-dots ${active.length === 1 ? 'single' : ''}`}
+          style={{ maxWidth: size.width }}
+          aria-live="polite"
+        >
           {active.map((session) => (
             <span
               role="img"

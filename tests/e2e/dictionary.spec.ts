@@ -24,7 +24,7 @@ test('dictionary Enter adds, duplicate refuses, and saved words reach the provid
     await page.getByRole('button', { name: 'Add word', exact: true }).click()
     await expect(page.getByRole('alert')).toHaveText('This word is already in your dictionary')
     await captureEvidence(page, 'p8-dictionary.png')
-    await expect(page.getByRole('listitem')).toHaveCount(1)
+    await expect(page.getByRole('main').getByRole('listitem')).toHaveCount(1)
     await dictate(await windowByTitle(app, 'OpenYap Pill'))
 
     await expect
@@ -54,7 +54,7 @@ test('dictionary Enter adds, duplicate refuses, and saved words reach the provid
     await page.getByLabel('Word', { exact: true }).fill('UnsavedWord')
     await page.getByRole('button', { name: 'Add word', exact: true }).click()
     await expect(page.getByRole('alert')).toHaveText('Settings disk is read-only')
-    await expect(page.getByRole('listitem')).toHaveCount(0)
+    await expect(page.getByRole('main').getByRole('listitem')).toHaveCount(0)
     await expect(page.getByLabel('Word', { exact: true })).toHaveValue('UnsavedWord')
   } finally {
     await restoreClipboard(app, clipboard)

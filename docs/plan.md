@@ -108,10 +108,10 @@ These rules follow from this shape:
 
 - `seq` increases with each recording. Delivery starts for session `n` only after every session below `n` is delivered, cancelled, or failed. A `delivering` session holds the queue until it settles.
 - Transcription and cleanup run concurrently across sessions. Only delivery is ordered.
-- `audioPath` stays with a session until it is delivered, and a failed session keeps it. A failed session can be retried from history, so a network error never loses what you said. A delivery failure keeps `rawText` and `finalText`.
+- `audioPath` stays with a session after delivery and after failure. History keeps the recording until the user deletes it. A failed session can be retried from history, so a network error never loses what you said. A delivery failure keeps `rawText` and `finalText`.
 - History never pastes. A retry makes the text of its history row, outside the session list and the delivery queue, and you copy it by hand. The row becomes `recovered`, with no target. A retry skips a transcription that was already paid for.
 - Cleaning or transcribing again also updates the history row only.
-- A cleanup failure does not fail the session. The raw transcript is delivered, `cleanupError` records the reason, and the audio file is kept. With no cleanup model configured, the raw transcript is delivered with no error.
+- A cleanup failure does not fail the session. The raw transcript is delivered and `cleanupError` records the reason. Every delivered session keeps its audio file. With no cleanup model configured, the raw transcript is delivered with no error.
 
 A reducer in `src/main/dictation/` owns every transition. The pill, the tray, and the history page all render from the same session list.
 
@@ -315,11 +315,11 @@ Result: yes, without the fallback, but not with the candidate. The CoreAudio fla
 Added after a manual test of the first version:
 
 - [x] Without a transcription model, the pill is disabled and records nothing. Hover shows `Set up a transcription API key in Settings first.` A toggle shows the same hint for 6 s, and a click opens Settings. Saving a transcription model enables the pill with no restart. Evidence: `the pill is disabled on first launch, shows setup help, records nothing, and enables when transcription is saved` in `tests/e2e/notices.spec.ts`, passed, and `an unconfigured transcription rejects toggle, starts no session, and shows the setup notice` in `src/main/capture-controller.test.ts`, passed. See [disabled](evidence/p4-pill-disabled.png) and [hint](evidence/p4-pill-setup-popup.png).
-- [x] Without a cleanup model, the raw transcript is delivered with no error. Evidence: `with transcription configured and cleanup not configured, a recording copies raw text and deletes the audio` in `tests/e2e/notices.spec.ts`, passed.
+- [x] Without a cleanup model, the raw transcript is delivered with no error and the audio stays. Evidence: `src/main/capture-controller.test.ts`. The updated expectation in `tests/e2e/notices.spec.ts` has not been run for this change.
 - [x] A failed cleanup delivers the raw transcript, shows the error, and keeps the audio. Evidence: `a failed cleanup delivers the raw transcript, reports the cleanup error, and keeps the audio` in `src/main/capture-controller.test.ts`, passed. No live test covers this case.
 - [x] A failed transcription or delivery shows an `Error` popup above the pill and keeps the audio. Evidence: `a transcription provider error shows the Error popup with its reason and keeps the audio` in `tests/e2e/notices.spec.ts`, passed. See [the popup](evidence/p4-pill-error-popup.png). Microphone and save errors use the same popup.
 - [x] A silent recording is never sent to a provider. Evidence: `a silent capture shows No audio detected, sends no provider request, and leaves no audio file` in `tests/e2e/notices.spec.ts`, passed. The threshold is a peak of 0.0001, which is -80 dBFS. The fake tone peaks at 1.0 and the silent capture at 0, see [the measurement](evidence/p4-silence.txt). The threshold has not been tried against a real microphone in a quiet room. Room noise above it reaches the provider, and `an empty transcript fails the session with No speech detected and calls no cleanup` covers that case when the transcript comes back empty.
-- [x] The audio file is deleted after a delivery with no error. Evidence: `a delivered session with no error deletes its audio` in `src/main/capture-controller.test.ts`, passed, and the cleanup-less live test above finds the `recordings` directory empty.
+- [x] Audio stays after a successful delivery and after history recovery. Evidence: `a delivered session with no error keeps its audio` in `src/main/capture-controller.test.ts` and `src/main/history-actions.test.ts`. E2E expectations now require retained recordings; e2e was not run for this change.
 
 Added after the review before merge:
 
@@ -474,5 +474,5 @@ These have defaults. The work proceeds on the default unless you change it. Both
 | License | MIT |
 | Default toggle shortcut | Option+D |
 | Default hold shortcut | Right Option held alone. Control+D ends input in every terminal, and Command+D is the bookmark shortcut in browsers. A global shortcut on either key breaks those apps. |
-| Keep audio files after delivery | Delete after delivery. Keep only for failed sessions and for sessions whose cleanup failed. |
+| Keep audio files after delivery | Keep until the user deletes the recording or its history row. No automatic expiry. |
 | Store transcript text in history | Yes, on this machine only. |

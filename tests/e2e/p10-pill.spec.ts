@@ -3,6 +3,7 @@ import { expect, test } from '@playwright/test'
 import type { ElectronApplication, Page } from '@playwright/test'
 import { providerServer } from '@main/providers/test-server'
 import { captureEvidence } from './evidence'
+import { processingLabels } from '@shared/pill'
 import {
   audioAudible,
   audioStarted,
@@ -68,6 +69,44 @@ const settled = (pill: Page) => pill.waitForTimeout(900)
 // Outside the viewport, so the pointer leaves the pill surface as well as the capsule.
 const leave = (pill: Page) => pill.mouse.move(-20, -20)
 
+async function expectProcessingLayout(pill: Page, status: { label: string; width: number }) {
+  const layout = await pill.locator('.capsule').evaluate((capsule) => {
+    const label = capsule.querySelector('.status-label')
+    const dots = capsule.querySelector('.working')
+
+    if (!label || !dots) throw new Error('Processing content missing')
+
+    const box = capsule.getBoundingClientRect()
+    const text = label.getBoundingClientRect()
+    const work = dots.getBoundingClientRect()
+    const marker = document.createElement('span')
+
+    marker.style.cssText = 'display:inline-block;width:0;height:0;vertical-align:baseline'
+    label.append(marker)
+
+    const baselineOffset = work.bottom - marker.getBoundingClientRect().bottom
+
+    marker.remove()
+
+    return {
+      baselineOffset,
+      width: box.width,
+      height: box.height,
+      left: text.left - box.left,
+      right: box.right - work.right,
+      gap: work.left - text.right,
+    }
+  })
+
+  expect(layout.width).toBeCloseTo(status.width, 1)
+  expect(layout.height).toBe(34)
+  expect(layout.left).toBeCloseTo(14, 1)
+  expect(layout.right).toBeCloseTo(14, 1)
+  expect(layout.gap).toBe(2.5)
+  expect(layout.baselineOffset).toBe(0)
+  await expect(pill.getByRole('status')).toHaveAccessibleName(status.label)
+}
+
 test('every pill state draws in black and gray with the capsule fully inside its window', async () => {
   test.setTimeout(90_000)
 
@@ -78,21 +117,27 @@ test('every pill state draws in black and gray with the capsule fully inside its
     const evidence = { animations: 'disabled' as const }
 
     await settled(pill)
+    await expect(pill.locator('.capsule')).toHaveCSS('width', '104px')
+    await expect(pill.locator('.capsule')).toHaveCSS('height', '30px')
     await captureEvidence(pill, 'p10-pill-idle.png', evidence)
 
     await pill.getByRole('button', { name: 'Start recording', exact: true }).click()
     await audioStarted(pill)
     await audioAudible(pill)
     await settled(pill)
+    await expect(pill.locator('.capsule')).toHaveCSS('width', '128px')
+    await expect(pill.locator('.capsule')).toHaveCSS('height', '36px')
     await captureEvidence(pill, 'p10-pill-recording.png', evidence)
 
     await pill.getByRole('button', { name: 'Confirm recording' }).click()
-    await expect(pill.locator('.status-label')).toHaveText('Transcribing…')
+    await expect(pill.locator('.status-label')).toHaveText('Transcribing')
     await settled(pill)
+    await expectProcessingLayout(pill, processingLabels.transcribing)
     await captureEvidence(pill, 'p10-pill-transcribing.png', evidence)
 
-    await expect(pill.locator('.status-label')).toHaveText('Cleaning up…', { timeout: 10_000 })
+    await expect(pill.locator('.status-label')).toHaveText('Cleaning up', { timeout: 10_000 })
     await settled(pill)
+    await expectProcessingLayout(pill, processingLabels.cleaning)
     await captureEvidence(pill, 'p10-pill-cleaning.png', evidence)
 
     const bounds = await pillBounds(app)
@@ -124,9 +169,22 @@ test('every pill state draws in black and gray with the capsule fully inside its
         ])
     }, randomUUID())
 
-    await expect(pill.locator('.status-label')).toHaveText('Pasting…')
+    await expect(pill.locator('.status-label')).toHaveText('Pasting')
     await settled(pill)
+    await expectProcessingLayout(pill, processingLabels.pasting)
     await captureEvidence(pill, 'p10-pill-pasting.png', evidence)
+
+    await pill.emulateMedia({ reducedMotion: 'reduce' })
+    expect(await running(pill)).toEqual([])
+    await expect(pill.getByRole('status')).toHaveAccessibleName('Pasting')
+
+    expect(
+      await pill
+        .locator('.status-letter')
+        .evaluateAll((letters) =>
+          letters.every((letter) => getComputedStyle(letter).opacity === '1'),
+        ),
+    ).toBe(true)
   } finally {
     await h.close()
   }

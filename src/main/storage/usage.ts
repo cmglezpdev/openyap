@@ -1,12 +1,32 @@
 import type { DatabaseSync } from 'node:sqlite'
 import { z } from 'zod'
 import { newUsageRecord, usageEntry } from '@shared/usage'
+import type { SessionId } from '@shared/session'
 import type { NewUsageRecord, UsageEntry } from '@shared/usage'
 
 export type Usage = ReturnType<typeof createUsage>
 
 export function createUsage(db: DatabaseSync) {
   const listeners = new Set<() => void>()
+
+  let batching = false
+  let batchChanged = false
+
+  function changed(): void {
+    if (batching) {
+      batchChanged = true
+
+      return
+    }
+
+    for (const listener of [...listeners]) {
+      try {
+        listener()
+      } catch (error) {
+        console.error('Usage subscriber failed', error)
+      }
+    }
+  }
 
   const insert = db.prepare(`INSERT INTO usage
     (session_id, kind, created_at, provider, model, text, elapsed_ms, audio_seconds, input_tokens, output_tokens, cost_usd, words)
@@ -31,13 +51,18 @@ export function createUsage(db: DatabaseSync) {
         row.words,
       )
 
-      for (const listener of [...listeners]) {
-        try {
-          listener()
-        } catch (error) {
-          console.error('Usage subscriber failed', error)
-        }
-      }
+      changed()
+    },
+    eraseText(sessionId: SessionId): void {
+      db.prepare(
+        `UPDATE usage SET text = '',
+        bundle_id = COALESCE((SELECT bundle_id FROM history WHERE id = session_id), bundle_id),
+        app_name = COALESCE((SELECT app_name FROM history WHERE id = session_id), app_name),
+        project = COALESCE((SELECT project FROM history WHERE id = session_id), project)
+        WHERE session_id = ?`,
+      ).run(sessionId)
+
+      changed()
     },
     list(): UsageEntry[] {
       return z.array(usageEntry).parse(
@@ -47,7 +72,8 @@ export function createUsage(db: DatabaseSync) {
         u.id, u.session_id AS sessionId, u.kind, u.created_at AS createdAt, u.provider, u.model, u.text,
         u.elapsed_ms AS elapsedMs, u.audio_seconds AS audioSeconds, u.input_tokens AS inputTokens,
         u.output_tokens AS outputTokens, u.cost_usd AS costUsd, u.words,
-        h.bundle_id AS bundleId, h.app_name AS appName, h.project
+        COALESCE(h.bundle_id, u.bundle_id) AS bundleId, COALESCE(h.app_name, u.app_name) AS appName,
+        COALESCE(h.project, u.project) AS project
         FROM usage u LEFT JOIN history h ON h.id = u.session_id
         ORDER BY u.created_at DESC, u.id DESC`,
           )
@@ -57,6 +83,17 @@ export function createUsage(db: DatabaseSync) {
             target: bundleId === null ? null : { bundleId, appName, project },
           })),
       )
+    },
+    batch(work: () => void): void {
+      batching = true
+      batchChanged = false
+
+      try {
+        work()
+      } finally {
+        batching = false
+        if (batchChanged) changed()
+      }
     },
     subscribe(listener: () => void): () => void {
       listeners.add(listener)

@@ -134,11 +134,9 @@ export function AnalyticsPage() {
   )
 
   return (
-    <main className="space-y-5 p-8" data-analytics-ready={loaded}>
-      <h1 className="text-2xl font-semibold">Analytics</h1>
+    <main className="space-y-5 px-6 pb-7 pt-2" data-analytics-ready={loaded}>
       <p className="text-sm text-muted-foreground">
-        Provider requests recorded on this Mac. Costs are reported by the provider, in USD. Elapsed
-        is the whole provider call, from request to full text.
+        Elapsed is the whole provider call, from request to full text.
       </p>
       <FiltersPanel
         filters={filters}

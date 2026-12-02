@@ -8,7 +8,7 @@ export const removeAudio = (path: string): Promise<void> => rm(path, { force: tr
 export const recordingPath = (directory: string, id: SessionId): string =>
   join(directory, `${id}.webm`)
 
-// A crash can stop OpenYap between releasing a recording in its row and deleting the file. A file with no row stays, because a damaged history file may still name it.
+// Older versions released recordings in the row before removing the file. A file with no row stays, because a damaged history file may still name it.
 export async function removeReleasedAudio(
   directory: string,
   history: Pick<History, 'releasedAudio'>,
