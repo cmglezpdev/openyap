@@ -36,5 +36,6 @@ contextBridge.exposeInMainWorld('openyap', {
   onSessions: on('sessions'),
   onNotice: on('notice'),
   onConfigured: on('configured'),
+  onHidden: on('hidden'),
   onRecordingSound: on('recordingSound'),
 } satisfies OpenYap)

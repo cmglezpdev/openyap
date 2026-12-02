@@ -21,7 +21,7 @@ import type { SettingsStore } from './storage/settings'
 import { presentationOf, pillWindowSize } from '@shared/pill'
 import type { PillNotice } from '@shared/pill'
 import type { Session } from '@shared/session'
-import { movePill, resizePill, savedPillPosition } from './windows/pill'
+import { movePill, resizePill, savedPillPosition, setPillHidden } from './windows/pill'
 
 export function connectCapture(
   pill: BrowserWindow,
@@ -80,12 +80,14 @@ export function connectCapture(
 
   // The window is sized from what the pill shows and whether the pointer is over it, because a
   // hovered error notice shows its full text.
-  let shown: { sessions: readonly Session[]; notice: PillNotice | null } = {
+  let shown: { sessions: readonly Session[]; notice: PillNotice | null; hidden: boolean } = {
     sessions: dictation.getState().sessions,
     notice: null,
+    hidden: false,
   }
 
   let hovered = false
+  let pillHidden: boolean | undefined
 
   const fitPill = (): void => {
     resizePill(pill, pillWindowSize(presentationOf(shown.sessions), shown.notice, hovered))
@@ -97,7 +99,7 @@ export function connectCapture(
     sendCommand: (command) => {
       sendPill(pill, 'captureCommand', command)
     },
-    publish({ sessions, notice, configured, recordingSound }) {
+    publish({ sessions, notice, configured, recordingSound, hidden }) {
       for (const session of sessions) {
         const name = `openyap:ready:${session.id}`
 
@@ -110,8 +112,15 @@ export function connectCapture(
           performance.mark(recording)
       }
 
-      shown = { sessions, notice }
+      if (hidden !== pillHidden) {
+        pillHidden = hidden
+        setPillHidden(pill, hidden)
+      }
+      if (hidden) hovered = false
+
+      shown = { sessions, notice, hidden }
       fitPill()
+      sendPill(pill, 'hidden', hidden)
       sendPill(pill, 'sessions', sessions)
       sendPill(pill, 'notice', notice)
       sendPill(pill, 'configured', configured)
@@ -146,8 +155,8 @@ export function connectCapture(
       if (!controller.toggle()) openSpeech()
     },
     hover(value) {
-      hovered = value
-      controller.hover(value)
+      hovered = value && !shown.hidden
+      controller.hover(hovered)
       fitPill()
     },
     cancel: controller.cancel,

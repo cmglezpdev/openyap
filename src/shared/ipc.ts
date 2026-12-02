@@ -45,6 +45,7 @@ export type PillEvents = {
   captureCommand: CaptureCommand
   sessions: readonly Session[]
   notice: PillNotice | null
+  hidden: boolean
   configured: boolean
   recordingSound: RecordingSound
 }
@@ -54,6 +55,7 @@ export const events = [
   'sessions',
   'notice',
   'configured',
+  'hidden',
   'recordingSound',
 ] as const satisfies readonly (keyof PillEvents)[]
 

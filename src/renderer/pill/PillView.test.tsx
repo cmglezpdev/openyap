@@ -42,6 +42,7 @@ const cases: Record<Session['state'], { session: Session; label: string | null }
 }
 
 const actions = {
+  hidden: false,
   configured: true,
   onHover() {},
   onToggle() {},
