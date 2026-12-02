@@ -172,7 +172,8 @@ export const ModelRow = memo(function ModelRow({
     <ChoiceRow
       data-key={moves ? model.id : undefined}
       data-model={model.id}
-      className={cn(columns[plain ? 'plain' : role], plain ? 'min-h-11' : 'min-h-12.5')}
+      size={plain ? 'default' : 'lg'}
+      className={columns[plain ? 'plain' : role]}
       checked={checked}
       disabled={realtime}
       tabStop={tabStop}

@@ -74,9 +74,16 @@ const choiceRowVariants = cva(
         line: 'border-t px-3.5 text-sm leading-4.5 [contain-intrinsic-size:auto_50px] [content-visibility:auto]',
         plain: 'rounded-[8px] px-2 text-xs leading-4',
       },
+      size: {
+        sm: 'min-h-8',
+        default: 'min-h-11',
+        // A row with a second line of detail.
+        lg: 'min-h-12.5',
+      },
     },
     defaultVariants: {
       variant: 'line',
+      size: 'default',
     },
   }
 )
@@ -85,6 +92,7 @@ const choiceRowVariants = cva(
 function ChoiceRow({
   className,
   variant,
+  size,
   checked,
   disabled = false,
   tabStop,
@@ -106,7 +114,7 @@ function ChoiceRow({
       data-slot="choice-row"
       data-checked={checked || undefined}
       data-disabled={disabled || undefined}
-      className={cn(choiceRowVariants({ variant }), className)}
+      className={cn(choiceRowVariants({ variant, size }), className)}
       onClick={(event) => {
         const inner =
           event.target instanceof Element && event.target.closest('button, a')

@@ -37,7 +37,8 @@ function LastRuns({ bench, prompt }: { bench: Bench; prompt: Prompt }) {
               key={run.id}
               data-key={`run${run.id}`}
               variant="plain"
-              className="grid min-h-8 grid-cols-[14px_14px_minmax(0,1fr)_auto_48px_66px] gap-2.5"
+              size="sm"
+              className="grid grid-cols-[14px_14px_minmax(0,1fr)_auto_48px_66px] gap-2.5"
               checked={run.id === shown?.id}
               tabStop={run.id === shown?.id}
               label={`Run ${run.id}, ${name}, ${run.model?.label ?? 'no model'}`}
@@ -177,7 +178,8 @@ export function TestBench({
             ref={input}
             aria-label="Text to clean"
             placeholder="Write badly, paste something, or dictate"
-            className="max-h-65 min-h-33 flex-1"
+            size="pane"
+            className="flex-1"
             maxLength={maxPrompt}
             value={text}
             onChange={(event) => setText(event.target.value)}

@@ -37,7 +37,7 @@ export function PromptEditor({ prompt }: { prompt: Prompt }) {
       </div>
       <Textarea
         aria-label="Cleanup prompt"
-        className="max-h-80 min-h-23"
+        size="editor"
         maxLength={maxPrompt}
         value={text}
         onChange={(event) => prompt.set(event.target.value)}
