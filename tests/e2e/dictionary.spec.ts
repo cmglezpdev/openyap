@@ -76,7 +76,8 @@ test('board adds, pastes, finds, edits, deletes and undoes, with persisted sort 
     await page.getByRole('textbox', { name: 'Edit Zod' }).press('Enter')
     await expect(page.getByRole('alert')).toHaveText('OpenYap is already here')
     await page.getByRole('textbox', { name: 'Edit Zod' }).press('Escape')
-    await page.getByRole('button', { name: 'A to Z', exact: true }).click()
+    // The paste toast covers the sort buttons, and Sonner keeps it while the window counts as hidden.
+    await page.getByRole('button', { name: 'A to Z', exact: true }).press('Enter')
     await expect(page.getByRole('option').first()).toHaveAccessibleName('Alpha')
 
     await expect
