@@ -14,7 +14,7 @@ export function sendPill<K extends keyof PillEvents>(
 }
 
 export function registerPillIpc(pill: BrowserWindow, handlers: IntentHandlers): void {
-  function register<K extends Intent>(name: K): void {
+  function register<K extends Intent>(name: K): () => void {
     const handler = (event: Electron.IpcMainEvent, payload: unknown): void => {
       if (event.sender !== pill.webContents || event.senderFrame !== pill.webContents.mainFrame)
         return
@@ -30,10 +30,12 @@ export function registerPillIpc(pill: BrowserWindow, handlers: IntentHandlers): 
 
     ipcMain.on(channel(name), handler)
 
-    pill.once('closed', () => {
-      ipcMain.removeListener(channel(name), handler)
-    })
+    return () => ipcMain.removeListener(channel(name), handler)
   }
 
-  for (const name of Object.keys(intents) as Intent[]) register(name)
+  const unregister = (Object.keys(intents) as Intent[]).map(register)
+
+  pill.once('closed', () => {
+    for (const remove of unregister) remove()
+  })
 }
