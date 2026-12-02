@@ -2,6 +2,8 @@
 
 Electron dictation app. Setup and commands are in `README.md`, and the design notes are in `docs/`. Use English for identifiers, commits, docs and product copy. Keep changes working in Codex and Claude Code.
 
+`docs/prototypes/` holds throwaway HTML mockups that only need to look right, and `docs/evidence/` holds captured output. Code reviews, lint and audits skip both.
+
 ## UI components
 
 Build the app window (`src/renderer/app`) from the components in `src/renderer/app/components/ui`, imported from `@/components/ui/...`. They start as shadcn/ui components, and we own them: each file holds how that component looks and moves everywhere in OpenYap. To change every button, edit `button.tsx`. To change a colour, a radius, a shadow, a curve or the control text size, edit its token in `globals.css`.
