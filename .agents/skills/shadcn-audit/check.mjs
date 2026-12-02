@@ -88,11 +88,12 @@ function addedLines(file) {
 
 const added = new Map()
 
-function report(file, line, kind, text) {
+// A finding is new when this branch wrote any of its causes, the lines in `causes`.
+function report(file, line, kind, text, causes = [line]) {
   if (!added.has(file)) added.set(file, addedLines(file))
 
   const lines = added.get(file)
-  const age = lines === null || lines.has(line) ? 'new' : 'already-there'
+  const age = lines === null || causes.some((cause) => lines.has(cause)) ? 'new' : 'already-there'
 
   findings.push({ file, line, kind, age, text })
 }
@@ -296,10 +297,12 @@ function cssRules(text) {
 
 function checkCss(file) {
   const controls = /(?<![\w.#-])(?:button|input|select|textarea|label)\b(?![-\w])/
+  const tokenBlock = /^(?::root|\[data-theme=(['"])[^'"]+\1\])$/
+  const slot = /\[data-slot=(['"])([\w-]+)\1\]/g
 
   for (const rule of cssRules(readFileSync(file, 'utf8'))) {
     const selectors = rule.prelude.split(/,(?![^(]*\))/).map((selector) => selector.trim())
-    const token = selectors.every((selector) => /^(?::root|\[data-theme='[^']+'\])$/.test(selector))
+    const token = selectors.every((selector) => tokenBlock.test(selector))
 
     rule.text.split('\n').forEach((text, index) => {
       if (!token && colour.test(text.replace(/url\("[^"]*"\)/g, '')))
@@ -313,10 +316,22 @@ function checkCss(file) {
 
     if (token) continue
 
-    const properties = rule.text
+    const head = rule.line + rule.prelude.split('\n').length - 1
+    let offset = 0
+
+    const declarations = rule.text
       .split(/;(?![^(]*\))/)
-      .map((declaration) => declaration.split(':')[0].trim())
-      .filter(Boolean)
+      .map((declaration) => {
+        const lead = declaration.length - declaration.trimStart().length
+        const line = head + rule.text.slice(0, offset + lead).split('\n').length - 1
+
+        offset += declaration.length + 1
+
+        return { property: declaration.split(':')[0].trim(), line }
+      })
+      .filter(({ property }) => property)
+
+    const properties = declarations.map(({ property }) => property)
 
     const hits = new Set()
     let bare = true
@@ -333,7 +348,7 @@ function checkCss(file) {
 
       const classes = [...subject.matchAll(/\.([\w-]+)/g)].map((match) => match[1])
       const used = classes.flatMap((name) => [...(controlClasses.get(name) ?? [])])
-      const slots = [...subject.matchAll(/\[data-slot='([\w-]+)'\]/g)].map((match) => match[1])
+      const slots = [...subject.matchAll(slot)].map((match) => match[2])
       const tag = subject.replace(/\[[^\]]*\]/g, '').match(controls)
 
       for (const name of [...used, ...slots, ...(tag ? [`<${tag[0]}>`] : [])]) hits.add(name)
@@ -344,11 +359,20 @@ function checkCss(file) {
     if (hits.size === 0) continue
     if (bare && properties.every((property) => motion.test(property))) continue
 
+    // The selector and the declarations a bare rule may not set make the finding.
+    const causes = [
+      ...Array.from({ length: head - rule.line + 1 }, (_, i) => rule.line + i),
+      ...declarations
+        .filter(({ property }) => !bare || !motion.test(property))
+        .map(({ line }) => line),
+    ]
+
     report(
       file,
       rule.line,
       bare ? 'app-wide-css' : 'control-css',
       `${[...hits].join(', ')} | ${selectors.join(', ').replace(/\s+/g, ' ')} { ${properties.join('; ')} }`,
+      causes,
     )
   }
 }
