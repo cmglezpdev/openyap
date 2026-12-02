@@ -6,6 +6,7 @@ import { requests } from '@shared/app-ipc'
 import { usePage } from '@/components/page'
 import { Alert, AlertAction, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
 import {
   Empty,
   EmptyContent,
@@ -307,7 +308,7 @@ function DictionaryBoard({ initial }: { initial: string[] }) {
           </AlertAction>
         </Alert>
       )}
-      <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border bg-surface">
+      <Card size="flush" className="min-h-0 flex-1">
         <div className="z-2 shrink-0 border-b">
           <form
             onSubmit={(event) => {
@@ -495,7 +496,7 @@ function DictionaryBoard({ initial }: { initial: string[] }) {
             )}
           </div>
         )}
-      </div>
+      </Card>
     </div>
   )
 }
@@ -504,7 +505,7 @@ function EmptyDictionary({ onAdd }: { onAdd: () => void }) {
   return (
     <Empty className="min-h-full">
       <EmptyMedia className="w-full max-w-105">
-        <div className="w-full overflow-hidden rounded-xl border bg-surface text-left shadow-lift">
+        <Card size="flush" lifted className="w-full text-left">
           <div className="grid grid-cols-[64px_1fr] items-baseline bg-raw-surface px-4 py-3.25 text-sm leading-5.5 text-muted-foreground">
             <span className="text-xs text-raw">Heard</span>
             <p>
@@ -522,7 +523,7 @@ function EmptyDictionary({ onAdd }: { onAdd: () => void }) {
               session in the repo.
             </p>
           </div>
-        </div>
+        </Card>
       </EmptyMedia>
       <EmptyHeader className="max-w-105">
         <EmptyTitle>Teach OpenYap your words</EmptyTitle>
