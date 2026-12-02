@@ -155,6 +155,8 @@ export function useRole(role: ModelRole, settings: SettingsView) {
     role,
     config,
     key,
+    /** A change is still being saved, so `config` is not yet what a dictation uses. */
+    saving: Boolean(saving),
     /** The key has no model yet, so the saved model and its key stay in use. */
     pending: Boolean(config && pendingKey),
     /** The key of the saved model. */

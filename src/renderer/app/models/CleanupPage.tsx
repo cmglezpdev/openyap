@@ -19,6 +19,7 @@ function Cleanup({ settings }: { settings: SettingsView }) {
     prompt,
     model: saved,
     keyRef: page.role.config?.keyRef ?? null,
+    saving: page.role.saving,
   })
 
   const [tab, setTab] = useState('model')

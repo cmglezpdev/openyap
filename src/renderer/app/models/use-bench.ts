@@ -22,10 +22,13 @@ export function useBench({
   prompt,
   model,
   keyRef,
+  saving,
 }: {
   prompt: Prompt
   model: CatalogModel | null
   keyRef: KeyRef | null
+  /** The model is still being saved. A run then would use the previous one. */
+  saving: boolean
 }) {
   const [text, setText] = useState<string>(promptSamples[0].text)
   const [runs, setRuns] = useState<readonly Run[]>([])
@@ -39,7 +42,7 @@ export function useBench({
   const against = runs.find((run) => run.id === againstId && run.id !== shownId)
 
   async function run(): Promise<void> {
-    if (busy.current || !text.trim() || !prompt.text.trim()) return
+    if (busy.current || saving || !text.trim() || !prompt.text.trim()) return
 
     const inputs: Inputs = {
       id: next.current++,
@@ -74,7 +77,7 @@ export function useBench({
     show: setShownId,
     compare: setAgainstId,
     run,
-    canRun: !running && Boolean(text.trim()) && Boolean(prompt.text.trim()),
+    canRun: !running && !saving && Boolean(text.trim()) && Boolean(prompt.text.trim()),
     /** Why the shown run no longer matches what a new run would use. */
     stale(of: Run): string | null {
       if (of.prompt !== prompt.text) return 'The prompt changed'

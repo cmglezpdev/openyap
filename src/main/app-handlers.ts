@@ -83,6 +83,13 @@ export function createAppHandlers({
     return result
   }
 
+  /** The settings once every queued key and model change is saved. */
+  const settled = async (): Promise<Settings> => {
+    await pending.catch(() => {})
+
+    return settings.get()
+  }
+
   const sameConfig = (left: Models['cleanup'], right: Models['cleanup']): boolean =>
     left === null
       ? right === null
@@ -237,7 +244,7 @@ export function createAppHandlers({
       return getSettings()
     },
     async testCleanup({ text, prompt }) {
-      const { models, dictionary } = settings.get()
+      const { models, dictionary } = await settled()
       const config = models.cleanup
 
       if (!config) throw new Error('Cleanup model is not configured')
@@ -267,7 +274,7 @@ export function createAppHandlers({
       }
     },
     async transcribeSample({ audio }) {
-      const config = settings.get().models.transcription
+      const config = (await settled()).models.transcription
 
       if (!config) throw new Error('Transcription model is not configured')
 

@@ -850,6 +850,47 @@ test('prompt and transcription tests use saved models, unsaved prompt and dictio
   }
 })
 
+test('a prompt test waits for a model change that is still saving', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'openyap-prompt-pending-'))
+  const server = await providerServer('gateway', { finalText: 'Test result.' })
+
+  try {
+    const { handlers } = await keyTestEnvironment(directory, {
+      ...providers,
+      gateway: (options) => providers.gateway({ ...options, baseUrl: server.url }),
+    })
+
+    const key = await handlers.addKey({
+      name: 'Key',
+      key: 'test-key-1234',
+      provider: 'gateway',
+      baseUrl: null,
+    })
+
+    const config = {
+      provider: 'gateway',
+      baseUrl: null,
+      keyRef: key.ref,
+      model: 'old-model',
+    } as const
+
+    await handlers.saveModelConfig({ role: 'cleanup', config })
+
+    const saving = handlers.saveModelConfig({
+      role: 'cleanup',
+      config: { ...config, model: 'new-model' },
+    })
+
+    await handlers.testCleanup({ text: 'hello', prompt: 'Clean.' })
+    await saving
+
+    expect(server.requests[0]?.headers['ai-language-model-id']).toBe('new-model')
+  } finally {
+    await server.close()
+    await rm(directory, { recursive: true, force: true })
+  }
+})
+
 test('Gateway listing is public and compatible listing requires a selected, bound key', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'openyap-catalog-'))
   const server = await providerServer('gateway')
