@@ -44,6 +44,8 @@ export function createAppHandlers({
   copyText(text: string): Promise<void>
 }): AppHandlers {
   const getSettings = async (): Promise<SettingsView> => {
+    const keys = await secrets.list()
+
     const {
       models,
       hotkeys,
@@ -70,7 +72,7 @@ export function createAppHandlers({
       projectRules,
       pillPosition: typeof pillPosition === 'string' ? pillPosition : 'custom',
       hideIdlePill,
-      keys: await secrets.list(),
+      keys,
     }
   }
 

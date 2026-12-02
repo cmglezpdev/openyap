@@ -137,18 +137,16 @@ export function connectCapture(
     },
   })
 
-  let appliedPosition = JSON.stringify(settings.get().pillPosition)
-
-  const offPosition = settings.subscribe(({ pillPosition }) => {
-    const next = JSON.stringify(pillPosition)
-
-    if (next === appliedPosition) return
-
-    appliedPosition = next
-    movePill(pill, pillPosition)
-  })
-
   let drag: { x: number; y: number } | null = null
+  let appliedPosition = settings.get().pillPosition
+
+  // Only a preset moves the pill. A point comes from a drag, which has already put the pill there.
+  const offPosition = settings.subscribe(({ pillPosition }) => {
+    const changed = pillPosition !== appliedPosition
+
+    appliedPosition = pillPosition
+    if (changed && typeof pillPosition === 'string' && !drag) movePill(pill, pillPosition)
+  })
 
   registerPillIpc(pill, {
     toggle() {
