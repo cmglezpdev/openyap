@@ -12,6 +12,8 @@ export const keyRef = z.custom<KeyRef>(
 export const theme = z.enum(['gradient', 'graphite', 'noise'])
 export type Theme = z.infer<typeof theme>
 
+export const pillDock = z.enum(['left', 'center', 'right'])
+
 export const providerKind = z.enum(['openai-compatible', 'gateway'])
 export const modelRole = z.enum(['transcription', 'cleanup'])
 
@@ -71,11 +73,11 @@ export const defaultCleanupPrompt =
 
 export const settingsSchema = z
   .object({
-    pillPosition: z
-      .object({ x: z.number().int(), y: z.number().int() })
-      .strict()
-      .nullable()
-      .default(null),
+    pillPosition: z.preprocess(
+      (value) => value ?? 'center',
+      z.union([pillDock, z.object({ x: z.number().int(), y: z.number().int() }).strict()]),
+    ),
+    hideIdlePill: z.boolean().default(false),
     models: z
       .object({
         transcription: modelConfig.nullable().default(null),

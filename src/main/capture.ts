@@ -128,6 +128,17 @@ export function connectCapture(
     },
   })
 
+  let appliedPosition = JSON.stringify(settings.get().pillPosition)
+
+  const offPosition = settings.subscribe(({ pillPosition }) => {
+    const next = JSON.stringify(pillPosition)
+
+    if (next === appliedPosition) return
+
+    appliedPosition = next
+    movePill(pill, pillPosition)
+  })
+
   let drag: { x: number; y: number } | null = null
 
   registerPillIpc(pill, {
@@ -190,6 +201,7 @@ export function connectCapture(
   const offHotkey = platform.onHotkey(controller.hotkey)
 
   pill.once('closed', () => {
+    offPosition()
     offHotkey()
     void media.dispose()
     controller.dispose()

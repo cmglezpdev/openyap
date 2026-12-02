@@ -64,3 +64,25 @@ test('legacy settings gain the gradient theme and pinned sidebar without losing 
   expect(requests.saveTheme.input.safeParse({ theme: 'graphite', extra: true }).success).toBe(false)
   expect(requests.saveSidebarOpen.input.safeParse({ sidebarOpen: 'false' }).success).toBe(false)
 })
+
+test('pill settings preserve legacy positions and default to center and a visible idle pill', () => {
+  for (const input of [{}, { pillPosition: null }]) {
+    expect(settingsSchema.parse(input)).toMatchObject({
+      pillPosition: 'center',
+      hideIdlePill: false,
+    })
+  }
+
+  for (const pillPosition of ['left', 'center', 'right', { x: -10, y: 20 }]) {
+    expect(settingsSchema.parse({ pillPosition, hideIdlePill: true })).toMatchObject({
+      pillPosition,
+      hideIdlePill: true,
+    })
+  }
+
+  for (const pillPosition of ['top', { x: 1, y: 2, extra: true }, { x: 1.5, y: 2 }]) {
+    expect(settingsSchema.safeParse({ pillPosition }).success).toBe(false)
+  }
+
+  expect(settingsSchema.safeParse({ pillPosition: null, extra: true }).success).toBe(false)
+})

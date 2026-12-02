@@ -116,7 +116,7 @@ export function resizePill(pill: BrowserWindow, wanted: Size): void {
   })
 }
 
-export function movePill(pill: BrowserWindow, position: { x: number; y: number }): void {
+export function movePill(pill: BrowserWindow, position: Settings['pillPosition']): void {
   const areas = screen.getAllDisplays().map((display) => display.workArea)
   const primary = screen.getPrimaryDisplay().workArea
   const anchor = pillPosition(position, areas, primary)
