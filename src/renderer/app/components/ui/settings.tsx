@@ -252,7 +252,6 @@ export function RuleGrip(props: React.ComponentProps<typeof Button>) {
   )
 }
 
-
 export function PillDockOption({
   dock,
   ...props
