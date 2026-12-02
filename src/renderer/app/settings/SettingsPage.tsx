@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { SettingsView } from '@shared/app-ipc'
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import { HotkeyCard } from './HotkeyCard'
 import { ModelCard } from './ModelCard'
 import { ProjectsCard } from './ProjectsCard'
@@ -25,9 +26,9 @@ export function SettingsPage() {
   return (
     <main className="px-6 pb-7 pt-2">
       {error && (
-        <p role="alert" className="text-sm text-destructive">
-          {error}
-        </p>
+        <Alert variant="destructive">
+          <AlertDescription>{error}</AlertDescription>
+        </Alert>
       )}
       {settings && (
         <div className="grid gap-5 md:grid-cols-2">

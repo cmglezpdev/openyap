@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react'
 import { requests } from '@shared/app-ipc'
-import { Button } from './components/ui/button'
-import { Input } from './components/ui/input'
+import { Alert, AlertDescription } from '@/components/ui/alert'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
 
 export function DictionaryPage() {
   const [words, setWords] = useState<string[]>([])
@@ -73,23 +75,24 @@ export function DictionaryPage() {
           void save([...words, word.trim()], true)
         }}
       >
-        <label className="grid flex-1 gap-2 text-sm">
-          Word
+        <div className="grid flex-1 gap-2">
+          <Label htmlFor="dictionary-word">Word</Label>
           <Input
+            id="dictionary-word"
             value={word}
             onChange={(event) => {
               setWord(event.target.value)
             }}
           />
-        </label>
+        </div>
         <Button type="submit" disabled={!ready || busy || !word.trim()}>
           Add word
         </Button>
       </form>
       {error && (
-        <p role="alert" className="text-sm text-destructive">
-          {error}
-        </p>
+        <Alert variant="destructive">
+          <AlertDescription>{error}</AlertDescription>
+        </Alert>
       )}
       {ready && !words.length && (
         <p className="text-sm text-muted-foreground">Your dictionary is empty.</p>

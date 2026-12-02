@@ -444,10 +444,36 @@ test('History searches all rows, filters, switches raw text, deletes with Undo, 
     await expect(rows).toContainText('needle clean 52.')
     await page.getByRole('button', { name: 'Clear search' }).click()
     await page.getByRole('button', { name: 'Filter', exact: true }).click()
-    await page.getByRole('checkbox', { name: 'Notes' }).check()
+
+    const notes = page.getByRole('menuitemcheckbox', { name: /^Notes/ })
+
+    await notes.click()
+    await expect(notes).toHaveAttribute('aria-checked', 'true')
     await page.keyboard.press('Escape')
     await expect(rows).toHaveCount(1)
     await rows.getByRole('button', { name: 'Raw transcript', exact: true }).click()
+
+    // The thumb slides to the pressed item and ends on it.
+    const thumb = rows.locator('[data-slot="toggle-group-thumb"]')
+
+    expect(
+      await thumb.evaluate((element) =>
+        element
+          .getAnimations()
+          .map((animation) => (animation as CSSTransition).transitionProperty)
+          .sort(),
+      ),
+    ).toEqual(expect.arrayContaining(['left', 'width']))
+
+    await thumb.evaluate((element) =>
+      Promise.all(element.getAnimations().map((animation) => animation.finished)),
+    )
+
+    const thumbBox = await thumb.boundingBox()
+    const rawBox = await rows.getByRole('button', { name: 'Raw transcript' }).boundingBox()
+
+    expect(thumbBox?.x).toBeCloseTo(rawBox?.x ?? 0, 0)
+    expect(thumbBox?.width).toBeCloseTo(rawBox?.width ?? 0, 0)
     expect((await rows.locator('del').allTextContents()).join('')).toContain('um')
     expect((await rows.locator('del').allTextContents()).join('')).toContain('raw')
     expect((await rows.locator('ins').allTextContents()).join('')).toContain('clean')

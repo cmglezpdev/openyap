@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react'
 import { requests } from '@shared/app-ipc'
 import { defaultCleanupPrompt } from '@shared/settings'
+import { Alert, AlertDescription } from '@/components/ui/alert'
+import { Button } from '@/components/ui/button'
+import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
-import { Button } from './components/ui/button'
 
 export function PromptPage() {
   const [saved, setSaved] = useState<string | null>(null)
@@ -52,11 +54,11 @@ export function PromptPage() {
 
   return (
     <main className="space-y-5 px-6 pb-7 pt-2">
-      <div className="grid gap-2 text-sm">
-        <label htmlFor="cleanup-prompt">Cleanup prompt</label>
+      <div className="grid gap-2">
+        <Label htmlFor="cleanup-prompt">Cleanup prompt</Label>
         <Textarea
           id="cleanup-prompt"
-          className="min-h-64 w-full rounded-md border bg-transparent p-3 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="min-h-64"
           value={draft}
           disabled={saved === null || busy}
           onChange={(event) => {
@@ -87,9 +89,9 @@ export function PromptPage() {
         </span>
       </div>
       {error && (
-        <p role="alert" className="text-sm text-destructive">
-          {error}
-        </p>
+        <Alert variant="destructive">
+          <AlertDescription>{error}</AlertDescription>
+        </Alert>
       )}
     </main>
   )

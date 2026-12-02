@@ -5,7 +5,18 @@ import type { HistoryQuery } from '@shared/history'
 import type { RequestOutput } from '@shared/app-ipc'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Checkbox } from '@/components/ui/checkbox'
+import {
+  DropdownMenu,
+  DropdownMenuCheckboxItem,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuNote,
+  DropdownMenuSeparator,
+  DropdownMenuShortcut,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
 import {
   InputGroup,
   InputGroupAddon,
@@ -85,7 +96,7 @@ function Storage({ storage, loaded, refresh }: Pick<Props, 'storage' | 'loaded' 
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger
           render={
-            <Button variant="outline" aria-label="Audio storage" className="history-storage" />
+            <Button variant="outline" aria-label="Audio storage" className="max-[780px]:ml-auto" />
           }
         >
           <HardDrive />
@@ -95,7 +106,7 @@ function Storage({ storage, loaded, refresh }: Pick<Props, 'storage' | 'loaded' 
             <Skeleton className="h-3 w-12" />
           )}
         </PopoverTrigger>
-        <PopoverContent align="end" aria-label="Audio storage" className="history-storage-popover">
+        <PopoverContent align="end" aria-label="Audio storage">
           <PopoverTitle className="flex justify-between">
             Audio files <span className="tabular-nums">{formatBytes(shownBytes)}</span>
           </PopoverTitle>
@@ -207,9 +218,13 @@ export function HistoryToolbar({
   }, [])
 
   return (
-    <div ref={toolbar} className="history-toolbar" data-scrolled={scrolled}>
-      <div className="history-toolbar-row">
-        <InputGroup className="history-search">
+    <div
+      ref={toolbar}
+      data-scrolled={scrolled}
+      className="sticky top-0 z-6 -mx-6 bg-card px-6 pt-3.5 pb-2.5 transition-shadow duration-200 data-[scrolled=true]:shadow-scrolled max-[780px]:-mx-4.5 max-[780px]:px-4.5"
+    >
+      <div className="flex items-center gap-2 max-[780px]:flex-wrap">
+        <InputGroup className="min-w-32.5 flex-1 max-[780px]:basis-full">
           <InputGroupAddon>
             <Search aria-hidden="true" />
           </InputGroupAddon>
@@ -232,7 +247,7 @@ export function HistoryToolbar({
           <InputGroupAddon align="inline-end">
             {searching ? (
               <>
-                <span role="status" className="history-result-count">
+                <span role="status" className="text-xs whitespace-nowrap tabular-nums">
                   {total} results
                 </span>
                 {query.search && (
@@ -253,54 +268,52 @@ export function HistoryToolbar({
             )}
           </InputGroupAddon>
         </InputGroup>
-        <Popover>
-          <PopoverTrigger render={<Button variant="outline" />}>
+        <DropdownMenu>
+          <DropdownMenuTrigger render={<Button variant="outline" />}>
             <ListFilter />
             Filter{count > 0 && <Badge>{count}</Badge>}
-          </PopoverTrigger>
-          <PopoverContent align="end" aria-label="Filter dictations" className="history-filter">
-            <PopoverTitle className="sr-only">Filter dictations</PopoverTitle>
-            <fieldset>
-              <legend>Apps</legend>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" aria-label="Filter dictations" className="w-60">
+            <DropdownMenuGroup>
+              <DropdownMenuLabel>Apps</DropdownMenuLabel>
               {filters.apps.map((app) => (
-                <label key={app.bundleId}>
-                  <Checkbox
-                    checked={query.apps.includes(app.bundleId)}
-                    onCheckedChange={() => toggle('apps', app.bundleId)}
-                  />
-                  <span>{app.appName}</span>
-                  <span className="history-filter-count">{app.count}</span>
-                </label>
+                <DropdownMenuCheckboxItem
+                  key={app.bundleId}
+                  checked={query.apps.includes(app.bundleId)}
+                  onCheckedChange={() => toggle('apps', app.bundleId)}
+                >
+                  {app.appName}
+                  <DropdownMenuShortcut>{app.count}</DropdownMenuShortcut>
+                </DropdownMenuCheckboxItem>
               ))}
-              {!filters.apps.length && <p>No apps yet</p>}
-            </fieldset>
-            <fieldset>
-              <legend>Projects</legend>
+              {!filters.apps.length && <DropdownMenuItem disabled>No apps yet</DropdownMenuItem>}
+            </DropdownMenuGroup>
+            <DropdownMenuSeparator />
+            <DropdownMenuGroup>
+              <DropdownMenuLabel>Projects</DropdownMenuLabel>
               {filters.projects.map((project) => (
-                <label key={project.project}>
-                  <Checkbox
-                    checked={query.projects.includes(project.project)}
-                    onCheckedChange={() => toggle('projects', project.project)}
-                  />
-                  <span>{project.project}</span>
-                  <span className="history-filter-count">{project.count}</span>
-                </label>
+                <DropdownMenuCheckboxItem
+                  key={project.project}
+                  checked={query.projects.includes(project.project)}
+                  onCheckedChange={() => toggle('projects', project.project)}
+                >
+                  {project.project}
+                  <DropdownMenuShortcut>{project.count}</DropdownMenuShortcut>
+                </DropdownMenuCheckboxItem>
               ))}
-              {!filters.projects.length && <p>No projects yet</p>}
-            </fieldset>
-            <p className="text-xs text-muted-foreground">
+              {!filters.projects.length && (
+                <DropdownMenuItem disabled>No projects yet</DropdownMenuItem>
+              )}
+            </DropdownMenuGroup>
+            <DropdownMenuSeparator />
+            <DropdownMenuNote>
               Dictations without an app are hidden while you filter.
-            </p>
-          </PopoverContent>
-        </Popover>
+            </DropdownMenuNote>
+          </DropdownMenuContent>
+        </DropdownMenu>
         <Storage storage={storage} loaded={loaded} refresh={refresh} />
         <AlertDialog open={clear} onOpenChange={setClear}>
-          <Button
-            variant="outline"
-            className="history-clear"
-            disabled={!allCount}
-            onClick={() => setClear(true)}
-          >
+          <Button variant="outline-destructive" disabled={!allCount} onClick={() => setClear(true)}>
             <Trash2 />
             <span>Clear all</span>
           </Button>
@@ -331,13 +344,13 @@ export function HistoryToolbar({
         </AlertDialog>
       </div>
       {count > 0 && (
-        <div className="history-filter-badges">
+        <div className="flex flex-wrap items-center gap-1.5 pt-2.5">
           {query.apps.map((id) => (
-            <Badge key={id} variant="secondary">
+            <Badge key={id} variant="chip">
               {filters.apps.find((app) => app.bundleId === id)?.appName ?? id}
               <Button
                 variant="ghost"
-                size="icon-sm"
+                size="icon-2xs"
                 aria-label={`Remove ${filters.apps.find((app) => app.bundleId === id)?.appName ?? id} filter`}
                 onClick={() => toggle('apps', id)}
               >
@@ -346,11 +359,11 @@ export function HistoryToolbar({
             </Badge>
           ))}
           {query.projects.map((project) => (
-            <Badge key={project} variant="secondary">
+            <Badge key={project} variant="chip">
               {project}
               <Button
                 variant="ghost"
-                size="icon-sm"
+                size="icon-2xs"
                 aria-label={`Remove ${project} filter`}
                 onClick={() => toggle('projects', project)}
               >
@@ -361,7 +374,7 @@ export function HistoryToolbar({
           <Button variant="ghost" size="sm" onClick={() => change({ apps: [], projects: [] })}>
             Clear filters
           </Button>
-          <span>{total} dictations</span>
+          <span className="ml-auto text-xs text-muted-foreground">{total} dictations</span>
         </div>
       )}
     </div>

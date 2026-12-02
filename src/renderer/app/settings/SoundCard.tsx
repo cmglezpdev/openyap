@@ -3,9 +3,11 @@ import type { SettingsView } from '@shared/app-ipc'
 import { recordingSound, recordingSoundLabels } from '@shared/sounds'
 import type { RecordingSound } from '@shared/sounds'
 import { createSoundPlayer } from '@renderer/sounds/player'
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Label } from '@/components/ui/label'
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 
 export function SoundCard({
@@ -111,7 +113,7 @@ export function SoundCard({
             Play
           </Button>
         </div>
-        <label className="flex items-center gap-2 text-sm">
+        <Label>
           <Checkbox
             checked={mediaEnabled}
             disabled={saving}
@@ -120,11 +122,11 @@ export function SoundCard({
             }}
           />
           Pause media while recording
-        </label>
+        </Label>
         {error && (
-          <p role="alert" className="text-xs text-destructive">
-            {error}
-          </p>
+          <Alert variant="destructive" size="inline">
+            <AlertDescription>{error}</AlertDescription>
+          </Alert>
         )}
       </CardContent>
     </Card>

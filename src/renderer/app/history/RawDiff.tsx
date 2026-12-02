@@ -1,6 +1,14 @@
 import { Fragment, useMemo } from 'react'
 import { wordDiff } from './word-diff'
 
+export function Removed({ children }: { children: string }) {
+  return <del className="text-muted-foreground decoration-raw">{children}</del>
+}
+
+export function Added({ children }: { children: string }) {
+  return <ins className="rounded-[3px] bg-raw/18 text-raw no-underline">{children}</ins>
+}
+
 export function RawDiff({ raw, clean }: { raw: string; clean: string }) {
   const diff = useMemo(() => wordDiff(raw, clean), [raw, clean])
 
@@ -15,9 +23,9 @@ export function RawDiff({ raw, clean }: { raw: string; clean: string }) {
         return (
           <Fragment key={index}>
             {part.kind === 'removed' ? (
-              <del>{part.text}</del>
+              <Removed>{part.text}</Removed>
             ) : part.kind === 'added' ? (
-              <ins>{part.text}</ins>
+              <Added>{part.text}</Added>
             ) : (
               <span>{part.text}</span>
             )}

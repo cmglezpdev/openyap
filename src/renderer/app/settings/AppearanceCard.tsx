@@ -52,14 +52,15 @@ export function AppearanceCard({
           onValueChange={(values) => {
             void save(values)
           }}
-          className="theme-choices"
+          variant="outline"
+          size="tile"
+          className="grid w-full grid-cols-3 gap-3"
         >
           {theme.options.map((name) => (
             <ToggleGroupItem
               key={name}
               value={name}
               aria-label={name.charAt(0).toUpperCase() + name.slice(1)}
-              className="theme-choice"
             >
               <span className="theme-preview" data-theme={name} aria-hidden="true">
                 <span />
