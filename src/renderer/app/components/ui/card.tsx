@@ -14,6 +14,10 @@ const cardVariants = cva(
       lifted: {
         true: "shadow-lift",
       },
+      // Sits beside a Textarea of size pane, and is at least as tall.
+      pane: {
+        true: "min-h-33",
+      },
       // Lifts inside a CardItem. The item, not the card, takes the hover, so the lift cannot flicker.
       interactive: {
         true: "group-focus-within/card-item:-translate-y-0.5 group-focus-within/card-item:shadow-lift group-hover/card-item:-translate-y-0.5 group-hover/card-item:shadow-lift group-has-data-popup-open/card-item:-translate-y-0.5 group-has-data-popup-open/card-item:shadow-lift motion-reduce:translate-y-0!",
@@ -58,6 +62,7 @@ function Card({
   variant = "default",
   interactive,
   lifted,
+  pane,
   ...props
 }: React.ComponentProps<"div"> &
   VariantProps<typeof cardVariants> & { size?: "default" | "sm" | "flush" }) {
@@ -66,7 +71,7 @@ function Card({
       data-slot="card"
       data-size={size}
       data-variant={variant}
-      className={cn(cardVariants({ variant, interactive, lifted }), className)}
+      className={cn(cardVariants({ variant, interactive, lifted, pane }), className)}
       {...props}
     />
   )

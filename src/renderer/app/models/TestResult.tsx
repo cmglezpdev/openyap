@@ -208,11 +208,12 @@ export function TestResult({ bench }: { bench: Bench }) {
     <Card
       ref={box}
       size="flush"
+      pane
       role="region"
       aria-label="Result"
       aria-live="polite"
       aria-busy={running !== null}
-      className="min-h-33 min-w-0"
+      className="min-w-0"
     >
       {running ? (
         <>
