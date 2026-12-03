@@ -74,8 +74,16 @@ async function harness(
   disposals.push(historyManagement.flush)
 
   const copyText = vi.fn(async () => {})
+  let openAtLogin = false
 
   const handlers = createAppHandlers({
+    loginItem: {
+      get: () => openAtLogin,
+      set(value) {
+        openAtLogin = value
+      },
+      openedAtLogin: () => false,
+    },
     version: '0.0.1',
     updater: {
       getState: () => ({ kind: 'idle', checkedAt: null }),

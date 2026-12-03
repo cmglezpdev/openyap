@@ -1,5 +1,6 @@
 import { useSettings } from '@/settings-context'
 import { Appearance } from './Appearance'
+import { General } from './General'
 import { Pill } from './Pill'
 import { Hotkeys } from './Hotkeys'
 import { Sound } from './Sound'
@@ -13,6 +14,7 @@ export function SettingsPage() {
 
   return (
     <div className="mt-2.5 grid gap-10">
+      <General openAtLogin={settings.openAtLogin} />
       <Appearance value={settings.theme} />
       <Pill position={settings.pillPosition} hideIdle={settings.hideIdlePill} />
       <Hotkeys hotkeys={settings.hotkeys} />

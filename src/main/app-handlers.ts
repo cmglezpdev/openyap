@@ -16,11 +16,13 @@ import { withProviderKey } from './providers/errors'
 import type { SecretStore } from './secrets/store'
 import type { SettingsStore } from './storage/settings'
 import type { Updater } from './updater'
+import type { LoginItem } from './login-item'
 
 export type AppHandlers = { [K in Request]: (input: RequestInput<K>) => Promise<RequestOutput<K>> }
 
 export function createAppHandlers({
   settings,
+  loginItem,
   secrets,
   providers,
   platform,
@@ -41,6 +43,7 @@ export function createAppHandlers({
   platform: Pick<Platform, 'accessibility' | 'requestAccessibility'>
   hotkeys: { suspend(suspended: boolean): void }
   settings: SettingsStore
+  loginItem: LoginItem
   secrets: SecretStore
   providers: Providers
   usage: Usage
@@ -75,6 +78,7 @@ export function createAppHandlers({
       recordingSound,
       pauseMedia,
       theme,
+      openAtLogin: loginItem.get(),
       sidebarOpen,
       cleanupPrompt,
       dictionary,
@@ -260,6 +264,16 @@ export function createAppHandlers({
     },
     async savePauseMedia({ pauseMedia }) {
       await settings.update({ pauseMedia })
+
+      return getSettings()
+    },
+    async saveOpenAtLogin({ openAtLogin }) {
+      loginItem.set(openAtLogin)
+
+      if (loginItem.get() !== openAtLogin)
+        throw new Error(
+          'macOS did not change the login item. Check System Settings > General > Login Items.',
+        )
 
       return getSettings()
     },

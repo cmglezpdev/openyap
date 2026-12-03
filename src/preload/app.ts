@@ -53,6 +53,7 @@ contextBridge.exposeInMainWorld('openyapApp', {
   saveHotkeys: request('saveHotkeys'),
   saveRecordingSound: request('saveRecordingSound'),
   savePauseMedia: request('savePauseMedia'),
+  saveOpenAtLogin: request('saveOpenAtLogin'),
   savePillPosition: request('savePillPosition'),
   saveHideIdlePill: request('saveHideIdlePill'),
   saveTheme: request('saveTheme'),

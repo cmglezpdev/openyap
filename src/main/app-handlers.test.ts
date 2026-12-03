@@ -46,8 +46,9 @@ function createAppHandlers(
     | 'version'
     | 'microphone'
     | 'toggleDictation'
+    | 'loginItem'
   > &
-    Partial<Pick<Parameters<typeof buildAppHandlers>[0], 'updater' | 'version'>>,
+    Partial<Pick<Parameters<typeof buildAppHandlers>[0], 'updater' | 'version' | 'loginItem'>>,
 ) {
   const directory = mkdtempSync(join(tmpdir(), 'openyap-handler-'))
   const { db: database, warning: historyWarning } = openDatabase(directory)
@@ -71,7 +72,16 @@ function createAppHandlers(
     recordingPath: (id) => `${id}.webm`,
   })
 
+  let openAtLogin = false
+
   return buildAppHandlers({
+    loginItem: {
+      get: () => openAtLogin,
+      set(value) {
+        openAtLogin = value
+      },
+      openedAtLogin: () => false,
+    },
     version: '0.0.1',
     updater: {
       getState: () => ({ kind: 'idle', checkedAt: null }),
@@ -478,6 +488,74 @@ test('saving hotkeys stores them, rejects a conflict with its message, and suspe
     expect(settings.get().hotkeys).toEqual(saved.hotkeys)
     await handleAppRequest(handlers, 'suspendHotkeys', { suspended: true })
     expect(suspend).toHaveBeenCalledWith(true)
+  } finally {
+    await rm(directory, { recursive: true, force: true })
+  }
+})
+
+test('open at login defaults off, reads the login item, and rejects invalid or unapplied changes', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'openyap-login-'))
+
+  try {
+    const settings = await createSettingsStore(directory)
+
+    const deps = {
+      platform: { accessibility: () => 'granted' as const, requestAccessibility() {} },
+      hotkeys: { suspend() {} },
+      settings,
+      secrets: createSecretStore({ directory, cipher: testCipher() }),
+      providers,
+    }
+
+    expect(await handleAppRequest(createAppHandlers(deps), 'getSettings', undefined)).toMatchObject(
+      {
+        ok: true,
+        value: { openAtLogin: false },
+      },
+    )
+
+    let openAtLogin = false
+
+    const loginItem = {
+      get: () => openAtLogin,
+      set(value: boolean) {
+        openAtLogin = value
+      },
+      openedAtLogin: () => false,
+    }
+
+    const handlers = createAppHandlers({ ...deps, loginItem })
+
+    expect(
+      await handleAppRequest(handlers, 'saveOpenAtLogin', { openAtLogin: true }),
+    ).toMatchObject({
+      ok: true,
+      value: { openAtLogin: true },
+    })
+
+    expect(loginItem.get()).toBe(true)
+
+    expect(
+      await handleAppRequest(handlers, 'saveOpenAtLogin', { openAtLogin: 'true' }),
+    ).toMatchObject({ ok: false })
+
+    expect(loginItem.get()).toBe(true)
+
+    loginItem.set(false)
+
+    expect(await handleAppRequest(handlers, 'getSettings', undefined)).toMatchObject({
+      ok: true,
+      value: { openAtLogin: false },
+    })
+
+    const unchanged = createAppHandlers({ ...deps, loginItem: { ...loginItem, set() {} } })
+
+    expect(await handleAppRequest(unchanged, 'saveOpenAtLogin', { openAtLogin: true })).toEqual({
+      ok: false,
+      error: 'macOS did not change the login item. Check System Settings > General > Login Items.',
+    })
+
+    expect(settings.get()).not.toHaveProperty('openAtLogin')
   } finally {
     await rm(directory, { recursive: true, force: true })
   }
