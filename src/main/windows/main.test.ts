@@ -2,9 +2,15 @@ import { EventEmitter } from 'node:events'
 import { beforeEach, expect, test, vi } from 'vitest'
 
 const electron = vi.hoisted(
-  (): { windows: FakeWindow[]; app: EventEmitter | null; load: () => Promise<void> } => ({
+  (): {
+    windows: FakeWindow[]
+    app: EventEmitter | null
+    updater: EventEmitter | null
+    load: () => Promise<void>
+  } => ({
     windows: [],
     app: null,
+    updater: null,
     load: async () => {},
   }),
 )
@@ -79,7 +85,9 @@ vi.mock('electron', async () => {
 
   electron.app = app
 
-  return { app, BrowserWindow }
+  electron.updater = new EventEmitter()
+
+  return { app, BrowserWindow, autoUpdater: electron.updater }
 })
 
 const { createMainWindow } = await import('./main')
@@ -88,6 +96,7 @@ beforeEach(() => {
   electron.windows.length = 0
   electron.load = async () => {}
   electron.app?.removeAllListeners()
+  electron.updater?.removeAllListeners()
 })
 
 function opened() {
@@ -202,4 +211,28 @@ test('closing again while full screen is still ending hides the window, and leav
   main.open()
   window.emit('leave-full-screen')
   expect(window.visible).toBe(true)
+})
+
+test('dashboard shows notify the updater and native before-quit-for-update lets the window close', () => {
+  const shown = vi.fn()
+  const main = createMainWindow(() => {}, undefined, shown)
+
+  main.open()
+
+  const window = electron.windows[0]
+
+  if (!window) throw new Error('No window was created')
+
+  expect(shown).not.toHaveBeenCalled()
+  window.emit('ready-to-show')
+  expect(shown).toHaveBeenCalledTimes(1)
+  window.close()
+  main.open()
+  expect(shown).toHaveBeenCalledTimes(2)
+
+  const preventDefault = vi.fn()
+
+  electron.updater?.emit('before-quit-for-update')
+  window.emit('close', { preventDefault })
+  expect(preventDefault).not.toHaveBeenCalled()
 })

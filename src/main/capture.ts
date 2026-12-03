@@ -33,6 +33,7 @@ export function connectCapture(
   history: History,
   usage: Usage,
   closeDatabase: () => void,
+  finishQuit: () => void = () => app.quit(),
 ) {
   const pipeline = createPipeline({
     settings,
@@ -175,14 +176,7 @@ export function connectCapture(
 
     void shutDown({
       drain: [media.dispose, dictation.close],
-      steps: [
-        offHistory,
-        closeDatabase,
-        settings.flush,
-        () => {
-          app.quit()
-        },
-      ],
+      steps: [offHistory, closeDatabase, settings.flush, finishQuit],
       timeout: 3_000,
     })
   })

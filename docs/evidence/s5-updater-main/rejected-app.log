@@ -1,0 +1,30 @@
+Checking for update
+Generated new staging user ID: bdc265bb-98bd-56bb-9c3b-a780c6497a73
+Found version 0.0.3 (url: OpenYap-0.0.3-arm64.zip)
+Checking for update
+Found version 0.0.3 (url: OpenYap-0.0.3-arm64.zip)
+Downloading update from OpenYap-0.0.3-arm64.zip
+Checking for macOS Rosetta environment
+Checked for macOS Rosetta environment (isRosetta=false)
+Checking for arm64 in uname
+Checked 'uname -a': arm64=true
+updater cache dir: /Users/cmglezpdev/Library/Caches/openyap-updater
+Unable to locate previous update.zip for differential download (is this first install?), falling back to full download
+New version 0.0.3 has been downloaded to /Users/cmglezpdev/Library/Caches/openyap-updater/pending/OpenYap-0.0.3-arm64.zip
+Creating proxy server for native Squirrel.Mac (fileToProxy=http://127.0.0.1:57638/OpenYap-0.0.3-arm64.zip)
+Proxy server for native Squirrel.Mac is created (fileToProxy=http://127.0.0.1:57638/OpenYap-0.0.3-arm64.zip)
+Proxy server for native Squirrel.Mac is starting to listen (fileToProxy=http://127.0.0.1:57638/OpenYap-0.0.3-arm64.zip)
+Proxy server for native Squirrel.Mac is listening (address=http://127.0.0.1:57646, fileToProxy=http://127.0.0.1:57638/OpenYap-0.0.3-arm64.zip)
+/ requested
+ERROR: Unrecognized attribute string flag '?' in attribute string "T@"NSString",?,R,C" for property debugDescription
+ERROR: Unrecognized attribute string flag '?' in attribute string "T@"NSString",?,R,C" for property debugDescription
+/3b6824bca7350966e0545770ed4444aceb060afae4cb402128a6a6c13e102a76d8cdd46a50916d3ca05a21392d5da239cad51fab1603649fec4f46f7c7cad5dd.zip requested
+/3b6824bca7350966e0545770ed4444aceb060afae4cb402128a6a6c13e102a76d8cdd46a50916d3ca05a21392d5da239cad51fab1603649fec4f46f7c7cad5dd.zip requested by Squirrel.Mac, pipe /Users/cmglezpdev/Library/Caches/openyap-updater/pending/OpenYap-0.0.3-arm64.zip
+2026-12-02 19:41:27.368 OpenYap[98921:89916784] Download completed to: file:///Users/cmglezpdev/Library/Caches/io.github.cmglezpdev.openyap.ShipIt/update.67YAf15/update.zip
+[Error: Code signature at URL file:///Users/cmglezpdev/Library/Caches/io.github.cmglezpdev.openyap.ShipIt/update.67YAf15/OpenYap.app/ did not pass validation: code failed to satisfy specified code requirement(s)] {
+  code: -1,
+  domain: 'SQRLCodeSignatureErrorDomain'
+}
+Error: Error: Code signature at URL file:///Users/cmglezpdev/Library/Caches/io.github.cmglezpdev.openyap.ShipIt/update.67YAf15/OpenYap.app/ did not pass validation: code failed to satisfy specified code requirement(s)
+Debugger ending on ws://127.0.0.1:57639/7e0eaf1c-2670-4f4c-b435-b11dcc62ab3a
+For help, see: https://nodejs.org/learn/getting-started/debugging

@@ -1,0 +1,387 @@
+$ pnpm build
+$ node scripts/build-helper.mjs && electron-vite build
+Building for production...
+Build complete! (0.17 sec)
+vite v8.4.0 building ssr environment for production...
+transforming...
+✓ 331 modules transformed.
+rendering chunks...
+out/main/token-CLTwFqoF.js      2.71 kB
+out/main/index.js           1,927.60 kB
+
+✓ built in 87ms
+vite v8.4.0 building ssr environment for production...
+transforming...
+✓ 83 modules transformed.
+rendering chunks...
+out/preload/app.js      3.56 kB
+out/preload/index.js  122.80 kB
+
+✓ built in 12ms
+vite v8.4.0 building client environment for production...
+transforming...
+✓ 3854 modules transformed.
+rendering chunks...
+out/renderer/assets/peak-meter-Qdn0teNS.js      0.60 kB
+out/renderer/pill/index.html                    0.72 kB
+out/renderer/app/index.html                     0.75 kB
+out/renderer/assets/pill-Bn_2-sBh.css           8.82 kB
+out/renderer/assets/app-xLPGm139.css          184.11 kB
+out/renderer/assets/pill-yPJ0jw7i.js           19.56 kB
+out/renderer/assets/player-l10Vyb8o.js      1,330.10 kB
+out/renderer/assets/app-C_rg_RC4.js         2,611.23 kB
+
+✓ built in 221ms
+
+exit 0
+
+$ pnpm lint
+$ oxlint . && prettier --check .
+Checking formatting...
+All matched files use Prettier code style!
+
+exit 0
+
+$ pnpm typecheck
+$ tsc --noEmit
+
+exit 0
+
+$ pnpm test
+$ vitest run
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - ESM syntax in a file loaded as CommonJS (vitest.config.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+
+ RUN  v5.1.2 /Users/cmglezpdev/.t3/worktrees/openyap/t3-9e24ae80-c2b2f65ea14f7ec6
+
+
+ Test Files  55 passed (55)
+      Tests  513 passed (513)
+   Start at  19:43:05
+   Duration  1.57s (import 71%, tests 23%, transform 5%, worker 1%)
+
+
+exit 0
+
+$ node scripts/verify-updater.mjs /private/tmp/openyap-update-proof accept
+{
+  "mode": "accept",
+  "initialVersion": "0.0.1",
+  "bundleVersion": "0.0.2",
+  "relaunched": [
+    "79403 /private/tmp/openyap-update-proof/install/OpenYap.app/Contents/MacOS/OpenYap"
+  ],
+  "relaunchedRuntime": [
+    {
+      "type": "ready",
+      "version": "0.0.2",
+      "userData": "/private/tmp/openyap-update-proof/userdata-relaunch"
+    },
+    {
+      "type": "window",
+      "title": "OpenYap Pill",
+      "opacity": 0,
+      "focused": false,
+      "version": "0.0.2",
+      "userData": "/private/tmp/openyap-update-proof/userdata-relaunch"
+    },
+    {
+      "type": "window",
+      "title": "OpenYap",
+      "opacity": 0,
+      "focused": false,
+      "version": "0.0.2",
+      "userData": "/private/tmp/openyap-update-proof/userdata-relaunch"
+    }
+  ],
+  "states": [
+    {
+      "kind": "available",
+      "release": {
+        "version": "0.0.2",
+        "notes": [
+          {
+            "title": "Features",
+            "items": [
+              "Install updates from the dashboard."
+            ]
+          },
+          {
+            "title": "Fixes",
+            "items": [
+              "Flush history before restarting."
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "kind": "checking"
+    },
+    {
+      "kind": "available",
+      "release": {
+        "version": "0.0.2",
+        "notes": [
+          {
+            "title": "Features",
+            "items": [
+              "Install updates from the dashboard."
+            ]
+          },
+          {
+            "title": "Fixes",
+            "items": [
+              "Flush history before restarting."
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "kind": "downloading",
+      "release": {
+        "version": "0.0.2",
+        "notes": [
+          {
+            "title": "Features",
+            "items": [
+              "Install updates from the dashboard."
+            ]
+          },
+          {
+            "title": "Fixes",
+            "items": [
+              "Flush history before restarting."
+            ]
+          }
+        ]
+      },
+      "received": 0,
+      "total": 0
+    },
+    {
+      "kind": "downloading",
+      "release": {
+        "version": "0.0.2",
+        "notes": [
+          {
+            "title": "Features",
+            "items": [
+              "Install updates from the dashboard."
+            ]
+          },
+          {
+            "title": "Fixes",
+            "items": [
+              "Flush history before restarting."
+            ]
+          }
+        ]
+      },
+      "received": 117446966,
+      "total": 117446966
+    },
+    {
+      "kind": "installing",
+      "release": {
+        "version": "0.0.2",
+        "notes": [
+          {
+            "title": "Features",
+            "items": [
+              "Install updates from the dashboard."
+            ]
+          },
+          {
+            "title": "Fixes",
+            "items": [
+              "Flush history before restarting."
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "requests": [
+    "latest-mac.yml",
+    "latest-mac.yml",
+    "OpenYap-0.0.2-arm64.zip",
+    "latest-mac.yml"
+  ],
+  "windows": [
+    {
+      "title": "OpenYap",
+      "opacity": 0,
+      "focused": false
+    },
+    {
+      "title": "OpenYap Pill",
+      "opacity": 0,
+      "focused": false
+    }
+  ]
+}
+
+exit 0
+
+$ node scripts/verify-updater.mjs /private/tmp/openyap-update-proof reject
+{
+  "mode": "reject",
+  "initialVersion": "0.0.2",
+  "bundleVersion": "0.0.2",
+  "runningVersion": "0.0.2",
+  "error": {
+    "kind": "error",
+    "message": "Code signature at URL file:///Users/cmglezpdev/Library/Caches/io.github.cmglezpdev.openyap.ShipIt/update.67YAf15/OpenYap.app/ did not pass validation: code failed to satisfy specified code requirement(s)",
+    "retry": "download",
+    "release": {
+      "version": "0.0.3",
+      "notes": [
+        {
+          "title": "Features",
+          "items": [
+            "Install updates from the dashboard."
+          ]
+        },
+        {
+          "title": "Fixes",
+          "items": [
+            "Flush history before restarting."
+          ]
+        }
+      ]
+    }
+  },
+  "states": [
+    {
+      "kind": "available",
+      "release": {
+        "version": "0.0.3",
+        "notes": [
+          {
+            "title": "Features",
+            "items": [
+              "Install updates from the dashboard."
+            ]
+          },
+          {
+            "title": "Fixes",
+            "items": [
+              "Flush history before restarting."
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "kind": "checking"
+    },
+    {
+      "kind": "available",
+      "release": {
+        "version": "0.0.3",
+        "notes": [
+          {
+            "title": "Features",
+            "items": [
+              "Install updates from the dashboard."
+            ]
+          },
+          {
+            "title": "Fixes",
+            "items": [
+              "Flush history before restarting."
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "kind": "downloading",
+      "release": {
+        "version": "0.0.3",
+        "notes": [
+          {
+            "title": "Features",
+            "items": [
+              "Install updates from the dashboard."
+            ]
+          },
+          {
+            "title": "Fixes",
+            "items": [
+              "Flush history before restarting."
+            ]
+          }
+        ]
+      },
+      "received": 0,
+      "total": 0
+    },
+    {
+      "kind": "downloading",
+      "release": {
+        "version": "0.0.3",
+        "notes": [
+          {
+            "title": "Features",
+            "items": [
+              "Install updates from the dashboard."
+            ]
+          },
+          {
+            "title": "Fixes",
+            "items": [
+              "Flush history before restarting."
+            ]
+          }
+        ]
+      },
+      "received": 117446934,
+      "total": 117446934
+    },
+    {
+      "kind": "error",
+      "message": "Code signature at URL file:///Users/cmglezpdev/Library/Caches/io.github.cmglezpdev.openyap.ShipIt/update.67YAf15/OpenYap.app/ did not pass validation: code failed to satisfy specified code requirement(s)",
+      "retry": "download",
+      "release": {
+        "version": "0.0.3",
+        "notes": [
+          {
+            "title": "Features",
+            "items": [
+              "Install updates from the dashboard."
+            ]
+          },
+          {
+            "title": "Fixes",
+            "items": [
+              "Flush history before restarting."
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "requests": [
+    "latest-mac.yml",
+    "latest-mac.yml",
+    "OpenYap-0.0.3-arm64.zip"
+  ],
+  "windows": [
+    {
+      "title": "OpenYap",
+      "opacity": 0,
+      "focused": false
+    },
+    {
+      "title": "OpenYap Pill",
+      "opacity": 0,
+      "focused": false
+    }
+  ]
+}
+
+exit 0

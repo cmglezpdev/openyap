@@ -15,6 +15,7 @@ import { clean, transcribe } from './providers/operations'
 import { withProviderKey } from './providers/errors'
 import type { SecretStore } from './secrets/store'
 import type { SettingsStore } from './storage/settings'
+import type { Updater } from './updater'
 
 export type AppHandlers = { [K in Request]: (input: RequestInput<K>) => Promise<RequestOutput<K>> }
 
@@ -30,6 +31,8 @@ export function createAppHandlers({
   actions,
   copyText,
   historyManagement,
+  updater,
+  version,
 }: {
   platform: Pick<Platform, 'accessibility' | 'requestAccessibility'>
   hotkeys: { suspend(suspended: boolean): void }
@@ -42,6 +45,8 @@ export function createAppHandlers({
   historyWarning: string | null
   actions: HistoryActions
   copyText(text: string): Promise<void>
+  updater: Pick<Updater, 'getState' | 'checkForUpdate' | 'installUpdate'>
+  version: string
 }): AppHandlers {
   const getSettings = async (): Promise<SettingsView> => {
     const {
@@ -100,6 +105,15 @@ export function createAppHandlers({
         left.model === right.model
 
   return {
+    async getUpdate() {
+      return { state: updater.getState(), version }
+    },
+    async checkForUpdate() {
+      updater.checkForUpdate()
+    },
+    async installUpdate() {
+      updater.installUpdate()
+    },
     getSettings,
     async getAccessibility() {
       return platform.accessibility()

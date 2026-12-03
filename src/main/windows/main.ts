@@ -1,5 +1,5 @@
 import { join } from 'node:path'
-import { app, BrowserWindow } from 'electron'
+import { app, autoUpdater, BrowserWindow } from 'electron'
 import { APP_NAME } from '@shared/app'
 import type { AppEventPayload } from '@shared/app-ipc'
 import { sendApp } from '@main/app-ipc'
@@ -7,7 +7,11 @@ import { background, showWindow } from './background'
 import type { SettingsStore } from '@main/storage/settings'
 import { mainWindowChrome } from './main-chrome'
 
-export function createMainWindow(resumeHotkeys: () => void, settings?: SettingsStore) {
+export function createMainWindow(
+  resumeHotkeys: () => void,
+  settings?: SettingsStore,
+  onShown: () => void = () => {},
+) {
   let window: BrowserWindow | null = null
   let quitting = false
   let ready = false
@@ -19,12 +23,19 @@ export function createMainWindow(resumeHotkeys: () => void, settings?: SettingsS
     quitting = true
   })
 
+  autoUpdater.on('before-quit-for-update', () => {
+    quitting = true
+  })
+
   function open(page?: AppEventPayload<'navigate'>): void {
     if (window) {
       hiding = false
       if (!loaded) pending = page ?? pending
       else if (page) sendApp(window, 'navigate', page)
-      if (ready) showWindow(window)
+      if (ready) {
+        showWindow(window)
+        onShown()
+      }
 
       return
     }
@@ -122,6 +133,7 @@ export function createMainWindow(resumeHotkeys: () => void, settings?: SettingsS
 
       ready = true
       showWindow(created)
+      onShown()
     })
 
     const loadFailed = (error: unknown): void => {

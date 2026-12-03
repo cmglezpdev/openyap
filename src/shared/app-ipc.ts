@@ -19,6 +19,7 @@ import {
 } from './settings'
 import { maxAudioBytes } from './ipc'
 import { modelInfo } from './providers'
+import { updateStateSchema } from './update'
 
 export const keyView = z
   .object({
@@ -86,6 +87,7 @@ export const appPage = z.enum([
 ])
 
 export const appEvents = {
+  update: updateStateSchema,
   usageChanged: z.undefined(),
   historyChanged: z.undefined(),
   navigate: appPage,
@@ -95,6 +97,12 @@ export type AppEvent = keyof typeof appEvents
 export type AppEventPayload<K extends AppEvent> = z.infer<(typeof appEvents)[K]>
 
 export const requests = {
+  getUpdate: {
+    input: z.undefined(),
+    output: z.object({ state: updateStateSchema, version: z.string() }).strict(),
+  },
+  checkForUpdate: { input: z.undefined(), output: z.undefined() },
+  installUpdate: { input: z.undefined(), output: z.undefined() },
   getAccessibility: { input: z.undefined(), output: z.enum(['granted', 'denied']) },
   requestAccessibility: { input: z.undefined(), output: z.undefined() },
   getSettings: { input: z.undefined(), output: settingsView },
