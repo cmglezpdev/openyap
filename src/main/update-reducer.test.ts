@@ -139,3 +139,11 @@ test('only a missing channel file means no release is published', () => {
   expect(noPublishedRelease(new Error('404'))).toBe(false)
   expect(noPublishedRelease(null)).toBe(false)
 })
+
+test.each(['', '\nMore details', '  \r\nMore details'])(
+  'empty first error lines have a generic message: %j',
+  (message) => {
+    expect(updateErrorMessage(new Error(message))).toBe('Something went wrong.')
+    expect(updateErrorMessage(message)).toBe('Something went wrong.')
+  },
+)

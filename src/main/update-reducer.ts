@@ -99,6 +99,8 @@ export function updateErrorMessage(error: unknown): string {
 
   const line = message.split('\n')[0]?.trim() ?? ''
 
+  if (!line) return 'Something went wrong.'
+
   return line.length > 120 ? `${line.slice(0, 119)}…` : line
 }
 

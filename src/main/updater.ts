@@ -13,6 +13,15 @@ import {
 } from './update-reducer'
 import type { UpdateEvent } from './update-reducer'
 
+const updateFeedSchema = z.url({ protocol: /^https?$/ }).refine((value) => {
+  const url = URL.parse(value)
+
+  return (
+    url !== null &&
+    (url.protocol === 'https:' || ['127.0.0.1', '[::1]', 'localhost'].includes(url.hostname))
+  )
+})
+
 export type Updater = {
   getState(): UpdateState
   checkForUpdate(): void
@@ -47,6 +56,17 @@ export function createUpdater({
 }): Updater {
   let state = updateSupport()
   let lastCheck: number | null = null
+  let quitting = false
+  let installOnQuit = false
+  let installAttempted = false
+
+  // Capture registers first and can drain dictation in its quit handler.
+  // Only a quit started by the install relaunches. Squirrel still applies a
+  // validated update when OpenYap quits for any other reason.
+  app.prependOnceListener('before-quit', () => {
+    quitting = true
+    installOnQuit = state.kind === 'installing'
+  })
 
   autoUpdater.autoDownload = false
   autoUpdater.autoInstallOnAppQuit = false
@@ -79,9 +99,16 @@ export function createUpdater({
 
       try {
         if (process.env.OPENYAP_UPDATE_FEED) {
-          const url = z.url({ protocol: /^https?$/ }).parse(process.env.OPENYAP_UPDATE_FEED)
+          const feed = updateFeedSchema.safeParse(process.env.OPENYAP_UPDATE_FEED)
 
-          autoUpdater.setFeedURL({ provider: 'generic', url })
+          // A test build must never fall back to the real release feed.
+          if (!feed.success) {
+            failed(new Error('OPENYAP_UPDATE_FEED must be https, or http on localhost.'))
+
+            return
+          }
+
+          autoUpdater.setFeedURL({ provider: 'generic', url: feed.data })
         }
 
         void autoUpdater.checkForUpdates().catch(failed)
@@ -95,10 +122,18 @@ export function createUpdater({
         .downloadUpdate()
         .then(() => nativeUpdater.checkForUpdates())
         .catch(failed)
-    } else if (state.kind === 'installing') app.quit()
+    } else if (state.kind === 'installing' && !quitting) app.quit()
   }
 
   function failed(error: unknown): void {
+    // Storage is already closed, so a failed install must still end the process.
+    if (installAttempted) {
+      console.error('Update install failed', error)
+      app.quit()
+
+      return
+    }
+
     if (state.kind === 'checking' && noPublishedRelease(error)) {
       dispatch({ type: 'notAvailable', checkedAt: Date.now() })
 
@@ -147,8 +182,19 @@ export function createUpdater({
         dispatch({ type: 'check' })
     },
     finishQuit() {
-      if (state.kind === 'installing') autoUpdater.quitAndInstall()
-      else app.quit()
+      if (!installOnQuit) {
+        app.quit()
+
+        return
+      }
+
+      installAttempted = true
+
+      try {
+        autoUpdater.quitAndInstall()
+      } catch (error) {
+        failed(error)
+      }
     },
   }
 }
