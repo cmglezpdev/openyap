@@ -119,15 +119,14 @@ test('onboarding detects permission changes live and requires a key and model be
     await setHidden(page, false)
     await expect.poll(() => microphone(page)).toBe('live')
 
-    // A start that fails shows an error, and the next start that works clears it.
+    // A start that fails shows an error, and Try again starts over and clears it.
     const startError = page.getByText('The microphone could not start.', { exact: false })
 
     await setHidden(page, true)
     await page.evaluate(() => Reflect.set(window, 'onboardingMicrophoneFails', true))
     await setHidden(page, false)
     await expect(startError).toBeVisible()
-    await setHidden(page, true)
-    await setHidden(page, false)
+    await page.getByRole('button', { name: 'Try again', exact: true }).click()
     await expect.poll(() => microphone(page)).toBe('live')
     await expect(startError).toBeHidden()
     await page.getByRole('button', { name: 'Continue', exact: true }).click()

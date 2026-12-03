@@ -1,5 +1,6 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
-import { Alert, AlertDescription } from '@/components/ui/alert'
+import { Alert, AlertAction, AlertDescription } from '@/components/ui/alert'
+import { Button } from '@/components/ui/button'
 import { Progress, ProgressLabel } from '@/components/ui/progress'
 import { SetupText } from '@/components/ui/setup'
 import { reducedMotion } from '@/lib/motion'
@@ -13,6 +14,8 @@ const subscribe = (change: () => void) => {
 export function MicrophoneTest() {
   const [level, setLevel] = useState(0)
   const [error, setError] = useState('')
+  // Try again starts the test over.
+  const [attempt, setAttempt] = useState(0)
   // Closing the window only hides it, so the test must release the microphone itself.
   const hidden = useSyncExternalStore(subscribe, () => document.hidden)
 
@@ -74,7 +77,7 @@ export function MicrophoneTest() {
       void context?.close()
       setLevel(0)
     }
-  }, [hidden])
+  }, [hidden, attempt])
 
   return (
     <div className="space-y-3">
@@ -85,6 +88,11 @@ export function MicrophoneTest() {
       {error && (
         <Alert variant="destructive">
           <AlertDescription>{error}</AlertDescription>
+          <AlertAction>
+            <Button variant="outline" size="sm" onClick={() => setAttempt((count) => count + 1)}>
+              Try again
+            </Button>
+          </AlertAction>
         </Alert>
       )}
     </div>
