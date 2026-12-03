@@ -22,6 +22,15 @@ export default async function signMac({ appOutDir, packager, electronPlatformNam
   const password = readFileSync(join(dir, 'password'), 'utf8').trim()
 
   const app = join(appOutDir, `${packager.appInfo.productFilename}.app`)
+  const helper = join(app, 'Contents/Resources/openyap-helper')
+
+  // The helper is built for the host, and the app is arm64 only.
+  try {
+    run('lipo', [helper, '-verify_arch', 'arm64'])
+  } catch {
+    throw new Error(`${helper} has no arm64 slice. Build it on an Apple Silicon Mac.`)
+  }
+
   const temp = mkdtempSync(join(tmpdir(), 'openyap-sign-'))
   const keychain = join(temp, 'signing.keychain-db')
   const keychainPassword = randomBytes(24).toString('hex')
@@ -40,6 +49,19 @@ export default async function signMac({ appOutDir, packager, electronPlatformNam
       '-k',
       keychainPassword,
       keychain,
+    ])
+
+    // On macOS 26, codesign finds an identity only in a keychain on the search list, even with --keychain.
+    // delete-keychain below takes it off the list again.
+    const searchList = [...run('security', ['list-keychains', '-d', 'user']).matchAll(/"(.+)"/g)]
+
+    run('security', [
+      'list-keychains',
+      '-d',
+      'user',
+      '-s',
+      keychain,
+      ...searchList.map(([, path]) => path),
     ])
 
     const identity = /\b([0-9A-F]{40})\b/.exec(
@@ -61,11 +83,7 @@ export default async function signMac({ appOutDir, packager, electronPlatformNam
       ])
 
     // --deep skips executables in Contents/Resources, so the helper is signed on its own first.
-    sign(
-      join(app, 'Contents/Resources/openyap-helper'),
-      '--identifier',
-      `${packager.appInfo.id}.macos-helper`,
-    )
+    sign(helper, '--identifier', `${packager.appInfo.id}.macos-helper`)
 
     sign(app, '--deep')
     run('codesign', ['--verify', '--deep', '--strict', app])
