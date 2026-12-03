@@ -40,6 +40,18 @@ Squirrel validates the update against the running app's designated requirement, 
 
 `curl -sIL https://github.com/<owner>/<repo>/releases/latest/download/<file>` returns a 302 to the newest published release's asset. Draft releases are skipped, so a release becomes visible to the updater only when the workflow publishes it.
 
+## When an update is interrupted
+
+User data lives in `~/Library/Application Support/openyap`, outside the bundle, so no update step can touch history, settings or keys.
+
+| Step | Where it writes | If the app crashes or the Mac loses power |
+| --- | --- | --- |
+| Download | `~/Library/Caches/openyap-updater/pending/temp-OpenYap-<version>-arm64.zip` | The installed app is untouched. electron-updater checks the zip's sha512 before it renames the temp file, and hashes a cached zip again on the next launch. A partial or damaged zip is downloaded again. |
+| Squirrel prepares the update | `~/Library/Caches/io.github.cmglezpdev.openyap.ShipIt/update.*` | The installed app is untouched. Squirrel unpacks the zip there and checks its signature. Once it is ready, ShipIt installs on any exit of the app, a crash included, but does not relaunch. A reboot drops the ShipIt job, and the app offers the update again. |
+| ShipIt swaps the bundle | The install path and a folder in `$TMPDIR` | ShipIt copies the new bundle next to the old one, renames the old bundle into `$TMPDIR`, then renames the new one into place. Both are on the Data volume, so each rename is atomic and a half-written bundle never sits at the install path. The two renames ran 1 ms apart in the test run. A power cut between them leaves no app at the install path. |
+
+Two cases need the user to run the install command again. The first is a power cut in the 1 ms between the renames. The second is a power cut in the few seconds before macOS flushes the new bundle's files to disk. Squirrel does not `fsync` them, so the bundle can come back incomplete and macOS reports it as damaged. Both leave the user's data as it was. Closing these windows would need our own installer that swaps the two bundles with `renamex_np(RENAME_SWAP)` after an `F_FULLFSYNC`. We keep Squirrel, because the risk is small and the install command recovers from it.
+
 ## What the spike did not test
 
 - An app in `/Applications`. The spike installed into a folder the user owns. `/Applications/OpenYap.app` is owned by the user who copied it, so ShipIt should write it the same way. The end-to-end check in CMG-16 covers this.
