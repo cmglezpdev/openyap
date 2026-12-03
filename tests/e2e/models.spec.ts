@@ -81,6 +81,7 @@ test('a first run adds a named key, chooses both models, deletes the key with un
 
     // A toast over the setup footer would take the clicks meant for Continue and Skip.
     const chosen = page.locator('[data-sonner-toast]', { hasText: 'Speech to text uses whisper-1' })
+
     const footer = page
       .locator('footer')
       .filter({ has: page.getByRole('button', { name: 'Back', exact: true }) })

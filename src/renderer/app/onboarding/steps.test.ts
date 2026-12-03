@@ -49,6 +49,7 @@ test('live grants override waiting; denial and restriction remain visible', () =
 
   for (const microphone of ['denied', 'restricted'] as const)
     expect(stepStatuses({ ...initial, microphone }).microphone).toBe('Denied')
+
   expect(
     stepStatuses({ ...initial, waiting: { microphone: false, accessibility: true } }).accessibility,
   ).toBe('Waiting')
