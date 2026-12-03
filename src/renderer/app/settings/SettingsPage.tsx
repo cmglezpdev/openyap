@@ -1,5 +1,6 @@
 import { useSettings } from '@/settings-context'
 import { Appearance } from './Appearance'
+import { Pill } from './Pill'
 import { Hotkeys } from './Hotkeys'
 import { Sound } from './Sound'
 import { Projects } from './Projects'
@@ -12,6 +13,7 @@ export function SettingsPage() {
   return (
     <div className="mt-2.5 grid gap-10">
       <Appearance value={settings.theme} />
+      <Pill position={settings.pillPosition} hideIdle={settings.hideIdlePill} />
       <Hotkeys hotkeys={settings.hotkeys} />
       <Sound sound={settings.recordingSound} pauseMedia={settings.pauseMedia} />
       <Projects rules={settings.projectRules} />

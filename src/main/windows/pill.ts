@@ -65,6 +65,10 @@ export function createPill(settings: Settings): BrowserWindow {
   return pill
 }
 
+export function setPillHidden(pill: BrowserWindow, hidden: boolean): void {
+  if (!background) pill.setIgnoreMouseEvents(hidden)
+}
+
 export function loadPill(pill: BrowserWindow): void {
   if (!process.env.ELECTRON_RENDERER_URL) {
     void pill.loadFile(join(__dirname, '../renderer/pill/index.html'))
@@ -122,7 +126,7 @@ export function resizePill(pill: BrowserWindow, wanted: Size): void {
   })
 }
 
-export function movePill(pill: BrowserWindow, position: { x: number; y: number }): void {
+export function movePill(pill: BrowserWindow, position: Settings['pillPosition']): void {
   const areas = screen.getAllDisplays().map((display) => display.workArea)
   const primary = screen.getPrimaryDisplay().workArea
   const anchor = pillPosition(position, areas, primary)

@@ -13,6 +13,7 @@ function Pill() {
   const [sessions, setSessions] = useState<readonly Session[]>([])
   const bars = useRef<HTMLDivElement>(null)
   const [notice, setNotice] = useState<PillNotice | null>(null)
+  const [hidden, setHidden] = useState(true)
   const [configured, setConfigured] = useState(false)
 
   useEffect(() => {
@@ -32,6 +33,7 @@ function Pill() {
 
     const off = [
       api.onSessions(setSessions),
+      api.onHidden(setHidden),
       api.onCaptureCommand(capture.command),
       api.onNotice(setNotice),
       api.onConfigured(setConfigured),
@@ -57,6 +59,7 @@ function Pill() {
       barsRef={bars}
       notice={notice}
       configured={configured}
+      hidden={hidden}
       onHover={window.openyap.hover}
       onToggle={() => {
         window.openyap.toggle()

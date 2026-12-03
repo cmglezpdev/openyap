@@ -42,6 +42,14 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     }
   }, [])
 
+  useEffect(
+    () =>
+      window.openyapApp.onPillPositionChanged((pillPosition) => {
+        setSettings((current) => current && { ...current, pillPosition })
+      }),
+    [],
+  )
+
   const save = useCallback<SettingsContextValue['save']>(async (request, failure) => {
     try {
       const reply = await request()

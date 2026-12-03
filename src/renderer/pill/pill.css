@@ -58,6 +58,18 @@ body,
   align-items: center;
   justify-content: flex-end;
   gap: 4px;
+  transform-origin: 50% 100%;
+  transition:
+    opacity 160ms ease-out,
+    transform 520ms var(--spring);
+}
+.pill-surface.hidden {
+  opacity: 0;
+  transform: translateY(6px) scale(0.94);
+  pointer-events: none;
+  transition:
+    opacity 160ms ease-out,
+    transform 160ms ease-out;
 }
 .capsule {
   flex-shrink: 0;

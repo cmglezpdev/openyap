@@ -112,6 +112,14 @@ void app.whenReady().then(async () => {
     sendApp(main.get(), 'usageChanged', undefined)
   }
 
+  settings.subscribe(({ pillPosition }) => {
+    sendApp(
+      main.get(),
+      'pillPositionChanged',
+      typeof pillPosition === 'string' ? pillPosition : 'custom',
+    )
+  })
+
   usage.subscribe(usageChanged)
   history.subscribe(usageChanged)
   history.subscribe(historyChanged)

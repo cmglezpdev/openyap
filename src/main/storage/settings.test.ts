@@ -1,4 +1,4 @@
-import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises'
+import { mkdtemp, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { expect, test } from 'vitest'
@@ -155,3 +155,38 @@ test('a hand-edited prompt or dictionary beyond the editor limits keeps every ot
 
   expect(parseSettings(JSON.stringify(settings))).toEqual(settings)
 })
+
+test.each([{}, { pillPosition: null }, { pillPosition: { x: -900, y: 120 } }])(
+  'legacy pill settings load without being quarantined: %j',
+  async (legacy) => {
+    const directory = await mkdtemp(join(tmpdir(), 'openyap-settings-'))
+
+    try {
+      await writeFile(
+        join(directory, 'settings.json'),
+        JSON.stringify({ ...legacy, dictionary: ['keep me'] }),
+      )
+
+      const store = await createSettingsStore(directory)
+
+      expect(store.loadedFromFile()).toBe(true)
+
+      expect(store.get()).toMatchObject({
+        pillPosition: legacy.pillPosition ?? 'center',
+        hideIdlePill: false,
+        dictionary: ['keep me'],
+      })
+
+      expect(await readdir(directory)).toEqual(['settings.json'])
+      await store.update({ pillPosition: 'right', hideIdlePill: true })
+
+      expect((await createSettingsStore(directory)).get()).toMatchObject({
+        pillPosition: 'right',
+        hideIdlePill: true,
+        dictionary: ['keep me'],
+      })
+    } finally {
+      await rm(directory, { recursive: true, force: true })
+    }
+  },
+)

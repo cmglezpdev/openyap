@@ -45,6 +45,8 @@ contextBridge.exposeInMainWorld('openyapApp', {
   saveHotkeys: request('saveHotkeys'),
   saveRecordingSound: request('saveRecordingSound'),
   savePauseMedia: request('savePauseMedia'),
+  savePillPosition: request('savePillPosition'),
+  saveHideIdlePill: request('saveHideIdlePill'),
   saveTheme: request('saveTheme'),
   saveSidebarOpen: request('saveSidebarOpen'),
   suspendHotkeys: request('suspendHotkeys'),
@@ -63,6 +65,7 @@ contextBridge.exposeInMainWorld('openyapApp', {
 
   listUsage: request('listUsage'),
   onUsageChanged: subscribe('usageChanged'),
+  onPillPositionChanged: subscribe('pillPositionChanged'),
   listDictatedApps: request('listDictatedApps'),
   runHistoryAction: request('runHistoryAction'),
   copyHistoryText: request('copyHistoryText'),

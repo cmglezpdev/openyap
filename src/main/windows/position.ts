@@ -1,3 +1,4 @@
+import type { Settings } from '@shared/settings'
 import { pillWindowSize, windowMargin } from '@shared/pill'
 
 type Rectangle = { x: number; y: number; width: number; height: number }
@@ -8,15 +9,23 @@ export const pillSize = pillWindowSize({ kind: 'idle' })
 const capsuleBottomGap = 28
 
 export function pillPosition(
-  saved: { x: number; y: number } | null,
+  placement: Settings['pillPosition'],
   areas: readonly Rectangle[],
   primary: Rectangle,
   size = pillSize,
 ) {
-  const desired = saved ?? {
-    x: Math.round(primary.x + (primary.width - size.width) / 2),
-    y: primary.y + primary.height - size.height - (capsuleBottomGap - windowMargin),
-  }
+  const desired =
+    typeof placement === 'string'
+      ? {
+          x:
+            placement === 'left'
+              ? primary.x + capsuleBottomGap - windowMargin
+              : placement === 'right'
+                ? primary.x + primary.width - size.width - (capsuleBottomGap - windowMargin)
+                : Math.round(primary.x + (primary.width - size.width) / 2),
+          y: primary.y + primary.height - size.height - (capsuleBottomGap - windowMargin),
+        }
+      : placement
 
   const distance = (area: Rectangle): number => {
     const dx = Math.max(area.x - desired.x, 0, desired.x + size.width - area.x - area.width)

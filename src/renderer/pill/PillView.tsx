@@ -19,6 +19,7 @@ type Props = {
   barsRef?: Ref<HTMLDivElement>
   notice: PillNotice | null
   configured: boolean
+  hidden: boolean
   onHover(hovered: boolean): void
   onToggle: () => void
   onCancel: () => void
@@ -174,6 +175,7 @@ export function PillView({
   barsRef,
   notice,
   configured,
+  hidden,
   onHover,
   onToggle,
   onCancel,
@@ -183,6 +185,9 @@ export function PillView({
 }: Props) {
   const gesture = useRef<Gesture | null>(null)
   const [hovered, setHovered] = useState(false)
+
+  if (hidden && hovered) setHovered(false)
+
   const presentation = presentationOf(sessions)
   const active = sessions.filter((session) => indicators[session.state].kind !== 'idle')
 
@@ -205,7 +210,10 @@ export function PillView({
 
   const expanded =
     notice !== null &&
-    noticeExpanded(notice, hovered && room >= pillWindowSize(presentation, notice, true).height)
+    noticeExpanded(
+      notice,
+      !hidden && hovered && room >= pillWindowSize(presentation, notice, true).height,
+    )
 
   function finish(event: PointerEvent<HTMLDivElement>, cancelled = false): void {
     const current = gesture.current
@@ -220,8 +228,13 @@ export function PillView({
 
   return (
     <div
-      className="pill-surface"
+      className={`pill-surface ${hidden ? 'hidden' : ''}`}
+      data-hidden={hidden}
+      aria-hidden={hidden}
+      inert={hidden}
       onPointerEnter={() => {
+        if (hidden) return
+
         setHovered(true)
         onHover(true)
       }}
