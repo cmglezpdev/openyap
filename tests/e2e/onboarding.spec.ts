@@ -159,6 +159,12 @@ test('onboarding detects permission changes live and requires a key and model be
     await expect(checklist.getByRole('button', { name: 'Accessibility Waiting' })).toBeVisible()
     await expect(page.getByRole('alert')).toHaveCount(0)
 
+    // Coming back to OpenYap without the grant ends the wait.
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+    await expect(checklist.getByRole('button', { name: 'Accessibility Denied' })).toBeVisible()
+    await page.getByRole('button', { name: 'Allow Accessibility', exact: true }).click()
+    await expect(checklist.getByRole('button', { name: 'Accessibility Waiting' })).toBeVisible()
+
     await app.evaluate(() => {
       process.env.OPENYAP_ACCESSIBILITY = 'granted'
     })

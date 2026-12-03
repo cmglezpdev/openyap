@@ -27,7 +27,7 @@ export function stepStatuses({
   microphone: MicrophoneAccess | null
   accessibility: 'granted' | 'denied' | null
   settings: Pick<SettingsView, 'keys' | 'models'>
-  waiting: 'microphone' | 'accessibility' | null
+  waiting: { microphone: boolean; accessibility: boolean }
   text: string
 }): Record<OnboardingStep, StepStatus> {
   const ready = settings.keys.length > 0 && settings.models.transcription !== null
@@ -37,7 +37,7 @@ export function stepStatuses({
     microphone:
       microphone === 'granted'
         ? 'Done'
-        : waiting === 'microphone'
+        : waiting.microphone
           ? 'Waiting'
           : microphone === 'denied' || microphone === 'restricted'
             ? 'Denied'
@@ -45,7 +45,7 @@ export function stepStatuses({
     accessibility:
       accessibility === 'granted'
         ? 'Done'
-        : waiting === 'accessibility'
+        : waiting.accessibility
           ? 'Waiting'
           : accessibility === null
             ? 'Not asked'

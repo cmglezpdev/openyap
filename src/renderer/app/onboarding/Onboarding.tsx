@@ -97,7 +97,7 @@ export function Onboarding({
 }) {
   const [step, setStep] = useState<OnboardingStep>('intro')
   const [intro, setIntro] = useState('what')
-  const [waiting, setWaiting] = useState<'microphone' | null>(null)
+  const [waiting, setWaiting] = useState(false)
   const [error, setError] = useState('')
   const [text, setText] = useState('')
   // The models tab outlives the step, so a link to Cleanup opens its tab.
@@ -109,7 +109,7 @@ export function Onboarding({
   const status = stepStatuses({
     ...permissions,
     settings,
-    waiting: waiting ?? (permissions.asking ? 'accessibility' : null),
+    waiting: { microphone: waiting, accessibility: permissions.asking },
     text,
   })
 
@@ -145,7 +145,7 @@ export function Onboarding({
     hotkeys[kind] ? formatShortcut(hotkeys[kind]) : 'Not set'
 
   async function requestMicrophone() {
-    setWaiting('microphone')
+    setWaiting(true)
     setError('')
 
     try {
@@ -155,7 +155,7 @@ export function Onboarding({
     } catch {
       setError('Could not request microphone permission')
     } finally {
-      setWaiting(null)
+      setWaiting(false)
     }
   }
 
@@ -302,7 +302,7 @@ export function Onboarding({
                     return here.
                   </SetupText>
                   <Button
-                    disabled={permissions.microphone === null || waiting === 'microphone'}
+                    disabled={permissions.microphone === null || waiting}
                     onClick={() => {
                       void requestMicrophone()
                     }}

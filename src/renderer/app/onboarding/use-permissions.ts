@@ -60,6 +60,21 @@ export function usePermissions() {
     }
   }, [])
 
+  // macOS gives no answer to the request, so the wait ends when the user comes back to OpenYap or after a while.
+  useEffect(() => {
+    if (!asking) return
+
+    const stop = () => setAsking(false)
+    const timer = setTimeout(stop, 15_000)
+
+    window.addEventListener('focus', stop)
+
+    return () => {
+      clearTimeout(timer)
+      window.removeEventListener('focus', stop)
+    }
+  }, [asking])
+
   const requestAccessibility = useCallback(async () => {
     setAsking(true)
     setRequestError('')
@@ -80,7 +95,7 @@ export function usePermissions() {
   return {
     microphone,
     accessibility,
-    // True from the request until Accessibility is granted or the request fails.
+    // True from the request until Accessibility is granted, the request fails, the window regains focus, or 15 seconds pass.
     asking,
     error: requestError || readError,
     requestAccessibility,

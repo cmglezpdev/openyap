@@ -19,7 +19,7 @@ const model = { provider: 'gateway', baseUrl: null, keyRef: ref, model: 'whisper
 const initial: Parameters<typeof stepStatuses>[0] = {
   microphone: 'not-determined',
   accessibility: 'denied',
-  waiting: null,
+  waiting: { microphone: false, accessibility: false },
   text: '',
   settings: { keys: [], models: { transcription: null, cleanup: null } },
 }
@@ -35,19 +35,37 @@ test('a fresh setup requires a key and speech model and locks the dictation', ()
 })
 
 test('live grants override waiting; denial and restriction remain visible', () => {
-  expect(stepStatuses({ ...initial, waiting: 'microphone' }).microphone).toBe('Waiting')
+  expect(
+    stepStatuses({ ...initial, waiting: { microphone: true, accessibility: false } }).microphone,
+  ).toBe('Waiting')
 
   expect(
-    stepStatuses({ ...initial, microphone: 'granted', waiting: 'microphone' }).microphone,
+    stepStatuses({
+      ...initial,
+      microphone: 'granted',
+      waiting: { microphone: true, accessibility: false },
+    }).microphone,
   ).toBe('Done')
 
   for (const microphone of ['denied', 'restricted'] as const)
     expect(stepStatuses({ ...initial, microphone }).microphone).toBe('Denied')
-  expect(stepStatuses({ ...initial, waiting: 'accessibility' }).accessibility).toBe('Waiting')
+  expect(
+    stepStatuses({ ...initial, waiting: { microphone: false, accessibility: true } }).accessibility,
+  ).toBe('Waiting')
 
   expect(
-    stepStatuses({ ...initial, accessibility: 'granted', waiting: 'accessibility' }).accessibility,
+    stepStatuses({
+      ...initial,
+      accessibility: 'granted',
+      waiting: { microphone: false, accessibility: true },
+    }).accessibility,
   ).toBe('Done')
+})
+
+test('both waits show at once', () => {
+  expect(
+    stepStatuses({ ...initial, waiting: { microphone: true, accessibility: true } }),
+  ).toMatchObject({ microphone: 'Waiting', accessibility: 'Waiting' })
 })
 
 test('key and transcription are both required; cleanup and permissions do not block trying', () => {
