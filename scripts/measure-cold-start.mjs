@@ -14,12 +14,23 @@ if (!Number.isSafeInteger(count) || count < 1 || process.argv.length > 3) {
 }
 
 const root = fileURLToPath(new URL('..', import.meta.url))
+// OPENYAP_BINARY measures a packaged app, for example dist/mac-arm64/OpenYap.app/Contents/MacOS/OpenYap.
+const binary = process.env.OPENYAP_BINARY
 
 try {
-  await access(join(root, 'out/main/index.js'))
-  await access(join(root, 'out/renderer/app/index.html'))
+  if (binary) {
+    await access(binary)
+  } else {
+    await access(join(root, 'out/main/index.js'))
+    await access(join(root, 'out/renderer/app/index.html'))
+  }
 } catch {
-  console.error('Built app not found. Run pnpm build first.')
+  console.error(
+    binary
+      ? `${binary} not found. Run pnpm dist first.`
+      : 'Built app not found. Run pnpm build first.',
+  )
+
   process.exit(1)
 }
 
@@ -42,7 +53,9 @@ async function measure() {
     let stderr = ''
     const startedAt = Date.now()
 
-    const child = spawn(electron, ['.', `--user-data-dir=${userData}`], {
+    const userDataFlag = `--user-data-dir=${userData}`
+
+    const child = spawn(binary ?? electron, binary ? [userDataFlag] : ['.', userDataFlag], {
       cwd: root,
       env,
       stdio: ['ignore', 'pipe', 'pipe'],
@@ -103,7 +116,9 @@ async function measure() {
   return result
 }
 
-console.log(`Process spawn to ready-to-show, built app, ${count} runs, limit ${limitMs} ms`)
+console.log(
+  `Process spawn to ready-to-show, ${binary ?? 'built app'}, ${count} runs, limit ${limitMs} ms`,
+)
 
 const times = []
 let failures = 0
