@@ -6,7 +6,14 @@ export type Modifier = (typeof modifierNames)[number]
 export type Shortcut =
   { kind: 'chord'; keyCode: number; modifiers: Modifier[] } | { kind: 'modifier'; keyCode: number }
 
-export type Hotkeys = { toggle: Shortcut | null; hold: Shortcut | null }
+export type CancelShortcut = { kind: 'chord'; keyCode: number; modifiers: Modifier[] }
+
+export type Hotkeys = {
+  toggle: Shortcut | null
+  hold: Shortcut | null
+  cancel: CancelShortcut | null
+}
+
 export type HotkeyAction = keyof Hotkeys
 export const holdCancelMs = 200
 export type HotkeyEvent = { action: HotkeyAction; phase: 'down' | 'up' | 'cancel'; at: number }
@@ -151,7 +158,7 @@ const sortedUnique = (modifiers: Modifier[]): boolean =>
       modifierNames.indexOf(modifiers[index - 1] ?? modifier) < modifierNames.indexOf(modifier),
   )
 
-export const shortcutSchema = z.discriminatedUnion('kind', [
+const chordSchema = (minModifiers: number) =>
   z
     .object({
       kind: z.literal('chord'),
@@ -164,10 +171,15 @@ export const shortcutSchema = z.discriminatedUnion('kind', [
         ),
       modifiers: z
         .array(z.enum(modifierNames))
-        .min(1)
+        .min(minModifiers)
         .refine(sortedUnique, 'Modifiers must be sorted and unique'),
     })
-    .strict(),
+    .strict()
+
+export const cancelShortcutSchema = chordSchema(0) satisfies z.ZodType<CancelShortcut>
+
+export const shortcutSchema = z.discriminatedUnion('kind', [
+  chordSchema(1),
   z
     .object({
       kind: z.literal('modifier'),
@@ -179,22 +191,27 @@ export const shortcutSchema = z.discriminatedUnion('kind', [
     .strict(),
 ]) satisfies z.ZodType<Shortcut>
 
+export const defaultHotkeys: Hotkeys = {
+  toggle: { kind: 'chord', keyCode: 2, modifiers: ['option'] },
+  hold: { kind: 'modifier', keyCode: 61 },
+  cancel: { kind: 'chord', keyCode: 53, modifiers: [] },
+}
+
 export const hotkeysSchema = z
-  .object({ toggle: shortcutSchema.nullable(), hold: shortcutSchema.nullable() })
+  .object({
+    toggle: shortcutSchema.nullable(),
+    hold: shortcutSchema.nullable(),
+    cancel: cancelShortcutSchema.nullable().default(defaultHotkeys.cancel),
+  })
   .strict() satisfies z.ZodType<Hotkeys>
 
 export const hotkeyEventSchema = z
   .object({
-    action: z.enum(['toggle', 'hold']),
+    action: z.enum(['toggle', 'hold', 'cancel']),
     phase: z.enum(['down', 'up', 'cancel']),
     at: z.number(),
   })
   .strict() satisfies z.ZodType<HotkeyEvent>
-
-export const defaultHotkeys: Hotkeys = {
-  toggle: { kind: 'chord', keyCode: 2, modifiers: ['option'] },
-  hold: { kind: 'modifier', keyCode: 61 },
-}
 
 export type KeyInput = {
   type: 'keydown' | 'keyup'
@@ -228,6 +245,7 @@ function heldModifiers(input: KeyInput): Modifier[] {
 export function shortcutFromKeyboard(
   input: KeyInput,
   lone: string | null,
+  { allowBareKey = false }: { allowBareKey?: boolean } = {},
 ): { lone: string | null; result: Recorded | null } {
   const key = byCode.get(input.code)
 
@@ -235,7 +253,9 @@ export function shortcutFromKeyboard(
     if (key?.modifier && lone === input.code)
       return {
         lone: null,
-        result: { ok: true, shortcut: { kind: 'modifier', keyCode: key.keyCode } },
+        result: allowBareKey
+          ? { ok: false, error: 'Use a key with optional modifiers, not a modifier alone.' }
+          : { ok: true, shortcut: { kind: 'modifier', keyCode: key.keyCode } },
       }
 
     return { lone, result: null }
@@ -249,7 +269,8 @@ export function shortcutFromKeyboard(
       lone: modifiers.length === 1 && modifiers[0] === key.modifier ? input.code : null,
       result: null,
     }
-  if (modifiers.length === 0) return { lone: null, result: { ok: false, error: noModifierMessage } }
+  if (modifiers.length === 0 && !allowBareKey)
+    return { lone: null, result: { ok: false, error: noModifierMessage } }
 
   return {
     lone: null,
@@ -264,9 +285,14 @@ const same = (a: Shortcut, b: Shortcut): boolean =>
 
 // A modifier alone and a chord that uses it do not conflict. The helper cancels the hold when another key goes down.
 export function hotkeyConflict(hotkeys: Hotkeys): string | null {
-  return hotkeys.toggle && hotkeys.hold && same(hotkeys.toggle, hotkeys.hold)
-    ? 'Toggle and Hold cannot use the same shortcut.'
-    : null
+  if (hotkeys.toggle && hotkeys.hold && same(hotkeys.toggle, hotkeys.hold))
+    return 'Toggle and Hold cannot use the same shortcut.'
+  if (hotkeys.cancel && hotkeys.toggle && same(hotkeys.cancel, hotkeys.toggle))
+    return 'Toggle and Cancel cannot use the same shortcut.'
+  if (hotkeys.cancel && hotkeys.hold && same(hotkeys.cancel, hotkeys.hold))
+    return 'Hold and Cancel cannot use the same shortcut.'
+
+  return null
 }
 
 export function codeOf(keyCode: number): string | undefined {

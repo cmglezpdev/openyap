@@ -11,7 +11,7 @@ export function createHotkeySession(deps: {
   recording(): boolean
   start(): SessionId | null
   stop(id: SessionId): void
-  cancel(id: SessionId): void
+  cancel(id?: SessionId): void
 }) {
   let hold: Hold = { kind: 'idle' }
 
@@ -19,6 +19,15 @@ export function createHotkeySession(deps: {
     handle(event: HotkeyEvent): void {
       if (event.action === 'toggle') {
         if (event.phase === 'down') deps.toggle()
+
+        return
+      }
+
+      if (event.action === 'cancel') {
+        if (event.phase === 'down') {
+          hold = { kind: 'idle' }
+          deps.cancel()
+        }
 
         return
       }

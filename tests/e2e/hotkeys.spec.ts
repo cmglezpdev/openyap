@@ -59,6 +59,7 @@ test('the shortcut recorder rebinds both hotkeys, rejects a conflict, cancels on
     expect(JSON.parse(await readFile(join(userData, 'settings.json'), 'utf8')).hotkeys).toEqual({
       toggle: { kind: 'chord', keyCode: 37, modifiers: ['option', 'shift'] },
       hold: { kind: 'modifier', keyCode: 62 },
+      cancel: { kind: 'chord', keyCode: 53, modifiers: [] },
     })
 
     await hold.getByRole('button', { name: 'Clear Hold', exact: true }).click()

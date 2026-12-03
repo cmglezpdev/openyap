@@ -24,12 +24,18 @@ async function setup() {
   return { settings, platform, config: createHotkeyConfig({ settings, platform }) }
 }
 
-const modifierOnly = { toggle: null, hold: { kind: 'modifier', keyCode: 54 } } as const
+const idleHotkeys = { ...defaultHotkeys, cancel: null }
+
+const modifierOnly = {
+  cancel: null,
+  toggle: null,
+  hold: { kind: 'modifier', keyCode: 54 },
+} as const
 
 test('the helper gets the saved hotkeys at start and each time they change, and nothing for unrelated settings', async () => {
   const h = await setup()
 
-  expect(h.platform.setHotkeys.mock.calls).toEqual([[defaultHotkeys]])
+  expect(h.platform.setHotkeys.mock.calls).toEqual([[idleHotkeys]])
   await h.settings.update({ pillPosition: { x: 1, y: 2 } })
   expect(h.platform.setHotkeys).toHaveBeenCalledTimes(1)
   await h.settings.update({ hotkeys: modifierOnly })
@@ -47,8 +53,31 @@ test('suspending sends null while the recorder listens, and resuming sends the s
   h.config.suspend(false)
 
   expect(h.platform.setHotkeys.mock.calls.map((call) => call[0])).toEqual([
-    defaultHotkeys,
+    idleHotkeys,
     null,
     modifierOnly,
   ])
+})
+
+test('Cancel is armed only while recording and stays suspended while the shortcut recorder listens', async () => {
+  const h = await setup()
+
+  h.config.setRecording(true)
+  expect(h.platform.setHotkeys).toHaveBeenLastCalledWith(defaultHotkeys)
+  h.config.setRecording(true)
+  expect(h.platform.setHotkeys).toHaveBeenCalledTimes(2)
+  h.config.suspend(true)
+  h.config.setRecording(false)
+  h.config.setRecording(true)
+  expect(h.platform.setHotkeys).toHaveBeenCalledTimes(3)
+  h.config.suspend(false)
+  expect(h.platform.setHotkeys).toHaveBeenLastCalledWith(defaultHotkeys)
+
+  await h.settings.update({
+    hotkeys: { ...defaultHotkeys, cancel: { kind: 'chord', keyCode: 53, modifiers: ['option'] } },
+  })
+
+  expect(h.platform.setHotkeys).toHaveBeenLastCalledWith(h.settings.get().hotkeys)
+  h.config.setRecording(false)
+  expect(h.platform.setHotkeys).toHaveBeenLastCalledWith(idleHotkeys)
 })
