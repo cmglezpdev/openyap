@@ -18,7 +18,7 @@ jobs:
       issues: write
       actions: write
     steps:
-      - uses: googleapis/release-please-action@v5
+      - uses: googleapis/release-please-action@v5.0.0
         id: release
       # Tags pushed with GITHUB_TOKEN do not start push workflows, but workflow_dispatch does.
       - name: Build and publish the release

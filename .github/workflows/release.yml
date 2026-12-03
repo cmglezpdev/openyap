@@ -28,10 +28,10 @@ jobs:
     runs-on: macos-26
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7.0.1
       - uses: actions/setup-node@v7.1.0
         with:
-          node-version: '26.14.0'
+          node-version-file: .node-version
       - uses: pnpm/action-setup@v6.1.1
       - name: Check that the tag matches the app version
         if: startsWith(github.ref, 'refs/tags/')
@@ -73,7 +73,7 @@ jobs:
           codesign --verify --deep --strict dist/mac-arm64/OpenYap.app
           codesign -d -r- dist/mac-arm64/OpenYap.app 2>&1 | tee "$RUNNER_TEMP/requirement.txt"
           grep -F 'certificate leaf' "$RUNNER_TEMP/requirement.txt"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7.0.2
         with:
           name: macos-arm64
           path: |
@@ -92,7 +92,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v7.0.1
         with:
           name: macos-arm64
           path: dist

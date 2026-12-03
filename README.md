@@ -18,7 +18,7 @@ OpenYap is self-signed and is not notarized by Apple. The script uses `curl`, wh
 
 ## Develop
 
-Use macOS, Node.js 24, and pnpm 11.23.0. Development uses Electron 45, electron-vite 6, React 19, strict TypeScript, Tailwind 4, and shadcn/ui with a neutral dark theme.
+Use macOS, Node.js 26 (the version in `.node-version`), and pnpm 11.23.0. Development uses Electron 45, electron-vite 6, React 19, strict TypeScript, Tailwind 4, and shadcn/ui with a neutral dark theme.
 
 Install dependencies and start the app:
 
