@@ -59,14 +59,15 @@ main() {
 	ditto "$tmp/unpacked/OpenYap.app" "$stage/OpenYap.app"
 	codesign --verify --deep --strict "$stage/OpenYap.app"
 
-	if [ "$(running_copies quit)" -gt 0 ]; then
-		attempt=0
-		while [ "$(running_copies count)" -gt 0 ]; do
-			[ "$attempt" -lt 30 ] || fail "OpenYap did not quit; quit it and run this again"
-			sleep 1
-			attempt=$((attempt + 1))
-		done
-	fi
+	# Without a count, a copy may still be running, so stop before the app is replaced.
+	copies=$(running_copies quit) || fail "could not look for running copies of OpenYap"
+	attempt=0
+	while [ "$copies" -gt 0 ]; do
+		[ "$attempt" -lt 30 ] || fail "OpenYap did not quit; quit it and run this again"
+		sleep 1
+		attempt=$((attempt + 1))
+		copies=$(running_copies count) || fail "could not look for running copies of OpenYap"
+	done
 
 	# Keep the previous copy until the replacement succeeds.
 	trap '' HUP INT TERM
