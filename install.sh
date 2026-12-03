@@ -9,9 +9,20 @@ fail() {
 	exit 1
 }
 
-running_pids() {
-	# comm lists executables without arguments, so a shell mentioning the path cannot match.
-	ps -axo pid=,comm= | awk '/\/OpenYap\.app\/Contents\/MacOS\/OpenYap$/ { print $1 }'
+# Counts the running copies of OpenYap, and with "quit" asks each one to quit first.
+# Every copy has one bundle ID, wherever it is and whatever its folder is called.
+running_copies() {
+	osascript -l JavaScript - "$1" <<'JXA'
+ObjC.import('AppKit')
+function run(argv) {
+	const copies = $.NSRunningApplication.runningApplicationsWithBundleIdentifier(
+		'io.github.cmglezpdev.openyap',
+	)
+	// JXA calls a method without arguments when it is read as a property.
+	if (argv[0] === 'quit') for (let i = 0; i < copies.count; i++) copies.objectAtIndex(i).terminate
+	return copies.count
+}
+JXA
 }
 
 main() {
@@ -48,21 +59,9 @@ main() {
 	ditto "$tmp/unpacked/OpenYap.app" "$stage/OpenYap.app"
 	codesign --verify --deep --strict "$stage/OpenYap.app"
 
-	pids=$(running_pids)
-	if [ -n "$pids" ]; then
-		# Every copy shares one bundle ID, so ask each process to quit by its PID.
-		for pid in $pids; do
-			osascript -l JavaScript - "$pid" >/dev/null <<'JXA'
-ObjC.import('AppKit')
-function run(argv) {
-	const app = $.NSRunningApplication.runningApplicationWithProcessIdentifier(Number(argv[0]))
-	// JXA calls a method without arguments when it is read as a property.
-	if (!app.isNil()) app.terminate
-}
-JXA
-		done
+	if [ "$(running_copies quit)" -gt 0 ]; then
 		attempt=0
-		while [ -n "$(running_pids)" ]; do
+		while [ "$(running_copies count)" -gt 0 ]; do
 			[ "$attempt" -lt 30 ] || fail "OpenYap did not quit; quit it and run this again"
 			sleep 1
 			attempt=$((attempt + 1))

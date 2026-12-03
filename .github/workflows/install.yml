@@ -58,8 +58,8 @@ jobs:
           sleep 5
           # shellcheck disable=SC2009
           ps -axo comm= | grep -Fx "$OPENYAP_INSTALL_DIR/OpenYap.app/Contents/MacOS/OpenYap"
-          # A copy launched elsewhere must also quit before the new copy opens.
-          other="$RUNNER_TEMP/Other copy [test]/OpenYap.app"
+          # A renamed copy launched elsewhere must also quit before the new copy opens.
+          other="$RUNNER_TEMP/Other copy [test]/OpenYap copy.app"
           ditto "$OPENYAP_INSTALL_DIR/OpenYap.app" "$other"
           open -n "$other"
           sleep 5
