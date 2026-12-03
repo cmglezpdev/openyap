@@ -347,3 +347,51 @@ test('Gateway defaults to the public v1 catalog rather than the SDK v3 endpoint'
     fetchMock.mockRestore()
   }
 })
+
+test.each(['gateway', 'openai-compatible'] as const)(
+  'a key check passes for a key the provider accepts and names a key it rejects: %s',
+  async (kind) => {
+    const server = await providerServer(kind, { acceptedKey: 'accepted-key-1234' })
+
+    try {
+      const check = (apiKey: string) => providers[kind]({ apiKey, baseUrl: server.url }).checkKey()
+
+      await expect(check('accepted-key-1234')).resolves.toBeUndefined()
+
+      await expect(check('random-letters')).rejects.toThrow(
+        'The provider rejected this API key (HTTP 401)',
+      )
+
+      expect(server.requests.map(({ path, headers }) => [path, headers.authorization])).toEqual(
+        ['accepted-key-1234', 'random-letters'].map((key) => [
+          kind === 'gateway' ? '/credits' : '/models',
+          `Bearer ${key}`,
+        ]),
+      )
+    } finally {
+      await server.close()
+    }
+  },
+)
+
+test('the gateway lists its public models for any key, so only the key check proves a key', async () => {
+  const server = await providerServer('gateway', { acceptedKey: 'accepted-key-1234' })
+
+  try {
+    const client = providers.gateway({ apiKey: 'random-letters', baseUrl: server.url })
+
+    expect(await client.listModels()).not.toHaveLength(0)
+    await expect(client.checkKey()).rejects.toThrow('rejected this API key')
+  } finally {
+    await server.close()
+  }
+})
+
+test('a key check fails when no server answers at the base URL', async () => {
+  await expect(
+    providers['openai-compatible']({
+      apiKey: 'key-1234',
+      baseUrl: 'http://127.0.0.1:9',
+    }).checkKey(),
+  ).rejects.toThrow('Model listing failed')
+})

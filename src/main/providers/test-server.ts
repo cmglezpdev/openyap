@@ -23,6 +23,8 @@ export async function providerServer(
     rawText?: string
     finalText?: string
     transcriptions?: { text: string; delayMs: number }[]
+    /** Answers 401 to any other key. The gateway catalog stays public, as on Vercel. */
+    acceptedKey?: string
   } = {},
 ) {
   const requests: ProviderRequest[] = []
@@ -52,6 +54,20 @@ export async function providerServer(
 
     response.setHeader('Content-Type', 'application/json')
 
+    if (
+      options.acceptedKey !== undefined &&
+      !(kind === 'gateway' && path.endsWith('/models')) &&
+      request.headers.authorization !== `Bearer ${options.acceptedKey}`
+    ) {
+      response.statusCode = 401
+
+      response.end(
+        JSON.stringify({ error: { message: 'Invalid key', type: 'authentication_error' } }),
+      )
+
+      return
+    }
+
     const error =
       options.error ??
       (path.endsWith('/audio/transcriptions') || path.endsWith('/transcription-model')
@@ -80,6 +96,8 @@ export async function providerServer(
               : [{ id: 'whisper-1' }, { id: 'cleanup-model', name: 'Cleanup' }]),
         }),
       )
+    } else if (path.endsWith('/credits') && kind === 'gateway') {
+      response.end(JSON.stringify({ balance: '5.00', total_used: '0.00' }))
     } else if (path.endsWith('/audio/transcriptions') || path.endsWith('/transcription-model')) {
       if (transcriptionIndex !== null) completedTranscriptions.push(transcriptionIndex + 1)
 

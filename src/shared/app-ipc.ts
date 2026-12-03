@@ -126,6 +126,17 @@ export const requests = {
       ),
     output: keyView,
   },
+  /** Fails when the provider refuses the key or cannot be reached. Nothing is stored. */
+  checkKey: {
+    input: z
+      .object({ key: keySecret, provider: providerKind, baseUrl })
+      .strict()
+      .refine(
+        (value) => value.provider !== 'gateway' || value.baseUrl === null,
+        'Gateway does not accept a base URL',
+      ),
+    output: z.undefined(),
+  },
   renameKey: { input: z.object({ ref: keyRef, name: keyName }).strict(), output: settingsView },
   replaceKey: { input: z.object({ ref: keyRef, key: keySecret }).strict(), output: settingsView },
   /** Roles that use the key switch to `replacement`, or lose their model when it is null. */

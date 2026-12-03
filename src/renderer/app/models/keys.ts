@@ -49,6 +49,17 @@ const baseOf = ({ baseUrl }: KeySource) => baseUrl ?? 'https://api.openai.com/v1
 export const sameServer = (left: KeySource, right: KeySource): boolean =>
   left.provider === right.provider && baseOf(left) === baseOf(right)
 
+/** Asks the provider about the key before it is stored. Null when the provider accepts it. */
+export async function keyProblem(source: KeySource, key: string): Promise<string | null> {
+  const reply = await window.openyapApp
+    .checkKey({ ...source, key })
+    .catch(() => ({ ok: false as const, error: 'Could not check the key' }))
+
+  return reply.ok ? null : reply.error
+}
+
+export const rejected = (problem: string): boolean => problem.includes('rejected this API key')
+
 export const nameTaken = (name: string, keys: readonly Key[], except?: Key): boolean =>
   keys.some(
     (key) => key.ref !== except?.ref && key.name.toLowerCase() === name.trim().toLowerCase(),

@@ -10,6 +10,8 @@ export type ProviderClient = {
   transcriptionModel(id: string): TranscriptionModel
   languageModel(id: string): LanguageModel
   listModels(): Promise<ModelInfo[]>
+  /** Asks the provider whether it accepts the key, and throws when it does not. */
+  checkKey(): Promise<void>
 }
 
 export type ProviderOptions = { apiKey: string; baseUrl: string | null }
@@ -95,7 +97,8 @@ function parseModels(value: unknown, gateway: boolean): ModelInfo[] {
   })
 }
 
-async function listWithTimeout<T>(
+async function withTimeout<T>(
+  label: string,
   operation: (fetchModels: typeof fetch) => Promise<T>,
 ): Promise<T> {
   const signal = AbortSignal.timeout(10_000)
@@ -109,15 +112,17 @@ async function listWithTimeout<T>(
 
       if (!response.ok) {
         await response.body?.cancel()
-        throw new Error('Model listing failed')
+        throw new Error(`${label} failed`)
       }
 
       return response
     })
   } catch {
-    if (signal.aborted) throw new Error('Model listing timed out after 10 seconds')
+    if (signal.aborted) throw new Error(`${label} timed out after 10 seconds`)
+    if (status === 401 || status === 403)
+      throw new Error(`The provider rejected this API key (HTTP ${status})`)
 
-    throw new Error(`Model listing failed${status === undefined ? '' : ` (HTTP ${status})`}`)
+    throw new Error(`${label} failed${status === undefined ? '' : ` (HTTP ${status})`}`)
   }
 }
 
@@ -127,17 +132,22 @@ export const providers: Providers = {
     const chat = createOpenAICompatible({ name: 'openai-compatible', apiKey, baseURL })
     const audio = createOpenAI({ apiKey, baseURL })
 
+    const listModels = () =>
+      withTimeout('Model listing', async (fetchModels) => {
+        const response = await fetchModels(`${baseURL}/models`, {
+          headers: { Authorization: `Bearer ${apiKey}` },
+        })
+
+        return parseModels(await response.json(), false)
+      })
+
     return {
       transcriptionModel: (id) => audio.transcription(id),
       languageModel: (id) => chat.languageModel(id),
-      async listModels() {
-        return listWithTimeout(async (fetchModels) => {
-          const response = await fetchModels(`${baseURL}/models`, {
-            headers: { Authorization: `Bearer ${apiKey}` },
-          })
-
-          return parseModels(await response.json(), false)
-        })
+      listModels,
+      // An OpenAI-compatible server lists its models only for a key it accepts.
+      async checkKey() {
+        await listModels()
       },
     }
   },
@@ -147,19 +157,27 @@ export const providers: Providers = {
       ...(baseUrl ? { baseURL: baseUrl.replace(/\/+$/, '') } : {}),
     })
 
+    // The SDK uses /v3/ai. The catalog and the credits live at /v1.
+    const v1 = baseUrl ? baseUrl.replace(/\/+$/, '') : 'https://ai-gateway.vercel.sh/v1'
+
     return {
       transcriptionModel: (id) => gateway.transcriptionModel(id),
       languageModel: (id) => gateway.languageModel(id),
       async listModels() {
-        return listWithTimeout(async (fetchModels) => {
-          // The SDK uses /v3/ai; the public catalog lives at /v1/models.
-          const url = baseUrl
-            ? `${baseUrl.replace(/\/+$/, '')}/models`
-            : 'https://ai-gateway.vercel.sh/v1/models'
-
-          const response = await fetchModels(url)
+        return withTimeout('Model listing', async (fetchModels) => {
+          const response = await fetchModels(`${v1}/models`)
 
           return parseModels(await response.json(), true)
+        })
+      },
+      // The catalog is public, so it lists models for any key. The credits need a key the gateway accepts.
+      async checkKey() {
+        await withTimeout('Key check', async (fetchModels) => {
+          const response = await fetchModels(`${v1}/credits`, {
+            headers: { Authorization: `Bearer ${apiKey}` },
+          })
+
+          await response.body?.cancel()
         })
       },
     }

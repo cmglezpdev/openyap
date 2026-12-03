@@ -41,6 +41,7 @@ contextBridge.exposeInMainWorld('openyapApp', {
   toggleDictation: request('toggleDictation'),
   getAccessibility: request('getAccessibility'),
   requestAccessibility: request('requestAccessibility'),
+  checkKey: request('checkKey'),
   addKey: request('addKey'),
   renameKey: request('renameKey'),
   replaceKey: request('replaceKey'),

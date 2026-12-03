@@ -142,6 +142,9 @@ export function createAppHandlers({
     async requestAccessibility() {
       platform.requestAccessibility()
     },
+    async checkKey({ key, provider, baseUrl }) {
+      await withProviderKey(key, () => providers[provider]({ apiKey: key, baseUrl }).checkKey())
+    },
     addKey({ name, key, provider, baseUrl }) {
       return mutate(async () => {
         const ref = await secrets.add(key, bindingFor({ provider, baseUrl }), { name, baseUrl })

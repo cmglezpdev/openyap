@@ -29,7 +29,7 @@ import { Field, FieldError, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { OptionSelect } from '@/components/ui/option-select'
 import { useSettings } from '@/settings-context'
-import { mask, providerOfKey, replacementsFor, usedBy } from './keys'
+import { keyProblem, mask, providerOfKey, replacementsFor, sourceOf, usedBy } from './keys'
 import type { Key } from './keys'
 import { roles } from './roles'
 
@@ -154,6 +154,17 @@ export function ReplaceKeyDialog({ target, onClose }: { target: Key; onClose: ()
 
     setBusy(true)
 
+    const source = sourceOf(target)
+    const problem = source && (await keyProblem(source, parsed.data))
+
+    if (problem) {
+      setBusy(false)
+      setProblem(problem)
+      input.current?.focus()
+
+      return
+    }
+
     const reply = await save(
       () => window.openyapApp.replaceKey({ ref: target.ref, key: parsed.data }),
       'Could not replace the key',
@@ -220,7 +231,7 @@ export function ReplaceKeyDialog({ target, onClose }: { target: Key; onClose: ()
               Cancel
             </Button>
             <Button type="submit" disabled={busy}>
-              Replace
+              {busy ? 'Checking key…' : 'Replace'}
             </Button>
           </DialogFooter>
         </form>

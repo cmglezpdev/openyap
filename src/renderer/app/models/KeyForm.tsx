@@ -10,7 +10,7 @@ import { Field, FieldError, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { useSettings } from '@/settings-context'
-import { nameTaken } from './keys'
+import { keyProblem, nameTaken, rejected } from './keys'
 import type { Key } from './keys'
 
 type Values = { name: string; url: string; secret: string }
@@ -76,13 +76,20 @@ export function KeyForm({
 
     setBusy(true)
 
+    const source = { provider, baseUrl: provider === 'gateway' ? null : values.url }
+    const problem = await keyProblem(source, values.secret)
+
+    if (problem) {
+      setBusy(false)
+
+      // An OpenAI-compatible server that does not answer is most often a wrong URL.
+      return fail(
+        provider === 'gateway' || rejected(problem) ? { secret: problem } : { url: problem },
+      )
+    }
+
     const reply = await window.openyapApp
-      .addKey({
-        name: values.name,
-        key: values.secret,
-        provider,
-        baseUrl: provider === 'gateway' ? null : values.url,
-      })
+      .addKey({ name: values.name, key: values.secret, ...source })
       .catch(() => ({ ok: false as const, error: 'Could not store the key' }))
 
     setBusy(false)
@@ -181,7 +188,7 @@ export function KeyForm({
           </Button>
         )}
         <Button type="submit" size="sm" disabled={busy}>
-          Add key
+          {busy ? 'Checking key…' : 'Add key'}
         </Button>
       </div>
     </form>
