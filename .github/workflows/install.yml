@@ -1,0 +1,65 @@
+name: Install script
+
+on:
+  pull_request:
+    paths:
+      - .github/workflows/install.yml
+      - install.sh
+      - electron-builder.yml
+      - scripts/sign-mac.mjs
+      - scripts/create-signing-cert.sh
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  install:
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version: '24.18.0'
+      - uses: pnpm/action-setup@v6.1.1
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/cache@v6.1.0
+        with:
+          path: native/macos-helper/.build
+          key: helper-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('native/macos-helper/Package.swift', 'native/macos-helper/Sources/**', 'scripts/build-helper.mjs') }}
+      # Build the branch so this also works before the first published release.
+      - name: Build a signed zip with a throwaway certificate
+        run: |
+          scripts/create-signing-cert.sh "$RUNNER_TEMP/openyap-signing"
+          export OPENYAP_SIGNING_DIR="$RUNNER_TEMP/openyap-signing"
+          pnpm dist
+      - name: Install, open, and upgrade the app
+        run: |
+          export OPENYAP_INSTALL_DIR="$RUNNER_TEMP/Install test"
+          OPENYAP_VERSION=$(node -p 'require("./package.json").version')
+          export OPENYAP_VERSION
+          export OPENYAP_TEST_ZIP="$PWD/dist/OpenYap-$OPENYAP_VERSION-arm64.zip"
+          mkdir -p "$RUNNER_TEMP/install-bin"
+          # Exercise the download through curl, using a local asset instead of GitHub.
+          cat > "$RUNNER_TEMP/install-bin/curl" <<'SH'
+          #!/bin/sh
+          set -eu
+          test "$5" = "https://github.com/cmglezpdev/openyap/releases/download/v$OPENYAP_VERSION/OpenYap-$OPENYAP_VERSION-arm64.zip"
+          exec /usr/bin/curl -fL --progress-bar -o "$4" "file://$OPENYAP_TEST_ZIP"
+          SH
+          chmod +x "$RUNNER_TEMP/install-bin/curl"
+          export PATH="$RUNNER_TEMP/install-bin:$PATH"
+          sh < install.sh
+          sleep 5
+          # shellcheck disable=SC2009
+          ps -axo comm= | grep -Fx "$OPENYAP_INSTALL_DIR/OpenYap.app/Contents/MacOS/OpenYap"
+          sh < install.sh # quits the running copy, replaces it, and opens the new copy
+          sleep 5
+          # shellcheck disable=SC2009
+          ps -axo comm= | grep -Fx "$OPENYAP_INSTALL_DIR/OpenYap.app/Contents/MacOS/OpenYap"
+          codesign --verify --deep --strict "$OPENYAP_INSTALL_DIR/OpenYap.app"
+          if xattr -r "$OPENYAP_INSTALL_DIR/OpenYap.app" | grep -F com.apple.quarantine; then exit 1; fi
+      - name: Remove the signing certificate
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/openyap-signing"

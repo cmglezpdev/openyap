@@ -1,6 +1,46 @@
-# Building OpenYap for macOS
+# Release OpenYap for macOS
 
 `pnpm dist` builds the Swift helper and the app, then writes `dist/OpenYap-<version>-arm64.dmg` and `dist/OpenYap-<version>-arm64.zip`. Only Apple Silicon builds exist.
+
+## Publish a release
+
+Use `feat:` commits to raise the minor version and `fix:` commits to raise the patch version before 1.0. Commits such as `chore:`, `docs:`, and `ci:` alone do not make a release.
+
+1. Merge changes into `main`. The release-please workflow opens or updates a version PR with the version in `package.json` and notes in `CHANGELOG.md`. The first release is 0.1.0.
+2. Merge the version PR. release-please creates a `v<version>` tag and a draft GitHub release. Its workflow dispatches `release.yml` at that tag because tags made with `GITHUB_TOKEN` do not start other workflows.
+3. The release workflow builds on `macos-26`, signs the app, checks its signature and certificate requirement, and uploads the DMG and zip. It then publishes the draft release.
+
+The repository needs two Actions secrets, both from the same certificate used for local release builds:
+
+- `OPENYAP_SIGNING_CERTIFICATE`: the base64 contents of `certificate.p12`.
+- `OPENYAP_SIGNING_PASSWORD`: the contents of `password`.
+
+The workflow restores them with private file permissions into `$RUNNER_TEMP/openyap-signing` and passes that folder as `OPENYAP_SIGNING_DIR`. It removes the files after the build. Keep the originals in a password manager.
+
+If a build fails, rerun it at the same tag:
+
+```sh
+gh workflow run release.yml --ref v0.1.0
+```
+
+A PR that changes release files builds with a throwaway certificate and publishes nothing. A manual run at a branch also uses a throwaway certificate. Test builds are available as the `macos-arm64` workflow artifact. The release workflow publishes only the DMG and zip. It does not publish an update manifest.
+
+## Install a release
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/cmglezpdev/openyap/main/install.sh | sh
+```
+
+The installer supports macOS on Apple Silicon, including shells running under Rosetta. It downloads the latest release zip with `curl`, unpacks it with `ditto`, and verifies it with `codesign --verify --deep --strict`. It then quits the copy running from the install folder, replaces it, and opens the new copy. Run the command again to upgrade.
+
+By default, it installs in `/Applications`. Set `OPENYAP_INSTALL_DIR` to use another folder and `OPENYAP_VERSION` to select a version. A leading `v` is optional:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/cmglezpdev/openyap/main/install.sh | \
+	OPENYAP_INSTALL_DIR="$HOME/Applications" OPENYAP_VERSION=0.1.0 sh
+```
+
+The install workflow builds a local signed zip and tests installation and replacement in a temporary folder. It needs no published release or repository signing secrets.
 
 ## Signing
 
