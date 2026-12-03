@@ -58,6 +58,19 @@ jobs:
           sleep 5
           # shellcheck disable=SC2009
           ps -axo comm= | grep -Fx "$OPENYAP_INSTALL_DIR/OpenYap.app/Contents/MacOS/OpenYap"
+          # A copy launched elsewhere must also quit before the new copy opens.
+          other="$RUNNER_TEMP/Other copy [test]/OpenYap.app"
+          ditto "$OPENYAP_INSTALL_DIR/OpenYap.app" "$other"
+          open -n "$other"
+          sleep 5
+          # shellcheck disable=SC2009
+          ps -axo comm= | grep -Fx "$other/Contents/MacOS/OpenYap"
+          sh < install.sh
+          sleep 5
+          # shellcheck disable=SC2009
+          if ps -axo comm= | grep -Fqx "$other/Contents/MacOS/OpenYap"; then exit 1; fi
+          # shellcheck disable=SC2009
+          ps -axo comm= | grep -Fx "$OPENYAP_INSTALL_DIR/OpenYap.app/Contents/MacOS/OpenYap"
           codesign --verify --deep --strict "$OPENYAP_INSTALL_DIR/OpenYap.app"
           if xattr -r "$OPENYAP_INSTALL_DIR/OpenYap.app" | grep -F com.apple.quarantine; then exit 1; fi
       - name: Remove the signing certificate

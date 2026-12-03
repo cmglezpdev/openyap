@@ -9,10 +9,9 @@ fail() {
 	exit 1
 }
 
-is_running() {
-	# Match the installed path literally, including spaces and regular-expression characters.
-	# shellcheck disable=SC2009
-	ps -axo comm= | grep -Fqx "$app/Contents/MacOS/OpenYap"
+running_pids() {
+	# comm lists executables without arguments, so a shell mentioning the path cannot match.
+	ps -axo pid=,comm= | awk '/\/OpenYap\.app\/Contents\/MacOS\/OpenYap$/ { print $1 }'
 }
 
 main() {
@@ -49,14 +48,21 @@ main() {
 	ditto "$tmp/unpacked/OpenYap.app" "$stage/OpenYap.app"
 	codesign --verify --deep --strict "$stage/OpenYap.app"
 
-	if is_running; then
-		osascript - "$app" <<'APPLESCRIPT'
-on run argv
-	tell application (item 1 of argv) to quit
-end run
-APPLESCRIPT
+	pids=$(running_pids)
+	if [ -n "$pids" ]; then
+		# Every copy shares one bundle ID, so ask each process to quit by its PID.
+		for pid in $pids; do
+			osascript -l JavaScript - "$pid" >/dev/null <<'JXA'
+ObjC.import('AppKit')
+function run(argv) {
+	const app = $.NSRunningApplication.runningApplicationWithProcessIdentifier(Number(argv[0]))
+	// JXA calls a method without arguments when it is read as a property.
+	if (!app.isNil()) app.terminate
+}
+JXA
+		done
 		attempt=0
-		while is_running; do
+		while [ -n "$(running_pids)" ]; do
 			[ "$attempt" -lt 30 ] || fail "OpenYap did not quit; quit it and run this again"
 			sleep 1
 			attempt=$((attempt + 1))

@@ -31,7 +31,7 @@ A PR that changes release files builds with a throwaway certificate and publishe
 curl -fsSL https://raw.githubusercontent.com/cmglezpdev/openyap/main/install.sh | sh
 ```
 
-The installer supports macOS on Apple Silicon, including shells running under Rosetta. It downloads the latest release zip with `curl`, unpacks it with `ditto`, and verifies it with `codesign --verify --deep --strict`. It then quits the copy running from the install folder, replaces it, and opens the new copy. Run the command again to upgrade.
+The installer supports macOS on Apple Silicon, including shells running under Rosetta. It downloads the latest release zip with `curl`, unpacks it with `ditto`, and verifies it with `codesign --verify --deep --strict`. It then asks every running copy of OpenYap to quit, replaces the one in the install folder, and opens the new copy. Run the command again to upgrade.
 
 By default, it installs in `/Applications`. Set `OPENYAP_INSTALL_DIR` to use another folder and `OPENYAP_VERSION` to select a version. A leading `v` is optional:
 

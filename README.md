@@ -12,7 +12,7 @@ On a Mac with Apple Silicon, run this in Terminal:
 curl -fsSL https://raw.githubusercontent.com/cmglezpdev/openyap/main/install.sh | sh
 ```
 
-The script downloads the latest signed release, installs it in `/Applications`, and opens it. Run the same command to upgrade. It quits a running copy before replacing it.
+The script downloads the latest signed release, installs it in `/Applications`, and opens it. Run the same command to upgrade. It quits every running copy before replacing it.
 
 OpenYap is self-signed and is not notarized by Apple. The script uses `curl`, which does not quarantine downloads, so the installed app opens without the Gatekeeper warning shown for browser downloads. See [releases and installation](docs/release.md) for version and install-folder options.
 
