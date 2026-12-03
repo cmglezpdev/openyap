@@ -8,7 +8,7 @@ Use `feat:` commits to raise the minor version and `fix:` commits to raise the p
 
 1. Merge changes into `main`. The release-please workflow opens or updates a version PR with the version in `package.json` and notes in `CHANGELOG.md`. The first release is 0.1.0.
 2. Merge the version PR. release-please creates a `v<version>` tag and a draft GitHub release. Its workflow dispatches `release.yml` at that tag because tags made with `GITHUB_TOKEN` do not start other workflows.
-3. The release workflow builds on `macos-26`, signs the app, checks its signature and certificate requirement, and uploads the DMG and zip. It then publishes the draft release.
+3. The release workflow builds on `macos-26`, signs the app, checks its signature and certificate requirement, and uploads the DMG, the zip and `latest-mac.yml`. It then publishes the draft release.
 
 The repository needs two Actions secrets, both from the same certificate used for local release builds:
 
@@ -23,7 +23,7 @@ If a build fails, rerun it at the same tag:
 gh workflow run release.yml --ref v0.1.0
 ```
 
-A PR that changes release files builds with a throwaway certificate and publishes nothing. A manual run at a branch also uses a throwaway certificate. Test builds are available as the `macos-arm64` workflow artifact. The release workflow publishes only the DMG and zip. It does not publish an update manifest.
+A PR that changes release files builds with a throwaway certificate and publishes nothing. A manual run at a branch also uses a throwaway certificate. Test builds are available as the `macos-arm64` workflow artifact. The release workflow publishes the DMG, the zip, and `latest-mac.yml`. The app's updater reads `latest-mac.yml` from the newest published release. Its `releaseNotes` field holds the version's section of `CHANGELOG.md` in plain text, made by `scripts/release-notes.mjs`. See `docs/decisions/s5-updater.md`.
 
 ## Install a release
 

@@ -55,10 +55,19 @@ jobs:
       - name: Create a throwaway certificate for a test build
         if: "!startsWith(github.ref, 'refs/tags/')"
         run: scripts/create-signing-cert.sh "$RUNNER_TEMP/openyap-signing"
+      # latest-mac.yml carries these notes, and the app shows them before it updates.
+      - name: Write the release notes
+        run: |
+          if [ "${GITHUB_REF#refs/tags/}" != "$GITHUB_REF" ]; then
+            node scripts/release-notes.mjs "${GITHUB_REF_NAME#v}" > "$RUNNER_TEMP/release-notes.md"
+          else
+            printf '### Features\n\n* Test build\n' > "$RUNNER_TEMP/release-notes.md"
+          fi
       - name: Build the signed installers
         run: |
           export OPENYAP_SIGNING_DIR="$RUNNER_TEMP/openyap-signing"
-          pnpm dist
+          pnpm dist "-c.releaseInfo.releaseNotesFile=$RUNNER_TEMP/release-notes.md"
+          grep -F 'releaseNotes:' dist/latest-mac.yml
       - name: Verify the app signature
         run: |
           codesign --verify --deep --strict dist/mac-arm64/OpenYap.app
@@ -70,6 +79,7 @@ jobs:
           path: |
             dist/OpenYap-*-arm64.dmg
             dist/OpenYap-*-arm64.zip
+            dist/latest-mac.yml
           if-no-files-found: error
       - name: Remove the signing certificate
         if: always()
@@ -95,5 +105,5 @@ jobs:
             echo "$GITHUB_REF_NAME is already published."
             exit 0
           fi
-          gh release upload "$GITHUB_REF_NAME" dist/OpenYap-*-arm64.dmg dist/OpenYap-*-arm64.zip --repo "$GITHUB_REPOSITORY" --clobber
+          gh release upload "$GITHUB_REF_NAME" dist/OpenYap-*-arm64.dmg dist/OpenYap-*-arm64.zip dist/latest-mac.yml --repo "$GITHUB_REPOSITORY" --clobber
           gh release edit "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --draft=false
