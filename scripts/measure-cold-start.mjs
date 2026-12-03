@@ -1,7 +1,7 @@
 import { spawn } from 'node:child_process'
 import { access, mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { join, resolve } from 'node:path'
 import { createInterface } from 'node:readline'
 import { fileURLToPath } from 'node:url'
 import electron from 'electron'
@@ -14,12 +14,24 @@ if (!Number.isSafeInteger(count) || count < 1 || process.argv.length > 3) {
 }
 
 const root = fileURLToPath(new URL('..', import.meta.url))
+// OPENYAP_BINARY measures a packaged app, for example dist/mac-arm64/OpenYap.app/Contents/MacOS/OpenYap.
+// The app starts in the repository root, so a relative path is resolved here, against the caller's folder.
+const binary = process.env.OPENYAP_BINARY ? resolve(process.env.OPENYAP_BINARY) : undefined
 
 try {
-  await access(join(root, 'out/main/index.js'))
-  await access(join(root, 'out/renderer/app/index.html'))
+  if (binary) {
+    await access(binary)
+  } else {
+    await access(join(root, 'out/main/index.js'))
+    await access(join(root, 'out/renderer/app/index.html'))
+  }
 } catch {
-  console.error('Built app not found. Run pnpm build first.')
+  console.error(
+    binary
+      ? `${binary} not found. Run pnpm dist first.`
+      : 'Built app not found. Run pnpm build first.',
+  )
+
   process.exit(1)
 }
 
@@ -42,7 +54,9 @@ async function measure() {
     let stderr = ''
     const startedAt = Date.now()
 
-    const child = spawn(electron, ['.', `--user-data-dir=${userData}`], {
+    const userDataFlag = `--user-data-dir=${userData}`
+
+    const child = spawn(binary ?? electron, binary ? [userDataFlag] : ['.', userDataFlag], {
       cwd: root,
       env,
       stdio: ['ignore', 'pipe', 'pipe'],
@@ -104,7 +118,7 @@ async function measure() {
 }
 
 console.log(
-  `Process spawn to dashboard ready-to-show, built app, ${count} runs, limit ${limitMs} ms`,
+  `Process spawn to dashboard ready-to-show, ${binary ?? 'built app'}, ${count} runs, limit ${limitMs} ms`,
 )
 
 const times = []

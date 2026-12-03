@@ -1,0 +1,109 @@
+name: Release
+
+on:
+  pull_request:
+    paths:
+      - .github/workflows/release*.yml
+      - release-please-config.json
+      - .release-please-manifest.json
+      - electron-builder.yml
+      - scripts/sign-mac.mjs
+      - scripts/create-signing-cert.sh
+      - scripts/build-helper.mjs
+      - native/macos-helper/**
+      - resources/**
+      - package.json
+      - pnpm-lock.yaml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version-file: .node-version
+      - uses: pnpm/action-setup@v6.1.1
+      - name: Check that the tag matches the app version
+        if: startsWith(github.ref, 'refs/tags/')
+        run: test "$GITHUB_REF_NAME" = "v$(node -p 'require("./package.json").version')"
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/cache@v6.1.0
+        with:
+          path: native/macos-helper/.build
+          key: helper-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('native/macos-helper/Package.swift', 'native/macos-helper/Sources/**', 'scripts/build-helper.mjs') }}
+      - name: Restore the release certificate
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          CERTIFICATE: ${{ secrets.OPENYAP_SIGNING_CERTIFICATE }}
+          PASSWORD: ${{ secrets.OPENYAP_SIGNING_PASSWORD }}
+        run: |
+          test -n "$CERTIFICATE" && test -n "$PASSWORD" || { echo '::error::Set OPENYAP_SIGNING_CERTIFICATE and OPENYAP_SIGNING_PASSWORD.'; exit 1; }
+          umask 077
+          mkdir -p "$RUNNER_TEMP/openyap-signing"
+          printf '%s' "$CERTIFICATE" | base64 --decode > "$RUNNER_TEMP/openyap-signing/certificate.p12"
+          printf '%s\n' "$PASSWORD" > "$RUNNER_TEMP/openyap-signing/password"
+      - name: Create a throwaway certificate for a test build
+        if: "!startsWith(github.ref, 'refs/tags/')"
+        run: scripts/create-signing-cert.sh "$RUNNER_TEMP/openyap-signing"
+      # latest-mac.yml carries these notes, and the app shows them before it updates.
+      - name: Write the release notes
+        run: |
+          if [ "${GITHUB_REF#refs/tags/}" != "$GITHUB_REF" ]; then
+            node scripts/release-notes.mjs "${GITHUB_REF_NAME#v}" > "$RUNNER_TEMP/release-notes.md"
+          else
+            printf '### Features\n\n* Test build\n' > "$RUNNER_TEMP/release-notes.md"
+          fi
+      - name: Build the signed installers
+        run: |
+          export OPENYAP_SIGNING_DIR="$RUNNER_TEMP/openyap-signing"
+          pnpm dist "-c.releaseInfo.releaseNotesFile=$RUNNER_TEMP/release-notes.md"
+          grep -F 'releaseNotes:' dist/latest-mac.yml
+      - name: Verify the app signature
+        run: |
+          codesign --verify --deep --strict dist/mac-arm64/OpenYap.app
+          codesign -d -r- dist/mac-arm64/OpenYap.app 2>&1 | tee "$RUNNER_TEMP/requirement.txt"
+          grep -F 'certificate leaf' "$RUNNER_TEMP/requirement.txt"
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: macos-arm64
+          path: |
+            dist/OpenYap-*-arm64.dmg
+            dist/OpenYap-*-arm64.zip
+            dist/latest-mac.yml
+          if-no-files-found: error
+      - name: Remove the signing certificate
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/openyap-signing"
+
+  publish:
+    if: startsWith(github.ref, 'refs/tags/')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v7.0.1
+        with:
+          name: macos-arm64
+          path: dist
+      - name: Upload installers and publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          draft=$(gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft)
+          if [ "$draft" = false ]; then
+            echo "$GITHUB_REF_NAME is already published."
+            exit 0
+          fi
+          gh release upload "$GITHUB_REF_NAME" dist/OpenYap-*-arm64.dmg dist/OpenYap-*-arm64.zip dist/latest-mac.yml --repo "$GITHUB_REPOSITORY" --clobber
+          gh release edit "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --draft=false

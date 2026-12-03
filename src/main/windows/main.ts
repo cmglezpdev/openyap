@@ -1,5 +1,5 @@
 import { join } from 'node:path'
-import { app, BrowserWindow } from 'electron'
+import { app, autoUpdater, BrowserWindow } from 'electron'
 import { APP_NAME } from '@shared/app'
 import type { AppEventPayload } from '@shared/app-ipc'
 import { sendApp } from '@main/app-ipc'
@@ -10,7 +10,11 @@ import { mainWindowChrome } from './main-chrome'
 // Electron's DockHide returns early for one second after DockShow (shell/browser/browser_mac.mm).
 const dockShowGuardMs = 1100
 
-export function createMainWindow(resumeHotkeys: () => void, settings?: SettingsStore) {
+export function createMainWindow(
+  resumeHotkeys: () => void,
+  settings?: SettingsStore,
+  onShown: () => void = () => {},
+) {
   let window: BrowserWindow | null = null
   let quitting = false
   let ready = false
@@ -38,6 +42,10 @@ export function createMainWindow(resumeHotkeys: () => void, settings?: SettingsS
     quitting = true
   })
 
+  autoUpdater.on('before-quit-for-update', () => {
+    quitting = true
+  })
+
   function open(page?: AppEventPayload<'navigate'>): void {
     if (window) {
       hiding = false
@@ -45,6 +53,7 @@ export function createMainWindow(resumeHotkeys: () => void, settings?: SettingsS
       else if (page) sendApp(window, 'navigate', page)
       if (ready) {
         showWindow(window)
+        onShown()
         visibilityChanged()
       }
 
@@ -154,6 +163,7 @@ export function createMainWindow(resumeHotkeys: () => void, settings?: SettingsS
       }
 
       showWindow(created)
+      onShown()
       visibilityChanged()
     })
 

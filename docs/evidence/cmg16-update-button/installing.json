@@ -1,0 +1,22 @@
+{
+  "kind": "installing",
+  "release": {
+    "version": "0.1.1",
+    "notes": [
+      {
+        "title": "Features",
+        "items": [
+          "Check for updates from the sidebar",
+          "Show the app version in Settings"
+        ]
+      },
+      {
+        "title": "Bug fixes",
+        "items": [
+          "Keep the pill above full-screen apps",
+          "Paste long dictations in one piece"
+        ]
+      }
+    ]
+  }
+}

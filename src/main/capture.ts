@@ -33,6 +33,7 @@ export function connectCapture(
   history: History,
   usage: Usage,
   closeDatabase: () => void,
+  finishQuit: () => void = () => app.quit(),
 ) {
   const pipeline = createPipeline({
     settings,
@@ -191,17 +192,14 @@ export function connectCapture(
   app.once('before-quit', (event) => {
     event.preventDefault()
 
-    void shutDown({
-      drain: [media.dispose, dictation.close],
-      steps: [
-        offHistory,
-        closeDatabase,
-        settings.flush,
-        () => {
-          app.quit()
-        },
-      ],
-      timeout: 3_000,
+    // Electron records the cancelled quit when this event returns. A quit that finishQuit starts
+    // before then is forgotten, and the app stays open without windows. So shut down in a later task.
+    setImmediate(() => {
+      void shutDown({
+        drain: [media.dispose, dictation.close],
+        steps: [offHistory, closeDatabase, settings.flush, finishQuit],
+        timeout: 3_000,
+      })
     })
   })
 

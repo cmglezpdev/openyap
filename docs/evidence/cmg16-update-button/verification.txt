@@ -1,0 +1,86 @@
+CMG-16 step 5: update controls and About version
+Base: 2364e67b2e3d315ab715541f3e87b621317ed5b2
+Branch: t3/app-update-button
+Main-process, shared IPC, and preload behavior: unchanged.
+
+Files changed
+- src/renderer/app/update-context.tsx: one initial getUpdate request, onUpdate subscription, shared check/install actions, five-second manual-check confirmation.
+- src/renderer/app/update-view.ts and update-view.test.ts: pure button presentation, tooltip age, and byte progress; 14 cases.
+- src/renderer/app/UpdateButton.tsx: hover/focus popover, notes, progress, waiting stages, restart status, and retry actions.
+- src/renderer/app/components/ui/update.tsx: owned icon button, indicator, notes, and status presentation.
+- src/renderer/app/components/ui/progress.tsx: generated with pnpm dlx shadcn@latest add progress, trimmed to used Base UI parts.
+- src/renderer/app/components/ui/sidebar.tsx and Shell.tsx: footer row placement and preserving sidebar peek while its portaled popover is open.
+- src/renderer/app/globals.css: blue --update token and Tailwind color mapping.
+- src/renderer/app/main.tsx: shared UpdateProvider.
+- src/renderer/app/settings/About.tsx and SettingsPage.tsx: current version, check action, and unsupported reason.
+- tests/e2e/update-helpers.ts and updates.spec.ts: main-process IPC replacement fixture and five visible-behavior tests.
+- .agents/skills/verify-openyap/scripts/control-openyap.mjs: test-only set-update --file command, loaded only on request.
+- This evidence folder: fixture JSON, screenshots, ARIA snapshots, actions.jsonl, final-state.json, and this report.
+
+Commands and observed final output
+pnpm dlx shadcn@latest add progress
+  Created src/renderer/app/components/ui/progress.tsx. No existing component overwritten.
+pnpm build
+  Swift helper Build complete; main, preload, and renderer Vite builds succeeded.
+pnpm lint
+  oxlint succeeded; All matched files use Prettier code style!
+pnpm typecheck
+  tsc --noEmit succeeded, no diagnostics.
+pnpm test
+  Test Files 56 passed (56); Tests 527 passed (527).
+pnpm test:e2e tests/e2e/updates.spec.ts
+  5 passed.
+pnpm test:e2e
+  82 passed; 1 skipped. The pre-existing real Gateway-key test was skipped without a key.
+git diff --check
+  Succeeded, no output.
+
+Environment restrictions encountered
+The first registry download and dependency installation could not resolve hosts in the sandbox.
+The Swift build needed access to Xcode caches; sandboxed HTTP-provider unit tests timed out.
+Those commands passed when rerun with approved access. Electron tests ran hidden and muted.
+An initial hidden Electron launch also needed its binary installed with network access.
+No OPENYAP_E2E_VISIBLE=1 run was used.
+
+How states are reached in tests
+- unsupported/development: the real development main process. Assert the sidebar button is absent, current app.getVersion() is shown, and About explains why checking is disabled.
+- unsupported/read-only-location: pure presentation case, asserting the button is hidden.
+- idle: fakeUpdater replaces only this isolated Electron process's getUpdate/checkForUpdate/installUpdate IPC handlers and supplies a checkedAt four minutes ago.
+- checking: a real sidebar or About click invokes the fixture's checkForUpdate handler, which emits checking. Assert spin class and disabled controls; repeated busy clicks do not call check again.
+- idle after a manual check: publishUpdate emits idle; assert the current-version confirmation. Advance Playwright's clock 5.1 seconds and hover again to assert the normal tooltip returns.
+- available: fixture getUpdate supplies release 0.1.1 over current 0.1.0. Hover the real button, inspect title, current version, sections/bullets, and blue dot; measure right-side placement and matching lower edges.
+- downloading: click the real Update and restart button, invoking fixture installUpdate. Then publishUpdate supplies 42,000,000 / 115,000,000 bytes. Assert 42 of 115 MB, progress semantics, disabled install.
+- waiting/download and waiting/install: publishUpdate emits each stage, with its distinct dictation message.
+- installing: publishUpdate emits installing. Assert restart message, no action button, spin class; reduced-motion media disables computed animation.
+- error/check and error/download: fixture/event supplies each retry variant and message. Clicking Try again calls checkForUpdate or installUpdate respectively. A sidebar click on available still checks again.
+- long notes and accessibility: 30 release-note items prove internal scrolling; hover the install button from a peeking sidebar and retain the peek; focus and Tab into the popover to reach install.
+The fixture is confined to tests and the verification script. No production update-state override exists.
+
+Running-app evidence
+verify-openyap run: cmg16-updates-20261203-015432
+Doctor passed before capture and before stop. Stop removed the run's isolated user data.
+A subsequent doctor reported No ready instance, as expected.
+A second isolated smoke run proved the lazily loaded set-update command, then stopped.
+The skill replaces paste with clipboard-only delivery, microphone with a fake tone, provider with local HTTP, and Accessibility with a simulated grant. This capture run drove no dictations.
+Screenshots were inspected visually. All use the approved right-hand, bottom-aligned popover placement.
+
+Screenshot paths, relative to this folder
+- settings-about.png: real development version and disabled check, with reason.
+- development-footer.png: update button absent in the real development build.
+- available.png: changelog and enabled install action.
+- downloading.png: progress and disabled install action.
+- waiting-download.png: deferred download message.
+- waiting-install.png: deferred restart message.
+- installing.png: restarting status with no action button.
+- error-check.png: check failure and retry.
+- error-download.png: download failure and retry.
+- idle.png: idle tooltip.
+- checking.png: busy update button.
+- up-to-date.png: manual-check confirmation.
+Each popover state also has a matching .aria.txt snapshot. The fixture inputs are matching .json files.
+The action log includes one failed attempt to hover the disabled About button; hovering the Version text then captured the section successfully.
+
+Not verified in this UI task
+A real release-feed download, signature validation, bundle replacement, or actual relaunch into a new version. The installing screenshot is an injected state, not a real installation.
+Real paste into another app, real global hotkeys, and a real transcription provider are outside this capture run.
+/shadcn-audit was not run. The operator should run it for the app-window UI changes.

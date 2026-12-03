@@ -19,6 +19,7 @@ import { createPill, loadPill } from './windows/pill'
 import { createMainWindow } from './windows/main'
 import { installPermissions } from './permissions'
 import { createTray } from './windows/tray'
+import { createUpdater } from './updater'
 
 app.dock?.hide()
 
@@ -54,7 +55,7 @@ void app.whenReady().then(async () => {
     hotkeys.suspend(false)
   }
 
-  const main = createMainWindow(resumeHotkeys, settings)
+  const main = createMainWindow(resumeHotkeys, settings, () => updater.dashboardOpened())
 
   installPermissions(pill, main.get)
 
@@ -73,7 +74,13 @@ void app.whenReady().then(async () => {
       historyManagement.flush()
       database.close()
     },
+    () => updater.finishQuit(),
   )
+
+  const updater = createUpdater({
+    dictation,
+    publish: (state) => sendApp(main.get(), 'update', state),
+  })
 
   const historyManagement = createHistoryManagement({
     history,
@@ -103,6 +110,8 @@ void app.whenReady().then(async () => {
       historyManagement,
       usage,
       actions,
+      updater,
+      version: app.getVersion(),
       copyText: (text) => clipboard.writeText(text),
     }),
   )

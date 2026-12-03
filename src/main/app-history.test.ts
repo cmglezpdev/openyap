@@ -76,6 +76,12 @@ async function harness(
   const copyText = vi.fn(async () => {})
 
   const handlers = createAppHandlers({
+    version: '0.0.1',
+    updater: {
+      getState: () => ({ kind: 'idle', checkedAt: null }),
+      checkForUpdate() {},
+      installUpdate() {},
+    },
     microphone: { get: () => 'granted', request: async () => true },
     toggleDictation() {},
     settings,

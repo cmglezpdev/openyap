@@ -1,0 +1,91 @@
+- button "Sidebar" [expanded]: Toggle Sidebar
+- navigation "Main":
+  - group "Workspace":
+    - list:
+      - listitem:
+        - link "History":
+          - /url: "#history"
+      - listitem:
+        - link "Analytics":
+          - /url: "#analytics"
+      - listitem:
+        - link "Dictionary":
+          - /url: "#dictionary"
+  - group "Models":
+    - list:
+      - listitem:
+        - link "Speech to text":
+          - /url: "#speech"
+      - listitem:
+        - link "Cleanup":
+          - /url: "#cleanup"
+      - listitem:
+        - link "API keys":
+          - /url: "#keys"
+  - list:
+    - listitem:
+      - link "Settings":
+        - /url: "#settings"
+- banner:
+  - heading "Settings" [level=1]
+  - paragraph: Appearance, hotkeys, sound and projects.
+- main:
+  - region "Appearance":
+    - heading "Appearance" [level=2]
+    - group "Theme":
+      - text: Theme
+      - status
+      - radiogroup "Theme":
+        - radio "Gradient" [checked]: gradient
+        - radio "Graphite": graphite
+        - radio "Noise": noise
+  - region "Hotkeys":
+    - heading "Hotkeys" [level=2]
+    - group "Toggle":
+      - text: Toggle
+      - status
+      - paragraph: Press once to start recording and again to stop.
+      - 'button "Toggle: Option + D. Change"': Option D
+      - button "Clear Toggle"
+    - group "Hold":
+      - text: Hold
+      - status
+      - paragraph: Record while you hold it. A tap shorter than 200 ms is ignored.
+      - 'button "Hold: Right Option. Change"': Right Option
+      - button "Clear Hold"
+  - region "Sound":
+    - heading "Sound" [level=2]
+    - radiogroup "Recording sound":
+      - radio "Felt" [checked]:
+        - text: Felt
+        - status
+      - button "Play Felt"
+      - radio "Felt duo"
+      - button "Play Felt duo"
+      - radio "Thock"
+      - button "Play Thock"
+      - radio "Pop"
+      - button "Play Pop"
+      - radio "Tick"
+      - button "Play Tick"
+      - radio "Chime"
+      - button "Play Chime"
+      - radio "Off"
+    - group "Pause media while recording":
+      - text: Pause media while recording
+      - status
+      - paragraph: Music and video stop while you record, then continue.
+      - switch "Pause media while recording" [checked]
+  - region "Projects":
+    - heading "Projects" [level=2]
+    - button "Add rule"
+    - paragraph: "Use {project} once to capture a project name and * for any text."
+    - paragraph: VS Code, Cursor and Terminal report their project without a rule.
+  - region "About":
+    - heading "About" [level=2]
+    - group "Version":
+      - text: Version
+      - paragraph: OpenYap 0.0.0
+      - button "Check for updates" [disabled]
+      - text: Updates are off in development builds.
+- region "Notifications alt+T"

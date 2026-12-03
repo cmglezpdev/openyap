@@ -4,7 +4,21 @@ OpenYap is an open source dictation app for macOS. It turns speech into cleaned 
 
 Status: pre-0.1. Dictation, provider settings, hotkeys, history recovery, dictionary, cleanup prompt, project rules, and tray controls are implemented. See the [build plan](docs/plan.md).
 
-Use macOS, Node.js 24, and pnpm 11.23.0. Development uses Electron 45, electron-vite 6, React 19, strict TypeScript, Tailwind 4, and shadcn/ui with a neutral dark theme.
+## Install
+
+On a Mac with Apple Silicon, run this in Terminal:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/cmglezpdev/openyap/main/install.sh | sh
+```
+
+The script downloads the latest signed release, installs it in `/Applications`, and opens it. Run the same command to upgrade. It quits every running copy before replacing it.
+
+OpenYap is self-signed and is not notarized by Apple. The script uses `curl`, which does not quarantine downloads, so the installed app opens without the Gatekeeper warning shown for browser downloads. See [releases and installation](docs/release.md) for version and install-folder options.
+
+## Develop
+
+Use macOS, Node.js 26 (the version in `.node-version`), and pnpm 12 (the version in `packageManager`). Development uses Electron 45, electron-vite 6, React 19, strict TypeScript, Tailwind 4, and shadcn/ui with a neutral dark theme.
 
 Install dependencies and start the app:
 

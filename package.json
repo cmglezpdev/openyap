@@ -5,13 +5,14 @@
   "description": "An open source macOS dictation app",
   "license": "MIT",
   "main": "./out/main/index.js",
-  "packageManager": "pnpm@11.23.0",
+  "packageManager": "pnpm@12.25.1",
   "engines": {
-    "node": "24.x"
+    "node": "26.x"
   },
   "scripts": {
     "dev": "node scripts/build-helper.mjs && electron-vite dev",
     "build": "node scripts/build-helper.mjs && electron-vite build",
+    "dist": "pnpm build && electron-builder --mac --publish never",
     "icons": "env -u ELECTRON_RUN_AS_NODE electron scripts/build-icons.mjs",
     "lint": "oxlint . && prettier --check .",
     "format": "prettier --write . && oxlint --fix . && prettier --write .",
@@ -39,6 +40,7 @@
     "cmdk": "1.1.1",
     "cn": "0.5.2",
     "date-fns": "4.1.0",
+    "electron-updater": "6.8.11",
     "lucide-react": "1.82.0",
     "react": "19.3.1",
     "react-day-picker": "10.0.2",
@@ -58,6 +60,7 @@
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.3.0",
     "electron": "45.5.0",
+    "electron-builder": "26.18.0",
     "electron-vite": "6.0.0",
     "oxlint": "1.95.0",
     "prettier": "^3.10.1",

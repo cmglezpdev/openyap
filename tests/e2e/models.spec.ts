@@ -38,6 +38,15 @@ const models = (page: Page) =>
     return [transcription?.model ?? null, cleanup?.model ?? null]
   })
 
+const storedKeys = (page: Page) =>
+  page.evaluate(async () => {
+    const reply = await window.openyapApp.getSettings()
+
+    if (!reply.ok) throw new Error(reply.error)
+
+    return reply.value.keys
+  })
+
 test('a first run adds a named key, chooses both models, deletes the key with undo and keeps all after a restart', async () => {
   const userData = await temporaryUserData()
   const server = await providerServer('openai-compatible')
@@ -122,11 +131,12 @@ test('a first run adds a named key, chooses both models, deletes the key with un
     await undo(page, 'Cleanup is off')
     await expect.poll(() => models(page)).toEqual(['whisper-1', 'cleanup-model'])
 
+    // One request checks the key when it is added, and one lists the models for both pages.
     expect(
       server.requests
         .filter(({ path }) => path === '/models')
         .map(({ headers }) => headers.authorization),
-    ).toEqual(['Bearer models-fixture-key-4321'])
+    ).toEqual(['Bearer models-fixture-key-4321', 'Bearer models-fixture-key-4321'])
 
     await navigate(page, 'API keys')
 
@@ -433,18 +443,43 @@ test('a server without a model list offers a typed id and a retry, and the saved
 
     await configureCompatible(page, server.url, 'first-fixture-key-1111')
 
-    await page.evaluate(
-      (baseUrl) =>
-        window.openyapApp.addKey({
-          name: 'LM Studio',
-          key: 'broken-fixture-key',
-          provider: 'openai-compatible',
-          baseUrl,
-        }),
-      broken.url,
+    await navigate(page, 'API keys')
+    await page.getByRole('button', { name: 'Add key', exact: true }).click()
+
+    const form = page.getByRole('region', { name: 'New key' })
+    const offer = form.getByRole('button', { name: 'Add without checking', exact: true })
+
+    await form.getByRole('button', { name: 'OpenAI-compatible' }).click()
+    await form.getByLabel('Name', { exact: true }).fill('LM Studio')
+    await form.getByLabel('API key', { exact: true }).fill('broken-fixture-key')
+    await form.getByLabel('Base URL', { exact: true }).fill(broken.url)
+    await form.getByRole('button', { name: 'Add key', exact: true }).click()
+
+    await expect(form.getByLabel('Base URL', { exact: true })).toHaveAttribute(
+      'aria-invalid',
+      'true',
     )
 
-    await page.reload()
+    await expect(form.getByRole('alert')).toHaveText('Model listing failed (HTTP 400)')
+    await expect(form.getByLabel('Base URL', { exact: true })).toBeFocused()
+    await expect(offer).toBeVisible()
+    expect(await storedKeys(page)).toHaveLength(1)
+
+    await form.getByLabel('Name', { exact: true }).fill('LM Studio local')
+    await expect(offer).toHaveCount(0)
+    await form.getByLabel('Name', { exact: true }).fill('LM Studio')
+    await form.getByRole('button', { name: 'Add key', exact: true }).click()
+    await expect(offer).toBeVisible()
+    expect(await storedKeys(page)).toHaveLength(1)
+    await offer.click()
+    await expect(form).toHaveCount(0)
+
+    expect(await storedKeys(page)).toEqual(
+      expect.arrayContaining([expect.objectContaining({ name: 'LM Studio' })]),
+    )
+
+    expect(broken.requests).toHaveLength(2)
+
     await navigate(page, 'Speech to text')
 
     await hero(page)
@@ -456,7 +491,7 @@ test('a server without a model list offers a typed id and a retry, and the saved
     expect(await models(page)).toEqual(['whisper-1', 'cleanup-model'])
     await expect(shown(page).getByText('Could not list the models of LM Studio')).toBeVisible()
     await shown(page).getByRole('button', { name: 'Try again' }).click()
-    await expect.poll(() => broken.requests.length).toBe(2)
+    await expect.poll(() => broken.requests.length).toBe(4)
     await expect(shown(page).getByRole('button', { name: 'Try again' })).toBeEnabled()
     await shown(page).getByLabel('Model id', { exact: true }).fill('my-whisper')
     await shown(page).getByRole('button', { name: 'Use model' }).click()
@@ -466,6 +501,171 @@ test('a server without a model list offers a typed id and a retry, and the saved
     await cleanup(app, userData)
     await server.close()
     await broken.close()
+  }
+})
+
+test('a rejected key cannot be added or replace a saved key without checking', async () => {
+  const userData = await temporaryUserData()
+  const acceptedKey = 'accepted-fixture-key-1111'
+  const server = await providerServer('openai-compatible', { acceptedKey })
+  const app = await launch(userData)
+
+  try {
+    const page = await windowByTitle(app, 'OpenYap')
+
+    await configureCompatible(page, server.url, acceptedKey)
+    await navigate(page, 'API keys')
+    await page.getByRole('button', { name: 'Add key', exact: true }).click()
+
+    const form = page.getByRole('region', { name: 'New key' })
+    const before = await storedKeys(page)
+
+    await form.getByRole('button', { name: 'OpenAI-compatible' }).click()
+    await form.getByLabel('Name', { exact: true }).fill('Rejected')
+    await form.getByLabel('API key', { exact: true }).fill('rejected-fixture-key-2222')
+    await form.getByLabel('Base URL', { exact: true }).fill(server.url)
+    await form.getByRole('button', { name: 'Add key', exact: true }).click()
+    await expect(form.getByRole('alert')).toContainText('rejected this API key')
+
+    await expect(form.getByLabel('API key', { exact: true })).toHaveAttribute(
+      'aria-invalid',
+      'true',
+    )
+
+    await expect(form.getByRole('button', { name: 'Add without checking' })).toHaveCount(0)
+    expect(await storedKeys(page)).toEqual(before)
+    await form.getByRole('button', { name: 'Cancel', exact: true }).click()
+
+    await page.getByRole('button', { name: 'Actions for E2E key' }).click()
+    await page.getByRole('menuitem', { name: 'Replace key…' }).click()
+    await page.getByLabel('New key', { exact: true }).fill('rejected-fixture-key-2222')
+    await page.getByRole('button', { name: 'Replace', exact: true }).click()
+    await expect(page.getByRole('dialog').getByRole('alert')).toContainText('rejected this API key')
+    await expect(page.getByRole('button', { name: 'Replace without checking' })).toHaveCount(0)
+    expect(await storedKeys(page)).toEqual(before)
+  } finally {
+    await cleanup(app, userData)
+    await server.close()
+  }
+})
+
+test('a key can be replaced without checking when its server cannot list models', async () => {
+  const userData = await temporaryUserData()
+  const server = await providerServer('openai-compatible', { error: 'no list here' })
+  const app = await launch(userData)
+
+  try {
+    const page = await windowByTitle(app, 'OpenYap')
+
+    await configureCompatible(page, server.url, 'first-fixture-key-1111')
+    await navigate(page, 'API keys')
+
+    const before = await storedKeys(page)
+
+    await page.getByRole('button', { name: 'Actions for E2E key' }).click()
+    await page.getByRole('menuitem', { name: 'Replace key…' }).click()
+
+    const dialog = page.getByRole('dialog')
+    const offer = dialog.getByRole('button', { name: 'Replace without checking' })
+
+    await dialog.getByLabel('New key', { exact: true }).fill('replacement-fixture-key-2222')
+    await dialog.getByRole('button', { name: 'Replace', exact: true }).click()
+    await expect(dialog.getByRole('alert')).toHaveText('Model listing failed (HTTP 400)')
+    await expect(offer).toBeVisible()
+    expect(await storedKeys(page)).toEqual(before)
+    await dialog.getByLabel('New key', { exact: true }).fill('replacement-fixture-key-3333')
+    await expect(offer).toHaveCount(0)
+    await dialog.getByRole('button', { name: 'Replace', exact: true }).click()
+    await expect(offer).toBeVisible()
+
+    const requests = server.requests.length
+
+    await offer.click()
+    await expect(dialog).toHaveCount(0)
+    await expect(shown(page).locator('[data-slot="item"]')).toContainText('••••3333')
+
+    expect(await storedKeys(page)).toEqual([
+      expect.objectContaining({ ref: before[0]?.ref, lastFour: '3333' }),
+    ])
+
+    expect(server.requests).toHaveLength(requests)
+    expect(await models(page)).toEqual(['whisper-1', 'cleanup-model'])
+    await page.reload()
+    await navigate(page, 'API keys')
+    await expect(shown(page).locator('[data-slot="item"]')).toContainText('••••3333')
+  } finally {
+    await cleanup(app, userData)
+    await server.close()
+  }
+})
+
+test('an edit during a key check drops that check', async () => {
+  const userData = await temporaryUserData()
+  let held = Promise.resolve()
+  let release = (): void => undefined
+
+  const hold = () => {
+    held = new Promise((resolve) => {
+      release = resolve
+    })
+  }
+
+  const server = await providerServer('openai-compatible', { beforeModels: () => held })
+  const app = await launch(userData)
+
+  try {
+    const page = await windowByTitle(app, 'OpenYap')
+
+    await configureCompatible(page, server.url, 'first-fixture-key-1111')
+    await navigate(page, 'API keys')
+    await page.getByRole('button', { name: 'Add key', exact: true }).click()
+
+    const form = page.getByRole('region', { name: 'New key' })
+    const add = form.getByRole('button', { name: 'Add key', exact: true })
+
+    await form.getByRole('button', { name: 'OpenAI-compatible' }).click()
+    await form.getByLabel('Name', { exact: true }).fill('Held')
+    await form.getByLabel('API key', { exact: true }).fill('held-fixture-key-2222')
+    await form.getByLabel('Base URL', { exact: true }).fill(server.url)
+    hold()
+    await add.click()
+    await expect(form.getByRole('button', { name: 'Checking key…' })).toBeDisabled()
+    await form.getByLabel('Name', { exact: true }).fill('Edited')
+    await expect(add).toBeEnabled()
+    release()
+    await add.click()
+    await expect(form).toHaveCount(0)
+
+    const names = (await storedKeys(page)).map((key) => key.name)
+
+    expect(names).toContain('Edited')
+    expect(names).not.toContain('Held')
+
+    await page.getByRole('button', { name: 'Actions for E2E key' }).click()
+    await page.getByRole('menuitem', { name: 'Replace key…' }).click()
+
+    const dialog = page.getByRole('dialog')
+    const replace = dialog.getByRole('button', { name: 'Replace', exact: true })
+
+    await dialog.getByLabel('New key', { exact: true }).fill('replacement-fixture-key-3333')
+    hold()
+    await replace.click()
+    await expect(dialog.getByRole('button', { name: 'Checking key…' })).toBeDisabled()
+    await dialog.getByLabel('New key', { exact: true }).fill('replacement-fixture-key-4444')
+    await expect(replace).toBeEnabled()
+    release()
+    await replace.click()
+    await expect(dialog).toHaveCount(0)
+    await expect(page.getByText('E2E key now ends in 4444')).toBeVisible()
+    await expect(page.getByText('E2E key now ends in 3333')).toHaveCount(0)
+
+    expect(await storedKeys(page)).toEqual(
+      expect.arrayContaining([expect.objectContaining({ name: 'E2E key', lastFour: '4444' })]),
+    )
+  } finally {
+    release()
+    await cleanup(app, userData)
+    await server.close()
   }
 })
 

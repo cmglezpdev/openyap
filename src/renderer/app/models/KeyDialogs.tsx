@@ -1,5 +1,4 @@
 import { useRef, useState } from 'react'
-import type { FormEvent } from 'react'
 import { toast } from 'sonner'
 import type { Reply, SettingsView } from '@shared/app-ipc'
 import { keySecret } from '@shared/settings'
@@ -29,7 +28,15 @@ import { Field, FieldError, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { OptionSelect } from '@/components/ui/option-select'
 import { useSettings } from '@/settings-context'
-import { mask, providerOfKey, replacementsFor, usedBy } from './keys'
+import {
+  keyProblem,
+  mask,
+  providerOfKey,
+  rejected,
+  replacementsFor,
+  sourceOf,
+  usedBy,
+} from './keys'
 import type { Key } from './keys'
 import { roles } from './roles'
 
@@ -137,11 +144,20 @@ export function ReplaceKeyDialog({ target, onClose }: { target: Key; onClose: ()
   const [open, setOpen] = useState(true)
   const [secret, setSecret] = useState('')
   const [problem, setProblem] = useState('')
-  const [busy, setBusy] = useState(false)
+  const [phase, setPhase] = useState<'idle' | 'checking' | 'unverified' | 'storing'>('idle')
+  const attempt = useRef(0)
   const input = useRef<HTMLInputElement>(null)
 
-  async function submit(event: FormEvent) {
-    event.preventDefault()
+  function show(shown: boolean) {
+    if (!shown) attempt.current++
+
+    setOpen(shown)
+  }
+
+  async function submit(check = true) {
+    if (phase === 'checking' || phase === 'storing' || (!check && phase !== 'unverified')) return
+
+    setPhase('idle')
 
     const parsed = keySecret.safeParse(secret)
 
@@ -152,14 +168,36 @@ export function ReplaceKeyDialog({ target, onClose }: { target: Key; onClose: ()
       return
     }
 
-    setBusy(true)
+    setProblem('')
+
+    const mine = ++attempt.current
+
+    if (check) {
+      setPhase('checking')
+
+      const source = sourceOf(target)
+      const problem = source && (await keyProblem(source, parsed.data))
+
+      // A check that answers after Cancel or after an edit must not replace the key.
+      if (attempt.current !== mine) return
+
+      if (problem) {
+        setPhase(rejected(problem) ? 'idle' : 'unverified')
+        setProblem(problem)
+        input.current?.focus()
+
+        return
+      }
+    }
+
+    setPhase('storing')
 
     const reply = await save(
       () => window.openyapApp.replaceKey({ ref: target.ref, key: parsed.data }),
       'Could not replace the key',
     )
 
-    setBusy(false)
+    setPhase('idle')
 
     if (!reply.ok) {
       setProblem(reply.error)
@@ -174,7 +212,7 @@ export function ReplaceKeyDialog({ target, onClose }: { target: Key; onClose: ()
   return (
     <Dialog
       open={open}
-      onOpenChange={setOpen}
+      onOpenChange={show}
       onOpenChangeComplete={(shown) => {
         if (!shown) onClose()
       }}
@@ -184,7 +222,8 @@ export function ReplaceKeyDialog({ target, onClose }: { target: Key; onClose: ()
           noValidate
           className="contents"
           onSubmit={(event) => {
-            void submit(event)
+            event.preventDefault()
+            void submit()
           }}
         >
           <DialogHeader>
@@ -208,6 +247,11 @@ export function ReplaceKeyDialog({ target, onClose }: { target: Key; onClose: ()
                 aria-invalid={Boolean(problem)}
                 aria-describedby={problem ? 'replace-key-problem' : undefined}
                 onChange={(event) => {
+                  if (phase !== 'storing') {
+                    attempt.current++
+                    setPhase('idle')
+                  }
+
                   setSecret(event.target.value)
                   setProblem('')
                 }}
@@ -216,11 +260,16 @@ export function ReplaceKeyDialog({ target, onClose }: { target: Key; onClose: ()
             </Field>
           </DialogBody>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setOpen(false)}>
+            <Button variant="outline" onClick={() => show(false)}>
               Cancel
             </Button>
-            <Button type="submit" disabled={busy}>
-              Replace
+            {phase === 'unverified' && (
+              <Button variant="outline" onClick={() => void submit(false)}>
+                Replace without checking
+              </Button>
+            )}
+            <Button type="submit" disabled={phase === 'checking' || phase === 'storing'}>
+              {phase === 'checking' ? 'Checking key…' : 'Replace'}
             </Button>
           </DialogFooter>
         </form>

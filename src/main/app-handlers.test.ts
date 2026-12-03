@@ -42,9 +42,12 @@ function createAppHandlers(
     | 'copyText'
     | 'usage'
     | 'historyManagement'
+    | 'updater'
+    | 'version'
     | 'microphone'
     | 'toggleDictation'
-  >,
+  > &
+    Partial<Pick<Parameters<typeof buildAppHandlers>[0], 'updater' | 'version'>>,
 ) {
   const directory = mkdtempSync(join(tmpdir(), 'openyap-handler-'))
   const { db: database, warning: historyWarning } = openDatabase(directory)
@@ -69,6 +72,12 @@ function createAppHandlers(
   })
 
   return buildAppHandlers({
+    version: '0.0.1',
+    updater: {
+      getState: () => ({ kind: 'idle', checkedAt: null }),
+      checkForUpdate() {},
+      installUpdate() {},
+    },
     microphone: { get: () => 'granted', request: async () => true },
     toggleDictation() {},
     ...deps,
@@ -1024,6 +1033,54 @@ test('undo with a name collision fails without overwriting another key and can b
       second.ref,
       first.ref,
     ])
+  } finally {
+    await rm(directory, { recursive: true, force: true })
+  }
+})
+
+test('updater requests return the current state and version and forward both intents', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'openyap-update-ipc-'))
+
+  try {
+    const updater = {
+      getState: () => ({ kind: 'idle', checkedAt: 123 }) as const,
+      checkForUpdate: vi.fn(),
+      installUpdate: vi.fn(),
+    }
+
+    const handlers = createAppHandlers({
+      settings: await createSettingsStore(directory),
+      secrets: createSecretStore({ directory, cipher: testCipher() }),
+      providers,
+      platform: { accessibility: () => 'granted', requestAccessibility() {} },
+      hotkeys: { suspend() {} },
+      updater,
+      version: '0.0.2',
+    })
+
+    expect(await handleAppRequest(handlers, 'getUpdate', undefined)).toEqual({
+      ok: true,
+      value: { state: { kind: 'idle', checkedAt: 123 }, version: '0.0.2' },
+    })
+
+    expect(await handleAppRequest(handlers, 'checkForUpdate', undefined)).toEqual({
+      ok: true,
+      value: undefined,
+    })
+
+    expect(await handleAppRequest(handlers, 'installUpdate', undefined)).toEqual({
+      ok: true,
+      value: undefined,
+    })
+
+    expect(updater.checkForUpdate).toHaveBeenCalledTimes(1)
+    expect(updater.installUpdate).toHaveBeenCalledTimes(1)
+
+    expect(await handleAppRequest(handlers, 'installUpdate', { extra: true })).toMatchObject({
+      ok: false,
+    })
+
+    expect(updater.installUpdate).toHaveBeenCalledTimes(1)
   } finally {
     await rm(directory, { recursive: true, force: true })
   }

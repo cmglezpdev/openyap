@@ -23,6 +23,12 @@ export async function providerServer(
     rawText?: string
     finalText?: string
     transcriptions?: { text: string; delayMs: number }[]
+    /** Answers 401 to any other key. The gateway catalog stays public, as on Vercel. */
+    acceptedKey?: string
+    /** Answers the model listing as OpenAI does for a restricted key that may not list models. */
+    modelListing?: 'missing-scope'
+    /** Each model listing waits for this before it answers. */
+    beforeModels?: () => Promise<void>
   } = {},
 ) {
   const requests: ProviderRequest[] = []
@@ -46,11 +52,42 @@ export async function providerServer(
       body: Buffer.concat(chunks).toString('utf8'),
     })
 
+    if (path.endsWith('/models')) await options.beforeModels?.()
     if (transcription) await new Promise((resolve) => setTimeout(resolve, transcription.delayMs))
     if (options.delay && request.method === 'POST')
       await new Promise((resolve) => setTimeout(resolve, options.delay))
 
     response.setHeader('Content-Type', 'application/json')
+
+    if (
+      options.acceptedKey !== undefined &&
+      !(kind === 'gateway' && path.endsWith('/models')) &&
+      request.headers.authorization !== `Bearer ${options.acceptedKey}`
+    ) {
+      response.statusCode = 401
+
+      response.end(
+        JSON.stringify({ error: { message: 'Invalid key', type: 'authentication_error' } }),
+      )
+
+      return
+    }
+
+    if (options.modelListing === 'missing-scope' && path.endsWith('/models')) {
+      response.statusCode = 401
+
+      response.end(
+        JSON.stringify({
+          error: {
+            message:
+              'You have insufficient permissions for this operation. Missing scopes: api.model.read.',
+            type: 'invalid_request_error',
+          },
+        }),
+      )
+
+      return
+    }
 
     const error =
       options.error ??
@@ -80,6 +117,8 @@ export async function providerServer(
               : [{ id: 'whisper-1' }, { id: 'cleanup-model', name: 'Cleanup' }]),
         }),
       )
+    } else if (path.endsWith('/credits') && kind === 'gateway') {
+      response.end(JSON.stringify({ balance: '5.00', total_used: '0.00' }))
     } else if (path.endsWith('/audio/transcriptions') || path.endsWith('/transcription-model')) {
       if (transcriptionIndex !== null) completedTranscriptions.push(transcriptionIndex + 1)
 

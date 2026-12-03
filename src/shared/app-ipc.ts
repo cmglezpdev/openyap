@@ -20,6 +20,7 @@ import {
 } from './settings'
 import { maxAudioBytes } from './ipc'
 import { modelInfo } from './providers'
+import { updateStateSchema } from './update'
 
 export const keyView = z
   .object({
@@ -89,6 +90,7 @@ export const appPage = z.enum([
 ])
 
 export const appEvents = {
+  update: updateStateSchema,
   usageChanged: z.undefined(),
   pillPositionChanged: settingsView.shape.pillPosition,
   historyChanged: z.undefined(),
@@ -102,6 +104,12 @@ export const microphoneAccess = z.enum(['not-determined', 'granted', 'denied', '
 export type MicrophoneAccess = z.infer<typeof microphoneAccess>
 
 export const requests = {
+  getUpdate: {
+    input: z.undefined(),
+    output: z.object({ state: updateStateSchema, version: z.string() }).strict(),
+  },
+  checkForUpdate: { input: z.undefined(), output: z.undefined() },
+  installUpdate: { input: z.undefined(), output: z.undefined() },
   getMicrophone: { input: z.undefined(), output: microphoneAccess },
   requestMicrophone: { input: z.undefined(), output: z.boolean() },
   toggleDictation: { input: z.undefined(), output: z.undefined() },
@@ -117,6 +125,17 @@ export const requests = {
         'Gateway does not accept a base URL',
       ),
     output: keyView,
+  },
+  /** Fails when the provider refuses the key or cannot be reached. Nothing is stored. */
+  checkKey: {
+    input: z
+      .object({ key: keySecret, provider: providerKind, baseUrl })
+      .strict()
+      .refine(
+        (value) => value.provider !== 'gateway' || value.baseUrl === null,
+        'Gateway does not accept a base URL',
+      ),
+    output: z.undefined(),
   },
   renameKey: { input: z.object({ ref: keyRef, name: keyName }).strict(), output: settingsView },
   replaceKey: { input: z.object({ ref: keyRef, key: keySecret }).strict(), output: settingsView },

@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Update button</title>
+<style>
+  :root {
+    --window: radial-gradient(85% 95% at 0% 0%, #292929 0%, #191919 42%, #0c0c0c 100%);
+    --background: #151515;
+    --foreground: oklch(0.985 0 0);
+    --muted-foreground: oklch(0.708 0 0);
+    --popover: #202020;
+    --border: oklch(1 0 0 / 10%);
+    --accent: oklch(1 0 0 / 5%);
+    --selected: oklch(1 0 0 / 9%);
+    --primary: oklch(0.922 0 0);
+    --primary-foreground: oklch(0.205 0 0);
+    --input: oklch(1 0 0 / 15%);
+    --destructive: oklch(0.704 0.191 22.216);
+    --update: #0a84ff;
+    --shadow-popover: 0 0 0 1px oklch(1 0 0 / 8%), 0 12px 32px oklch(0 0 0 / 60%);
+    --radius: 10px;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 32px 16px 64px;
+    background: #0b0b0b;
+    color: var(--foreground);
+    font: 14px/1.4 -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  h1 { font-size: 20px; letter-spacing: -0.02em; margin: 0 0 4px; }
+  .lede { color: var(--muted-foreground); margin: 0 0 32px; max-width: 70ch; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 500px), 1fr)); gap: 24px; }
+  .case { border: 1px solid var(--border); border-radius: 14px; overflow: hidden; background: #111; }
+  .case header { padding: 12px 16px; border-bottom: 1px solid var(--border); }
+  .case header b { font-weight: 600; }
+  .case header p { margin: 2px 0 0; color: var(--muted-foreground); font-size: 13px; }
+  .stage { position: relative; height: 300px; background: var(--window); display: flex; }
+  .sidebar { width: 188px; flex: none; display: flex; flex-direction: column; justify-content: flex-end; padding: 8px 12px 10px; }
+  .inset { flex: 1; margin: 8px 8px 8px 0; border: 1px solid var(--border); border-radius: 12px; background: var(--background); }
+
+  /* Sidebar footer row: Settings link plus the update button. */
+  .footer { display: flex; align-items: center; gap: 4px; }
+  .link { flex: 1; display: flex; align-items: center; gap: 10px; height: 36px; padding: 0 8px; border-radius: 8px; color: var(--foreground); }
+  .link svg { width: 16px; height: 16px; color: var(--muted-foreground); }
+  .icon-button { position: relative; width: 28px; height: 28px; flex: none; display: grid; place-items: center; border-radius: 7px; color: var(--muted-foreground); border: 0; background: none; padding: 0; cursor: default; }
+  .icon-button svg { width: 15px; height: 15px; }
+  .icon-button.hover { background: var(--accent); color: var(--foreground); }
+  .icon-button .dot { position: absolute; top: 4px; right: 4px; width: 7px; height: 7px; border-radius: 50%; background: var(--update); box-shadow: 0 0 0 2px #121212; }
+  .icon-button .dot.error { background: var(--destructive); }
+  .spin svg { animation: spin 0.9s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .spin svg { animation-duration: 2.4s; } }
+
+  .tooltip { position: absolute; padding: 5px 8px; border-radius: 6px; background: var(--popover); box-shadow: var(--shadow-popover); font-size: 12px; white-space: nowrap; }
+  .tooltip span { color: var(--muted-foreground); }
+
+  .popover { position: absolute; width: 288px; padding: 14px; display: flex; flex-direction: column; gap: 10px; border-radius: var(--radius); background: var(--popover); box-shadow: var(--shadow-popover); font-size: 14px; }
+  .popover .title { font-weight: 500; }
+  .popover .muted { color: var(--muted-foreground); font-size: 13px; }
+  .notes { display: flex; flex-direction: column; gap: 8px; max-height: 150px; overflow-y: auto; padding-right: 2px; scrollbar-width: thin; scrollbar-color: var(--input) transparent; }
+  .notes h4 { margin: 0 0 2px; font-size: 12px; font-weight: 500; color: var(--muted-foreground); }
+  .notes ul { margin: 0; padding-left: 16px; font-size: 13px; }
+  .notes li + li { margin-top: 2px; }
+  .button { height: 32px; border-radius: 8px; border: 0; font: inherit; font-weight: 500; background: var(--primary); color: var(--primary-foreground); }
+  .button[disabled] { opacity: 0.5; }
+  .button.outline { background: none; color: var(--foreground); box-shadow: inset 0 0 0 1px var(--input); }
+  .progress { height: 4px; border-radius: 2px; background: var(--input); overflow: hidden; }
+  .progress i { display: block; height: 100%; width: 37%; background: var(--primary); border-radius: inherit; }
+  .row { display: flex; justify-content: space-between; align-items: center; }
+
+  /* Settings */
+  .settings { flex: 1; margin: 8px; border: 1px solid var(--border); border-radius: 12px; background: var(--background); padding: 20px; }
+  .settings h3 { margin: 0 0 10px; font-size: 13px; font-weight: 500; color: var(--muted-foreground); }
+  .card { border: 1px solid var(--border); border-radius: 10px; }
+  .card .row { padding: 12px 14px; }
+  .card .row + .row { border-top: 1px solid var(--border); }
+  .card small { display: block; color: var(--muted-foreground); font-size: 13px; }
+</style>
+</head>
+<body>
+<h1>Update button</h1>
+<p class="lede">CMG-16 step 5. Every state of the update button in the sidebar footer, plus the version in Settings. The popover opens on hover, as in T3 Code. Placement A puts it to the right of the sidebar and B above the button.</p>
+
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="gear" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="refresh" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></symbol>
+</svg>
+
+<template id="footer">
+  <div class="footer">
+    <div class="link"><svg><use href="#gear"/></svg>Settings</div>
+    <button class="icon-button" aria-label="Check for updates"><svg><use href="#refresh"/></svg></button>
+  </div>
+</template>
+
+<div class="grid" id="grid"></div>
+
+<script>
+  const notes = `
+    <div class="notes">
+      <div><h4>Features</h4><ul><li>Check for updates from the sidebar</li><li>Show the app version in Settings</li></ul></div>
+      <div><h4>Bug fixes</h4><ul><li>Keep the pill above full-screen apps</li><li>Paste long dictations in one piece</li></ul></div>
+    </div>`
+
+  const header = `<div><div class="title">OpenYap 0.1.1 is available</div><div class="muted">You have 0.1.0</div></div>`
+
+  // Each case: button class, dot, overlay HTML and where the overlay sits.
+  const cases = [
+    { name: 'Idle', note: 'Muted icon. Hover shows a tooltip with the last check.', hover: true,
+      overlay: `<div class="tooltip" style="left:150px;bottom:12px">Check for updates <span>· checked 4 min ago</span></div>` },
+    { name: 'Checking', note: 'The icon spins while it checks. Clicking again does nothing.', spin: true },
+    { name: 'Up to date', note: 'After a manual check finds nothing, the tooltip says so for a few seconds.', hover: true,
+      overlay: `<div class="tooltip" style="left:150px;bottom:12px">OpenYap is up to date <span>· 0.1.0</span></div>` },
+    { name: 'Available, placement A', note: 'A blue dot. Hover opens the changelog to the right of the sidebar.', dot: 'update', hover: true,
+      overlay: `<div class="popover" style="left:176px;bottom:10px">${header}${notes}<button class="button">Update and restart</button></div>` },
+    { name: 'Available, placement B', note: 'Same popover, opened above the button and aligned to its right edge.', dot: 'update', hover: true,
+      overlay: `<div class="popover" style="left:12px;bottom:52px;width:288px">${header}${notes}<button class="button">Update and restart</button></div>` },
+    { name: 'Downloading', note: 'The popover stays open with progress. The button waits.', dot: 'update', hover: true,
+      overlay: `<div class="popover" style="left:176px;bottom:10px">${header}<div class="progress"><i></i></div><div class="row muted"><span>Downloading</span><span>42 of 115 MB</span></div><button class="button" disabled>Update and restart</button></div>` },
+    { name: 'Waiting for a dictation', note: 'The download is done but a dictation is recording or processing.', dot: 'update', hover: true,
+      overlay: `<div class="popover" style="left:176px;bottom:10px">${header}<div class="muted">OpenYap restarts when your dictation finishes.</div><button class="button" disabled>Update and restart</button></div>` },
+    { name: 'Installing', note: 'The app is about to quit. Nothing is clickable.', spin: true, dot: 'update', hover: true,
+      overlay: `<div class="popover" style="left:176px;bottom:10px">${header}<div class="muted">Restarting OpenYap…</div></div>` },
+    { name: 'Error', note: 'A red dot. The popover names what failed and retries that step.', dot: 'error', hover: true,
+      overlay: `<div class="popover" style="left:176px;bottom:10px"><div><div class="title">Couldn’t download the update</div><div class="muted">The connection to github.com was lost.</div></div><button class="button outline">Try again</button></div>` },
+    { name: 'Development build', note: 'Updates are off when running from source, so the button is hidden.', hidden: true },
+  ]
+
+  const grid = document.getElementById('grid')
+  const footer = document.getElementById('footer')
+
+  // Show only some cases when the page sets window.PART ('popovers' or 'rest').
+  const part = window.PART
+  const isPopover = (c) => c.overlay?.includes('popover') ?? false
+  for (const c of cases) {
+    if (part === 'popovers' && !isPopover(c)) continue
+    if (part === 'rest' && isPopover(c)) continue
+    const card = document.createElement('section')
+    card.className = 'case'
+    card.innerHTML = `<header><b>${c.name}</b><p>${c.note}</p></header><div class="stage"><div class="sidebar"></div><div class="inset"></div></div>`
+    const row = footer.content.cloneNode(true)
+    const button = row.querySelector('.icon-button')
+    if (c.hidden) button.remove()
+    if (c.spin) button.classList.add('spin')
+    if (c.hover) button.classList.add('hover')
+    if (c.dot) button.insertAdjacentHTML('beforeend', `<span class="dot ${c.dot === 'error' ? 'error' : ''}"></span>`)
+    card.querySelector('.sidebar').append(row)
+    if (!isPopover(c)) card.querySelector('.stage').style.height = '96px'
+    if (c.overlay) card.querySelector('.stage').insertAdjacentHTML('beforeend', c.overlay)
+    grid.append(card)
+  }
+
+  const settings = document.createElement('section')
+  settings.className = 'case'
+  settings.innerHTML = `<header><b>Settings, About</b><p>The last section of Settings. The version, and the same check as the sidebar button.</p></header>
+    <div class="stage" style="height:200px"><div class="settings"><h3>About</h3><div class="card">
+      <div class="row"><div>Version<small>OpenYap 0.1.0</small></div><button class="button outline" style="padding:0 12px">Check for updates</button></div>
+    </div></div></div>`
+  if (part !== 'popovers') grid.append(settings)
+</script>
+</body>
+</html>

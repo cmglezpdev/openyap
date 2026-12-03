@@ -8,7 +8,7 @@ const shared = { '@shared': resolve('src/shared') }
 export default defineConfig({
   main: {
     resolve: { alias: { ...shared, '@main': resolve('src/main') } },
-    build: { rolldownOptions: { external: ['node:sqlite'] } },
+    build: { rolldownOptions: { external: ['node:sqlite'] }, externalizeDeps: false },
   },
   preload: {
     resolve: { alias: shared },

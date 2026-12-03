@@ -1,0 +1,4 @@
+- dialog "OpenYap 0.1.1 is available":
+  - heading "OpenYap 0.1.1 is available" [level=2]
+  - paragraph: You have 0.1.0
+  - status: Restarting OpenYap…
