@@ -1,0 +1,16 @@
+- main:
+  - heading "Welcome to OpenYap" [level=2]
+  - tabpanel "Cleanup":
+    - heading "Your words, cleaned up." [level=1]
+    - paragraph: An optional cleanup model adds punctuation and removes filler words.
+    - text: Cleanup, optional
+    - paragraph: um lets move the launch to thursday
+    - paragraph: Let's move the launch to Thursday.
+    - paragraph: Option + D to start and stop. Hold Right Option to speak.
+  - tablist "About OpenYap":
+    - tab "What it does"
+    - tab "Cleanup" [selected]
+    - tab "Dictionary"
+    - tab "Your own key"
+  - button "Back"
+  - button "Continue"

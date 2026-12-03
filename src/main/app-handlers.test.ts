@@ -44,6 +44,8 @@ function createAppHandlers(
     | 'historyManagement'
     | 'updater'
     | 'version'
+    | 'microphone'
+    | 'toggleDictation'
   > &
     Partial<Pick<Parameters<typeof buildAppHandlers>[0], 'updater' | 'version'>>,
 ) {
@@ -76,6 +78,8 @@ function createAppHandlers(
       checkForUpdate() {},
       installUpdate() {},
     },
+    microphone: { get: () => 'granted', request: async () => true },
+    toggleDictation() {},
     ...deps,
     history,
     historyWarning,

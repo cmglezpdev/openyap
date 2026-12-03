@@ -82,6 +82,8 @@ async function harness(
       checkForUpdate() {},
       installUpdate() {},
     },
+    microphone: { get: () => 'granted', request: async () => true },
+    toggleDictation() {},
     settings,
     secrets,
     providers,

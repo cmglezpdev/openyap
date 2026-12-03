@@ -1,38 +1,41 @@
-# Accessibility onboarding
+# Setup checklist
 
-Accessibility onboarding explains why OpenYap needs Accessibility permission, opens the macOS permission request, and switches to the app by itself once the permission is granted. If the permission is lost later, the app stays open and shows a banner instead.
+A first launch teaches dictation, then guides Microphone, Accessibility, API key, models, and a first dictation. Permissions update live. The key and speech model are required. Finishing or skipping the dictation opens History. A configured install keeps its pages when Accessibility is revoked.
 
 ## Sub-features
 
-- `onboarding-screen` shows the explanation in place of the app while permission is denied, no grant has been seen since the window loaded, and no Transcription model is saved.
-- `onboarding-request` asks macOS for the permission from the `Allow Accessibility` button without showing an error.
-- `onboarding-handoff` replaces the screen with the app within about a second of the grant. The page is Speech to text on a first launch and History once a Transcription model is saved.
-- `onboarding-banner` keeps the app open when the permission is revoked after a grant, and shows `OpenYap cannot paste without Accessibility permission. Your dictations stay in History, where you can copy them.` with its own `Allow Accessibility` button.
+- `onboarding-intro` has What it does, Cleanup, Dictionary, and Your own key tabs. Shortcut labels come from the saved hotkeys.
+- `onboarding-permissions` checks both permissions every 500 ms while visible, and on focus or visibility changes. Microphone grants start a real level meter; leaving the step stops its tracks.
+- `onboarding-provider` reuses the API key form and model pages. Saving a model keeps the wizard open.
+- `onboarding-try` focuses a textarea and starts or stops the real pill pipeline. Key and speech model are required before it unlocks.
+- `onboarding-banner` leaves pages and drafts in place after Accessibility is revoked.
 
 ## How to get to it (user POV)
 
-- Open OpenYap on a Mac where it has no Accessibility permission and no Transcription model is saved. The onboarding screen shows.
-- Remove OpenYap from System Settings → Privacy & Security → Accessibility while it runs. The banner shows above the current page.
+- Launch OpenYap without a saved speech to text model. The dashboard opens on the intro.
+- Select Your own key, then Set up OpenYap, or continue through every intro tab.
+- Use Continue or a checklist row to move between setup steps. Skip for now is available only after the required provider setup.
+- Revoke Accessibility after setup to see the existing warning above the current page.
 
 ## Driving it with control-openyap
 
-Preconditions:
+Preconditions: build, then `$C launch --accessibility denied --microphone not-determined`, and `$C doctor`. Keep the returned provider URL as `$URL`. The instance stays hidden and muted.
 
-- `$C launch --accessibility denied` and `$C doctor` reports `ok: true` with `accessibility: denied`.
-
-- **Screen.** Run `$C wait --text "Let OpenYap paste where you type"`, `$C count --role heading --name "Speech to text"`, and `$C count --role link --name History`. The text is visible and both counts are `0`. Capture `$C screenshot --path onboarding/denied.png` and `$C snapshot --path onboarding/denied.aria.txt`.
-- **Request.** Click the button. Run `$C click --role button --name "Allow Accessibility"`. `$C count --role alert` returns `0`.
-- **Grant.** Stand in for the user enabling OpenYap in System Settings. Run `$C set-accessibility --value granted`.
-- **Handoff.** Run `$C wait --role heading --name "Speech to text"` and `$C wait --text "Let OpenYap paste where you type" --state hidden`. Both pass with no reload. Capture `$C screenshot --path onboarding/granted.png --full-page`.
-- **Revoke.** Run `$C set-accessibility --value denied`, then `$C wait --text "OpenYap cannot paste without Accessibility permission" --loose`. The banner appears. `$C count --text "Let OpenYap paste where you type"` returns `0` and `$C count --role heading --name "Speech to text"` returns `1`: the onboarding screen does not return. Capture `$C screenshot --path onboarding/revoked-banner.png --full-page`.
-- **Grant again.** Run `$C set-accessibility --value granted`, then `$C wait --text "OpenYap cannot paste without Accessibility permission" --loose --state hidden`. The banner goes away.
-- **Proof.** The three screenshots and the waits in `actions.jsonl` show the handoff and the banner.
+- **Intro.** Run `$C windows` immediately to record that OpenYap opened at launch. Capture `$C screenshot --path onboarding/intro.png`. Click each of the four tabs by role and name, then `$C click --role button --name "Set up OpenYap"` from Your own key.
+- **Microphone.** Capture Not asked. Run `$C click --role button --name "Allow microphone"`, `$C set-microphone --value denied`, and `$C wait --role button --name "Microphone Denied"`. Capture the denial. Click Open Microphone settings, run `$C set-microphone --value granted`, and wait for the progressbar Microphone level. Capture the moving meter, then click Continue.
+- **Accessibility.** Click Allow Accessibility and wait for the button Accessibility Waiting. Capture it. Run `$C set-accessibility --value granted` and wait for Accessibility Done. Capture it, then click Continue.
+- **Key.** Continue is disabled. Select OpenAI-compatible, fill Name, API key, and Base URL with a fixture key and `$URL`, then click Add key. Wait for API key Done and click Continue.
+- **Models.** Continue stays disabled until a speech model is saved. Click the radio `whisper-1, OpenAI, No price listed`; wait for Models Done. Optionally choose Cleanup, optional and the radio `Cleanup, Other, No price listed`. Click Continue. The wizard must still be present after each save.
+- **Dictation.** Click Start / stop dictation, run `$C wait-audio`, and capture the main window and recording pill. Click Start / stop dictation again and run `$C sessions --wait-state delivered`. Read `$C requests`, `$C settings`, and `$C files`. The textarea stays empty in clipboard-only mode. Capture it, then click Skip for now and wait for the History heading.
+- **Revoke.** Run `$C set-accessibility --value denied` and wait for the text `OpenYap cannot paste without Accessibility permission` with `--loose`. The History page remains. Grant again and wait for the warning to disappear.
+- **Window lifecycle.** The first recording primes the tray capture. Run `$C close-window`, `$C windows`, `$C tray --id open`, and `$C windows`. The same main window hides and reopens.
+- **Sizes and proof.** Use `$C resize --width 780 --height 540` and `$C resize --width 1200 --height 860` while driving setup. Capture each step and an ARIA snapshot. Keep actions.jsonl and final-state.json, then stop the instance.
 
 ## Gotchas
 
-- Proven through `control-openyap` on commit `2677182`: every bullet above. The History handoff for a user with a saved Transcription model follows `tests/e2e/onboarding.spec.ts` and has not been run through this driver.
-- The grant is simulated. This instance never opens the macOS permission prompt and never reads the real Accessibility state, so it cannot prove the System Settings round trip. Say so in the report.
-- The button is disabled until the first permission check returns. Wait for the text before clicking.
-- The app checks the permission every 500 ms. Use `wait`, not an immediate `count`, after `set-accessibility`.
-- The banner has role `status`, and so do the `Saved` marks and other status lines on the pages. `$C wait --role status` on the main window can match several elements and fail. Wait on the banner text with `--text ... --loose`, as above.
-- Do not use `tccutil` or change real Accessibility permissions on the user's Mac to test this.
+- The native grants are simulated. This verifies the UI and live polling, not the real macOS dialogs or System Settings round trip. Do not change the user's real permissions.
+- The microphone is Chromium's fake tone, the provider is local, and paste is clipboard-only. This run cannot prove global hotkeys firing or real paste into the textarea or another app. Do not insert canned text into the textarea and describe it as a paste proof.
+- Both finish paths require a key and speech model. Finish setup also requires text in the textarea. Use Skip for now in this hidden instance.
+- Models scroll at the minimum size; the setup footer stays visible.
+- The button names of checklist rows include their derived status, for example Microphone Done. Wait for that name after a simulated grant.
+- Proven with screenshots and action logs under docs/evidence/onboarding. The e2e onboarding spec also checks that the meter's tracks end when leaving Microphone.

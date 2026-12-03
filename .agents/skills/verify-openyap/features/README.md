@@ -46,7 +46,7 @@ Keep implementation details out of the map. Name only user paths, stable handles
 - [Dictation](./dictation.md) covers record, confirm, transcription, cleanup, delivery, cancel, and overlapping recordings.
 - [Models and API keys](./model-settings.md) covers named keys, the key of a role, the model list, choosing, typing and removing a model.
 - [Hotkeys](./hotkeys.md) covers recording, rejecting, clearing, and persisting the Toggle and Hold shortcuts.
-- [Accessibility onboarding](./onboarding.md) covers the permission screen, its handoff to the app, and the banner after a revoke.
+- [Setup checklist](./onboarding.md) covers the intro, live permissions, required provider setup, a first dictation, and the banner after a revoke.
 - [Pill states and position](./pill.md) covers the disabled pill, setup and error notices, and dragging the pill.
 - [History](./history.md) covers failed dictation retry, redo, copy, expand, live updates, and audio retention.
 - [Dictionary](./dictionary.md) covers add, duplicate rejection, immediate save, and remove.

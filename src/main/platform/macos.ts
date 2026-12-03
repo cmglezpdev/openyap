@@ -1,7 +1,9 @@
+import { microphoneAccess } from '@shared/app-ipc'
+import type { MicrophoneAccess } from '@shared/app-ipc'
 import type { ProjectRule } from '@shared/project-rules'
 import { spawn } from 'node:child_process'
 import { join } from 'node:path'
-import { app, systemPreferences } from 'electron'
+import { app, shell, systemPreferences } from 'electron'
 import { createHelperProcess } from './helper-process'
 import { mediaPlaying } from './media-playing'
 import { projectFor } from './project-rules'
@@ -57,4 +59,32 @@ export function createMacosPlatform(getRules: () => readonly ProjectRule[] = () 
     },
     dispose: helper.dispose,
   }
+}
+
+export function getMicrophone(): MicrophoneAccess {
+  if (!app.isPackaged && process.env.OPENYAP_MICROPHONE)
+    return microphoneAccess.parse(process.env.OPENYAP_MICROPHONE)
+
+  if (process.platform !== 'darwin') return 'granted'
+
+  const status = systemPreferences.getMediaAccessStatus('microphone')
+
+  // An unknown status counts as not asked, so setup offers the system prompt.
+  return status === 'unknown' ? 'not-determined' : status
+}
+
+export async function requestMicrophone(): Promise<boolean> {
+  if (!app.isPackaged && process.env.OPENYAP_MICROPHONE) return getMicrophone() === 'granted'
+
+  if (process.platform !== 'darwin') return true
+  if (getMicrophone() === 'not-determined') return systemPreferences.askForMediaAccess('microphone')
+  if (getMicrophone() === 'granted') return true
+  // An administrator sets a restricted status, and System Settings cannot change it.
+  if (getMicrophone() === 'restricted') return false
+
+  await shell.openExternal(
+    'x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone',
+  )
+
+  return false
 }

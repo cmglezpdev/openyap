@@ -24,6 +24,8 @@ export function createAppHandlers({
   secrets,
   providers,
   platform,
+  microphone,
+  toggleDictation,
   hotkeys,
   history,
   historyWarning,
@@ -34,6 +36,8 @@ export function createAppHandlers({
   updater,
   version,
 }: {
+  microphone: { get(): RequestOutput<'getMicrophone'>; request(): Promise<boolean> }
+  toggleDictation(): void
   platform: Pick<Platform, 'accessibility' | 'requestAccessibility'>
   hotkeys: { suspend(suspended: boolean): void }
   settings: SettingsStore
@@ -125,6 +129,13 @@ export function createAppHandlers({
       updater.installUpdate()
     },
     getSettings,
+    async getMicrophone() {
+      return microphone.get()
+    },
+    requestMicrophone: microphone.request,
+    async toggleDictation() {
+      toggleDictation()
+    },
     async getAccessibility() {
       return platform.accessibility()
     },

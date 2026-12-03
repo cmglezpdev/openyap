@@ -4,7 +4,9 @@ import { Shell } from './Shell'
 import { Page } from './components/page'
 import { Alert, AlertAction, AlertDescription } from './components/ui/alert'
 import { Button } from './components/ui/button'
-import { Card, CardContent, CardHeader, CardTitle } from './components/ui/card'
+import { Toaster } from './components/ui/sonner'
+import { Onboarding } from './onboarding/Onboarding'
+import { usePermissions } from './onboarding/use-permissions'
 import { appPage } from '@shared/app-ipc'
 import type { AppEventPayload } from '@shared/app-ipc'
 import { closePopups } from '@/lib/close-popups'
@@ -33,13 +35,14 @@ const hashPage = () => appPage.safeParse(location.hash.slice(1)).data ?? null
 
 export function App() {
   const { settings, error: settingsError } = useSettings()
-  const [accessibility, setAccessibility] = useState<'granted' | 'denied' | null>(null)
+  const permissions = usePermissions()
+  const { accessibility, requestAccessibility, error } = permissions
   // The first answer stays, so clearing the model later does not bring onboarding back.
   const [configured, setConfigured] = useState<boolean | null>(null)
-  const [granted, setGranted] = useState(false)
+  const [finished, setFinished] = useState(false)
   const [page, setPage] = useState(hashPage)
   const [visited, setVisited] = useState<Set<AppPage>>(new Set())
-  const showPages = granted || configured
+  const showPages = finished || configured
 
   if (configured === null && (settings || settingsError))
     setConfigured(settings ? settings.models.transcription !== null : false)
@@ -68,59 +71,8 @@ export function App() {
   }, [])
 
   useEffect(() => {
-    if (configured !== null && !hashPage()) location.hash = configured ? 'history' : 'speech'
+    if (configured && !hashPage()) location.hash = 'history'
   }, [configured])
-
-  const [error, setError] = useState('')
-
-  useEffect(() => {
-    let active = true
-
-    async function refresh(): Promise<void> {
-      if (document.hidden) return
-
-      try {
-        const reply = await window.openyapApp.getAccessibility()
-
-        if (!active) return
-        if (reply.ok) {
-          setAccessibility(reply.value)
-          if (reply.value === 'granted') setGranted(true)
-        } else setError(reply.error)
-      } catch {
-        if (active) setError('Could not check Accessibility permission')
-      }
-    }
-
-    void refresh()
-
-    const timer = setInterval(() => {
-      void refresh()
-    }, 500)
-
-    const visible = (): void => {
-      void refresh()
-    }
-
-    document.addEventListener('visibilitychange', visible)
-
-    return () => {
-      active = false
-      clearInterval(timer)
-      document.removeEventListener('visibilitychange', visible)
-    }
-  }, [])
-
-  function requestAccessibility(): void {
-    void window.openyapApp
-      .requestAccessibility()
-      .then((reply) => {
-        if (!reply.ok) setError(reply.error)
-      })
-      .catch(() => {
-        setError('Could not request Accessibility permission')
-      })
-  }
 
   const problem = error || settingsError
 
@@ -131,63 +83,56 @@ export function App() {
   )
 
   // Losing the permission later must not take history or an unsaved draft away.
-  if (showPages)
-    return (
-      <Shell page={page}>
-        {(accessibility === 'denied' || alert) && (
-          <div className="space-y-2 px-(--gutter) pt-1 pb-2">
-            {accessibility === 'denied' && (
-              <Alert role="status">
-                <AlertDescription>
-                  OpenYap cannot paste without Accessibility permission. Your dictations stay in
-                  History, where you can copy them.
-                </AlertDescription>
-                <AlertAction>
-                  <Button variant="secondary" onClick={requestAccessibility}>
-                    Allow Accessibility
-                  </Button>
-                </AlertAction>
-              </Alert>
-            )}
-            {alert}
-          </div>
-        )}
-        {appPage.options.map((name) => {
-          const Content = pages[name]
-
-          return (
-            visited.has(name) && (
-              <Page key={name} active={page === name}>
-                <Content />
-              </Page>
-            )
-          )
-        })}
-      </Shell>
-    )
-
-  return (
-    <main className="onboarding flex min-h-screen items-center justify-center p-8">
-      <div className="window-drag" aria-hidden="true" />
-      <Card className="w-full max-w-lg">
-        <CardHeader>
-          <CardTitle>Let OpenYap paste where you type</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-5">
-          <p className="text-sm text-muted-foreground">
-            OpenYap needs Accessibility permission to paste your dictated words into the focused app
-            and read its window title to identify the project.
-          </p>
-          <p className="text-sm text-muted-foreground">
-            Allow OpenYap in System Settings → Privacy &amp; Security → Accessibility. This window
-            continues automatically when permission is granted.
-          </p>
-          <Button disabled={accessibility === null} onClick={requestAccessibility}>
-            Allow Accessibility
-          </Button>
+  const content = showPages ? (
+    <Shell page={page}>
+      {(accessibility === 'denied' || alert) && (
+        <div className="space-y-2 px-(--gutter) pt-1 pb-2">
+          {accessibility === 'denied' && (
+            <Alert role="status">
+              <AlertDescription>
+                OpenYap cannot paste without Accessibility permission. Your dictations stay in
+                History, where you can copy them.
+              </AlertDescription>
+              <AlertAction>
+                <Button variant="secondary" onClick={requestAccessibility}>
+                  Allow Accessibility
+                </Button>
+              </AlertAction>
+            </Alert>
+          )}
           {alert}
-        </CardContent>
-      </Card>
-    </main>
+        </div>
+      )}
+      {appPage.options.map((name) => {
+        const Content = pages[name]
+
+        return (
+          visited.has(name) && (
+            <Page key={name} active={page === name}>
+              <Content />
+            </Page>
+          )
+        )
+      })}
+    </Shell>
+  ) : settings ? (
+    <Onboarding
+      settings={settings}
+      permissions={permissions}
+      onFinish={() => {
+        location.hash = 'history'
+        setFinished(true)
+      }}
+    />
+  ) : (
+    <main>{alert}</main>
+  )
+
+  // Setup keeps Continue and Skip at the bottom right, where a toast would take their clicks.
+  return (
+    <>
+      {content}
+      <Toaster offset={showPages ? undefined : { bottom: 96 }} />
+    </>
   )
 }

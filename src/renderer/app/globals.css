@@ -17,6 +17,7 @@
 }
 
 @theme inline {
+  --color-success: var(--success);
   --color-raw: var(--raw);
   --color-raw-surface: var(--raw-surface);
   --color-surface: var(--surface);
@@ -90,6 +91,7 @@
 }
 
 :root {
+  --success: oklch(0.8 0.15 158);
   --raw: oklch(0.79 0.13 75);
   --raw-surface: color-mix(in oklab, var(--raw) 6%, var(--surface));
   --surface: color-mix(in oklab, var(--foreground) 4%, var(--card));
@@ -338,9 +340,6 @@ body {
     sans-serif;
   -webkit-font-smoothing: antialiased;
 }
-.onboarding {
-  background: var(--window-texture), var(--window-background);
-}
 .window-drag {
   position: absolute;
   inset: 0 0 auto;
@@ -367,9 +366,6 @@ textarea,
 }
 .shell-page[hidden] {
   display: none;
-}
-.onboarding {
-  padding-top: 64px;
 }
 .theme-preview {
   height: 70px;

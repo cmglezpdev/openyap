@@ -269,8 +269,14 @@ test('dashboard shows notify the updater and native before-quit-for-update lets 
   expect(preventDefault).not.toHaveBeenCalled()
 })
 
-test('visibility listeners follow the window as it opens, hides, and closes for good', () => {
+test('visibility listeners follow the window even when native show and hide events are absent', () => {
   const { main, window } = loaded()
+  const emit = window.emit.bind(window)
+
+  vi.spyOn(window, 'emit').mockImplementation((event, ...args) =>
+    event === 'show' || event === 'hide' ? false : emit(event, ...args),
+  )
+
   const seen: boolean[] = []
 
   main.onVisibility(() => seen.push(main.visible()))

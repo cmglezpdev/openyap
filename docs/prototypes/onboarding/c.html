@@ -1,0 +1,1121 @@
+<!doctype html>
+<html lang="en" data-theme="gradient">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>OpenYap onboarding C: Learn by doing (throwaway)</title>
+    <style>
+      /* Tokens copied from src/renderer/app/globals.css (:root and [data-theme='gradient']). */
+      :root {
+        color-scheme: dark;
+        --radius: 0.625rem;
+        --background: #0a0a0a;
+        --foreground: oklch(0.985 0 0);
+        --card: oklch(0.205 0 0);
+        --popover: oklch(0.205 0 0);
+        --primary: oklch(0.922 0 0);
+        --primary-foreground: oklch(0.205 0 0);
+        --secondary: oklch(0.269 0 0);
+        --muted: oklch(0.269 0 0);
+        --muted-foreground: oklch(0.708 0 0);
+        --accent: oklch(0.269 0 0);
+        --destructive: oklch(0.704 0.191 22.216);
+        --border: oklch(1 0 0 / 10%);
+        --input: oklch(1 0 0 / 15%);
+        --ring: oklch(0.556 0 0);
+        --raw: oklch(0.79 0.13 75);
+        --surface: color-mix(in oklab, var(--foreground) 4%, var(--card));
+      }
+      :root,
+      [data-theme='gradient'] {
+        --background: #151515;
+        --window-background: radial-gradient(85% 95% at 0% 0%, #292929 0%, #191919 42%, #0c0c0c 100%);
+        --card: #161616;
+        --popover: #202020;
+        --selected: oklch(1 0 0 / 9%);
+        --edge-hint: oklch(1 0 0 / 28%);
+        --shell-shadow: oklch(0 0 0 / 25%);
+        --floating-shadow: oklch(0 0 0 / 60%);
+        --preview-close: #ff5f57;
+        --preview-minimize: #febc2e;
+        --preview-maximize: #28c840;
+        --out: cubic-bezier(0.16, 1, 0.3, 1);
+        --spring-soft: linear(0, 0.12 5%, 0.4 12%, 0.78 23%, 0.98 35%, 1.045 46%, 1.025 60%, 0.997 78%, 1);
+        --spring: linear(
+          0, 0.009, 0.035 2.1%, 0.141 4.4%, 0.723 12.9%, 0.938 16.7%, 1.017, 1.077, 1.121, 1.149 24.3%,
+          1.159, 1.163, 1.161, 1.154 29.9%, 1.129 32.8%, 1.051 39.6%, 1.017 43.1%, 0.991, 0.977 51%,
+          0.974 53.8%, 0.975 57.1%, 0.997 69.8%, 1.003 76.9%, 1.004 83.8%, 1
+        );
+        /* Prototype-only additions, still tokens. Pill values from src/renderer/pill/pill.css. */
+        --ok: oklch(0.8 0.14 155);
+        --pill-bg: #0b0b0b;
+        --pill-border: #ffffff24;
+        --pill-fg: #ededed;
+        --pill-muted: #a8a8a8;
+        --pill-dim: #6f6f6f;
+        --pill-control: #2a2a2a;
+        --pill-bar: #f2f2f2;
+        --pill-shadow: #00000066;
+        --scrim: oklch(0 0 0 / 45%);
+        --shadow-floating: 0 0 0 1px var(--border), 0 18px 44px var(--floating-shadow);
+        --shadow-dialog: 0 0 0 1px color-mix(in oklab, var(--foreground) 10%, transparent), 0 24px 60px var(--floating-shadow);
+      }
+      * { box-sizing: border-box; }
+      html, body { height: 100%; margin: 0; overflow: hidden; }
+      body {
+        background: var(--background);
+        color: var(--foreground);
+        font: 14px/1.45 -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+      button, input { font: inherit; color: inherit; }
+      :focus { outline: none; }
+      :focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+
+      /* ---------- shadcn-like parts: Button, Badge, Input, Kbd, Tabs, Switch ---------- */
+      .btn {
+        display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+        height: 32px; padding: 0 12px; border: 0; border-radius: calc(var(--radius) * 0.8);
+        background: var(--primary); color: var(--primary-foreground);
+        font-size: 13px; font-weight: 500; white-space: nowrap; cursor: pointer;
+        transition: scale 480ms var(--spring-soft), background-color 160ms, color 160ms, opacity 160ms;
+      }
+      .btn:active:not(:disabled) { scale: 0.96; transition-duration: 80ms; transition-timing-function: var(--out); }
+      .btn:disabled { opacity: 0.45; cursor: default; }
+      .btn.ghost { background: transparent; color: var(--muted-foreground); }
+      .btn.ghost:hover:not(:disabled) { background: var(--selected); color: var(--foreground); }
+      .btn.outline { background: transparent; color: var(--foreground); box-shadow: inset 0 0 0 1px var(--input); }
+      .btn.outline:hover { background: var(--selected); }
+      .btn.sm { height: 28px; padding: 0 10px; font-size: 12px; }
+      .btn.icon { width: 28px; height: 28px; padding: 0; }
+      .btn.block { width: 100%; }
+      .btn svg { width: 14px; height: 14px; }
+      .link { border: 0; background: none; padding: 0; color: var(--muted-foreground); font-size: 12px; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+      .link:hover { color: var(--foreground); }
+      .badge {
+        display: inline-flex; align-items: center; gap: 4px; height: 20px; padding: 0 7px;
+        border-radius: 999px; box-shadow: inset 0 0 0 1px var(--border);
+        color: var(--muted-foreground); font-size: 11px; font-weight: 500; white-space: nowrap;
+      }
+      .badge.solid { background: var(--secondary); color: var(--foreground); box-shadow: none; }
+      .kbd {
+        display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 20px; padding: 0 5px;
+        border-radius: 5px; background: var(--secondary); box-shadow: inset 0 -1px 0 var(--border), 0 0 0 1px var(--border);
+        color: var(--foreground); font: 500 11px/1 -apple-system, BlinkMacSystemFont, sans-serif;
+        transition: scale 480ms var(--spring-soft), background-color 120ms;
+      }
+      .kbd.down { scale: 0.9; background: var(--primary); color: var(--primary-foreground); transition-duration: 80ms; }
+      .field { display: grid; gap: 6px; }
+      .field > label { font-size: 12px; font-weight: 500; color: var(--muted-foreground); }
+      .input {
+        height: 34px; width: 100%; padding: 0 10px; border-radius: calc(var(--radius) * 0.8);
+        border: 1px solid var(--input); background: transparent; font-size: 13px;
+        transition: border-color 160ms, box-shadow 160ms;
+      }
+      .input::placeholder { color: color-mix(in oklab, var(--muted-foreground) 70%, transparent); }
+      .input:focus-visible { outline: none; border-color: var(--ring); box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 40%, transparent); }
+      .tabs { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 2px; padding: 3px; border-radius: var(--radius); background: var(--muted); }
+      .tab {
+        display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 28px;
+        border: 0; border-radius: calc(var(--radius) * 0.7); background: transparent; color: var(--muted-foreground);
+        font-size: 12px; font-weight: 500; cursor: pointer; transition: background-color 160ms, color 160ms, box-shadow 160ms;
+      }
+      .tab[aria-selected='true'] { background: var(--card); color: var(--foreground); box-shadow: 0 0 0 1px var(--border), 0 1px 3px var(--shell-shadow); }
+      .tab svg { width: 13px; height: 13px; }
+      .switch {
+        position: relative; width: 32px; height: 18px; flex-shrink: 0; border: 0; border-radius: 999px;
+        background: var(--input); cursor: pointer; transition: background-color 200ms;
+      }
+      .switch::after {
+        content: ''; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%;
+        background: var(--foreground); transition: translate 420ms var(--spring-soft);
+      }
+      .switch[aria-checked='true'] { background: var(--ok); }
+      .switch[aria-checked='true']::after { translate: 14px 0; }
+      .shimmer {
+        color: transparent;
+        background: linear-gradient(90deg, var(--muted-foreground) 0 35%, var(--foreground) 50%, var(--muted-foreground) 65% 100%) 0 0 / 250% 100%;
+        background-clip: text; -webkit-background-clip: text;
+        animation: shimmer 1.6s linear infinite;
+      }
+
+      /* ---------- window ---------- */
+      .win { position: relative; height: 100%; overflow: hidden; background: var(--window-background); min-width: 0; }
+      .titlebar { position: absolute; inset: 0 0 auto; height: 44px; display: flex; align-items: center; padding: 0 16px; z-index: 10; }
+      .lights { display: flex; gap: 8px; }
+      .lights i { width: 12px; height: 12px; border-radius: 50%; background: var(--preview-close); }
+      .lights i:nth-child(2) { background: var(--preview-minimize); }
+      .lights i:nth-child(3) { background: var(--preview-maximize); }
+      .wtitle { position: absolute; left: 50%; translate: -50% 0; font-size: 12px; color: var(--muted-foreground); font-weight: 500; }
+
+      /* Prototype control: dashed and amber so nobody mistakes it for product UI. */
+      .proto { margin-left: auto; position: relative; font-size: 12px; }
+      .proto > summary {
+        list-style: none; cursor: pointer; height: 24px; display: inline-flex; align-items: center; gap: 6px; padding: 0 9px;
+        border-radius: 999px; border: 1px dashed var(--raw); color: var(--raw);
+      }
+      .proto > summary::-webkit-details-marker { display: none; }
+      .proto-menu {
+        position: absolute; right: 0; top: 30px; width: 236px; padding: 10px; display: grid; gap: 10px;
+        border-radius: var(--radius); border: 1px dashed var(--raw); background: var(--popover); box-shadow: var(--shadow-floating);
+        animation: popup 420ms var(--spring-soft); transform-origin: top right;
+      }
+      .proto-menu b { display: block; font-size: 11px; font-weight: 500; color: var(--muted-foreground); margin-bottom: 4px; }
+      .seg { display: flex; flex-wrap: wrap; gap: 4px; }
+      .seg button { height: 24px; padding: 0 8px; border-radius: 6px; border: 1px solid var(--border); background: transparent; color: var(--muted-foreground); font-size: 11px; cursor: pointer; }
+      .seg button[aria-pressed='true'] { background: var(--primary); color: var(--primary-foreground); border-color: transparent; }
+      .proto-menu select { width: 100%; height: 26px; border-radius: 6px; border: 1px solid var(--border); background: var(--card); font-size: 12px; }
+
+      /* ---------- playground document ---------- */
+      .doc {
+        position: absolute; inset: 44px 12px 12px; display: flex; flex-direction: column;
+        border-radius: calc(var(--radius) * 1.4); background: var(--card); box-shadow: 0 0 0 1px var(--border), 0 8px 24px var(--shell-shadow);
+        overflow: hidden;
+      }
+      .doc-body { flex: 1; min-height: 0; overflow: auto; padding: 40px 32px 90px; scrollbar-width: thin; scrollbar-color: var(--input) transparent; }
+      .doc-inner { max-width: 600px; margin: 0 auto; }
+      .doc-meta { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted-foreground); margin-bottom: 10px; }
+      .doc h1 { margin: 0 0 18px; font-size: 20px; line-height: 1.3; font-weight: 600; letter-spacing: -0.01em; }
+      .doc p { margin: 0 0 14px; font-size: 14px; line-height: 1.65; color: color-mix(in oklab, var(--foreground) 88%, transparent); min-height: 1.65em; }
+      .doc p[hidden] { display: none; }
+      .doc p .w { display: inline; animation: word-in 420ms var(--out) backwards; animation-delay: calc(var(--i) * 16ms); }
+      .doc p.fresh { border-radius: 4px; animation: fresh 1600ms var(--out); }
+      .caret { display: inline-block; width: 1.5px; height: 1.15em; margin-left: 1px; vertical-align: -0.2em; background: var(--foreground); }
+      .caret.blink { animation: blink 1.06s steps(1) infinite; }
+      .doc-foot {
+        position: absolute; inset: auto 0 0; height: 52px; display: flex; align-items: center; justify-content: space-between; padding: 0 16px;
+        font-size: 12px; color: var(--muted-foreground);
+        background: linear-gradient(to top, var(--card) 60%, transparent);
+      }
+      .hints { display: inline-flex; align-items: center; gap: 4px; padding: 4px 6px; border-radius: 8px; }
+      .hints .sep { margin: 0 4px; opacity: 0.5; }
+
+      /* ---------- pill (from src/renderer/pill/pill.css) ---------- */
+      .pill-wrap { position: absolute; left: 50%; bottom: 23px; translate: -50% 0; display: flex; flex-direction: column; align-items: center; gap: 6px; z-index: 4; }
+      .capsule {
+        position: relative; overflow: hidden; width: 104px; height: 30px;
+        border: 1px solid var(--pill-border); border-radius: 40px; background: var(--pill-bg); color: var(--pill-fg);
+        box-shadow: 0 2px 8px var(--pill-shadow), inset 0 1px 0 #ffffff12;
+        font: 500 13px -apple-system, BlinkMacSystemFont, sans-serif; user-select: none; cursor: pointer;
+        transition: width 520ms var(--spring), height 520ms var(--spring), transform 160ms var(--out), border-color 200ms;
+      }
+      .capsule[data-state='idle']:hover { transform: scale(1.07); border-color: #ffffff47; }
+      .capsule:active { transform: scale(0.95); }
+      .capsule.pop { animation: pill-pop 700ms var(--spring); }
+      .cc {
+        position: absolute; inset: 0; display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 0 4px;
+        opacity: 0; visibility: hidden; pointer-events: none; transform: scale(0.82);
+        transition: opacity 110ms ease, transform 110ms ease, visibility 0s linear 110ms;
+      }
+      .cc.on { opacity: 1; visibility: visible; pointer-events: auto; transform: none; transition: opacity 160ms ease 90ms, transform 480ms var(--spring) 90ms, visibility 0s; }
+      .cc.idle, .cc.listen { justify-content: center; }
+      .idle-dots { display: flex; gap: 4px; }
+      .idle-dots i { width: 3px; height: 3px; border-radius: 50%; background: var(--pill-dim); }
+      .ctrl { flex-shrink: 0; display: grid; place-items: center; width: 24px; height: 24px; padding: 5px; border: 0; border-radius: 50%; background: var(--pill-control); color: var(--pill-fg); cursor: pointer; }
+      .ctrl svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+      .bars { height: 20px; display: flex; align-items: center; gap: 3px; }
+      .bars i { display: block; width: 3px; height: 18px; border-radius: 3px; background: var(--pill-bar); transform: scaleY(calc(0.16 + var(--v, 0) * 0.84)); }
+      .cc.proc { justify-content: center; padding: 0 13px; }
+      .proc-status { display: inline-flex; align-items: baseline; gap: 2.5px; width: 100%; }
+      .proc-label { flex: 1; white-space: nowrap; color: transparent; background: linear-gradient(90deg, #7d7d7d 0%, #7d7d7d 35%, #fff 50%, #7d7d7d 65%, #7d7d7d 100%) 0 0 / 250% 100%; background-clip: text; -webkit-background-clip: text; animation: shimmer 1.6s linear infinite; }
+      .working { display: flex; gap: 3px; }
+      .working i { width: 3px; height: 3px; border-radius: 50%; background: var(--pill-muted); animation: bounce 900ms var(--out) infinite alternate; }
+      .working i:nth-child(2) { animation-delay: 120ms; }
+      .working i:nth-child(3) { animation-delay: 240ms; }
+      .cc:not(.on) .proc-label, .cc:not(.on) .working i { animation: none; }
+      .pill-notice {
+        display: flex; align-items: center; gap: 7px; padding: 7px 12px 7px 10px; border: 1px solid var(--pill-border); border-radius: 14px;
+        background: var(--pill-bg); color: var(--pill-fg); box-shadow: 0 2px 8px var(--pill-shadow); font: 500 12px/16px -apple-system, BlinkMacSystemFont, sans-serif;
+        transform-origin: 50% 100%; animation: notice-in 520ms var(--spring); white-space: nowrap;
+      }
+      .pill-notice[hidden] { display: none; }
+      .pill-notice svg { width: 14px; height: 14px; fill: none; stroke: var(--ok); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+
+      /* ---------- spotlight ring and coach mark ---------- */
+      .ring {
+        position: absolute; left: 0; top: 0; width: 0; height: 0; z-index: 3; pointer-events: none; border-radius: 12px;
+        box-shadow: 0 0 0 1px var(--edge-hint), 0 0 0 5px color-mix(in oklab, var(--foreground) 6%, transparent);
+        transition: translate 520ms var(--spring-soft), width 520ms var(--spring-soft), height 520ms var(--spring-soft), border-radius 300ms, opacity 200ms;
+      }
+      .coach {
+        position: absolute; left: 0; top: 0; z-index: 9; width: 296px; padding: 12px;
+        border-radius: calc(var(--radius) * 1.4); background: var(--popover); box-shadow: var(--shadow-dialog);
+        transition: translate 560ms var(--spring-soft), opacity 200ms;
+      }
+      .coach[hidden] { display: block; opacity: 0; pointer-events: none; }
+      .coach.enter { animation: popup 420ms var(--spring-soft); }
+      .coach-arrow { position: absolute; width: 12px; height: 12px; background: var(--popover); rotate: 45deg; box-shadow: 1px 1px 0 color-mix(in oklab, var(--foreground) 10%, transparent); transition: left 560ms var(--spring-soft), top 560ms var(--spring-soft); }
+      .coach[data-side='top'] .coach-arrow { bottom: -6px; }
+      .coach[data-side='bottom'] .coach-arrow { top: -6px; rotate: 225deg; }
+      .coach[data-side='left'] .coach-arrow { right: -6px; rotate: -45deg; }
+      .coach[data-side='none'] .coach-arrow { display: none; }
+      .coach-top { display: flex; align-items: center; gap: 8px; height: 20px; margin-bottom: 8px; }
+      .count { font-size: 11px; font-weight: 500; color: var(--muted-foreground); font-variant-numeric: tabular-nums; }
+      .prog { flex: 1; display: flex; gap: 3px; }
+      .prog i { flex: 1; height: 3px; border-radius: 2px; background: var(--muted); transition: background-color 300ms; }
+      .prog i.done { background: color-mix(in oklab, var(--foreground) 55%, transparent); }
+      .prog i.now { background: var(--foreground); }
+      .coach-top .btn.icon { width: 22px; height: 22px; margin: -2px -4px -2px 0; }
+      .coach-body.swap > * { animation: rise 280ms var(--out) backwards; }
+      .coach-body.swap > *:nth-child(2) { animation-delay: 30ms; }
+      .coach-body.swap > *:nth-child(3) { animation-delay: 60ms; }
+      .coach-text { margin: 0; font-size: 13px; line-height: 1.5; font-weight: 500; text-wrap: pretty; }
+      .coach-text .kbd { vertical-align: 1px; }
+      .coach-extra { margin-top: 10px; display: grid; gap: 8px; }
+      .coach-actions { display: flex; justify-content: flex-end; align-items: center; gap: 6px; margin-top: 12px; }
+      .coach-actions .note { margin-right: auto; font-size: 12px; color: var(--muted-foreground); display: inline-flex; align-items: center; gap: 6px; }
+      .coach-actions .note.ok { color: var(--ok); }
+      .coach-actions .note svg, .ok-ic { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+      .path { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; font-size: 12px; color: var(--muted-foreground); }
+      .path span { color: var(--foreground); }
+      .path .chev { width: 10px; height: 10px; fill: none; stroke: currentColor; stroke-width: 2; opacity: 0.6; }
+      .mock-row { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: var(--radius); background: var(--surface); box-shadow: inset 0 0 0 1px var(--border); font-size: 13px; }
+      .app-ic { width: 22px; height: 22px; border-radius: 6px; display: grid; place-items: center; background: var(--pill-bg); box-shadow: inset 0 0 0 1px var(--pill-border); }
+      .app-ic i { width: 10px; height: 5px; border-radius: 3px; background: var(--pill-fg); }
+      .mock-row .grow { flex: 1; }
+      .status-line { font-size: 12px; }
+
+      /* ---------- sheet (key and models) ---------- */
+      .scrim { position: absolute; inset: 0; z-index: 7; background: var(--scrim); opacity: 0; pointer-events: none; transition: opacity 300ms var(--out); }
+      .scrim.on { opacity: 1; pointer-events: auto; }
+      .sheet {
+        position: absolute; top: 44px; right: 12px; bottom: 12px; z-index: 8; width: min(400px, calc(100% - 24px)); display: flex; flex-direction: column;
+        border-radius: calc(var(--radius) * 1.4); background: var(--popover); box-shadow: var(--shadow-dialog);
+        translate: calc(100% + 24px) 0; transition: translate 560ms var(--spring-soft);
+      }
+      .sheet.on { translate: 0 0; }
+      .sheet.nudge { animation: nudge 420ms var(--spring); }
+      .sheet-head { padding: 18px 20px 0; }
+      .sheet-head h2 { margin: 0; font-size: 15px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+      .sheet-head p { margin: 4px 0 0; font-size: 12px; color: var(--muted-foreground); }
+      .steps2 { display: flex; gap: 6px; margin-bottom: 12px; font-size: 11px; color: var(--muted-foreground); }
+      .steps2 span { display: inline-flex; align-items: center; gap: 5px; }
+      .steps2 span.now { color: var(--foreground); }
+      .steps2 span::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; opacity: 0.8; }
+      .panes { position: relative; flex: 1; min-height: 0; overflow: hidden; }
+      .pane { position: absolute; inset: 0; display: flex; flex-direction: column; transition: translate 460ms var(--out), opacity 260ms; }
+      .pane[data-off='left'] { translate: -40px 0; opacity: 0; pointer-events: none; }
+      .pane[data-off='right'] { translate: 40px 0; opacity: 0; pointer-events: none; }
+      .pane-body { flex: 1; min-height: 0; overflow: auto; padding: 16px 20px; display: grid; align-content: start; gap: 14px; scrollbar-width: thin; scrollbar-color: var(--input) transparent; }
+      .pane-foot { padding: 12px 20px 18px; display: flex; gap: 8px; align-items: center; box-shadow: 0 -1px 0 var(--border); }
+      .pane-foot .grow { flex: 1; font-size: 12px; color: var(--muted-foreground); }
+      .key-chip { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: var(--radius); background: var(--surface); box-shadow: inset 0 0 0 1px var(--border); font-size: 12px; }
+      .key-chip .mono { font-family: ui-monospace, SFMono-Regular, monospace; color: var(--muted-foreground); }
+      .key-chip .grow { flex: 1; }
+      .key-chip .ok-ic { color: var(--ok); }
+      .err { font-size: 12px; color: var(--destructive); }
+      .sec { display: flex; align-items: center; justify-content: space-between; margin-top: 2px; }
+      .sec h3 { margin: 0; font-size: 12px; font-weight: 500; color: var(--muted-foreground); }
+      .opts { display: grid; gap: 2px; margin-top: -6px; }
+      .opt {
+        display: flex; align-items: center; gap: 10px; width: 100%; padding: 7px 10px; border: 0; border-radius: calc(var(--radius) * 0.8);
+        background: transparent; text-align: left; cursor: pointer; transition: background-color 160ms, scale 480ms var(--spring-soft);
+      }
+      .opt:hover { background: var(--selected); }
+      .opt:active { scale: 0.98; transition-duration: 80ms; }
+      .opt[aria-checked='true'] { background: var(--selected); box-shadow: inset 0 0 0 1px var(--edge-hint); }
+      .logo { width: 24px; height: 24px; border-radius: 6px; display: grid; place-items: center; background: var(--secondary); flex-shrink: 0; color: var(--foreground); }
+      .logo svg { width: 14px; height: 14px; fill: currentColor; }
+      .opt .nm { flex: 1; min-width: 0; display: grid; }
+      .opt .nm b { font-size: 13px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .opt .nm small { font-size: 11px; color: var(--muted-foreground); }
+      .opt .price { font-size: 12px; color: var(--muted-foreground); font-variant-numeric: tabular-nums; white-space: nowrap; }
+      .radio { width: 14px; height: 14px; border-radius: 50%; box-shadow: inset 0 0 0 1px var(--input); flex-shrink: 0; transition: box-shadow 200ms var(--out); }
+      .opt[aria-checked='true'] .radio { box-shadow: inset 0 0 0 4px var(--foreground); }
+
+      @keyframes shimmer { from { background-position: 100% 0; } to { background-position: -50% 0; } }
+      @keyframes bounce { from { transform: none; opacity: 0.4; } to { transform: translateY(-3px); opacity: 1; } }
+      @keyframes notice-in { from { opacity: 0; transform: translateY(8px) scale(0.9); } }
+      @keyframes popup { from { opacity: 0; scale: 0.94; } }
+      @keyframes rise { from { opacity: 0; translate: 0 6px; } }
+      @keyframes word-in { from { opacity: 0; filter: blur(4px); } }
+      @keyframes fresh { from { background: color-mix(in oklab, var(--foreground) 9%, transparent); } }
+      @keyframes blink { 50% { opacity: 0; } }
+      @keyframes pill-pop { 40% { transform: scale(1.18); } }
+      @keyframes nudge { 30% { translate: -10px 0; } 60% { translate: 4px 0; } }
+      @media (prefers-reduced-motion: reduce) {
+        *, ::before, ::after { animation: none !important; transition: none !important; }
+        .shimmer, .proc-label { background: none !important; color: var(--muted-foreground) !important; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="win" id="win">
+      <div class="titlebar">
+        <div class="lights" aria-hidden="true"><i></i><i></i><i></i></div>
+        <span class="wtitle">Welcome to OpenYap</span>
+        <details class="proto" id="proto">
+          <summary>Prototype</summary>
+          <div class="proto-menu">
+            <div><b>Jump to step</b><select id="protoStep"></select></div>
+            <div><b>Microphone</b><div class="seg" data-perm="mic"></div></div>
+            <div><b>Accessibility</b><div class="seg" data-perm="ax"></div></div>
+            <div><button class="link" data-act="replay">Replay the intro</button></div>
+          </div>
+        </details>
+      </div>
+
+      <article class="doc" id="doc">
+        <div class="doc-body" id="docBody">
+          <div class="doc-inner">
+            <div class="doc-meta">Scratchpad</div>
+            <h1 id="docTitle">Hello from OpenYap</h1>
+            <p id="pIntro"></p>
+            <p id="pPractice" hidden></p>
+            <p id="pReal" hidden></p>
+          </div>
+        </div>
+        <footer class="doc-foot">
+          <span id="words">0 words</span>
+          <span class="hints" id="hints"><span class="kbd" data-k="opt">⌥</span><span class="kbd" data-k="d">D</span> start and stop<span class="sep">·</span><span class="kbd" data-k="ropt">Right ⌥</span> hold</span>
+        </footer>
+      </article>
+
+      <div class="ring" id="ring"></div>
+
+      <div class="pill-wrap">
+        <div class="pill-notice" id="heard" hidden>
+          <svg viewBox="0 0 24 24"><path d="m5 12 5 5L20 7" /></svg>I can hear you
+        </div>
+        <div class="capsule" id="pill" data-state="idle" role="button" aria-label="OpenYap pill">
+          <div class="cc idle on"><span class="idle-dots"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span></div>
+          <div class="cc listen"><div class="bars" data-bars></div></div>
+          <div class="cc rec">
+            <button class="ctrl" data-act="pill-cancel" aria-label="Cancel recording"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18" /></svg></button>
+            <div class="bars" data-bars></div>
+            <button class="ctrl" data-act="pill-stop" aria-label="Confirm recording"><svg viewBox="0 0 24 24"><path d="m5 12 5 5L20 7" /></svg></button>
+          </div>
+          <div class="cc proc"><span class="proc-status"><span class="proc-label" id="procLabel">Transcribing</span><span class="working"><i></i><i></i><i></i></span></span></div>
+        </div>
+      </div>
+
+      <div class="scrim" id="scrim"></div>
+      <aside class="sheet" id="sheet" aria-label="API key and models">
+        <div class="sheet-head">
+          <div class="steps2"><span id="s2key" class="now">API key</span><span id="s2models">Models</span></div>
+        </div>
+        <div class="panes">
+          <section class="pane" id="paneKey"></section>
+          <section class="pane" id="paneModels" data-off="right"></section>
+        </div>
+      </aside>
+
+      <div class="coach" id="coach" hidden role="dialog" aria-live="polite">
+        <div class="coach-arrow" id="arrow"></div>
+        <div class="coach-top">
+          <span class="count" id="count"></span>
+          <div class="prog" id="prog"></div>
+          <button class="btn ghost icon" data-act="back" aria-label="Back" id="backBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6" /></svg></button>
+        </div>
+        <div class="coach-body" id="coachBody"></div>
+      </div>
+    </div>
+
+    <script>
+      const LOGOS = {"vercel":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M12 0l12 20.785H0L12 0z\" fill-rule=\"evenodd\"/></svg>","openai":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M21.55 10.004a5.416 5.416 0 00-.478-4.501c-1.217-2.09-3.662-3.166-6.05-2.66A5.59 5.59 0 0010.831 1C8.39.995 6.224 2.546 5.473 4.838A5.553 5.553 0 001.76 7.496a5.487 5.487 0 00.691 6.5 5.416 5.416 0 00.477 4.502c1.217 2.09 3.662 3.165 6.05 2.66A5.586 5.586 0 0013.168 23c2.443.006 4.61-1.546 5.361-3.84a5.553 5.553 0 003.715-2.66 5.488 5.488 0 00-.693-6.497v.001zm-8.381 11.558a4.199 4.199 0 01-2.675-.954c.034-.018.093-.05.132-.074l4.44-2.53a.71.71 0 00.364-.623v-6.176l1.877 1.069c.02.01.033.029.036.05v5.115c-.003 2.274-1.87 4.118-4.174 4.123zM4.192 17.78a4.059 4.059 0 01-.498-2.763c.032.02.09.055.131.078l4.44 2.53c.225.13.504.13.73 0l5.42-3.088v2.138a.068.068 0 01-.027.057L9.9 19.288c-1.999 1.136-4.552.46-5.707-1.51h-.001zM3.023 8.216A4.15 4.15 0 015.198 6.41l-.002.151v5.06a.711.711 0 00.364.624l5.42 3.087-1.876 1.07a.067.067 0 01-.063.005l-4.489-2.559c-1.995-1.14-2.679-3.658-1.53-5.63h.001zm15.417 3.54l-5.42-3.088L14.896 7.6a.067.067 0 01.063-.006l4.489 2.557c1.998 1.14 2.683 3.662 1.529 5.633a4.163 4.163 0 01-2.174 1.807V12.38a.71.71 0 00-.363-.623zm1.867-2.773a6.04 6.04 0 00-.132-.078l-4.44-2.53a.731.731 0 00-.729 0l-5.42 3.088V7.325a.068.068 0 01.027-.057L14.1 4.713c2-1.137 4.555-.46 5.707 1.513.487.833.664 1.809.499 2.757h.001zm-11.741 3.81l-1.877-1.068a.065.065 0 01-.036-.051V6.559c.001-2.277 1.873-4.122 4.181-4.12.976 0 1.92.338 2.671.954-.034.018-.092.05-.131.073l-4.44 2.53a.71.71 0 00-.365.623l-.003 6.173v.002zm1.02-2.168L12 9.25l2.414 1.375v2.75L12 14.75l-2.415-1.375v-2.75z\" fill-rule=\"evenodd\"/></svg>","elevenlabs":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M4.6035 0v24h4.9317V0zm9.8613 0v24h4.9317V0z\"/></svg>","assemblyai":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M10.595 1.5a3.695 3.695 0 00-3.444 2.355L0 22.26h5.432l5.629-14.486h.002a.96.96 0 011.782 0h.75V4.835h-1.393L13.498 1.5h-2.902z\" fill-rule=\"evenodd\"/><path d=\"M7.151 3.855a3.695 3.695 0 013.26-2.35l-.002-.005H13.405c1.524 0 2.893.936 3.444 2.355L24 22.26h-5.525L11.54 4.413a2.528 2.528 0 00-4.609.006l.22-.564z\" fill-rule=\"evenodd\"/></svg>","mistral":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M3.428 3.4h3.429v3.428h3.429v3.429h-.002 3.431V6.828h3.427V3.4h3.43v13.714H24v3.429H13.714v-3.428h-3.428v-3.429h-3.43v3.428h3.43v3.429H0v-3.429h3.428V3.4zm10.286 13.715h3.428v-3.429h-3.427v3.429z\" fill-rule=\"evenodd\"/></svg>","anthropic":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M13.827 3.52h3.603L24 20h-3.603l-6.57-16.48zm-7.258 0h3.767L16.906 20h-3.674l-1.343-3.461H5.017l-1.344 3.46H0L6.57 3.522zm4.132 9.959L8.453 7.687 6.205 13.48H10.7z\" fill-rule=\"evenodd\"/></svg>","google":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M23 12.245c0-.905-.075-1.565-.236-2.25h-10.54v4.083h6.186c-.124 1.014-.797 2.542-2.294 3.569l-.021.136 3.332 2.53.23.022C21.779 18.417 23 15.593 23 12.245z\" fill-rule=\"evenodd\"/><path d=\"M12.225 23c3.03 0 5.574-.978 7.433-2.665l-3.542-2.688c-.948.648-2.22 1.1-3.891 1.1a6.745 6.745 0 01-6.386-4.572l-.132.011-3.465 2.628-.045.124C4.043 20.531 7.835 23 12.225 23z\" fill-rule=\"evenodd\"/><path d=\"M5.84 14.175A6.65 6.65 0 015.463 12c0-.758.138-1.491.361-2.175l-.006-.147-3.508-2.67-.115.054A10.831 10.831 0 001 12c0 1.772.436 3.447 1.197 4.938l3.642-2.763z\" fill-rule=\"evenodd\"/><path d=\"M12.225 5.253c2.108 0 3.529.892 4.34 1.638l3.167-3.031C17.787 2.088 15.255 1 12.225 1 7.834 1 4.043 3.469 2.197 7.062l3.63 2.763a6.77 6.77 0 016.398-4.572z\" fill-rule=\"evenodd\"/></svg>"}
+
+      // ---------- data ----------
+      const TEXT = {
+        intro:
+          "Hi, this is OpenYap. Press a key, talk, and your words show up wherever your cursor is: an email, a chat, your code editor. It fixes the punctuation and drops the ums. Let's set it up together. It takes about a minute.",
+        practice: 'This is a practice line. Once your key is in, your own words land here.',
+        real: 'And this one went through your own key. OpenYap is set up and ready to go.',
+      }
+      // Real prices from docs/prototypes/ui2/data/models.js. est: the gateway lists tokens, so the per-minute price is estimated.
+      const STT = [
+        { id: 'openai/gpt-4o-mini-transcribe', name: 'GPT-4o mini Transcribe', lab: 'OpenAI', logo: 'openai', ppm: 0.003, est: true, rec: true },
+        { id: 'assemblyai/universal-2', name: 'Universal-2', lab: 'AssemblyAI', logo: 'assemblyai', ppm: 0.0025 },
+        { id: 'elevenlabs/scribe-v2', name: 'Scribe v2', lab: 'ElevenLabs', logo: 'elevenlabs', ppm: 0.003667 },
+        { id: 'mistral/voxtral-mini-transcribe-3', name: 'Voxtral Mini Transcribe 3', lab: 'Mistral', logo: 'mistral', ppm: 0.0035 },
+        { id: 'openai/whisper-1', name: 'Whisper', lab: 'OpenAI', logo: 'openai', ppm: 0.006 },
+      ]
+      const CLEAN = [
+        { id: 'none', name: 'None', lab: 'Paste the raw transcript' },
+        { id: 'anthropic/claude-haiku-5.5', name: 'Claude Haiku 5.5', lab: 'Anthropic', logo: 'anthropic', pin: 0.1, pout: 0.5, rec: true },
+        { id: 'openai/gpt-5.4-nano', name: 'GPT 5.4 Nano', lab: 'OpenAI', logo: 'openai', pin: 0.2, pout: 1.25 },
+        { id: 'mistral/ministral-14b', name: 'Ministral 14B', lab: 'Mistral', logo: 'mistral', pin: 0.2, pout: 0.2 },
+        { id: 'google/gemini-3.5-flash-lite', name: 'Gemini 3.5 Flash Lite', lab: 'Google', logo: 'google', pin: 0.3, pout: 2.5 },
+      ]
+
+      const S = {
+        step: 0,
+        token: 0,
+        mic: 'unknown', // unknown | waiting | denied | granted
+        micFake: false,
+        heard: false,
+        ax: 'unknown', // unknown | waiting | denied | granted
+        rec: 'idle', // idle | listen | recording | transcribing | cleaning | pasting
+        holdAt: 0,
+        doc: { intro: false, practice: false, real: false },
+        provider: 'gateway',
+        key: null, // { name, last4, provider, baseUrl }
+        keyBusy: false,
+        keyError: '',
+        stt: STT[0].id,
+        clean: 'anthropic/claude-haiku-5.5',
+        compatStt: '',
+        compatClean: '',
+        ended: false,
+      }
+      const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
+      const $ = (id) => document.getElementById(id)
+      const sleep = (ms) => new Promise((r) => setTimeout(r, reduced ? Math.min(ms, 60) : ms))
+      const icon = {
+        check: '<svg class="ok-ic" viewBox="0 0 24 24"><path d="m5 12 5 5L20 7"/></svg>',
+        chev: '<svg class="chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg>',
+        mic: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>',
+      }
+      const kbd = (k) => `<span class="kbd">${k}</span>`
+      const OPT_D = `${kbd('⌥')} ${kbd('D')}`
+      const path = (last) =>
+        `<div class="path">System Settings ${icon.chev} Privacy &amp; Security ${icon.chev} <span>${last}</span></div>`
+      const logo = (k) => `<span class="logo"><svg viewBox="0 0 24 24">${LOGOS[k] || ''}</svg></span>`
+
+      // ---------- steps: one table drives the coach, the spotlight and the side effects ----------
+      const STEPS = [
+        {
+          id: 'welcome',
+          target: () => $('pIntro'),
+          side: 'bottom',
+          view: () =>
+            S.doc.intro
+              ? { text: 'This paragraph was spoken, not typed.', primary: ['Next', 'next'] }
+              : null,
+        },
+        {
+          id: 'pill',
+          target: () => $('pill'),
+          side: 'top',
+          round: true,
+          view: () => ({ text: 'This is the pill. It listens while you talk, writes, then gets out of the way.', primary: ['Next', 'next'] }),
+        },
+        {
+          id: 'hotkey',
+          target: () => $('hints'),
+          side: 'top',
+          view: () => ({
+            text: `Press ${OPT_D} to start and again to stop. Or hold ${kbd('Right ⌥')} and let go.`,
+            note: 'Try the keys now',
+            primary: ['Next', 'next'],
+          }),
+        },
+        {
+          id: 'byok',
+          target: () => $('pIntro'),
+          side: 'bottom',
+          free: true,
+          view: () => ({
+            text: 'No subscription. You bring an API key and pay the provider, about 20 cents per hour of talking.',
+            primary: ['Your turn', 'next'],
+          }),
+        },
+        { id: 'mic', target: () => document.querySelector('.pill-wrap'), ring: () => $('pill'), side: 'top', round: true, view: micView },
+        { id: 'access', target: () => $('pPractice'), side: 'bottom', view: axView },
+        { id: 'paste', target: () => $('pPractice'), side: 'bottom', view: () => dictView('practice') },
+        { id: 'key', target: () => $('sheet'), side: 'left', view: sheetView },
+        { id: 'models', target: () => $('sheet'), side: 'left', view: sheetView },
+        { id: 'first', target: () => $('pReal'), side: 'bottom', view: () => dictView('real') },
+        { id: 'ready', target: () => $('pill'), side: 'top', round: true, view: readyView },
+      ]
+      const idx = (id) => STEPS.findIndex((s) => s.id === id)
+
+      function micView() {
+        if (S.mic === 'unknown')
+          return { text: 'First, let OpenYap hear you.', extraHtml: path('Microphone'), primary: ['Allow microphone', 'mic-allow'] }
+        if (S.mic === 'waiting')
+          return { text: 'Click Allow in the macOS prompt.', status: 'Waiting for your answer' }
+        if (S.mic === 'denied')
+          return {
+            text: 'Microphone access is off. Turn on OpenYap here, then come back.',
+            extraHtml: path('Microphone'),
+            link: ['Simulate', 'mic-sim'],
+            primary: ['Open System Settings', 'mic-settings'],
+          }
+        if (!S.heard) return { text: 'Say something. The pill should move with your voice.', status: 'Listening' }
+        return { text: 'Your microphone works.', primary: ['Continue', 'next'] }
+      }
+
+      function axView() {
+        const row = `<div class="mock-row"><span class="app-ic"><i></i></span><span class="grow">OpenYap</span><button class="switch" role="switch" aria-checked="${S.ax === 'granted'}" data-act="ax-toggle" aria-label="OpenYap accessibility"></button></div>`
+        if (S.ax === 'unknown')
+          return { text: 'OpenYap pastes your words where the cursor is. macOS calls that Accessibility.', primary: ['Open System Settings', 'ax-open'] }
+        if (S.ax === 'waiting')
+          return { text: 'Turn on OpenYap in this list.', extraHtml: path('Accessibility') + row, status: 'Waiting for System Settings' }
+        if (S.ax === 'denied')
+          return { text: 'Accessibility is still off for OpenYap.', extraHtml: path('Accessibility') + row, primary: ['Open System Settings', 'ax-open'] }
+        return { text: 'Accessibility is on. Now let the pill paste for you.', ok: 'Allowed', primary: ['Try it', 'next'] }
+      }
+
+      function dictView(kind) {
+        const done = S.doc[kind]
+        const busy = ['transcribing', 'cleaning', 'pasting'].includes(S.rec)
+        if (S.rec === 'recording') return { text: `Listening. Press ${OPT_D} again to finish.`, status: kind === 'real' ? 'Recording' : 'Practice run' }
+        if (busy) return { text: kind === 'real' ? `Sending it to ${sttName()}.` : 'Writing it down.', status: 'Working' }
+        if (done)
+          return kind === 'real'
+            ? { text: `That went through ${sttName()}${S.clean !== 'none' && S.provider === 'gateway' ? ' and ' + cleanName() : ''}.`, ok: 'First dictation', primary: ['Continue', 'next'] }
+            : { text: 'It lands wherever your cursor is, in any app.', ok: 'Pasted', primary: ['Continue', 'next'] }
+        return {
+          text: kind === 'real' ? `Now for real. Press ${OPT_D} and say a sentence.` : `Press ${OPT_D}, say anything, press ${OPT_D} again.`,
+          link: ['Do it for me', 'auto-dictate'],
+        }
+      }
+
+      function sheetView() {
+        return S.key
+          ? { text: 'Pick what turns speech into text. Cleanup is optional.' }
+          : { text: 'OpenYap has no free tier. Nothing transcribes until a key is in.' }
+      }
+
+      function readyView() {
+        if (S.ended) return { text: 'That is the end of the prototype.', primary: ['Start over', 'restart'] }
+        return {
+          text: `You're ready. ${OPT_D} works in every app.`,
+          extraHtml: `<div class="path">${sttName()}${S.clean !== 'none' ? ' · ' + cleanName() : ''}</div>`,
+          primary: ['Start using OpenYap', 'finish'],
+        }
+      }
+
+      const sttName = () => (S.provider === 'gateway' ? STT.find((m) => m.id === S.stt).name : S.compatStt || 'whisper-1')
+      const cleanName = () => (S.provider === 'gateway' ? CLEAN.find((m) => m.id === S.clean).name : S.compatClean)
+
+      // ---------- coach rendering and placement ----------
+      const coach = $('coach')
+      let lastRendered = -1
+      function renderCoach() {
+        const st = STEPS[S.step]
+        const v = st.view()
+        $('prog').innerHTML = STEPS.map((_, i) => `<i class="${i < S.step ? 'done' : i === S.step ? 'now' : ''}"></i>`).join('')
+        $('count').textContent = `${S.step + 1} / ${STEPS.length}`
+        $('backBtn').disabled = S.step === 0
+        if (!v) {
+          coach.hidden = true
+          $('ring').style.opacity = 0
+          return
+        }
+        const wasHidden = coach.hidden
+        const body = $('coachBody')
+        body.innerHTML =
+          `<p class="coach-text">${v.text}</p>` +
+          (v.extraHtml ? `<div class="coach-extra">${v.extraHtml}</div>` : '') +
+          `<div class="coach-actions">` +
+          (v.status ? `<span class="note shimmer status-line">${v.status}</span>` : '') +
+          (v.ok ? `<span class="note ok">${icon.check}${v.ok}</span>` : '') +
+          (v.note ? `<span class="note">${v.note}</span>` : '') +
+          (v.link ? `<button class="btn ghost sm" data-act="${v.link[1]}">${v.link[0]}</button>` : '') +
+          (v.primary ? `<button class="btn sm" data-act="${v.primary[1]}">${v.primary[0]}</button>` : '') +
+          `</div>`
+        if (lastRendered !== S.step || wasHidden) {
+          body.classList.remove('swap')
+          void body.offsetWidth
+          body.classList.add('swap')
+        }
+        coach.hidden = false
+        if (wasHidden) {
+          coach.classList.remove('enter')
+          void coach.offsetWidth
+          coach.classList.add('enter')
+        }
+        lastRendered = S.step
+        place(wasHidden)
+      }
+
+      function place(instant) {
+        const st = STEPS[S.step]
+        const t = st.target && st.target()
+        const W = innerWidth
+        const H = innerHeight
+        const cw = coach.offsetWidth
+        const ch = coach.offsetHeight
+        const gap = 16
+        const ring = $('ring')
+        if (!t || coach.hidden) return
+        let r = t.getBoundingClientRect()
+        // An empty paragraph has no height: aim at its line instead.
+        if (r.height < 4) r = { left: r.left, right: r.right, top: r.top - 10, bottom: r.top + 14, width: r.width, height: 24 }
+        let side = st.side
+        let x, y
+        if (side === 'top') { x = r.left + r.width / 2 - cw / 2; y = r.top - gap - ch; if (y < 52) { side = 'bottom'; y = r.bottom + gap } }
+        else if (side === 'bottom') { x = r.left + r.width / 2 - cw / 2; y = r.bottom + gap; if (y + ch > H - 76) { y = r.top - gap - ch; side = 'top' } }
+        else { x = r.left - gap - cw; y = r.top + Math.min(120, r.height / 2) - 40 }
+        if (st.id === 'welcome' || st.id === 'access' || st.id === 'paste' || st.id === 'first') x = Math.min(x, r.left + 24)
+        x = Math.max(12, Math.min(W - cw - 12, x))
+        y = Math.max(52, Math.min(H - ch - 12, y))
+        if (st.free) { side = 'none'; y += 24 }
+        coach.dataset.side = side
+        const arrow = $('arrow')
+        if (side === 'left') { arrow.style.left = ''; arrow.style.top = Math.max(14, Math.min(ch - 26, r.top + 40 - y)) + 'px' }
+        else { arrow.style.top = ''; arrow.style.left = Math.max(14, Math.min(cw - 26, r.left + Math.min(r.width / 2, 40) - x)) + 'px' }
+        if (st.id === 'pill' || st.id === 'mic' || st.id === 'ready' || st.id === 'hotkey') arrow.style.left = Math.max(14, Math.min(cw - 26, r.left + r.width / 2 - x - 6)) + 'px'
+        if (instant) coach.style.transition = 'none'
+        coach.style.translate = `${Math.round(x)}px ${Math.round(y)}px`
+        if (instant) { void coach.offsetWidth; coach.style.transition = '' }
+        // Spotlight ring around the target, hidden over the sheet.
+        if (st.ring) r = st.ring().getBoundingClientRect()
+        const pad = st.round ? 5 : 8
+        const showRing = st.side !== 'left' && !st.free
+        ring.style.opacity = showRing ? 1 : 0
+        ring.style.borderRadius = st.round ? '999px' : '10px'
+        ring.style.translate = `${r.left - pad}px ${r.top - pad}px`
+        ring.style.width = r.width + pad * 2 + 'px'
+        ring.style.height = r.height + pad * 2 + 'px'
+      }
+      new ResizeObserver(() => place(false)).observe(coach)
+      addEventListener('resize', () => place(true))
+
+      // ---------- document ----------
+      function fill(id, text, animate) {
+        const p = $(id)
+        p.hidden = false
+        if (!animate || reduced) p.textContent = text
+        else p.innerHTML = text.split(/(\s+)/).map((w, i) => (w.trim() ? `<span class="w" style="--i:${i / 2}">${w}</span>` : w)).join('')
+        if (animate) { p.classList.remove('fresh'); void p.offsetWidth; p.classList.add('fresh') }
+        updateWords()
+      }
+      function clear(id) { const p = $(id); p.textContent = ''; p.hidden = id !== 'pIntro' }
+      function updateWords() {
+        const n = ['pIntro', 'pPractice', 'pReal'].reduce((a, id) => a + ($(id).textContent.trim().split(/\s+/).filter(Boolean).length), 0)
+        $('words').textContent = `${n} words`
+      }
+      function placeCaret() {
+        document.querySelectorAll('.caret').forEach((c) => c.remove())
+        const id = S.step === idx('welcome') && !S.doc.intro ? 'pIntro' : ['access', 'paste'].includes(STEPS[S.step].id) && !S.doc.practice ? 'pPractice' : STEPS[S.step].id === 'first' && !S.doc.real ? 'pReal' : null
+        if (!id) return
+        const p = $(id)
+        p.hidden = false
+        const c = document.createElement('span')
+        c.className = 'caret' + (S.rec === 'idle' && id !== 'pIntro' ? ' blink' : '')
+        p.appendChild(c)
+      }
+
+      // ---------- pill and levels ----------
+      const pill = $('pill')
+      document.querySelectorAll('[data-bars]').forEach((b) => (b.innerHTML = '<i></i>'.repeat(10)))
+      const SIZES = { idle: [104, 30], listen: [104, 36], recording: [128, 36], transcribing: [123, 34], cleaning: [119, 34], pasting: [92, 34] }
+      const LABELS = { transcribing: 'Transcribing', cleaning: 'Cleaning up', pasting: 'Pasting' }
+      function setPill(state) {
+        S.rec = state
+        pill.dataset.state = state
+        const [w, h] = SIZES[state]
+        pill.style.width = w + 'px'
+        pill.style.height = h + 'px'
+        const kind = state === 'idle' ? 'idle' : state === 'listen' ? 'listen' : state === 'recording' ? 'rec' : 'proc'
+        pill.querySelectorAll('.cc').forEach((c) => c.classList.toggle('on', c.classList.contains(kind)))
+        if (LABELS[state]) $('procLabel').textContent = LABELS[state]
+        if (state === 'recording' || state === 'listen') startLevels()
+        else stopLevels()
+        placeCaret()
+      }
+
+      let audio = null // { stream, ctx, an, buf, td }
+      let raf = 0
+      let heardMs = 0
+      let lastT = 0
+      const levels = new Array(10).fill(0)
+      const ORDER = [8, 6, 4, 2, 0, 1, 3, 5, 7, 9] // low frequencies in the middle, like the real pill
+
+      async function openMic() {
+        if (audio) return audio
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+        const ctx = new (window.AudioContext || window.webkitAudioContext)()
+        const an = ctx.createAnalyser()
+        an.fftSize = 512
+        an.smoothingTimeConstant = 0.6
+        ctx.createMediaStreamSource(stream).connect(an)
+        audio = { stream, ctx, an, buf: new Uint8Array(an.frequencyBinCount), td: new Float32Array(an.fftSize) }
+        return audio
+      }
+      function closeMic() {
+        if (!audio) return
+        audio.stream.getTracks().forEach((t) => t.stop())
+        audio.ctx.close()
+        audio = null
+      }
+
+      function startLevels() {
+        if (raf) return
+        lastT = performance.now()
+        const tick = (t) => {
+          const dt = t - lastT
+          lastT = t
+          let loud = false
+          if (audio) {
+            audio.an.getByteFrequencyData(audio.buf)
+            audio.an.getFloatTimeDomainData(audio.td)
+            let peak = 0
+            for (const s of audio.td) peak = Math.max(peak, Math.abs(s))
+            loud = peak > 0.04
+            const sr = audio.ctx.sampleRate / audio.an.fftSize
+            for (let i = 0; i < 10; i++) {
+              const lo = Math.floor((120 * Math.pow(40, i / 10)) / sr)
+              const hi = Math.max(lo + 1, Math.floor((120 * Math.pow(40, (i + 1) / 10)) / sr))
+              let sum = 0
+              for (let b = lo; b < hi; b++) sum += audio.buf[b] || 0
+              const v = Math.max(0, Math.min(1, (sum / (hi - lo) / 255 - 0.25) * 2))
+              levels[ORDER[i]] = Math.max(v, levels[ORDER[i]] * 0.82)
+            }
+          } else {
+            // Simulated voice: syllable bursts with a slow phrase envelope.
+            const env = 0.3 + 0.7 * Math.abs(Math.sin(t / 240)) * (0.65 + 0.35 * Math.sin(t / 1100))
+            loud = env > 0.2
+            for (let i = 0; i < 10; i++) {
+              const center = 1 - Math.abs(i - 4.5) / 6
+              const v = env * center * (0.55 + 0.45 * Math.sin(t / 90 + i * 1.7)) + Math.random() * 0.08
+              levels[i] = Math.max(Math.min(1, v), levels[i] * 0.8)
+            }
+          }
+          document.querySelectorAll('.cc.on [data-bars] i').forEach((b, i) => b.style.setProperty('--v', levels[i].toFixed(3)))
+          if (S.rec === 'listen' && !S.heard && loud) {
+            heardMs += dt
+            if (heardMs > 450) { S.heard = true; $('heard').hidden = false; renderCoach() }
+          }
+          raf = requestAnimationFrame(tick)
+        }
+        raf = requestAnimationFrame(tick)
+      }
+      function stopLevels() {
+        cancelAnimationFrame(raf)
+        raf = 0
+        levels.fill(0)
+        document.querySelectorAll('[data-bars] i').forEach((b) => b.style.setProperty('--v', 0))
+      }
+
+      // ---------- microphone step ----------
+      async function micAllow() {
+        S.mic = 'waiting'
+        renderCoach()
+        try {
+          if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('No getUserMedia')
+          await openMic()
+          if (STEPS[S.step].id !== 'mic') return closeMic()
+          S.mic = 'granted'
+          S.micFake = false
+          startMicTest()
+        } catch (e) {
+          if (STEPS[S.step].id !== 'mic') return
+          S.mic = 'denied'
+          renderCoach()
+        }
+      }
+      function startMicTest() {
+        S.heard = false
+        heardMs = 0
+        $('heard').hidden = true
+        setPill('listen')
+        renderCoach()
+      }
+      function stopMicTest() {
+        $('heard').hidden = true
+        if (S.rec === 'listen') setPill('idle')
+        closeMic()
+      }
+
+      // ---------- dictation (practice and real) ----------
+      let holdMode = false
+      async function startDictation() {
+        if (S.rec !== 'idle') return
+        const kind = dictKind()
+        if (!kind) return
+        setPill('recording')
+        renderCoach()
+        if (S.mic === 'granted' && !S.micFake) {
+          try { await openMic() } catch (e) { /* stays simulated */ }
+        }
+      }
+      async function stopDictation() {
+        if (S.rec !== 'recording') return
+        const kind = dictKind()
+        closeMic()
+        const tok = S.token
+        setPill('transcribing')
+        renderCoach()
+        await sleep(kind === 'real' ? 1300 : 900)
+        if (tok !== S.token) return
+        if (S.clean !== 'none') { setPill('cleaning'); await sleep(800); if (tok !== S.token) return }
+        setPill('pasting')
+        await sleep(320)
+        if (tok !== S.token) return
+        setPill('idle')
+        S.doc[kind] = true
+        fill(kind === 'real' ? 'pReal' : 'pPractice', TEXT[kind], true)
+        renderCoach()
+      }
+      function cancelDictation() { if (S.rec === 'recording') { closeMic(); setPill('idle'); renderCoach() } }
+      const dictKind = () => (STEPS[S.step].id === 'paste' ? (S.doc.practice ? null : 'practice') : STEPS[S.step].id === 'first' ? (S.doc.real ? null : 'real') : null)
+      async function autoDictate() {
+        const tok = S.token
+        await startDictation()
+        await sleep(2200)
+        if (tok === S.token) stopDictation()
+      }
+
+      // ---------- intro: the document dictates itself ----------
+      async function playIntro() {
+        const tok = S.token
+        S.doc.intro = false
+        clear('pIntro')
+        coach.hidden = true
+        renderCoach()
+        placeCaret()
+        await sleep(700)
+        if (tok !== S.token) return
+        setPill('recording')
+        await sleep(2600)
+        if (tok !== S.token) return
+        setPill('transcribing')
+        await sleep(1000)
+        if (tok !== S.token) return
+        setPill('cleaning')
+        await sleep(700)
+        if (tok !== S.token) return
+        setPill('pasting')
+        await sleep(320)
+        if (tok !== S.token) return
+        setPill('idle')
+        S.doc.intro = true
+        fill('pIntro', TEXT.intro, true)
+        await sleep(reduced ? 0 : 900)
+        if (tok !== S.token) return
+        renderCoach()
+      }
+
+      // ---------- sheet ----------
+      function renderKeyPane() {
+        const draft = {}
+        ;['fBase', 'fName', 'fKey'].forEach((id) => { if ($(id)) draft[id] = $(id).value })
+        const gw = S.provider === 'gateway'
+        $('paneKey').innerHTML = `
+          <div class="sheet-head" style="padding-top:0"><h2>Add an API key <span class="badge">Required</span></h2><p>${gw ? 'One key for every lab. OpenYap shows what each dictation costs.' : 'Any endpoint that speaks the OpenAI API.'}</p></div>
+          <div class="pane-body">
+            <div class="tabs" role="tablist">
+              <button class="tab" role="tab" aria-selected="${gw}" data-act="prov-gateway"><svg viewBox="0 0 24 24" fill="currentColor">${LOGOS.vercel || ''}</svg>Vercel AI Gateway</button>
+              <button class="tab" role="tab" aria-selected="${!gw}" data-act="prov-compat">OpenAI-compatible</button>
+            </div>
+            ${gw ? '' : `<div class="field"><label for="fBase">Base URL</label><input class="input" id="fBase" placeholder="https://api.openai.com/v1" autocomplete="off" /></div>`}
+            <div class="field"><label for="fName">Name</label><input class="input" id="fName" placeholder="Personal" autocomplete="off" /></div>
+            <div class="field"><label for="fKey">API key</label><input class="input" id="fKey" type="password" placeholder="${gw ? 'vck_…' : 'sk-…'}" autocomplete="off" /></div>
+            ${S.keyError ? `<div class="err">${S.keyError}</div>` : ''}
+          </div>
+          <div class="pane-foot"><span class="grow">${S.keyBusy ? '<span class="shimmer">Checking the key</span>' : 'Stored in your macOS Keychain.'}</span><button class="btn" data-act="key-add" id="keyAdd" disabled>Add key</button></div>`
+        Object.entries(draft).forEach(([id, v]) => { if ($(id)) $(id).value = v })
+        $('fKey').addEventListener('input', syncKeyBtn)
+        $('fKey').addEventListener('keydown', (e) => { if (e.key === 'Enter') act('key-add') })
+        syncKeyBtn()
+      }
+      function syncKeyBtn() {
+        const v = ($('fKey') || {}).value || ''
+        $('keyAdd').disabled = S.keyBusy || v.trim().length < 5
+      }
+      function renderModelsPane() {
+        const gw = S.provider === 'gateway'
+        const k = S.key || { name: 'Personal', last4: '4f2a' }
+        const sttOpts = STT.map((m) => `
+          <button class="opt" role="radio" aria-checked="${S.stt === m.id}" data-act="stt" data-id="${m.id}">
+            ${logo(m.logo)}<span class="nm"><b>${m.name}</b><small>${m.lab}${m.rec ? ' · Recommended' : ''}</small></span>
+            <span class="price">${m.est ? '~' : ''}$${(m.ppm * 60).toFixed(2)}/hr</span><span class="radio"></span>
+          </button>`).join('')
+        const cleanOpts = CLEAN.map((m) => `
+          <button class="opt" role="radio" aria-checked="${S.clean === m.id}" data-act="clean" data-id="${m.id}">
+            ${m.logo ? logo(m.logo) : '<span class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M7 12h10"/></svg></span>'}<span class="nm"><b>${m.name}</b><small>${m.lab}</small></span>
+            ${m.pin != null ? `<span class="price">$${m.pin.toFixed(2)} / $${m.pout.toFixed(2)} per 1M</span>` : ''}<span class="radio"></span>
+          </button>`).join('')
+        $('paneModels').innerHTML = `
+          <div class="sheet-head" style="padding-top:0"><h2>Choose models</h2></div>
+          <div class="pane-body">
+            <div class="key-chip">${icon.check}<span class="grow">${k.name}</span><span class="mono">••••${k.last4}</span><button class="link" data-act="key-change">Change</button></div>
+            ${gw
+              ? `<div class="sec"><h3>Speech to text</h3><span class="badge">Required</span></div><div class="opts" role="radiogroup">${sttOpts}</div>
+                 <div class="sec"><h3>Cleanup</h3><span class="badge">Optional</span></div><div class="opts" role="radiogroup">${cleanOpts}</div>`
+              : `<div class="field"><label for="fStt">Speech to text model</label><input class="input" id="fStt" placeholder="whisper-1" value="${S.compatStt}" /></div>
+                 <div class="field"><label for="fClean">Cleanup model</label><input class="input" id="fClean" placeholder="Leave empty to paste the raw text" value="${S.compatClean}" /></div>`}
+          </div>
+          <div class="pane-foot"><span class="grow"></span><button class="btn" data-act="models-done">Finish setup</button></div>`
+      }
+      function showPane(which) {
+        $('paneKey').dataset.off = which === 'key' ? '' : 'left'
+        $('paneModels').dataset.off = which === 'models' ? '' : 'right'
+        $('s2key').classList.toggle('now', which === 'key')
+        $('s2models').classList.toggle('now', which === 'models')
+      }
+      function openSheet(on) {
+        $('sheet').classList.toggle('on', on)
+        $('scrim').classList.toggle('on', on)
+      }
+
+      // ---------- navigation ----------
+      function go(i, opts = {}) {
+        i = Math.max(0, Math.min(STEPS.length - 1, i))
+        const prev = STEPS[S.step].id
+        const next = STEPS[i].id
+        S.token++
+        if (prev === 'mic' && next !== 'mic') stopMicTest()
+        if (S.rec !== 'idle' && S.rec !== 'listen') { closeMic(); setPill('idle') }
+        S.step = i
+        S.ended = false
+        history.replaceState(null, '', '#step=' + next)
+        $('protoStep').value = next
+        // Jumping ahead fills whatever the earlier steps would have produced, so every step renders on its own.
+        if (i > idx('welcome') && !S.doc.intro) { S.doc.intro = true; fill('pIntro', TEXT.intro, false) }
+        if (i > idx('paste') && !S.doc.practice) { S.doc.practice = true; fill('pPractice', TEXT.practice, false) }
+        if (i < idx('access') && S.doc.practice) { S.doc.practice = false; clear('pPractice') }
+        if (i > idx('first') && !S.doc.real) { S.doc.real = true; fill('pReal', TEXT.real, false) }
+        if (i < idx('first') && S.doc.real) { S.doc.real = false; clear('pReal') }
+        if (i > idx('mic') && S.mic !== 'granted') { S.mic = 'granted'; S.micFake = true }
+        if (i > idx('access') && S.ax !== 'granted') S.ax = 'granted'
+        if (i > idx('key') && !S.key) S.key = { name: 'Personal', last4: '4f2a', provider: S.provider }
+        const sheet = next === 'key' || next === 'models'
+        if (sheet) {
+          renderKeyPane()
+          renderModelsPane()
+          showPane(next)
+        }
+        openSheet(sheet)
+        updateWords()
+        placeCaret()
+        syncProto()
+        if (next === 'welcome' && (!S.doc.intro || opts.replay)) { playIntro(); return }
+        if (next === 'mic' && S.mic === 'granted') {
+          if (S.micFake) startMicTest()
+          else openMic().then(() => STEPS[S.step].id === 'mic' && startMicTest()).catch(() => { S.mic = 'denied'; renderCoach() })
+        }
+        if (next === 'ready') { pill.classList.remove('pop'); void pill.offsetWidth; pill.classList.add('pop') }
+        renderCoach()
+        // The target can move while the sheet or the paragraphs settle.
+        setTimeout(() => place(false), 380)
+      }
+
+      // ---------- actions ----------
+      const ACTIONS = {
+        next: () => go(S.step + 1),
+        back: () => go(S.step - 1),
+        replay: () => { $('proto').open = false; go(0, { replay: true }) },
+        restart: () => {
+          Object.assign(S, { mic: 'unknown', micFake: false, heard: false, ax: 'unknown', key: null, keyError: '', doc: { intro: false, practice: false, real: false } })
+          ;['pPractice', 'pReal'].forEach(clear)
+          go(0, { replay: true })
+        },
+        finish: () => { S.ended = true; renderCoach() },
+        'mic-allow': micAllow,
+        'mic-settings': micAllow,
+        'mic-sim': () => { S.mic = 'granted'; S.micFake = true; closeMic(); startMicTest() },
+        'ax-open': () => { S.ax = 'waiting'; renderCoach() },
+        'ax-toggle': () => {
+          S.ax = S.ax === 'granted' ? 'waiting' : 'granted'
+          const sw = coach.querySelector('.switch')
+          if (sw) sw.setAttribute('aria-checked', S.ax === 'granted')
+          syncProto()
+          setTimeout(renderCoach, reduced ? 0 : 450)
+        },
+        'auto-dictate': autoDictate,
+        'pill-stop': () => stopDictation(),
+        'pill-cancel': () => cancelDictation(),
+        'prov-gateway': () => { S.provider = 'gateway'; if (S.clean === 'compat') S.clean = 'anthropic/claude-haiku-5.5'; S.keyError = ''; renderKeyPane(); renderModelsPane() },
+        'prov-compat': () => { S.provider = 'openai-compatible'; S.keyError = ''; renderKeyPane(); renderModelsPane() },
+        'key-add': async () => {
+          const key = $('fKey').value.trim()
+          if (key.length < 5 || S.keyBusy) return
+          const base = $('fBase') ? $('fBase').value.trim() : ''
+          if (base && !/^https:\/\/|^http:\/\/(localhost|127\.0\.0\.1|\[::1\])/.test(base)) { S.keyError = 'Use an https:// address, or http:// for localhost.'; renderKeyPane(); return }
+          const name = $('fName').value.trim() || 'Personal'
+          S.keyBusy = true
+          S.keyError = ''
+          renderKeyPane()
+          await sleep(1100)
+          S.keyBusy = false
+          if (/bad|wrong/i.test(key)) { S.keyError = 'The provider refused this key. Check it and try again.'; renderKeyPane(); return }
+          S.key = { name, last4: key.slice(-4), provider: S.provider, baseUrl: base }
+          go(idx('models'))
+        },
+        'key-change': () => go(idx('key')),
+        stt: (el) => { S.stt = el.dataset.id; selectOpt(el) },
+        clean: (el) => { S.clean = el.dataset.id; selectOpt(el) },
+        'models-done': () => {
+          if (S.provider !== 'gateway') {
+            S.compatStt = $('fStt').value.trim() || 'whisper-1'
+            S.compatClean = $('fClean').value.trim()
+            S.clean = S.compatClean ? 'compat' : 'none'
+          }
+          go(idx('first'))
+        },
+      }
+      function selectOpt(el) {
+        el.parentElement.querySelectorAll('.opt').forEach((o) => o.setAttribute('aria-checked', o === el))
+      }
+      function act(name, el) { const f = ACTIONS[name]; if (f) f(el) }
+      document.addEventListener('click', (e) => {
+        const el = e.target.closest('[data-act]')
+        if (el) { e.stopPropagation(); act(el.dataset.act, el); return }
+        if (e.target.closest('#pill') && dictKind()) S.rec === 'idle' ? startDictation() : S.rec === 'recording' && stopDictation()
+      })
+      // The sheet cannot be dismissed: a click outside nudges it.
+      $('scrim').addEventListener('click', () => {
+        const s = $('sheet')
+        s.classList.remove('nudge')
+        void s.offsetWidth
+        s.classList.add('nudge')
+      })
+
+      // ---------- simulated hotkeys: ⌥D toggles, Right Option holds ----------
+      function flash(k, down) { document.querySelectorAll(`[data-k="${k}"]`).forEach((n) => n.classList.toggle('down', down)) }
+      addEventListener('keydown', (e) => {
+        if (e.target.closest && e.target.closest('input, select')) return
+        if (e.code === 'Escape' && STEPS[S.step].id.match(/key|models/)) { e.preventDefault(); $('scrim').click(); return }
+        if (e.altKey && e.code === 'KeyD') {
+          e.preventDefault()
+          if (e.repeat) return
+          flash('opt', true); flash('d', true)
+          if (holdMode) return
+          if (S.rec === 'idle') startDictation()
+          else if (S.rec === 'recording') stopDictation()
+        } else if (e.code === 'AltRight' && !e.repeat) {
+          flash('ropt', true)
+          if (S.rec === 'idle' && dictKind()) { holdMode = true; S.holdAt = performance.now(); startDictation() }
+        } else if (e.code === 'AltLeft') flash('opt', true)
+      })
+      addEventListener('keyup', (e) => {
+        if (e.code === 'KeyD') flash('d', false)
+        if (e.code === 'AltLeft' || e.code === 'AltRight') { flash('opt', false); flash('d', false); flash('ropt', false) }
+        if (e.code === 'AltRight' && holdMode) {
+          holdMode = false
+          // Hold ignores a tap shorter than 200 ms, like src/shared/hotkeys.ts.
+          if (performance.now() - S.holdAt < 200) cancelDictation()
+          else stopDictation()
+        }
+      })
+
+      // ---------- prototype control ----------
+      $('protoStep').innerHTML = STEPS.map((s, i) => `<option value="${s.id}">${i + 1}. ${s.id}</option>`).join('')
+      $('protoStep').addEventListener('change', (e) => { $('proto').open = false; go(idx(e.target.value)) })
+      const PERM = { mic: ['unknown', 'waiting', 'denied', 'granted'], ax: ['unknown', 'waiting', 'denied', 'granted'] }
+      const PERM_LABEL = { unknown: 'Not asked', waiting: 'Waiting', denied: 'Denied', granted: 'Granted' }
+      function syncProto() {
+        document.querySelectorAll('[data-perm]').forEach((seg) => {
+          const k = seg.dataset.perm
+          seg.innerHTML = PERM[k].map((v) => `<button aria-pressed="${S[k] === v}" data-v="${v}">${PERM_LABEL[v]}</button>`).join('')
+        })
+      }
+      document.querySelectorAll('[data-perm]').forEach((seg) =>
+        seg.addEventListener('click', (e) => {
+          const b = e.target.closest('button')
+          if (!b) return
+          e.stopPropagation()
+          const k = seg.dataset.perm
+          S[k] = b.dataset.v
+          if (k === 'mic') {
+            stopMicTest()
+            if (S.mic === 'granted') { S.micFake = true; if (STEPS[S.step].id !== 'mic') go(idx('mic')); else startMicTest() }
+            else if (STEPS[S.step].id !== 'mic') go(idx('mic'))
+          } else if (STEPS[S.step].id !== 'access') go(idx('access'))
+          syncProto()
+          renderCoach()
+        }),
+      )
+
+      // ---------- start ----------
+      const fromHash = () => { const m = location.hash.match(/step=([\w-]+)/); return m ? Math.max(0, idx(m[1])) : 0 }
+      addEventListener('hashchange', () => { const i = fromHash(); if (i !== S.step) go(i) })
+      setPill('idle')
+      go(fromHash(), { replay: true })
+    </script>
+  </body>
+</html>

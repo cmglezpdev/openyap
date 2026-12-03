@@ -7,6 +7,7 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
+        checklist: "w-full justify-start gap-2 text-left border-transparent px-2 text-muted-foreground hover:bg-selected aria-[current=step]:bg-selected aria-[current=step]:text-foreground",
         default: "bg-primary text-primary-foreground hover:bg-primary/80",
         outline:
           "border-border text-muted-foreground hover:bg-input/30 hover:text-foreground aria-expanded:bg-input/30 aria-expanded:text-foreground data-live:border-ring data-live:text-foreground",

@@ -1,0 +1,1366 @@
+<!doctype html>
+<html lang="en" data-theme="gradient">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>OpenYap onboarding B: Setup checklist (throwaway)</title>
+<style>
+/* Tokens copied from src/renderer/app/globals.css (:root and [data-theme='gradient']). */
+:root {
+  --raw: oklch(0.79 0.13 75);
+  --raw-surface: color-mix(in oklab, var(--raw) 6%, var(--surface));
+  --surface: color-mix(in oklab, var(--foreground) 4%, var(--card));
+  color-scheme: dark;
+  --radius: 0.625rem;
+  --background: #0a0a0a;
+  --foreground: oklch(0.985 0 0);
+  --card: oklch(0.205 0 0);
+  --card-foreground: oklch(0.985 0 0);
+  --popover: oklch(0.205 0 0);
+  --popover-foreground: oklch(0.985 0 0);
+  --primary: oklch(0.922 0 0);
+  --primary-foreground: oklch(0.205 0 0);
+  --secondary: oklch(0.269 0 0);
+  --secondary-foreground: oklch(0.985 0 0);
+  --muted: oklch(0.269 0 0);
+  --muted-foreground: oklch(0.708 0 0);
+  --accent: oklch(0.269 0 0);
+  --accent-foreground: oklch(0.985 0 0);
+  --destructive: oklch(0.704 0.191 22.216);
+  --border: oklch(1 0 0 / 10%);
+  --input: oklch(1 0 0 / 15%);
+  --ring: oklch(0.556 0 0);
+}
+:root,
+[data-theme='gradient'] {
+  --background: #151515;
+  --window-background: radial-gradient(85% 95% at 0% 0%, #292929 0%, #191919 42%, #0c0c0c 100%);
+  --card: #161616;
+  --popover: #202020;
+  --selected: oklch(1 0 0 / 9%);
+  --edge-hint: oklch(1 0 0 / 28%);
+  --shell-shadow: oklch(0 0 0 / 25%);
+  --floating-shadow: oklch(0 0 0 / 60%);
+  --preview-close: #ff5f57;
+  --preview-minimize: #febc2e;
+  --preview-maximize: #28c840;
+  --out: cubic-bezier(0.16, 1, 0.3, 1);
+  --spring-soft: linear(0, 0.12 5%, 0.4 12%, 0.78 23%, 0.98 35%, 1.045 46%, 1.025 60%, 0.997 78%, 1);
+  --spring: linear(0, 0.009, 0.035 2.1%, 0.141 4.4%, 0.723 12.9%, 0.938 16.7%, 1.017, 1.077, 1.121, 1.149 24.3%, 1.159, 1.163, 1.161, 1.154 29.9%, 1.129 32.8%, 1.051 39.6%, 1.017 43.1%, 0.991, 0.977 51%, 0.974 53.8%, 0.975 57.1%, 0.997 69.8%, 1.003 76.9%, 1.004 83.8%, 1);
+}
+/* NEW tokens this prototype needs (would go in globals.css). */
+:root {
+  --success: oklch(0.8 0.15 158);
+  --shadow-window: 0 0 0 1px var(--border), 0 8px 24px var(--shell-shadow);
+  --shadow-popover: 0 0 0 1px color-mix(in oklab, var(--foreground) 10%, transparent), 0 4px 6px -1px rgb(0 0 0 / 10%), 0 14px 32px -8px var(--floating-shadow);
+  --pill-bg: #0b0b0b;
+  --pill-border: #ffffff24;
+  --pill-fg: #ededed;
+  --pill-dim: #7d7d7d;
+  --font: -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif;
+  --rail-w: 252px;
+}
+
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; overflow: hidden; }
+body { background: var(--background); color: var(--foreground); font: 13px/1.45 var(--font); -webkit-font-smoothing: antialiased; }
+button, input { font: inherit; color: inherit; }
+:focus { outline: none; }
+:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+svg { display: block; }
+.ico { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+.ico.sm { width: 14px; height: 14px; }
+.muted { color: var(--muted-foreground); }
+
+/* ---------- Button ---------- */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  height: 32px; padding: 0 12px; border-radius: calc(var(--radius) - 2px);
+  font-weight: 500; font-size: 13px; line-height: 1; white-space: nowrap;
+  border: 1px solid transparent; cursor: pointer; user-select: none; background: none;
+  transition: scale 480ms var(--spring-soft), background-color 160ms, color 160ms, border-color 160ms, opacity 160ms;
+}
+.btn:active:not(:disabled) { scale: 0.96; transition-duration: 80ms; transition-timing-function: var(--out); }
+.btn:disabled { opacity: 0.4; cursor: default; }
+.btn-primary { background: var(--primary); color: var(--primary-foreground); }
+.btn-primary:hover:not(:disabled) { background: color-mix(in oklab, var(--primary) 88%, transparent); }
+.btn-secondary { background: var(--secondary); color: var(--secondary-foreground); }
+.btn-secondary:hover:not(:disabled) { background: color-mix(in oklab, var(--secondary) 80%, var(--foreground) 8%); }
+.btn-outline { border-color: var(--input); background: color-mix(in oklab, var(--input) 30%, transparent); }
+.btn-outline:hover:not(:disabled) { background: var(--accent); }
+.btn-ghost { color: var(--muted-foreground); }
+.btn-ghost:hover:not(:disabled) { background: var(--accent); color: var(--foreground); }
+.btn-link { height: auto; padding: 0; color: var(--muted-foreground); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: color-mix(in oklab, currentColor 40%, transparent); }
+.btn-link:hover { color: var(--foreground); }
+.btn-sm { height: 28px; padding: 0 10px; font-size: 12px; }
+.btn-lg { height: 36px; padding: 0 16px; }
+.btn-proto { height: auto; padding: 2px 6px; font-size: 11px; color: var(--raw); border: 1px dashed color-mix(in oklab, var(--raw) 50%, transparent); border-radius: 6px; }
+.btn-proto:hover { background: color-mix(in oklab, var(--raw) 10%, transparent); }
+
+/* ---------- Badge ---------- */
+.badge {
+  display: inline-flex; align-items: center; gap: 4px; height: 20px; padding: 0 7px;
+  border-radius: 999px; font-size: 11px; font-weight: 500; line-height: 1; white-space: nowrap;
+  border: 1px solid var(--border); color: var(--muted-foreground);
+  transition: background-color 200ms, color 200ms, border-color 200ms;
+}
+.badge .ico { width: 11px; height: 11px; stroke-width: 2.4; }
+.badge[data-tone='waiting'] { color: var(--foreground); background: var(--secondary); border-color: transparent; }
+.badge[data-tone='waiting']::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--raw); animation: pulse 1.1s ease-in-out infinite; }
+.badge[data-tone='denied'] { color: var(--destructive); background: color-mix(in oklab, var(--destructive) 13%, transparent); border-color: transparent; }
+.badge[data-tone='done'] { color: var(--success); background: color-mix(in oklab, var(--success) 12%, transparent); border-color: transparent; }
+.badge[data-tone='required'] { color: var(--foreground); border-color: var(--input); }
+.badge[data-tone='ready'] { color: var(--primary-foreground); background: var(--primary); border-color: transparent; }
+
+/* ---------- Kbd ---------- */
+.kbd {
+  display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 20px; padding: 0 5px;
+  border-radius: 5px; background: var(--muted); color: var(--muted-foreground);
+  font-size: 11px; font-weight: 500; line-height: 1; box-shadow: inset 0 -1px 0 oklch(0 0 0 / 35%);
+  transition: background-color 120ms, color 120ms, scale 360ms var(--spring-soft);
+}
+.kbd[data-pressed] { background: var(--primary); color: var(--primary-foreground); scale: 0.92; }
+.kbd.lg { min-width: 26px; height: 26px; font-size: 13px; border-radius: 6px; }
+
+/* ---------- Input, Label, Switch, Card ---------- */
+.label { display: block; font-size: 12px; font-weight: 500; color: var(--muted-foreground); margin-bottom: 6px; }
+.input {
+  width: 100%; height: 32px; padding: 0 10px; border-radius: calc(var(--radius) - 2px);
+  border: 1px solid var(--input); background: color-mix(in oklab, var(--input) 30%, transparent);
+  color: var(--foreground); font-size: 13px; transition: border-color 160ms, box-shadow 160ms;
+}
+.input::placeholder { color: color-mix(in oklab, var(--muted-foreground) 70%, transparent); }
+.input:focus-visible { outline: none; border-color: var(--ring); box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 45%, transparent); }
+.input[aria-invalid='true'] { border-color: var(--destructive); box-shadow: 0 0 0 3px color-mix(in oklab, var(--destructive) 20%, transparent); }
+.switch { position: relative; width: 32px; height: 18px; flex-shrink: 0; border-radius: 999px; border: 0; padding: 0; background: var(--input); cursor: pointer; transition: background-color 200ms; }
+.switch::after { content: ''; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: var(--foreground); transition: translate 420ms var(--spring-soft); }
+.switch[aria-checked='true'] { background: var(--primary); }
+.switch[aria-checked='true']::after { translate: 14px 0; background: var(--primary-foreground); }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
+
+/* ---------- Tabs ---------- */
+.tabs { position: relative; display: inline-flex; padding: 3px; gap: 2px; border-radius: calc(var(--radius) + 2px); background: color-mix(in oklab, var(--foreground) 5%, transparent); }
+.tabs .marker { position: absolute; top: 3px; bottom: 3px; left: 0; border-radius: calc(var(--radius) - 1px); background: var(--secondary); box-shadow: 0 0 0 1px var(--input); transition: left 460ms var(--spring-soft), width 460ms var(--spring-soft); }
+.tab { position: relative; z-index: 1; display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px; border: 0; border-radius: calc(var(--radius) - 1px); background: none; color: var(--muted-foreground); font-size: 12.5px; font-weight: 500; cursor: pointer; overflow: hidden; transition: color 160ms, scale 480ms var(--spring-soft); }
+.tab:hover { color: var(--foreground); }
+.tab:active { scale: 0.96; transition-duration: 80ms; }
+.tab[aria-selected='true'] { color: var(--foreground); }
+.tab .fill { position: absolute; left: 10px; right: 10px; bottom: 3px; height: 2px; border-radius: 2px; background: var(--foreground); opacity: 0.55; transform: scaleX(0); transform-origin: left; }
+.tab[aria-selected='true'] .fill.go { transform: scaleX(1); transition: transform var(--d, 5s) linear; }
+.tab[aria-selected='true'] .fill.end { opacity: 0; transition: opacity 300ms; transform: scaleX(1); }
+
+/* ---------- Window ---------- */
+.window { position: fixed; inset: 0; background: var(--window-background); overflow: hidden; }
+.lights { position: absolute; z-index: 30; top: 16px; left: 18px; display: flex; gap: 8px; }
+.lights i { width: 12px; height: 12px; border-radius: 50%; }
+.lights i:nth-child(1) { background: var(--preview-close); }
+.lights i:nth-child(2) { background: var(--preview-minimize); }
+.lights i:nth-child(3) { background: var(--preview-maximize); }
+.main {
+  position: absolute; top: 8px; right: 8px; bottom: 8px; left: 8px; z-index: 2;
+  border-radius: calc(var(--radius) * 1.4); background: var(--card); box-shadow: var(--shadow-window); overflow: hidden;
+  transition: left 620ms var(--spring-soft);
+}
+.window[data-mode='setup'] .main { left: var(--rail-w); }
+
+/* ---------- Hero (intro) ---------- */
+.hero { position: absolute; inset: 0; display: grid; grid-template-rows: 52px auto 1fr 72px; transition: opacity 260ms var(--out), translate 520ms var(--out), filter 260ms; }
+.window[data-mode='setup'] .hero { opacity: 0; translate: -40px 0; filter: blur(4px); pointer-events: none; }
+.hero-top { display: flex; align-items: center; justify-content: center; gap: 8px; color: var(--muted-foreground); font-size: 12px; font-weight: 500; }
+.mark { width: 18px; height: 18px; border-radius: 5px; background: var(--foreground); color: var(--background); display: grid; place-items: center; }
+.mark svg { width: 12px; height: 12px; }
+.hero-head { text-align: center; padding: 6px 32px 0; min-height: 86px; }
+.hero-head h1 { margin: 0; font-size: 24px; line-height: 1.2; font-weight: 600; letter-spacing: -0.015em; }
+.hero-head p { margin: 8px auto 0; max-width: 48ch; text-wrap: balance; color: var(--muted-foreground); font-size: 13.5px; }
+.hero-head.rise > * { animation: rise 420ms var(--out) backwards; }
+.hero-head.rise > *:nth-child(2) { animation-delay: 40ms; }
+.stage-wrap { display: grid; place-items: center; padding: 8px 32px 12px; min-height: 0; }
+.stage { position: relative; width: min(720px, 100%); height: min(100%, 420px); min-height: 230px; border-radius: 14px; border: 1px solid var(--border); background: radial-gradient(120% 90% at 50% 0%, color-mix(in oklab, var(--foreground) 6%, transparent), transparent 70%), var(--background); overflow: hidden; }
+.scene { position: absolute; inset: 0; opacity: 0; pointer-events: none; transition: opacity 260ms ease, scale 420ms var(--out); scale: 0.985; }
+.scene.on { opacity: 1; pointer-events: auto; scale: 1; }
+.replay { position: absolute; right: 10px; top: 10px; z-index: 5; opacity: 0; transition: opacity 200ms; }
+.replay.show { opacity: 1; }
+.hero-foot { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: 0 20px; gap: 12px; }
+.hero-foot > :last-child { justify-self: end; }
+
+/* Scene 1: fake app with the pill */
+.fake { position: absolute; left: 50%; top: 22px; width: min(440px, 80%); translate: -50% 0; border-radius: 10px; background: var(--popover); box-shadow: 0 0 0 1px var(--border), 0 16px 40px var(--floating-shadow); overflow: hidden; }
+.fake-bar { height: 28px; display: flex; align-items: center; gap: 6px; padding: 0 10px; border-bottom: 1px solid var(--border); font-size: 11px; color: var(--muted-foreground); }
+.fake-bar i { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+.fake-bar span { margin-left: 6px; }
+.fake-body { padding: 14px; display: grid; gap: 12px; }
+.msg { display: flex; gap: 8px; font-size: 12px; }
+.msg p { margin: 2px 0 0; color: var(--muted-foreground); }
+.avatar { width: 24px; height: 24px; border-radius: 6px; background: var(--secondary); display: grid; place-items: center; font-size: 11px; font-weight: 600; flex-shrink: 0; }
+.composer { position: relative; min-height: 52px; border-radius: 8px; border: 1px solid var(--input); padding: 8px 10px; font-size: 12.5px; transition: border-color 200ms; }
+.composer.focus { border-color: var(--ring); }
+.composer .ph { color: color-mix(in oklab, var(--muted-foreground) 60%, transparent); }
+.composer .typed:not(:empty) + .ph { display: none; }
+.caret { display: inline-block; width: 1.5px; height: 14px; vertical-align: -2px; background: var(--foreground); margin-right: 1px; }
+.typed { border-radius: 3px; }
+.s-keys { position: absolute; right: 18px; bottom: 18px; display: flex; gap: 4px; opacity: 0; transition: opacity 200ms; }
+.s-keys.show { opacity: 1; }
+.scene-pill { position: absolute; left: 50%; bottom: 14px; translate: -50% 0; }
+
+/* Scene 2: cleanup */
+.duo { position: absolute; inset: 24px 24px; display: grid; grid-template-columns: 1fr 28px 1fr; align-items: center; gap: 8px; }
+.pane-card { height: 100%; max-height: 200px; border-radius: 10px; padding: 14px; font-size: 14px; line-height: 1.6; overflow: hidden; }
+.pane-card.raw { background: var(--raw-surface); border: 1px solid color-mix(in oklab, var(--raw) 22%, transparent); }
+.pane-card.clean { background: var(--surface); border: 1px solid var(--border); }
+.pane-card h4 { margin: 0 0 8px; font-size: 11px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted-foreground); display: flex; align-items: center; gap: 6px; }
+.pane-card.raw h4 { color: var(--raw); }
+.w { display: inline-block; opacity: 0; translate: 0 4px; transition: opacity 180ms, translate 300ms var(--out), color 300ms, text-decoration-color 300ms; margin-right: 0.28em; }
+.w.in { opacity: 1; translate: 0 0; }
+.w.cut { color: color-mix(in oklab, var(--raw) 55%, transparent); text-decoration: line-through; text-decoration-color: var(--raw); opacity: 0.6; }
+.arrow-mid { color: var(--muted-foreground); display: grid; place-items: center; }
+
+/* Scene 3: dictionary */
+.dict { position: absolute; inset: 26px 28px; display: grid; align-content: center; gap: 26px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+.chip { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); font-size: 12.5px; font-weight: 500; color: var(--muted-foreground); transition: color 200ms, border-color 200ms, background-color 200ms, scale 420ms var(--spring); }
+.chip.hit { color: var(--foreground); border-color: var(--edge-hint); background: var(--secondary); scale: 1.06; }
+.sentence { text-align: center; font-size: 19px; line-height: 1.6; letter-spacing: -0.01em; }
+.fix { position: relative; display: inline-grid; vertical-align: bottom; }
+.fix > span { grid-area: 1/1; transition: opacity 240ms, translate 520ms var(--spring), filter 240ms; text-align: center; }
+.fix .bad { color: var(--raw); text-decoration: underline wavy color-mix(in oklab, var(--raw) 60%, transparent); text-underline-offset: 4px; }
+.fix .good { opacity: 0; translate: 0 8px; font-weight: 600; filter: blur(2px); }
+.fix.done .bad { opacity: 0; translate: 0 -8px; filter: blur(2px); }
+.fix.done .good { opacity: 1; translate: 0 0; filter: none; }
+.dict-note { text-align: center; font-size: 12px; color: var(--muted-foreground); }
+
+/* Scene 4: your key */
+.byok { position: absolute; inset: 22px 28px; display: grid; align-content: center; gap: 20px; }
+.flow { display: grid; grid-template-columns: auto 1fr auto 1fr auto; align-items: center; gap: 10px; }
+.node { display: grid; justify-items: center; gap: 6px; font-size: 11.5px; color: var(--muted-foreground); opacity: 0; translate: 0 6px; transition: opacity 260ms, translate 520ms var(--spring-soft); }
+.node.in { opacity: 1; translate: 0 0; }
+.node .tile { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; background: var(--secondary); color: var(--foreground); box-shadow: 0 0 0 1px var(--border); }
+.node .tile svg { width: 20px; height: 20px; }
+.node b { color: var(--foreground); font-weight: 500; font-size: 12px; }
+.wire { position: relative; height: 2px; border-radius: 2px; background: var(--border); overflow: hidden; }
+.wire::after { content: ''; position: absolute; inset: 0; background: var(--foreground); transform: scaleX(0); transform-origin: left; transition: transform 600ms var(--out); opacity: 0.5; }
+.wire.in::after { transform: scaleX(1); }
+.receipt { width: min(380px, 100%); justify-self: center; padding: 12px 14px; display: grid; gap: 6px; font-size: 12.5px; }
+.line { display: flex; align-items: center; gap: 8px; opacity: 0; translate: 0 4px; transition: opacity 220ms, translate 400ms var(--out); }
+.line.in { opacity: 1; translate: 0 0; }
+.line .lg { width: 14px; height: 14px; color: var(--muted-foreground); }
+.line .amt { margin-left: auto; font-variant-numeric: tabular-nums; }
+.line.total { border-top: 1px solid var(--border); padding-top: 6px; margin-top: 2px; font-weight: 600; }
+
+/* ---------- Pill (same sizes and motion as src/renderer/pill) ---------- */
+.capsule { position: relative; width: 104px; height: 30px; border-radius: 40px; border: 1px solid var(--pill-border); background: var(--pill-bg); color: var(--pill-fg); box-shadow: 0 2px 8px #00000066, inset 0 1px 0 #ffffff12; font: 500 13px var(--font); overflow: hidden; cursor: pointer; transition: width 520ms var(--spring), height 520ms var(--spring), scale 160ms var(--out), border-color 200ms; }
+.capsule[data-kind='idle']:hover { scale: 1.07; border-color: #ffffff47; }
+.capsule[data-kind='recording'] { width: 128px; height: 36px; }
+.capsule[data-kind='processing'] { height: 34px; }
+.cc { position: absolute; inset: 0; display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 0 4px; opacity: 0; visibility: hidden; transform: scale(0.82); transition: opacity 110ms ease, transform 110ms ease, visibility 0s linear 110ms; }
+.cc.on { opacity: 1; visibility: visible; transform: none; transition: opacity 160ms ease 90ms, transform 480ms var(--spring) 90ms, visibility 0s; }
+.cc.idle-c { justify-content: center; }
+.idots { display: flex; gap: 4px; }
+.idots i { width: 3px; height: 3px; border-radius: 50%; background: #6f6f6f; }
+.ctl { width: 24px; height: 24px; padding: 5px; border: 0; border-radius: 50%; background: #2a2a2a; color: var(--pill-fg); display: grid; place-items: center; cursor: pointer; transform: scale(0.3); transition: transform 200ms ease, background-color 120ms; }
+.ctl:hover { background: #3d3d3d; }
+.cc.on .ctl { transform: none; transition: transform 520ms var(--spring) 140ms, background-color 120ms; }
+.ctl svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.bars { height: 20px; display: flex; align-items: center; gap: 3px; }
+.bars i { width: 3px; height: 18px; border-radius: 3px; background: #f2f2f2; transform: scaleY(calc(0.16 + var(--v, 0) * 0.84)); }
+.cc.proc-c { justify-content: center; padding: 0 13px; }
+.status-label { flex: 1; white-space: nowrap; color: transparent; background: linear-gradient(90deg, #7d7d7d 0%, #7d7d7d 35%, #fff 50%, #7d7d7d 65%, #7d7d7d 100%) 0 0 / 250% 100%; background-clip: text; -webkit-background-clip: text; }
+.cc.on .status-label { animation: shimmer 1.6s linear infinite; }
+.working { display: flex; gap: 3px; }
+.working i { width: 3px; height: 3px; border-radius: 50%; background: #a8a8a8; }
+.cc.on .working i { animation: bounce 900ms var(--out) infinite alternate; }
+.cc.on .working i:nth-child(2) { animation-delay: 120ms; }
+.cc.on .working i:nth-child(3) { animation-delay: 240ms; }
+.app-pill { position: absolute; z-index: 40; left: calc(50% + var(--rail-w) / 2 - 4px); bottom: 78px; translate: -50% 0; display: grid; justify-items: center; gap: 6px; opacity: 0; scale: 0.8; pointer-events: none; transition: opacity 200ms, scale 520ms var(--spring); }
+.app-pill.show { opacity: 1; scale: 1; pointer-events: auto; }
+.app-pill .tip { font-size: 11px; color: var(--muted-foreground); }
+
+/* ---------- Rail (checklist) ---------- */
+.rail { position: absolute; top: 44px; left: 0; bottom: 0; width: var(--rail-w); padding: 6px 12px 16px 12px; display: flex; flex-direction: column; opacity: 0; translate: -18px 0; pointer-events: none; transition: opacity 260ms var(--out), translate 620ms var(--spring-soft); }
+.window[data-mode='setup'] .rail { opacity: 1; translate: 0 0; pointer-events: auto; transition-delay: 90ms; }
+.progress { display: flex; align-items: center; gap: 12px; padding: 6px 8px 14px; }
+.ringbox { position: relative; width: 40px; height: 40px; flex-shrink: 0; }
+.ringbox svg { width: 40px; height: 40px; rotate: -90deg; }
+.ringbox circle { fill: none; stroke-width: 3.5; }
+.ringbox .track { stroke: var(--muted); }
+.ringbox .val { stroke: var(--foreground); stroke-linecap: round; transition: stroke-dashoffset 720ms var(--spring-soft), stroke 300ms; }
+.ringbox.full .val { stroke: var(--success); }
+.ringbox .num { position: absolute; inset: 0; display: grid; place-items: center; font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.progress h2 { margin: 0; font-size: 13px; font-weight: 600; }
+.progress p { margin: 1px 0 0; font-size: 12px; color: var(--muted-foreground); }
+.group { margin-top: 10px; padding: 0 8px 4px; display: flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 500; color: var(--muted-foreground); }
+.group .badge { height: 17px; padding: 0 6px; font-size: 10.5px; }
+.rows { position: relative; }
+.rail-marker { position: absolute; left: 0; right: 0; top: 0; height: 44px; border-radius: var(--radius); background: var(--selected); transition: translate 460ms var(--spring-soft), height 460ms var(--spring-soft), opacity 200ms; pointer-events: none; }
+.row { position: relative; z-index: 1; width: 100%; display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 8px; border: 0; border-radius: var(--radius); background: none; text-align: left; cursor: pointer; transition: scale 480ms var(--spring-soft), background-color 160ms; }
+.row:hover:not([aria-current='step']) { background: color-mix(in oklab, var(--foreground) 4%, transparent); }
+.row:active { scale: 0.98; transition-duration: 80ms; }
+.row .dot { position: relative; width: 24px; height: 24px; flex-shrink: 0; border-radius: 50%; display: grid; place-items: center; color: var(--muted-foreground); box-shadow: inset 0 0 0 1px var(--input); transition: color 200ms, box-shadow 200ms; }
+.row[aria-current='step'] .dot { color: var(--foreground); box-shadow: inset 0 0 0 1px var(--edge-hint); }
+.row .dot .ico { width: 13px; height: 13px; }
+.row .check { position: absolute; inset: 0; border-radius: 50%; background: var(--success); color: var(--background); display: grid; place-items: center; scale: 0; opacity: 0; transition: scale 160ms var(--out), opacity 120ms; }
+.row .check .ico { width: 12px; height: 12px; stroke-width: 3; }
+.row[data-done] .check { scale: 1; opacity: 1; transition: scale 560ms var(--spring), opacity 120ms; }
+.row .txt { flex: 1; min-width: 0; display: grid; }
+.row .t { font-size: 13px; font-weight: 500; color: var(--foreground); }
+.row .s { font-size: 11.5px; color: var(--muted-foreground); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row[data-locked] .t { color: var(--muted-foreground); }
+.rail-foot { margin-top: auto; padding: 8px; font-size: 11.5px; color: var(--muted-foreground); display: flex; gap: 6px; align-items: center; }
+
+/* ---------- Setup pane ---------- */
+.setup { position: absolute; inset: 0; opacity: 0; pointer-events: none; transition: opacity 300ms var(--out) 120ms; }
+.window[data-mode='setup'] .setup { opacity: 1; pointer-events: auto; }
+.panels { position: absolute; inset: 0 0 60px 0; overflow: hidden; }
+.panel { position: absolute; inset: 0; overflow-y: auto; overflow-x: hidden; padding: 40px 40px 24px; }
+.col { width: min(560px, 100%); margin: 0 auto; }
+.head { display: flex; gap: 14px; align-items: flex-start; margin-bottom: 22px; }
+.head .tile { width: 36px; height: 36px; border-radius: 10px; background: var(--secondary); box-shadow: 0 0 0 1px var(--border); display: grid; place-items: center; flex-shrink: 0; }
+.head .tile .ico { width: 18px; height: 18px; }
+.head h2 { margin: 0; font-size: 18px; font-weight: 600; letter-spacing: -0.01em; display: flex; align-items: center; gap: 8px; }
+.head p { margin: 3px 0 0; color: var(--muted-foreground); }
+.body.swap { animation: swap 320ms var(--out); }
+.pane-foot { position: absolute; left: 0; right: 0; bottom: 0; height: 60px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 20px; border-top: 1px solid var(--border); background: var(--card); }
+.pane-foot .hint { margin-left: auto; font-size: 12px; color: var(--muted-foreground); display: flex; align-items: center; gap: 6px; }
+.pane-foot .right { display: flex; align-items: center; gap: 12px; }
+
+/* Mic visual + meter */
+.micviz { display: grid; justify-items: center; gap: 18px; padding: 8px 0 4px; }
+.orb { position: relative; width: 112px; height: 112px; display: grid; place-items: center; --lvl: 0; }
+.orb .r { position: absolute; inset: 0; border-radius: 50%; border: 1px solid var(--edge-hint); opacity: calc(0.1 + var(--lvl) * 0.6); transform: scale(calc(1 + var(--lvl) * 0.32)); }
+.orb .r2 { inset: -14px; opacity: calc(var(--lvl) * 0.35); transform: scale(calc(1 + var(--lvl) * 0.22)); }
+.orb .core { position: relative; width: 76px; height: 76px; border-radius: 50%; display: grid; place-items: center; background: var(--secondary); box-shadow: 0 0 0 1px var(--border); color: var(--foreground); transform: scale(calc(1 + var(--lvl) * 0.06)); }
+.orb .core .ico { width: 28px; height: 28px; stroke-width: 1.6; }
+.orb[data-tone='denied'] .core { color: var(--destructive); background: color-mix(in oklab, var(--destructive) 12%, var(--card)); }
+.orb[data-tone='off'] .core { color: var(--muted-foreground); }
+.meter { display: flex; gap: 3px; height: 22px; align-items: center; }
+.meter i { width: 4px; height: 100%; border-radius: 2px; background: var(--muted); transition: background-color 60ms; }
+.meter i.lit { background: var(--foreground); }
+.meter i.peak { background: var(--muted-foreground); }
+.status { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 22px; font-size: 13px; }
+.status .ok { color: var(--success); display: inline-flex; align-items: center; gap: 6px; animation: pop 520ms var(--spring); }
+.center { text-align: center; }
+.stack { display: grid; gap: 14px; }
+.actions { display: flex; align-items: center; justify-content: center; gap: 14px; }
+.path { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px; font-size: 12px; color: var(--muted-foreground); }
+.path span { padding: 2px 7px; border-radius: 6px; background: var(--muted); color: var(--foreground); }
+.waitline { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; }
+.spin { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--muted); border-top-color: var(--foreground); animation: spin 800ms linear infinite; }
+.subtle { font-size: 12px; color: var(--muted-foreground); }
+
+/* System Settings mock */
+.sysset { width: min(380px, 100%); margin: 0 auto; border-radius: 10px; background: var(--popover); box-shadow: 0 0 0 1px var(--border), 0 12px 30px var(--floating-shadow); overflow: hidden; text-align: left; }
+.sysset-bar { height: 30px; display: flex; align-items: center; gap: 6px; padding: 0 10px; border-bottom: 1px solid var(--border); font-size: 11.5px; color: var(--muted-foreground); }
+.sysset-bar i { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+.sysset-bar b { margin-left: 8px; font-weight: 500; color: var(--foreground); }
+.sysset-list { padding: 6px; }
+.sysrow { display: flex; align-items: center; gap: 10px; height: 38px; padding: 0 8px; border-radius: 7px; font-size: 12.5px; }
+.sysrow .app { width: 22px; height: 22px; border-radius: 6px; display: grid; place-items: center; background: var(--muted); color: var(--muted-foreground); font-size: 10px; font-weight: 600; }
+.sysrow .app.oy { background: var(--foreground); color: var(--background); }
+.sysrow .app.oy svg { width: 13px; height: 13px; }
+.sysrow .name { flex: 1; }
+.sysrow.dim { color: var(--muted-foreground); }
+.sysrow.hl { background: color-mix(in oklab, var(--foreground) 5%, transparent); box-shadow: inset 0 0 0 1px var(--edge-hint); }
+.sysrow.hl.wait .switch { animation: nudge 1.6s ease-in-out infinite; }
+.sysrow .switch { cursor: default; }
+
+/* Test field */
+.field { position: relative; min-height: 96px; border-radius: var(--radius); border: 1px solid var(--input); background: color-mix(in oklab, var(--input) 22%, transparent); padding: 12px 14px; font-size: 14px; line-height: 1.55; cursor: text; transition: border-color 160ms, box-shadow 160ms; }
+.field[data-focus] { border-color: var(--ring); box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 40%, transparent); }
+.field .ph { color: color-mix(in oklab, var(--muted-foreground) 65%, transparent); }
+.field .pasted { border-radius: 3px; animation: pasted 1100ms var(--out); }
+.field-meta { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 10px; font-size: 12px; color: var(--muted-foreground); }
+.keys { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.keys .or { margin: 0 2px; }
+.okline { color: var(--success); display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; animation: pop 520ms var(--spring); }
+
+/* Key step */
+.provider-tabs { display: flex; margin-bottom: 16px; }
+.provider-tabs .tabs { width: 100%; }
+.provider-tabs .tab { flex: 1; justify-content: center; }
+.provider-tabs .tab .lg { width: 14px; height: 14px; }
+.grid2 { display: grid; grid-template-columns: 160px 1fr; gap: 12px; }
+.formrow { margin-bottom: 14px; }
+.err { margin-top: 6px; font-size: 12px; color: var(--destructive); }
+.keycard { display: flex; align-items: center; gap: 12px; padding: 14px; animation: popin 520ms var(--spring-soft); }
+.keycard .lg { width: 32px; height: 32px; border-radius: 8px; display: grid; place-items: center; background: var(--secondary); }
+.keycard .lg svg { width: 16px; height: 16px; }
+.keycard .meta { flex: 1; min-width: 0; }
+.keycard b { font-weight: 500; }
+.keycard .sub { font-size: 12px; color: var(--muted-foreground); }
+.formfoot { display: flex; align-items: center; gap: 12px; }
+
+/* Models step */
+.msec { margin-bottom: 18px; }
+.msec-h { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; font-size: 12.5px; font-weight: 600; }
+.msec-h .switch { margin-left: auto; }
+.mgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; transition: opacity 200ms; }
+.mgrid[data-off] { opacity: 0.4; pointer-events: none; }
+.mcard { position: relative; display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 8px 12px; border-radius: var(--radius); border: 1px solid var(--border); background: var(--surface); text-align: left; cursor: pointer; transition: border-color 160ms, background-color 160ms, scale 480ms var(--spring-soft); }
+.mcard:hover { border-color: var(--input); }
+.mcard:active { scale: 0.98; transition-duration: 80ms; }
+.mcard[aria-checked='true'] { border-color: var(--edge-hint); background: var(--selected); }
+.mcard .lg { width: 16px; height: 16px; color: var(--foreground); flex-shrink: 0; }
+.mcard .lg svg { width: 16px; height: 16px; }
+.mcard .meta { flex: 1; min-width: 0; display: grid; }
+.mcard .n { font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mcard .p { font-size: 11.5px; color: var(--muted-foreground); font-variant-numeric: tabular-nums; }
+.mcard .radio { width: 16px; height: 16px; border-radius: 50%; box-shadow: inset 0 0 0 1px var(--input); flex-shrink: 0; display: grid; place-items: center; }
+.mcard .radio::after { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--foreground); scale: 0; transition: scale 420ms var(--spring); }
+.mcard[aria-checked='true'] .radio::after { scale: 1; }
+.mcard .rec { position: absolute; top: -8px; right: 10px; height: 16px; padding: 0 6px; font-size: 10px; background: var(--secondary); color: var(--foreground); border: 1px solid var(--input); }
+.estimate { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 12px 14px; font-size: 12.5px; }
+.estimate b { font-size: 15px; font-variant-numeric: tabular-nums; }
+.locked { display: grid; justify-items: center; gap: 12px; padding: 40px 0; text-align: center; color: var(--muted-foreground); }
+.locked .ico { width: 22px; height: 22px; }
+
+/* First dictation */
+.compare { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; animation: popin 520ms var(--spring-soft); }
+.compare .pane-card { max-height: none; font-size: 13px; line-height: 1.55; padding: 12px; }
+.compare .pane-card .cut { color: color-mix(in oklab, var(--raw) 60%, transparent); text-decoration: line-through; text-decoration-color: var(--raw); }
+.compare .pane-card .fixw { background: color-mix(in oklab, var(--success) 14%, transparent); border-radius: 3px; padding: 0 1px; }
+.runmeta { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12px; color: var(--muted-foreground); font-variant-numeric: tabular-nums; }
+.runmeta span { display: inline-flex; align-items: center; gap: 5px; }
+.runmeta .lg svg { width: 12px; height: 12px; }
+
+/* Ready */
+.ready { display: grid; justify-items: center; text-align: center; gap: 10px; padding-top: 24px; }
+.bigcheck { width: 72px; height: 72px; border-radius: 50%; display: grid; place-items: center; background: color-mix(in oklab, var(--success) 14%, transparent); color: var(--success); animation: pop 640ms var(--spring); }
+.bigcheck svg { width: 34px; height: 34px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.bigcheck path { stroke-dasharray: 30; stroke-dashoffset: 30; animation: draw 500ms var(--out) 220ms forwards; }
+.ready h2 { margin: 8px 0 0; font-size: 22px; font-weight: 600; letter-spacing: -0.015em; }
+.ready > p { margin: 0; color: var(--muted-foreground); }
+.cheat { width: min(400px, 100%); margin-top: 14px; padding: 4px 14px; text-align: left; }
+.cheat > div { display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 42px; font-size: 13px; }
+.cheat > div + div { border-top: 1px solid var(--border); }
+
+/* ---------- Prototype-only control ---------- */
+.proto { position: absolute; z-index: 60; top: 14px; right: 16px; }
+.proto-btn { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 9px; border-radius: 999px; border: 1px dashed color-mix(in oklab, var(--raw) 60%, transparent); background: color-mix(in oklab, var(--raw) 8%, var(--card)); color: var(--raw); font-size: 11px; font-weight: 600; letter-spacing: 0.03em; cursor: pointer; }
+.proto-pop { position: absolute; right: 0; top: 30px; width: 330px; padding: 12px; border-radius: 12px; background: var(--popover); box-shadow: var(--shadow-popover); display: none; font-size: 12px; transform-origin: top right; }
+.proto[data-open] .proto-pop { display: grid; gap: 10px; animation: popup 420ms var(--spring-soft); }
+.proto-pop .k { color: var(--muted-foreground); margin-bottom: 4px; }
+.seg { display: flex; padding: 2px; gap: 2px; border-radius: 8px; background: color-mix(in oklab, var(--foreground) 5%, transparent); }
+.seg button { flex: 1; height: 24px; border: 0; border-radius: 6px; background: none; color: var(--muted-foreground); font-size: 11.5px; cursor: pointer; }
+.seg button[aria-pressed='true'] { background: var(--secondary); color: var(--foreground); box-shadow: 0 0 0 1px var(--input); }
+.proto-pop select { width: 100%; height: 28px; border-radius: 7px; border: 1px solid var(--input); background: var(--card); color: var(--foreground); padding: 0 6px; font-size: 12px; }
+.proto-note { color: var(--raw); font-size: 11px; }
+
+.toast { position: absolute; z-index: 70; left: 50%; bottom: 24px; translate: -50% 20px; opacity: 0; padding: 8px 14px; border-radius: 10px; background: var(--popover); box-shadow: var(--shadow-popover); font-size: 12.5px; transition: opacity 200ms, translate 420ms var(--spring-soft); pointer-events: none; }
+.toast.show { opacity: 1; translate: -50% 0; }
+
+@keyframes rise { from { opacity: 0; translate: 0 8px; } }
+@keyframes swap { from { opacity: 0; translate: 0 6px; } }
+@keyframes pop { from { scale: 0.6; opacity: 0; } }
+@keyframes popin { from { scale: 0.97; opacity: 0; } }
+@keyframes popup { from { scale: 0.92; opacity: 0; } }
+@keyframes pulse { 50% { opacity: 0.35; } }
+@keyframes spin { to { rotate: 360deg; } }
+@keyframes draw { to { stroke-dashoffset: 0; } }
+@keyframes shimmer { from { background-position: 100% 0; } to { background-position: -50% 0; } }
+@keyframes bounce { from { transform: none; opacity: 0.4; } to { transform: translateY(-2px); opacity: 1; } }
+@keyframes pasted { from { background: color-mix(in oklab, var(--foreground) 22%, transparent); } }
+@keyframes nudge { 0%, 60%, 100% { box-shadow: 0 0 0 0 transparent; } 30% { box-shadow: 0 0 0 4px color-mix(in oklab, var(--foreground) 18%, transparent); } }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; transition-delay: 0ms !important; }
+}
+@media (max-width: 1000px) {
+  .panel { padding: 32px 28px 20px; }
+  .tab { padding: 0 10px; }
+}
+</style>
+</head>
+<body>
+<div class="window" id="win" data-mode="intro">
+  <div class="lights"><i></i><i></i><i></i></div>
+
+  <!-- Rail: the checklist -->
+  <aside class="rail" id="rail" aria-label="Setup checklist"></aside>
+
+  <main class="main">
+    <!-- Intro hero -->
+    <section class="hero" id="hero">
+      <div class="hero-top"><span class="mark" id="markTop"></span>Welcome to OpenYap</div>
+      <div class="hero-head" id="heroHead"></div>
+      <div class="stage-wrap">
+        <div class="stage" id="stage">
+          <button class="btn btn-ghost btn-sm replay" data-act="replay" aria-label="Replay"><svg class="ico sm" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>Replay</button>
+
+          <div class="scene" data-scene="intro-what">
+            <div class="fake">
+              <div class="fake-bar"><i></i><i></i><i></i><span>Messages · #launch</span></div>
+              <div class="fake-body">
+                <div class="msg"><span class="avatar">M</span><div><b>Maya</b><p>Can you send the recap before standup?</p></div></div>
+                <div class="composer" id="s1comp"><span class="typed" id="s1typed"></span><span class="ph"><span class="caret"></span>Reply to Maya</span></div>
+              </div>
+            </div>
+            <div class="s-keys" id="s1keys"><span class="kbd lg">⌥</span><span class="kbd lg">D</span></div>
+            <div class="scene-pill" id="s1pill"></div>
+          </div>
+
+          <div class="scene" data-scene="intro-cleanup">
+            <div class="duo">
+              <div class="pane-card raw"><h4>Raw transcript</h4><div id="s2raw"></div></div>
+              <div class="arrow-mid"><svg class="ico" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
+              <div class="pane-card clean"><h4>Pasted</h4><div id="s2clean"></div></div>
+            </div>
+          </div>
+
+          <div class="scene" data-scene="intro-dictionary">
+            <div class="dict">
+              <div><div class="dict-note" style="margin-bottom:8px">Your Dictionary</div><div class="chips" id="s3chips"></div></div>
+              <div class="sentence" id="s3sent"></div>
+            </div>
+          </div>
+
+          <div class="scene" data-scene="intro-key">
+            <div class="byok">
+              <div class="flow">
+                <div class="node" data-n="0"><div class="tile" id="s4mark"></div><b>OpenYap</b>Your voice</div>
+                <div class="wire" data-n="1"></div>
+                <div class="node" data-n="2"><div class="tile"><svg class="ico" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="M10.8 12.2 20 3M16 7l3 3M14 9l2 2"/></svg></div><b>Your key</b>Stays in Keychain</div>
+                <div class="wire" data-n="3"></div>
+                <div class="node" data-n="4"><div class="tile" id="s4prov"></div><b>Your provider</b>Bills you directly</div>
+              </div>
+              <div class="card receipt" id="s4receipt"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="hero-foot">
+        <div><button class="btn btn-ghost" data-act="back" id="heroBack">Back</button></div>
+        <div class="tabs" role="tablist" id="introTabs"><span class="marker"></span></div>
+        <div><button class="btn btn-primary" data-act="next" id="heroNext">Continue</button></div>
+      </div>
+    </section>
+
+    <!-- Setup pane -->
+    <section class="setup" id="setup">
+      <div class="panels" id="panels"></div>
+      <div class="pane-foot">
+        <button class="btn btn-ghost" data-act="back">Back</button>
+        <span class="hint" id="footHint"></span>
+        <div class="right"><button class="btn btn-primary" data-act="next" id="setupNext">Continue</button></div>
+      </div>
+    </section>
+  </main>
+
+  <div class="app-pill" id="appPill"></div>
+
+  <div class="proto" id="proto">
+    <button class="proto-btn" data-act="proto-toggle">PROTOTYPE<svg class="ico sm" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
+    <div class="proto-pop" id="protoPop"></div>
+  </div>
+  <div class="toast" id="toast"></div>
+</div>
+
+<script>
+'use strict'
+const LOGOS = {"openai":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M21.55 10.004a5.416 5.416 0 00-.478-4.501c-1.217-2.09-3.662-3.166-6.05-2.66A5.59 5.59 0 0010.831 1C8.39.995 6.224 2.546 5.473 4.838A5.553 5.553 0 001.76 7.496a5.487 5.487 0 00.691 6.5 5.416 5.416 0 00.477 4.502c1.217 2.09 3.662 3.165 6.05 2.66A5.586 5.586 0 0013.168 23c2.443.006 4.61-1.546 5.361-3.84a5.553 5.553 0 003.715-2.66 5.488 5.488 0 00-.693-6.497v.001zm-8.381 11.558a4.199 4.199 0 01-2.675-.954c.034-.018.093-.05.132-.074l4.44-2.53a.71.71 0 00.364-.623v-6.176l1.877 1.069c.02.01.033.029.036.05v5.115c-.003 2.274-1.87 4.118-4.174 4.123zM4.192 17.78a4.059 4.059 0 01-.498-2.763c.032.02.09.055.131.078l4.44 2.53c.225.13.504.13.73 0l5.42-3.088v2.138a.068.068 0 01-.027.057L9.9 19.288c-1.999 1.136-4.552.46-5.707-1.51h-.001zM3.023 8.216A4.15 4.15 0 015.198 6.41l-.002.151v5.06a.711.711 0 00.364.624l5.42 3.087-1.876 1.07a.067.067 0 01-.063.005l-4.489-2.559c-1.995-1.14-2.679-3.658-1.53-5.63h.001zm15.417 3.54l-5.42-3.088L14.896 7.6a.067.067 0 01.063-.006l4.489 2.557c1.998 1.14 2.683 3.662 1.529 5.633a4.163 4.163 0 01-2.174 1.807V12.38a.71.71 0 00-.363-.623zm1.867-2.773a6.04 6.04 0 00-.132-.078l-4.44-2.53a.731.731 0 00-.729 0l-5.42 3.088V7.325a.068.068 0 01.027-.057L14.1 4.713c2-1.137 4.555-.46 5.707 1.513.487.833.664 1.809.499 2.757h.001zm-11.741 3.81l-1.877-1.068a.065.065 0 01-.036-.051V6.559c.001-2.277 1.873-4.122 4.181-4.12.976 0 1.92.338 2.671.954-.034.018-.092.05-.131.073l-4.44 2.53a.71.71 0 00-.365.623l-.003 6.173v.002zm1.02-2.168L12 9.25l2.414 1.375v2.75L12 14.75l-2.415-1.375v-2.75z\" fill-rule=\"evenodd\"/></svg>","anthropic":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M13.827 3.52h3.603L24 20h-3.603l-6.57-16.48zm-7.258 0h3.767L16.906 20h-3.674l-1.343-3.461H5.017l-1.344 3.46H0L6.57 3.522zm4.132 9.959L8.453 7.687 6.205 13.48H10.7z\" fill-rule=\"evenodd\"/></svg>","google":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M23 12.245c0-.905-.075-1.565-.236-2.25h-10.54v4.083h6.186c-.124 1.014-.797 2.542-2.294 3.569l-.021.136 3.332 2.53.23.022C21.779 18.417 23 15.593 23 12.245z\" fill-rule=\"evenodd\"/><path d=\"M12.225 23c3.03 0 5.574-.978 7.433-2.665l-3.542-2.688c-.948.648-2.22 1.1-3.891 1.1a6.745 6.745 0 01-6.386-4.572l-.132.011-3.465 2.628-.045.124C4.043 20.531 7.835 23 12.225 23z\" fill-rule=\"evenodd\"/><path d=\"M5.84 14.175A6.65 6.65 0 015.463 12c0-.758.138-1.491.361-2.175l-.006-.147-3.508-2.67-.115.054A10.831 10.831 0 001 12c0 1.772.436 3.447 1.197 4.938l3.642-2.763z\" fill-rule=\"evenodd\"/><path d=\"M12.225 5.253c2.108 0 3.529.892 4.34 1.638l3.167-3.031C17.787 2.088 15.255 1 12.225 1 7.834 1 4.043 3.469 2.197 7.062l3.63 2.763a6.77 6.77 0 016.398-4.572z\" fill-rule=\"evenodd\"/></svg>","assemblyai":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M10.595 1.5a3.695 3.695 0 00-3.444 2.355L0 22.26h5.432l5.629-14.486h.002a.96.96 0 011.782 0h.75V4.835h-1.393L13.498 1.5h-2.902z\" fill-rule=\"evenodd\"/><path d=\"M7.151 3.855a3.695 3.695 0 013.26-2.35l-.002-.005H13.405c1.524 0 2.893.936 3.444 2.355L24 22.26h-5.525L11.54 4.413a2.528 2.528 0 00-4.609.006l.22-.564z\" fill-rule=\"evenodd\"/></svg>","elevenlabs":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M4.6035 0v24h4.9317V0zm9.8613 0v24h4.9317V0z\"/></svg>","mistral":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M3.428 3.4h3.429v3.428h3.429v3.429h-.002 3.431V6.828h3.427V3.4h3.43v13.714H24v3.429H13.714v-3.428h-3.428v-3.429h-3.43v3.428h3.43v3.429H0v-3.429h3.428V3.4zm10.286 13.715h3.428v-3.429h-3.427v3.429z\" fill-rule=\"evenodd\"/></svg>","vercel":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M12 0l12 20.785H0L12 0z\" fill-rule=\"evenodd\"/></svg>","generic":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M5 4h14a2 2 0 012 2v3a2 2 0 01-2 2H5a2 2 0 01-2-2V6a2 2 0 012-2zm0 9h14a2 2 0 012 2v3a2 2 0 01-2 2H5a2 2 0 01-2-2v-3a2 2 0 012-2zM6.5 6.25a1 1 0 100 2 1 1 0 000-2zm0 9a1 1 0 100 2 1 1 0 000-2zM10 6.75h6v1h-6zm0 9h6v1h-6z\" fill-rule=\"evenodd\"/></svg>"}
+const RM = matchMedia('(prefers-reduced-motion: reduce)').matches
+const $ = (s, r = document) => r.querySelector(s)
+const $$ = (s, r = document) => [...r.querySelectorAll(s)]
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
+
+/* ---------- Icons ---------- */
+const P = {
+  mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
+  micOff: '<path d="M15 9.3V6a3 3 0 0 0-5.7-1.3M9 9v2a3 3 0 0 0 4.7 2.5M19 11a7 7 0 0 1-1.1 3.8M5 11a7 7 0 0 0 11.3 5.5M12 18v3M3 3l18 18"/>',
+  access: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="7.5" r="1.2"/><path d="M8 10.5l4 1 4-1M12 11.5V15l-2 3.5M12 15l2 3.5"/>',
+  key: '<circle cx="8" cy="15" r="4"/><path d="M10.8 12.2 20 3M16 7l3 3M14 9l2 2"/>',
+  models: '<path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 13 9 5 9-5"/>',
+  wave: '<path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 11v2"/>',
+  check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
+  lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+  ext: '<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  coin: '<circle cx="12" cy="12" r="9"/><path d="M14.5 9.5c-.4-.9-1.4-1.5-2.5-1.5-1.5 0-2.5.8-2.5 2s1 1.7 2.5 2 2.5.8 2.5 2-1 2-2.5 2c-1.1 0-2.1-.6-2.5-1.5M12 6.5v1.5M12 16v1.5"/>',
+  arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+  sparkle: '<path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M18 6l-2.5 2.5M8.5 15.5 6 18"/>',
+}
+const ic = (n, cls = '') => `<svg class="ico ${cls}" viewBox="0 0 24 24">${P[n]}</svg>`
+const MARK = '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="4" y="9" width="3" height="6" rx="1.5"/><rect x="10.5" y="5" width="3" height="14" rx="1.5"/><rect x="17" y="8" width="3" height="8" rx="1.5"/></svg>'
+const logo = (k) => (LOGOS && LOGOS[k]) || LOGOS?.generic || ''
+
+/* ---------- Data ---------- */
+const INTRO = [
+  { id: 'intro-what', tab: 'What it does', h: 'Talk, and it types.', p: 'Press ⌥D in any app, speak, press it again. The text lands where your cursor is.', dur: 5600 },
+  { id: 'intro-cleanup', tab: 'Cleanup', h: 'It tidies what you said.', p: 'A cleanup model drops filler words and fixes punctuation before the paste.', dur: 4600 },
+  { id: 'intro-dictionary', tab: 'Dictionary', h: 'It spells your words.', p: 'Add names and jargon once. Cleanup writes them your way every time.', dur: 4200 },
+  { id: 'intro-key', tab: 'Your own key', h: 'Your key, your bill.', p: 'No subscription and no free tier. You pay the provider for what you dictate.', dur: 3800 },
+]
+const SETUP = [
+  { id: 'mic', title: 'Microphone', icon: 'mic', group: 'Permissions' },
+  { id: 'accessibility', title: 'Accessibility', icon: 'access', group: 'Permissions' },
+  { id: 'key', title: 'API key', icon: 'key', group: 'Provider' },
+  { id: 'models', title: 'Models', icon: 'models', group: 'Provider' },
+  { id: 'first', title: 'First dictation', icon: 'wave', group: 'Try it' },
+]
+const STEPS = [...INTRO.map((s) => s.id), ...SETUP.map((s) => s.id), 'ready']
+
+const MODELS = {
+  gateway: {
+    speech: [
+      { id: 'assemblyai/stt-3.7', name: 'STT-3.7', lab: 'AssemblyAI', logo: 'assemblyai', ppm: 0.0035, rec: true },
+      { id: 'elevenlabs/scribe-v2', name: 'Scribe v2', lab: 'ElevenLabs', logo: 'elevenlabs', ppm: 0.003667 },
+      { id: 'openai/gpt-4o-mini-transcribe', name: 'GPT-4o mini Transcribe', lab: 'OpenAI', logo: 'openai', ppm: 0.003, est: true },
+      { id: 'mistral/voxtral-mini-transcribe-3', name: 'Voxtral Mini Transcribe 3', lab: 'Mistral', logo: 'mistral', ppm: 0.0035 },
+    ],
+    cleanup: [
+      { id: 'anthropic/claude-haiku-5.5', name: 'Claude Haiku 5.5', lab: 'Anthropic', logo: 'anthropic', pin: 0.1, pout: 0.5, rec: true },
+      { id: 'openai/gpt-5.4-nano', name: 'GPT 5.4 Nano', lab: 'OpenAI', logo: 'openai', pin: 0.2, pout: 1.25 },
+      { id: 'google/gemini-3.5-flash-lite', name: 'Gemini 3.5 Flash Lite', lab: 'Google', logo: 'google', pin: 0.3, pout: 2.5 },
+      { id: 'google/gemini-3.8-flash', name: 'Gemini 3.8 Flash', lab: 'Google', logo: 'google', pin: 0.75, pout: 3.75 },
+    ],
+  },
+  compat: {
+    speech: [
+      { id: 'gpt-4o-mini-transcribe', name: 'gpt-4o-mini-transcribe', lab: 'From your endpoint', logo: 'openai', rec: true },
+      { id: 'gpt-4o-transcribe', name: 'gpt-4o-transcribe', lab: 'From your endpoint', logo: 'openai' },
+      { id: 'whisper-1', name: 'whisper-1', lab: 'From your endpoint', logo: 'openai' },
+    ],
+    cleanup: [
+      { id: 'gpt-5.4-nano', name: 'gpt-5.4-nano', lab: 'From your endpoint', logo: 'openai', rec: true },
+      { id: 'gpt-5.4-mini', name: 'gpt-5.4-mini', lab: 'From your endpoint', logo: 'openai' },
+    ],
+  },
+}
+const RUNS = [
+  { raw: 'uh hey can you send me the the file', clean: 'Hey, can you send me the file?', cut: [0, 6] },
+  { raw: 'so um I think we should move the launch to thursday and uh send the recap to maya by friday', clean: 'I think we should move the launch to Thursday and send the recap to Maya by Friday.', cut: [0, 1, 12] },
+  { raw: 'okay so first thing tomorrow I want to review the open yap onboarding um then meet the design team at ten and and after lunch write the release notes', clean: 'First thing tomorrow I want to review the OpenYap onboarding, then meet the design team at 10, and after lunch write the release notes.', cut: [0, 1, 13, 22] },
+]
+
+/* ---------- State ---------- */
+const fresh = () => ({
+  step: 'intro-what',
+  mic: 'idle', micWait: 'prompt', micHeard: false, micSim: false,
+  ax: 'idle', axPasted: false,
+  key: { provider: 'gateway', name: 'Personal', value: '', baseUrl: 'https://api.openai.com/v1', status: 'empty', error: '', saved: null },
+  models: { speech: 'assemblyai/stt-3.7', cleanup: 'anthropic/claude-haiku-5.5', cleanupOn: true, confirmed: false },
+  first: null, firstCount: 0,
+})
+let S = fresh()
+
+const keyOk = () => S.key.status === 'valid'
+const modelsOk = () => keyOk() && S.models.confirmed
+const required = () => S.mic === 'granted' && S.ax === 'granted' && modelsOk()
+const doneOf = (id) => ({ mic: S.mic === 'granted', accessibility: S.ax === 'granted', key: keyOk(), models: modelsOk(), first: !!S.first })[id]
+const isIntro = (id) => id.startsWith('intro-')
+const listFor = () => MODELS[S.key.provider === 'gateway' ? 'gateway' : 'compat']
+const findModel = (role, id) => listFor()[role].find((m) => m.id === id) || listFor()[role][0]
+
+/* ---------- Pill component ---------- */
+const STATUS_W = { Transcribing: 122.7, 'Cleaning up': 118.94, Pasting: 91.63 }
+function makePill(host, onClick) {
+  host.innerHTML = `<div class="capsule" data-kind="idle">
+    <div class="cc idle-c on"><span class="idots"><i></i><i></i><i></i></span></div>
+    <div class="cc rec-c"><button class="ctl" data-pill="cancel" aria-label="Cancel"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button><span class="bars">${'<i></i>'.repeat(10)}</span><button class="ctl" data-pill="stop" aria-label="Stop"><svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/></svg></button></div>
+    <div class="cc proc-c"><span class="status-label"></span><span class="working"><i></i><i></i><i></i></span></div>
+  </div>`
+  const cap = host.firstElementChild
+  const bars = $$('.bars i', cap)
+  if (onClick) cap.addEventListener('click', (e) => onClick(e.target.closest('[data-pill]')?.dataset.pill || 'pill'))
+  return {
+    set(kind, label) {
+      cap.dataset.kind = kind
+      $('.idle-c', cap).classList.toggle('on', kind === 'idle')
+      $('.rec-c', cap).classList.toggle('on', kind === 'recording')
+      $('.proc-c', cap).classList.toggle('on', kind === 'processing')
+      cap.style.width = kind === 'processing' ? STATUS_W[label] + 'px' : ''
+      if (label) $('.status-label', cap).textContent = label
+    },
+    levels(arr) { bars.forEach((b, i) => b.style.setProperty('--v', arr[i] || 0)) },
+  }
+}
+
+/* ---------- Audio (real mic, simulated fallback) ---------- */
+const audio = {
+  stream: null, ctx: null, an: null, td: null, fd: null, sim: false, t0: 0,
+  async start() {
+    if (this.stream) return 'real'
+    try {
+      if (!navigator.mediaDevices?.getUserMedia) throw new Error('no media')
+      this.stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+      this.ctx = new AudioContext()
+      const src = this.ctx.createMediaStreamSource(this.stream)
+      this.an = this.ctx.createAnalyser()
+      this.an.fftSize = 1024
+      this.an.smoothingTimeConstant = 0.55
+      src.connect(this.an)
+      this.td = new Float32Array(this.an.fftSize)
+      this.fd = new Uint8Array(this.an.frequencyBinCount)
+      this.sim = false
+      return 'real'
+    } catch (e) {
+      this.stop()
+      this.sim = true
+      this.t0 = performance.now()
+      return 'sim'
+    }
+  },
+  device() { return this.stream?.getAudioTracks()[0]?.label || '' },
+  level() {
+    if (this.an) {
+      this.an.getFloatTimeDomainData(this.td)
+      let s = 0
+      for (const v of this.td) s += v * v
+      const db = 20 * Math.log10(Math.sqrt(s / this.td.length) + 1e-8)
+      return Math.max(0, Math.min(1, (db + 56) / 44))
+    }
+    if (this.sim) {
+      const t = (performance.now() - this.t0) / 1000
+      const talking = t > 0.5 && t < 3.6
+      const env = talking ? 0.42 + 0.38 * Math.abs(Math.sin(t * 7.1)) * (0.6 + 0.4 * Math.sin(t * 2.3)) : 0.06
+      return Math.max(0, Math.min(1, env + (Math.random() - 0.5) * 0.12))
+    }
+    return 0
+  },
+  simSpeak() { this.t0 = performance.now() },
+  bands(n, simTalk) {
+    if (this.an) {
+      this.an.getByteFrequencyData(this.fd)
+      const out = []
+      for (let i = 0; i < n; i++) {
+        const a = 2 + Math.floor(Math.pow(i / n, 1.6) * 90), b = 2 + Math.floor(Math.pow((i + 1) / n, 1.6) * 90) + 1
+        let m = 0
+        for (let j = a; j < b; j++) m = Math.max(m, this.fd[j])
+        out.push(Math.max(0, (m - 90) / 140))
+      }
+      return out
+    }
+    const t = performance.now() / 1000
+    return Array.from({ length: n }, (_, i) => (simTalk ? 0.25 + 0.6 * Math.abs(Math.sin(t * 6 + i * 1.3)) * Math.abs(Math.sin(t * 2.2 + i)) : 0.05) * (0.7 + Math.random() * 0.3))
+  },
+  stop() {
+    this.stream?.getTracks().forEach((t) => t.stop())
+    this.ctx?.close().catch(() => {})
+    this.stream = this.ctx = this.an = null
+    this.sim = false
+  },
+}
+
+/* ---------- Intro scenes ---------- */
+let timers = []
+const T = (ms, fn) => timers.push(setTimeout(fn, RM ? 0 : ms))
+const clearT = () => { timers.forEach(clearTimeout); timers = []; cancelAnimationFrame(s1raf) }
+let s1raf = 0
+const s1pill = makePill($('#s1pill'))
+$('#s4mark').innerHTML = MARK.replace('<svg', '<svg width="20" height="20"')
+$('#markTop').innerHTML = MARK
+
+const S2 = { raw: 'so um the launch is uh moved to thursday at three and and we need the the recap by friday', cut: [0, 1, 4, 5, 12, 16], clean: 'The launch moved to Thursday at 3, and we need the recap by Friday.' }
+const words = (s) => s.split(' ').map((w) => `<span class="w">${esc(w)}</span>`).join('')
+
+function playScene(id) {
+  clearT()
+  $$('.scene').forEach((s) => s.classList.toggle('on', s.dataset.scene === id))
+  $('.replay').classList.remove('show')
+  const intro = INTRO.find((s) => s.id === id)
+  const fill = $(`.tab[data-id="${id}"] .fill`)
+  $$('.tab .fill').forEach((f) => { f.className = 'fill'; f.style.removeProperty('--d') })
+  if (fill) { void fill.offsetWidth; fill.style.setProperty('--d', intro.dur + 'ms'); fill.classList.add('go') }
+  T(intro.dur, () => { $('.replay').classList.add('show'); fill?.classList.replace('go', 'end') })
+
+  if (id === 'intro-what') {
+    const typed = $('#s1typed'), keys = $('#s1keys'), comp = $('#s1comp')
+    typed.textContent = ''; typed.classList.remove('pasted'); keys.classList.remove('show'); comp.classList.remove('focus')
+    s1pill.set('idle'); s1pill.levels([])
+    T(400, () => comp.classList.add('focus'))
+    T(900, () => { keys.classList.add('show'); $$('.kbd', keys).forEach((k) => k.setAttribute('data-pressed', '')) })
+    T(1150, () => {
+      $$('.kbd', keys).forEach((k) => k.removeAttribute('data-pressed'))
+      s1pill.set('recording')
+      if (RM) return
+      const loop = () => { s1pill.levels(audio.bands(10, true)); s1raf = requestAnimationFrame(loop) }
+      loop()
+    })
+    T(3200, () => { $$('.kbd', keys).forEach((k) => k.setAttribute('data-pressed', '')); cancelAnimationFrame(s1raf); s1pill.set('processing', 'Transcribing') })
+    T(3450, () => { $$('.kbd', keys).forEach((k) => k.removeAttribute('data-pressed')); keys.classList.remove('show') })
+    T(4400, () => s1pill.set('processing', 'Pasting'))
+    T(4800, () => { typed.textContent = 'Sure, sending the recap in five minutes. The launch moved to Thursday.'; typed.classList.add('pasted'); s1pill.set('idle') })
+  }
+  if (id === 'intro-cleanup') {
+    const raw = $('#s2raw'), clean = $('#s2clean')
+    raw.innerHTML = words(S2.raw); clean.innerHTML = words(S2.clean)
+    const rw = $$('.w', raw), cw = $$('.w', clean)
+    rw.forEach((w, i) => T(200 + i * 70, () => w.classList.add('in')))
+    const t1 = 200 + rw.length * 70 + 300
+    S2.cut.forEach((ix, k) => T(t1 + k * 160, () => rw[ix].classList.add('cut')))
+    const t2 = t1 + S2.cut.length * 160 + 250
+    cw.forEach((w, i) => T(t2 + i * 45, () => w.classList.add('in')))
+  }
+  if (id === 'intro-dictionary') {
+    const chips = ['OpenYap', 'Nativo', 'Kubernetes', 'Carlos']
+    $('#s3chips').innerHTML = chips.map((c) => `<span class="chip" data-c="${c}">${c}</span>`).join('')
+    const fx = (bad, good) => `<span class="fix" data-g="${good}"><span class="bad">${bad}</span><span class="good">${good}</span></span>`
+    $('#s3sent').innerHTML = `Deploy ${fx('open yap', 'OpenYap')} to ${fx('cuber nettys', 'Kubernetes')} before the ${fx('na tivo', 'Nativo')} demo.`
+    $$('#s3sent .fix').forEach((f, i) => {
+      const chip = $(`.chip[data-c="${f.dataset.g}"]`)
+      T(900 + i * 900, () => chip.classList.add('hit'))
+      T(1150 + i * 900, () => f.classList.add('done'))
+      T(1700 + i * 900, () => chip.classList.remove('hit'))
+    })
+  }
+  if (id === 'intro-key') {
+    $('#s4prov').innerHTML = `<span style="width:20px;height:20px;display:block">${logo('vercel')}</span>`
+    const rc = $('#s4receipt')
+    rc.innerHTML = `
+      <div class="line"><span class="lg">${logo('assemblyai')}</span>Speech · STT-3.7 · 14 s<span class="amt">$0.0008</span></div>
+      <div class="line"><span class="lg">${logo('anthropic')}</span>Cleanup · Claude Haiku 5.5 · 220 tokens<span class="amt">$0.00004</span></div>
+      <div class="line total">This dictation<span class="amt">$0.0009</span></div>`
+    $$('.byok .node, .byok .wire').forEach((n) => n.classList.remove('in'))
+    $$('.byok .node, .byok .wire').forEach((n) => T(150 + +n.dataset.n * 260, () => n.classList.add('in')))
+    $$('.line', rc).forEach((l, i) => T(1700 + i * 380, () => l.classList.add('in')))
+  }
+}
+
+/* ---------- Rail ---------- */
+function railState(id) {
+  const st = { mic: S.mic, accessibility: S.ax }[id]
+  if (st) {
+    if (st === 'granted') return { tone: 'done', label: 'Granted' }
+    if (st === 'waiting') return { tone: 'waiting', label: 'Waiting' }
+    if (st === 'denied') return { tone: 'denied', label: 'Denied' }
+    return { tone: '', label: 'Not asked' }
+  }
+  if (id === 'key') {
+    if (keyOk()) return { tone: 'done', label: 'Done' }
+    if (S.key.status === 'checking') return { tone: 'waiting', label: 'Checking' }
+    if (S.key.status === 'error') return { tone: 'denied', label: 'Refused' }
+    return { tone: 'required', label: 'Required' }
+  }
+  if (id === 'models') return modelsOk() ? { tone: 'done', label: 'Done' } : { tone: 'required', label: 'Required' }
+  if (id === 'first') {
+    if (S.first) return { tone: 'done', label: 'Done' }
+    if (!modelsOk()) return { tone: '', label: 'Locked', icon: 'lock' }
+    return { tone: 'ready', label: 'Ready' }
+  }
+}
+function railSub(id) {
+  if (id === 'mic') return S.mic === 'granted' ? (S.micHeard ? 'Hears you' : 'Allowed') : 'To hear you'
+  if (id === 'accessibility') return S.ax === 'granted' ? (S.axPasted ? 'Paste works' : 'Allowed') : 'Pastes for you'
+  if (id === 'key') return keyOk() ? `${S.key.saved.name} ••••${S.key.saved.last4}` : 'No free tier'
+  if (id === 'models') return modelsOk() ? findModel('speech', S.models.speech).name + (S.models.cleanupOn ? ' + ' + findModel('cleanup', S.models.cleanup).name : '') : 'Speech, cleanup'
+  if (id === 'first') return S.first ? 'Done' : modelsOk() ? 'Try it for real' : 'Needs a key'
+}
+function buildRail() {
+  let html = `<div class="progress"><div class="ringbox" id="ring"><svg viewBox="0 0 40 40"><circle class="track" cx="20" cy="20" r="17"/><circle class="val" cx="20" cy="20" r="17" stroke-dasharray="106.8" stroke-dashoffset="106.8"/></svg><span class="num"></span></div><div><h2>Set up OpenYap</h2><p id="ringSub"></p></div></div><div class="rows" id="rows"><span class="rail-marker" id="railMarker"></span>`
+  let g = ''
+  for (const s of SETUP) {
+    if (s.group !== g) {
+      g = s.group
+      html += `<div class="group">${g}${g === 'Provider' ? '<span class="badge" data-tone="required">Required to finish</span>' : ''}</div>`
+    }
+    html += `<button class="row" data-act="goto" data-id="${s.id}"><span class="dot">${ic(s.icon)}<span class="check">${ic('check')}</span></span><span class="txt"><span class="t">${s.title}</span><span class="s"></span></span><span class="badge"></span></button>`
+  }
+  html += `</div><div class="rail-foot">${ic('lock', 'sm')}Keys stay in your Keychain.</div>`
+  $('#rail').innerHTML = html
+}
+function updateRail() {
+  let n = 0
+  for (const s of SETUP) {
+    const row = $(`.row[data-id="${s.id}"]`)
+    const st = railState(s.id)
+    const b = $('.badge', row)
+    b.dataset.tone = st.tone
+    b.innerHTML = (st.icon ? ic(st.icon) : st.tone === 'done' ? ic('check') : '') + st.label
+    $('.s', row).textContent = railSub(s.id)
+    row.toggleAttribute('data-done', doneOf(s.id))
+    row.toggleAttribute('data-locked', st.label === 'Locked')
+    if (S.step === s.id) row.setAttribute('aria-current', 'step')
+    else row.removeAttribute('aria-current')
+    if (doneOf(s.id)) n++
+  }
+  const ring = $('#ring')
+  $('.val', ring).style.strokeDashoffset = 106.8 * (1 - n / 5)
+  $('.num', ring).textContent = `${n}/5`
+  ring.classList.toggle('full', n === 5)
+  const missing = SETUP.filter((s) => s.id !== 'first' && !doneOf(s.id)).length
+  $('#ringSub').textContent = n === 5 ? 'All set' : missing ? `${missing} required left` : 'Ready to finish'
+  const cur = $(`.row[aria-current]`), m = $('#railMarker')
+  m.style.opacity = cur ? 1 : 0
+  if (cur) m.style.translate = `0 ${cur.offsetTop}px`
+}
+
+/* ---------- Panels ---------- */
+function head(icon, title, desc, extra = '') {
+  return `<div class="head"><div class="tile">${ic(icon)}</div><div><h2>${title}${extra}</h2><p>${desc}</p></div></div>`
+}
+const settingsMock = (pane, on, wait) => `<div class="sysset">
+  <div class="sysset-bar"><i></i><i></i><i></i><b>${pane}</b></div>
+  <div class="sysset-list">
+    <div class="sysrow hl ${wait ? 'wait' : ''}"><span class="app oy">${MARK}</span><span class="name">OpenYap</span><span class="switch" role="switch" aria-checked="${on}" id="mockSwitch"></span></div>
+    <div class="sysrow dim"><span class="app">Zm</span><span class="name">Zoom</span><span class="switch" aria-checked="true"></span></div>
+  </div></div>`
+const pathOf = (pane) => `<div class="path">System Settings ${ic('arrow', 'sm')}<span>Privacy &amp; Security</span>${ic('arrow', 'sm')}<span>${pane}</span></div>`
+
+function bodyMic() {
+  if (S.mic === 'granted') {
+    return `<div class="micviz"><div class="orb" id="orb"><span class="r r2"></span><span class="r"></span><span class="core">${ic('mic')}</span></div>
+      <div class="meter" id="meter">${'<i></i>'.repeat(32)}</div>
+      <div class="status" id="micStatus">${S.micHeard ? `<span class="ok">${ic('check', 'sm')}We hear you</span>` : 'Say something'}</div>
+      <div class="subtle" id="micDev">&nbsp;</div></div>`
+  }
+  if (S.mic === 'waiting' && S.micWait === 'prompt') {
+    return `<div class="micviz"><div class="orb" data-tone="off"><span class="r"></span><span class="core">${ic('mic')}</span></div>
+      <div class="waitline"><span class="spin"></span>Waiting for your answer to the macOS prompt</div></div>`
+  }
+  if (S.mic === 'waiting') {
+    return `<div class="stack center">${settingsMock('Microphone', false, true)}
+      <div class="waitline" style="justify-content:center"><span class="spin"></span>Waiting for System Settings</div>
+      <div class="subtle">Turn on OpenYap. This page updates by itself.</div>
+      <div><button class="btn-proto btn" data-act="mic-sim">Simulate: turn it on</button></div></div>`
+  }
+  if (S.mic === 'denied') {
+    return `<div class="stack center"><div class="micviz" style="padding:0"><div class="orb" data-tone="denied"><span class="core">${ic('micOff')}</span></div></div>
+      <div>Microphone access is off.</div>${pathOf('Microphone')}
+      <div class="actions"><button class="btn btn-primary" data-act="mic-settings">${ic('ext', 'sm')}Open System Settings</button><button class="btn-proto btn" data-act="mic-sim">Simulate</button></div></div>`
+  }
+  return `<div class="micviz"><div class="orb" data-tone="off"><span class="r"></span><span class="core">${ic('mic')}</span></div>
+    <div class="actions"><button class="btn btn-primary btn-lg" data-act="mic-allow">Allow microphone</button></div>
+    <div class="subtle">macOS asks once. OpenYap listens only while the pill records.</div></div>`
+}
+
+function hotkeyHint() {
+  return `<span class="keys">Press <span class="kbd" data-k="opt">⌥</span><span class="kbd" data-k="d">D</span><span class="or">or hold</span><span class="kbd" data-k="ropt">right ⌥</span></span>`
+}
+function bodyAx() {
+  if (S.ax === 'granted') {
+    const txt = S.axPasted ? `<span class="${S.justPasted ? 'pasted' : ''}">Testing, one two three. If you can read this, pasting works.</span>` : '<span class="ph">Click here, then dictate.</span>'
+    return `<div class="stack">
+      <div class="field" id="testField" tabindex="0">${txt}</div>
+      <div class="field-meta">${S.axPasted ? `<span class="okline">${ic('check', 'sm')}Pasted. OpenYap can type for you.</span>` : hotkeyHint()}
+        <button class="btn btn-outline btn-sm" data-act="rec-toggle" id="recBtn">${recLabel()}</button></div>
+      <div class="subtle">Sample text for now. Real words start after you add a key.</div></div>`
+  }
+  const wait = S.ax === 'waiting'
+  return `<div class="stack center">${settingsMock('Accessibility', false, wait)}
+    ${wait ? `<div class="waitline" style="justify-content:center"><span class="spin"></span>Waiting for System Settings</div><div class="subtle">Turn on OpenYap. This page updates by itself.</div><div><button class="btn-proto btn" data-act="ax-sim">Simulate: turn it on</button></div>`
+      : `${S.ax === 'denied' ? '<div style="color:var(--destructive)">OpenYap is turned off in Accessibility.</div>' : ''}${pathOf('Accessibility')}
+      <div class="actions"><button class="btn btn-primary" data-act="ax-settings">${ic('ext', 'sm')}Open System Settings</button></div>`}</div>`
+}
+
+function bodyKey() {
+  const k = S.key
+  if (keyOk()) {
+    return `<div class="stack"><div class="card keycard"><span class="lg">${logo(k.saved.provider === 'gateway' ? 'vercel' : 'openai')}</span>
+      <div class="meta"><b>${esc(k.saved.name)}</b><div class="sub">${k.saved.provider === 'gateway' ? 'Vercel AI Gateway' : esc(k.saved.baseUrl)} · ••••${k.saved.last4}</div></div>
+      <span class="badge" data-tone="done">${ic('check')}Works</span></div>
+      <div class="formfoot"><span class="subtle">Saved in your macOS Keychain.</span><button class="btn btn-link" data-act="key-change" style="margin-left:auto">Use another key</button></div></div>`
+  }
+  const gw = k.provider === 'gateway'
+  return `<div class="provider-tabs"><div class="tabs" role="tablist" id="provTabs"><span class="marker"></span>
+      <button class="tab" role="tab" aria-selected="${gw}" data-act="provider" data-p="gateway"><span class="lg">${logo('vercel')}</span>Vercel AI Gateway</button>
+      <button class="tab" role="tab" aria-selected="${!gw}" data-act="provider" data-p="compat"><span class="lg">${logo('openai')}</span>OpenAI-compatible</button></div></div>
+    <div class="grid2 formrow"><div><label class="label" for="kName">Name</label><input class="input" id="kName" value="${esc(k.name)}"></div>
+      <div><label class="label" for="kVal">API key</label><input class="input" id="kVal" type="password" autocomplete="off" placeholder="${gw ? 'vck_…' : 'sk-…'}" value="${esc(k.value)}" aria-invalid="${k.status === 'error'}"></div></div>
+    ${gw ? '' : `<div class="formrow"><label class="label" for="kUrl">Base URL</label><input class="input" id="kUrl" value="${esc(k.baseUrl)}"></div>`}
+    ${k.status === 'error' ? `<div class="err" style="margin:-6px 0 12px">${esc(k.error)}</div>` : ''}
+    <div class="formfoot"><button class="btn btn-secondary" data-act="key-check" id="keyCheck" ${k.status === 'checking' ? 'disabled' : ''}>${k.status === 'checking' ? '<span class="spin"></span>Checking' : 'Check and save'}</button>
+      ${gw ? `<a class="btn btn-link" href="#" data-act="key-get">Get a key ${ic('ext', 'sm')}</a>` : ''}
+      <button class="btn-proto btn" data-act="key-demo" style="margin-left:auto">Fill a demo key</button></div>`
+}
+
+const fmt$ = (x) => (x == null ? '—' : x >= 0.001 ? '$' + x.toFixed(4) : '$' + x.toPrecision(2))
+const cleanupPerMin = (m) => (m.pin == null ? null : (320 * m.pin + 200 * m.pout) / 1e6)
+function bodyModels() {
+  if (!keyOk()) return `<div class="locked">${ic('lock')}<div>Models come from your provider. Add a key first.</div><button class="btn btn-secondary" data-act="goto" data-id="key">Add a key</button></div>`
+  const L = listFor()
+  const card = (role, m) => {
+    const price = role === 'speech' ? (m.ppm ? `$${m.ppm.toFixed(4)}/min${m.est ? ' (est.)' : ''}` : 'Price not listed') : m.pin != null ? `$${m.pin.toFixed(2)} in · $${m.pout.toFixed(2)} out /M` : 'Price not listed'
+    const on = S.models[role] === m.id
+    return `<button class="mcard" role="radio" aria-checked="${on}" data-act="pick" data-role="${role}" data-id="${m.id}">${m.rec ? '<span class="badge rec">Recommended</span>' : ''}<span class="lg">${logo(m.logo)}</span><span class="meta"><span class="n">${esc(m.name)}</span><span class="p">${esc(m.lab)} · ${price}</span></span><span class="radio"></span></button>`
+  }
+  const sp = findModel('speech', S.models.speech), cl = findModel('cleanup', S.models.cleanup)
+  const per = sp.ppm != null ? sp.ppm + (S.models.cleanupOn ? cleanupPerMin(cl) || 0 : 0) : null
+  return `<div class="msec"><div class="msec-h">Speech to text<span class="badge" data-tone="required">Required</span></div><div class="mgrid">${L.speech.map((m) => card('speech', m)).join('')}</div></div>
+    <div class="msec"><div class="msec-h">Cleanup<span class="badge">Optional</span><button class="switch" role="switch" aria-checked="${S.models.cleanupOn}" data-act="cleanup-toggle" aria-label="Use a cleanup model"></button></div><div class="mgrid" ${S.models.cleanupOn ? '' : 'data-off'}>${L.cleanup.map((m) => card('cleanup', m)).join('')}</div></div>
+    <div class="card estimate"><span class="muted">${per != null ? 'About this much per minute you dictate' : 'Your endpoint does not list prices'}</span><b>${per != null ? fmt$(per) : ''}</b></div>`
+}
+
+function bodyFirst() {
+  if (!modelsOk()) {
+    const miss = !keyOk() ? ['key', 'Add a key'] : ['models', 'Choose models']
+    return `<div class="locked">${ic('lock')}<div>Your first real dictation needs a key and a speech model.</div><button class="btn btn-secondary" data-act="goto" data-id="${miss[0]}">${miss[1]}</button></div>`
+  }
+  const f = S.first
+  const sp = findModel('speech', S.models.speech), cl = findModel('cleanup', S.models.cleanup)
+  let out = `<div class="field" id="testField" tabindex="0">${f ? `<span class="${S.justPasted ? 'pasted' : ''}">${esc(S.models.cleanupOn ? f.run.clean : f.run.raw)}</span>` : '<span class="ph">Say anything. A to-do, a reply, what you ate.</span>'}</div>
+    <div class="field-meta">${hotkeyHint()}<button class="btn ${f ? 'btn-outline btn-sm' : 'btn-primary btn-sm'}" data-act="rec-toggle" id="recBtn">${recLabel()}</button></div>`
+  if (f) {
+    const rawHtml = f.run.raw.split(' ').map((w, i) => (f.run.cut.includes(i) ? `<span class="cut">${esc(w)}</span>` : esc(w))).join(' ')
+    out += `<div class="compare"><div class="pane-card raw"><h4>Raw transcript</h4>${rawHtml}</div>
+      <div class="pane-card clean"><h4>${S.models.cleanupOn ? 'Cleaned and pasted' : 'Pasted'}</h4>${S.models.cleanupOn ? esc(f.run.clean) : '<span class="muted">Cleanup is off, so the raw text was pasted.</span>'}</div></div>
+      <div class="runmeta"><span><span class="lg">${logo(sp.logo)}</span>${esc(sp.name)}</span>${S.models.cleanupOn ? `<span><span class="lg">${logo(cl.logo)}</span>${esc(cl.name)}</span>` : ''}<span>${ic('clock', 'sm')}${f.secs.toFixed(1)} s audio</span><span>${ic('coin', 'sm')}${f.cost == null ? 'Cost not reported' : fmt$(f.cost)}</span></div>`
+  }
+  return out
+}
+
+function bodyReady() {
+  return `<div class="ready"><div class="bigcheck"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></div>
+    <h2>You're ready</h2><p>Dictate into any app. Every dictation is saved in History.</p>
+    <div class="card cheat"><div><span>Start and stop</span><span class="keys"><span class="kbd">⌥</span><span class="kbd">D</span></span></div>
+      <div><span>Hold to talk</span><span class="kbd">right ⌥</span></div>
+      <div><span>Change hotkeys</span><span class="subtle">Settings → Hotkeys</span></div></div></div>`
+}
+
+const PANEL = {
+  mic: () => head('mic', 'Microphone', 'So OpenYap can hear you while the pill records.') + `<div class="body">${bodyMic()}</div>`,
+  accessibility: () => head('access', 'Accessibility', 'So OpenYap can paste into other apps and hear ⌥D anywhere.') + `<div class="body">${bodyAx()}</div>`,
+  key: () => head('key', 'API key', 'OpenYap has no free tier. Your key pays the provider directly.', '<span class="badge" data-tone="required">Required</span>') + `<div class="body">${bodyKey()}</div>`,
+  models: () => head('models', 'Models', 'One model turns speech into text. Another can clean it up.', '<span class="badge" data-tone="required">Required</span>') + `<div class="body">${bodyModels()}</div>`,
+  first: () => head('wave', 'Your first dictation', 'This one is real. It uses your key and your models.') + `<div class="body">${bodyFirst()}</div>`,
+  ready: () => `<div class="body">${bodyReady()}</div>`,
+}
+const BODY = { mic: bodyMic, accessibility: bodyAx, key: bodyKey, models: bodyModels, first: bodyFirst, ready: bodyReady }
+
+function mountPanel(dir) {
+  const wrap = $('#panels')
+  const old = [...wrap.children]
+  const p = document.createElement('div')
+  p.className = 'panel'
+  p.innerHTML = `<div class="col">${PANEL[S.step]()}</div>`
+  wrap.appendChild(p)
+  afterBody()
+  if (!RM && old.length && dir) {
+    p.animate([{ opacity: 0, transform: `translateX(${dir * 28}px)` }, { opacity: 1, transform: 'none' }], { duration: 380, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' })
+    old.forEach((o) => o.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: `translateX(${dir * -28}px)` }], { duration: 220, easing: 'ease-out', fill: 'forwards' }).finished.then(() => o.remove()))
+  } else old.forEach((o) => o.remove())
+}
+function refreshBody() {
+  if (isIntro(S.step)) return
+  const b = $('#panels .panel:last-child .body')
+  if (!b) return
+  b.innerHTML = BODY[S.step]()
+  b.classList.remove('swap'); void b.offsetWidth; b.classList.add('swap')
+  afterBody()
+  S.justPasted = false
+}
+function afterBody() {
+  const pt = $('#provTabs')
+  if (pt) requestAnimationFrame(() => placeMarker(pt))
+  const kv = $('#kVal'), kn = $('#kName'), ku = $('#kUrl')
+  kv?.addEventListener('input', () => { S.key.value = kv.value; if (S.key.status === 'error') { S.key.status = 'empty'; kv.setAttribute('aria-invalid', 'false'); $('.err')?.remove(); updateRail() } })
+  kv?.addEventListener('keydown', (e) => e.key === 'Enter' && checkKey())
+  kn?.addEventListener('input', () => (S.key.name = kn.value))
+  ku?.addEventListener('input', () => (S.key.baseUrl = ku.value))
+  const tf = $('#testField')
+  if (tf) {
+    tf.addEventListener('focus', () => tf.setAttribute('data-focus', ''))
+    tf.addEventListener('blur', () => tf.removeAttribute('data-focus'))
+  }
+  if (S.step === 'mic' && S.mic === 'granted') startMeter()
+}
+function placeMarker(tabs) {
+  const sel = $('[aria-selected="true"]', tabs), m = $('.marker', tabs)
+  if (!sel || !m) return
+  m.style.left = sel.offsetLeft + 'px'
+  m.style.width = sel.offsetWidth + 'px'
+}
+
+/* ---------- Mic meter ---------- */
+let meterRaf = 0, heardMs = 0, peak = 0
+async function startMeter() {
+  cancelAnimationFrame(meterRaf)
+  const mode = await audio.start()
+  if (S.step !== 'mic' || S.mic !== 'granted') return audio.stop()
+  S.micSim = mode === 'sim'
+  const dev = $('#micDev')
+  if (dev) dev.innerHTML = S.micSim ? `<span style="color:var(--raw)">Simulated input</span> · <button class="btn btn-link" data-act="sim-speak" style="font-size:12px">Speak again</button>` : esc(audio.device() || 'Default microphone')
+  let last = performance.now()
+  const segs = $$('#meter i')
+  const loop = (now) => {
+    const dt = now - last; last = now
+    const lv = audio.level()
+    const orb = $('#orb')
+    if (!orb) return
+    orb.style.setProperty('--lvl', lv.toFixed(3))
+    const n = Math.round(lv * segs.length)
+    peak = Math.max(n, peak - dt * 0.02)
+    segs.forEach((s, i) => { s.classList.toggle('lit', i < n); s.classList.toggle('peak', i === Math.round(peak) && i >= n) })
+    if (!S.micHeard && lv > 0.42) {
+      heardMs += dt
+      if (heardMs > 450) {
+        S.micHeard = true
+        $('#micStatus').innerHTML = `<span class="ok">${ic('check', 'sm')}We hear you</span>`
+        updateRail(); updateFoot()
+      }
+    }
+    meterRaf = requestAnimationFrame(loop)
+  }
+  meterRaf = requestAnimationFrame(loop)
+}
+function stopMeter() { cancelAnimationFrame(meterRaf); heardMs = 0; audio.stop() }
+
+/* ---------- Recording session (pill) ---------- */
+const rec = { state: 'idle', t0: 0, raf: 0, timers: [] }
+const appPill = makePill($('#appPill'), (what) => {
+  if (what === 'cancel') return cancelRec()
+  if (rec.state === 'idle') startRec(); else if (rec.state === 'recording') stopRec()
+})
+const recLabel = () => (rec.state === 'recording' ? 'Stop' : rec.state === 'idle' ? (S.step === 'first' ? (S.first ? 'Dictate again' : 'Start dictating') : S.axPasted ? 'Try again' : 'Try without keys') : 'Working…')
+const hotkeysLive = () => (S.step === 'accessibility' && S.ax === 'granted') || (S.step === 'first' && modelsOk())
+function setRecBtn() {
+  const b = $('#recBtn')
+  if (!b) return
+  b.textContent = recLabel()
+  b.disabled = rec.state !== 'idle' && rec.state !== 'recording'
+}
+async function startRec() {
+  if (rec.state !== 'idle' || !hotkeysLive()) return
+  rec.state = 'recording'; rec.t0 = performance.now()
+  appPill.set('recording'); setRecBtn()
+  $('#testField')?.setAttribute('data-focus', '')
+  await audio.start()
+  if (rec.state !== 'recording') return audio.stop()
+  const loop = () => { appPill.levels(audio.bands(10, true)); rec.raf = requestAnimationFrame(loop) }
+  loop()
+}
+function stopRec() {
+  if (rec.state !== 'recording') return
+  const secs = Math.max(0.8, (performance.now() - rec.t0) / 1000)
+  cancelAnimationFrame(rec.raf); audio.stop(); appPill.levels([])
+  rec.state = 'transcribing'; appPill.set('processing', 'Transcribing'); setRecBtn()
+  const first = S.step === 'first'
+  const later = (ms, fn) => rec.timers.push(setTimeout(fn, RM ? 0 : ms))
+  let t = 1100
+  if (first && S.models.cleanupOn) { later(t, () => { rec.state = 'cleaning'; appPill.set('processing', 'Cleaning up') }); t += 900 }
+  later(t, () => { rec.state = 'pasting'; appPill.set('processing', 'Pasting') })
+  later(t + 450, () => {
+    rec.state = 'idle'; appPill.set('idle')
+    S.justPasted = true
+    if (first) {
+      const run = RUNS[secs < 3 ? 0 : secs < 6 ? 1 : 2]
+      const sp = findModel('speech', S.models.speech), cl = findModel('cleanup', S.models.cleanup)
+      const words = run.raw.split(' ').length
+      const cost = sp.ppm == null ? null : sp.ppm * secs / 60 + (S.models.cleanupOn && cl.pin != null ? ((120 + words * 1.4) * cl.pin + words * 1.3 * cl.pout) / 1e6 : 0)
+      S.first = { run, secs, cost }
+    } else S.axPasted = true
+    refreshBody(); updateRail(); updateFoot()
+  })
+}
+function cancelRec() {
+  rec.timers.forEach(clearTimeout); rec.timers = []
+  cancelAnimationFrame(rec.raf); audio.stop()
+  rec.state = 'idle'; appPill.set('idle'); appPill.levels([]); setRecBtn()
+}
+function updatePill() {
+  const show = hotkeysLive() && S.step !== 'ready'
+  $('#appPill').classList.toggle('show', show)
+  if (!show && rec.state !== 'idle') cancelRec()
+}
+
+/* Hotkeys: ⌥D toggles, right Option held for 200 ms records until release. */
+let holdTimer = 0, holding = false
+const pressKbd = (k, on) => $$(`.kbd[data-k="${k}"]`).forEach((e) => e.toggleAttribute('data-pressed', on))
+addEventListener('keydown', (e) => {
+  if (e.code === 'AltRight' || e.code === 'AltLeft') pressKbd(e.code === 'AltRight' ? 'ropt' : 'opt', true)
+  if (e.altKey && e.code === 'KeyD') {
+    e.preventDefault()
+    pressKbd('opt', true); pressKbd('d', true)
+    clearTimeout(holdTimer)
+    if (e.repeat || !hotkeysLive()) return
+    if (rec.state === 'idle') startRec(); else if (rec.state === 'recording') stopRec()
+    return
+  }
+  if (e.code === 'AltRight' && !e.repeat && hotkeysLive()) {
+    holdTimer = setTimeout(() => { holding = true; startRec() }, 200)
+  } else if (e.code !== 'AltRight') clearTimeout(holdTimer)
+  if (e.key === 'Escape') { $('#proto').removeAttribute('data-open'); if (rec.state === 'recording') cancelRec() }
+})
+addEventListener('keyup', (e) => {
+  if (e.code === 'KeyD') pressKbd('d', false)
+  if (e.code === 'AltLeft') pressKbd('opt', false)
+  if (e.code === 'AltRight') {
+    pressKbd('ropt', false); pressKbd('opt', false)
+    clearTimeout(holdTimer)
+    if (holding) { holding = false; stopRec() }
+  }
+})
+
+/* ---------- Key check ---------- */
+function checkKey() {
+  const k = S.key
+  const v = k.value.trim()
+  if (v.length < 5) { k.status = 'error'; k.error = 'Enter the whole key.'; refreshBody(); updateRail(); return }
+  k.status = 'checking'; refreshBody(); updateRail()
+  setTimeout(() => {
+    if (/bad/i.test(v)) { k.status = 'error'; k.error = k.provider === 'gateway' ? 'Vercel AI Gateway refused this key.' : 'The endpoint refused this key.' }
+    else { k.status = 'valid'; k.saved = { name: k.name.trim() || 'Key', last4: v.slice(-4), provider: k.provider, baseUrl: k.baseUrl }; const L = listFor(); S.models.speech = L.speech[0].id; S.models.cleanup = L.cleanup[0].id }
+    if (S.step === 'key') refreshBody()
+    updateRail(); updateFoot()
+  }, RM ? 0 : 1100)
+}
+
+/* ---------- Navigation ---------- */
+function updateFoot() {
+  const next = $('#setupNext'), hint = $('#footHint')
+  let ok = true, label = 'Continue', h = ''
+  if (S.step === 'mic') { ok = S.mic === 'granted'; h = ok ? (S.micHeard ? '' : 'Speak to test it, or continue.') : '' }
+  if (S.step === 'accessibility') { ok = S.ax === 'granted'; h = ok && !S.axPasted ? 'Try a paste, or continue.' : '' }
+  if (S.step === 'key') ok = keyOk()
+  if (S.step === 'models') ok = keyOk()
+  if (S.step === 'first') { label = 'Finish setup'; ok = required(); h = ok ? '' : 'Finish the required steps first.' }
+  if (S.step === 'ready') { label = 'Start using OpenYap'; ok = true }
+  next.textContent = label
+  next.disabled = !ok
+  next.className = 'btn ' + (S.step === 'first' && !S.first ? 'btn-secondary' : 'btn-primary')
+  hint.textContent = h
+}
+function updateHero() {
+  const i = INTRO.findIndex((s) => s.id === S.step)
+  const it = INTRO[i]
+  const h = $('#heroHead')
+  h.innerHTML = `<h1>${it.h}</h1><p>${it.p}</p>`
+  h.classList.remove('rise'); void h.offsetWidth; h.classList.add('rise')
+  $$('#introTabs .tab').forEach((t) => t.setAttribute('aria-selected', t.dataset.id === S.step))
+  placeMarker($('#introTabs'))
+  $('#heroBack').disabled = i === 0
+  $('#heroNext').textContent = i === INTRO.length - 1 ? 'Set up OpenYap' : 'Continue'
+  playScene(S.step)
+}
+function goto(id, opts = {}) {
+  if (!STEPS.includes(id)) id = 'intro-what'
+  const prev = S.step
+  if (prev === 'mic' && id !== 'mic') stopMeter()
+  if (rec.state !== 'idle' && id !== prev) cancelRec()
+  S.step = id
+  history.replaceState(null, '', '#step=' + id)
+  const intro = isIntro(id)
+  $('#win').dataset.mode = intro ? 'intro' : 'setup'
+  if (intro) updateHero()
+  else {
+    clearT()
+    if (prev !== id || opts.force) mountPanel(opts.instant ? 0 : Math.sign(STEPS.indexOf(id) - STEPS.indexOf(prev)) || 1)
+    updateRail(); updateFoot()
+  }
+  updatePill()
+  renderProto()
+}
+function next() {
+  const i = STEPS.indexOf(S.step)
+  if (S.step === 'models') S.models.confirmed = true
+  if (S.step === 'ready') return toast('Prototype ends here. The app would open History.')
+  goto(STEPS[i + 1])
+}
+function back() { const i = STEPS.indexOf(S.step); if (i > 0) goto(STEPS[i - 1]) }
+let toastT = 0
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2600) }
+
+/* ---------- Mic and Accessibility actions ---------- */
+async function micAllow() {
+  S.mic = 'waiting'; S.micWait = 'prompt'; refreshBody(); updateRail(); updateFoot(); renderProto()
+  const mode = await audio.start()
+  audio.stop()
+  if (S.step !== 'mic' || S.mic !== 'waiting') return
+  S.mic = mode === 'real' ? 'granted' : 'denied'
+  refreshBody(); updateRail(); updateFoot(); renderProto()
+}
+function setPerm(which, v) {
+  if (which === 'mic') { if (S.step === 'mic') stopMeter(); S.mic = v; S.micWait = 'settings'; if (v !== 'granted') S.micHeard = false }
+  else { S.ax = v; if (v !== 'granted') S.axPasted = false }
+  refreshBody(); updateRail(); updateFoot(); updatePill(); renderProto()
+}
+function simulateTurnOn(which) {
+  const sw = $('#mockSwitch')
+  sw?.setAttribute('aria-checked', 'true')
+  $('.sysrow.hl')?.classList.remove('wait')
+  setTimeout(() => setPerm(which, 'granted'), RM ? 0 : 650)
+}
+
+/* ---------- Prototype control ---------- */
+function renderProto() {
+  const seg = (k, opts, cur) => `<div class="seg">${opts.map(([v, l]) => `<button data-act="proto-set" data-k="${k}" data-v="${v}" aria-pressed="${cur === v}">${l}</button>`).join('')}</div>`
+  const perm = [['idle', 'Not asked'], ['waiting', 'Waiting'], ['denied', 'Denied'], ['granted', 'Granted']]
+  $('#protoPop').innerHTML = `<div class="proto-note">Prototype only. Not part of the design.</div>
+    <div><div class="k">Microphone</div>${seg('mic', perm, S.mic)}</div>
+    <div><div class="k">Accessibility</div>${seg('ax', perm, S.ax)}</div>
+    <div><div class="k">API key</div>${seg('key', [['empty', 'Empty'], ['error', 'Refused'], ['valid', 'Valid']], S.key.status === 'checking' ? 'empty' : S.key.status)}</div>
+    <div><div class="k">Jump to step</div><select data-act="proto-jump">${STEPS.map((s) => `<option ${s === S.step ? 'selected' : ''}>${s}</option>`).join('')}</select></div>
+    <div><button class="btn btn-outline btn-sm" data-act="reset">Reset everything</button></div>`
+}
+function setKeyState(v) {
+  const k = S.key
+  if (v === 'valid') { k.value ||= 'vck_demo_7f3a91c04f2a'; k.status = 'valid'; k.saved = { name: k.name || 'Personal', last4: k.value.slice(-4), provider: k.provider, baseUrl: k.baseUrl } }
+  else if (v === 'error') { k.value ||= 'vck_bad_key'; k.status = 'error'; k.error = 'Vercel AI Gateway refused this key.'; k.saved = null; S.models.confirmed = false }
+  else { k.status = 'empty'; k.value = ''; k.saved = null; S.models.confirmed = false; S.first = null }
+}
+
+/* ---------- Events ---------- */
+document.addEventListener('click', (e) => {
+  const a = e.target.closest('[data-act]')
+  if (!e.target.closest('#proto')) $('#proto').removeAttribute('data-open')
+  if (!a) {
+    if (e.target.closest('#testField') && hotkeysLive()) $('#testField').focus()
+    return
+  }
+  const act = a.dataset.act
+  if (a.tagName === 'A') e.preventDefault()
+  if (act === 'next') next()
+  else if (act === 'back') back()
+  else if (act === 'goto' || act === 'tab') goto(a.dataset.id)
+  else if (act === 'replay') playScene(S.step)
+  else if (act === 'mic-allow') micAllow()
+  else if (act === 'mic-settings') setPerm('mic', 'waiting')
+  else if (act === 'mic-sim') simulateTurnOn('mic')
+  else if (act === 'sim-speak') { audio.simSpeak(); }
+  else if (act === 'ax-settings') setPerm('ax', 'waiting')
+  else if (act === 'ax-sim') simulateTurnOn('ax')
+  else if (act === 'rec-toggle') { if (rec.state === 'idle') startRec(); else if (rec.state === 'recording') stopRec() }
+  else if (act === 'provider') { S.key.provider = a.dataset.p; S.key.status = 'empty'; S.key.value = ''; refreshBody(); updateRail() }
+  else if (act === 'key-check') checkKey()
+  else if (act === 'key-demo') { const v = S.key.provider === 'gateway' ? 'vck_demo_7f3a91c04f2a' : 'sk-demo-1c9e0b77d2e8'; S.key.value = v; $('#kVal').value = v; $('#kVal').focus() }
+  else if (act === 'key-get') toast('Would open vercel.com/ai-gateway in your browser.')
+  else if (act === 'key-change') { S.key.status = 'empty'; S.key.value = ''; S.key.saved = null; S.models.confirmed = false; S.first = null; refreshBody(); updateRail(); updateFoot() }
+  else if (act === 'pick') {
+    S.models[a.dataset.role] = a.dataset.id
+    $$(`.mcard[data-role="${a.dataset.role}"]`).forEach((c) => c.setAttribute('aria-checked', c === a))
+    const est = $('.estimate')
+    if (est) { const tmp = document.createElement('div'); tmp.innerHTML = bodyModels(); est.replaceWith($('.estimate', tmp)) }
+    if (S.models.confirmed) updateRail()
+  } else if (act === 'cleanup-toggle') { S.models.cleanupOn = !S.models.cleanupOn; refreshBody(); updateRail() }
+  else if (act === 'proto-toggle') $('#proto').toggleAttribute('data-open')
+  else if (act === 'proto-set') {
+    const { k, v } = a.dataset
+    if (k === 'mic' || k === 'ax') setPerm(k, v)
+    else { setKeyState(v); refreshBody(); updateRail(); updateFoot(); updatePill(); renderProto() }
+    $('#proto').setAttribute('data-open', '')
+  } else if (act === 'reset') { stopMeter(); cancelRec(); S = fresh(); $('#panels').innerHTML = ''; goto('intro-what') }
+})
+document.addEventListener('change', (e) => { if (e.target.matches('[data-act="proto-jump"]')) { applyJump(e.target.value); } })
+
+/* A #step=<id> link fills the steps before it, so a screenshot of a late step shows a real state.
+   Extra keys: mic, ax (idle|waiting|denied|granted), key (empty|error|valid), run (1 = first dictation done). */
+function applyJump(id, params = new URLSearchParams()) {
+  const order = SETUP.map((s) => s.id).concat('ready')
+  const at = order.indexOf(id)
+  if (at > 0) { S.mic = 'granted'; S.micHeard = true }
+  if (at > 1) { S.ax = 'granted'; S.axPasted = true }
+  if (at > 2 && !keyOk()) { S.key.value = 'vck_demo_7f3a91c04f2a'; setKeyState('valid') }
+  if (at > 3) S.models.confirmed = true
+  if (at > 4 || params.get('run') === '1') S.first = { run: RUNS[1], secs: 5.4, cost: findModel('speech', S.models.speech).ppm * 5.4 / 60 + (320 * 0.1 + 200 * 0.5) / 1e6 * 0.4 }
+  if (params.get('mic')) { S.mic = params.get('mic'); S.micWait = 'settings' }
+  if (params.get('ax')) S.ax = params.get('ax')
+  if (params.get('key')) setKeyState(params.get('key'))
+  if (params.get('pasted') === '1') S.axPasted = true
+  if (params.get('provider') === 'compat') S.key.provider = 'compat'
+  goto(id, { force: true, instant: true })
+}
+
+/* ---------- Boot ---------- */
+$('#introTabs').insertAdjacentHTML('beforeend', INTRO.map((s) => `<button class="tab" role="tab" data-act="tab" data-id="${s.id}">${s.tab}<span class="fill"></span></button>`).join(''))
+buildRail()
+const hp = new URLSearchParams(location.hash.slice(1))
+const start = hp.get('step') || 'intro-what'
+if (isIntro(start)) goto(start)
+else {
+  $('#win').style.setProperty('--boot', '1')
+  $$('.main, .rail, .hero, .setup').forEach((el) => (el.style.transition = 'none'))
+  applyJump(start, hp)
+  requestAnimationFrame(() => requestAnimationFrame(() => $$('.main, .rail, .hero, .setup').forEach((el) => (el.style.transition = ''))))
+}
+addEventListener('resize', () => { placeMarker($('#introTabs')); const pt = $('#provTabs'); pt && placeMarker(pt); if (!isIntro(S.step)) updateRail() })
+addEventListener('hashchange', () => { const p = new URLSearchParams(location.hash.slice(1)); const id = p.get('step'); if (id && (id !== S.step || [...p.keys()].length > 1)) (isIntro(id) ? goto(id) : applyJump(id, p)) })
+</script>
+</body>
+</html>

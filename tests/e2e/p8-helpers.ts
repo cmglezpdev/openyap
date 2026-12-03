@@ -1,5 +1,6 @@
 import { expect } from '@playwright/test'
 import type { Page } from '@playwright/test'
+import { openWorkspace } from './provider-helpers'
 import { audioAudible } from './helpers'
 
 export async function dictate(pill: Page): Promise<void> {
@@ -9,6 +10,8 @@ export async function dictate(pill: Page): Promise<void> {
 }
 
 export async function navigate(page: Page, name: string): Promise<void> {
+  await openWorkspace(page)
+
   await page
     .getByRole('navigation', { name: 'Main' })
     .getByRole('link', { name, exact: true })

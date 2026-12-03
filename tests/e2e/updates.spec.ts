@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { cleanup, launch, temporaryUserData, windowByTitle } from './helpers'
 import { navigate } from './p8-helpers'
+import { openWorkspace } from './provider-helpers'
 import { fakeUpdater, publishUpdate, release, updateCalls } from './update-helpers'
 
 test('development hides the updater and shows the version and disabled check in About', async () => {
@@ -37,6 +38,8 @@ test('manual checks spin, confirm no update briefly, and share state with About'
 
   try {
     const page = await windowByTitle(app, 'OpenYap')
+
+    await openWorkspace(page)
 
     await fakeUpdater(app, { kind: 'idle', checkedAt: Date.now() - 240_000 })
     await page.reload()
@@ -90,6 +93,8 @@ test('hover changelog stays reachable to install, then shows progress, both wait
 
   try {
     const page = await windowByTitle(app, 'OpenYap')
+
+    await openWorkspace(page)
 
     await fakeUpdater(app, { kind: 'available', release })
     await page.reload()
@@ -161,6 +166,8 @@ test('errors retry the failed step and a sidebar click checks again', async () =
   try {
     const page = await windowByTitle(app, 'OpenYap')
 
+    await openWorkspace(page)
+
     await fakeUpdater(app, {
       kind: 'error',
       retry: 'check',
@@ -211,6 +218,8 @@ test('a keyboard and pointer can reach the changelog while the sidebar is peekin
 
   try {
     const page = await windowByTitle(app, 'OpenYap')
+
+    await openWorkspace(page)
 
     await fakeUpdater(app, {
       kind: 'available',

@@ -54,6 +54,7 @@ export function createMainWindow(
       if (ready) {
         showWindow(window)
         onShown()
+        visibilityChanged()
       }
 
       return
@@ -113,10 +114,14 @@ export function createMainWindow(
 
       event.preventDefault()
       resumeHotkeys()
+
       if (created.isFullScreen()) {
         hiding = true
         created.setFullScreen(false)
-      } else created.hide()
+      } else {
+        created.hide()
+        visibilityChanged()
+      }
     })
 
     created.on('leave-full-screen', () => {
@@ -124,6 +129,7 @@ export function createMainWindow(
 
       hiding = false
       created.hide()
+      visibilityChanged()
     })
 
     created.webContents.once('did-finish-load', () => {
@@ -149,8 +155,16 @@ export function createMainWindow(
 
     created.once('ready-to-show', () => {
       ready = true
+
+      if (process.env.OPENYAP_PERF === '1') {
+        process.stdout.write(`OPENYAP_READY_TO_SHOW ${Date.now()}\n`, () => app.quit())
+
+        return
+      }
+
       showWindow(created)
       onShown()
+      visibilityChanged()
     })
 
     const loadFailed = (error: unknown): void => {
