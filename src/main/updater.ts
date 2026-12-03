@@ -5,7 +5,12 @@ import { autoUpdater } from 'electron-updater'
 import { z } from 'zod'
 import type { UpdateState } from '@shared/update'
 import type { Dictation } from './dictation/dictation'
-import { parseReleaseNotes, updateTransition } from './update-reducer'
+import {
+  noPublishedRelease,
+  parseReleaseNotes,
+  updateErrorMessage,
+  updateTransition,
+} from './update-reducer'
 import type { UpdateEvent } from './update-reducer'
 
 export type Updater = {
@@ -94,7 +99,16 @@ export function createUpdater({
   }
 
   function failed(error: unknown): void {
-    dispatch({ type: 'failed', message: error instanceof Error ? error.message : String(error) })
+    if (state.kind === 'checking' && noPublishedRelease(error)) {
+      dispatch({ type: 'notAvailable', checkedAt: Date.now() })
+
+      return
+    }
+
+    if (state.kind === 'checking' || state.kind === 'downloading')
+      console.error('Update failed', error)
+
+    dispatch({ type: 'failed', message: updateErrorMessage(error) })
   }
 
   autoUpdater.on('update-available', (info) => {

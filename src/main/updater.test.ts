@@ -241,3 +241,17 @@ test('check and download promise failures become retryable states', async () => 
 
   expect(electron.app.quit).not.toHaveBeenCalled()
 })
+
+test('a feed with no published release counts as up to date', async () => {
+  electron.updater.checkForUpdates.mockRejectedValueOnce(
+    Object.assign(new Error('Cannot find channel "latest-mac.yml" update info: HttpError: 404'), {
+      code: 'ERR_UPDATER_CHANNEL_FILE_NOT_FOUND',
+    }),
+  )
+
+  const { updater } = harness()
+
+  updater.checkForUpdate()
+
+  await vi.waitFor(() => expect(updater.getState()).toMatchObject({ kind: 'idle' }))
+})

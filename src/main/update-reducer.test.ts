@@ -1,7 +1,12 @@
 import { expect, test } from 'vitest'
 import { updateStateSchema } from '@shared/update'
 import type { UpdateState } from '@shared/update'
-import { parseReleaseNotes, updateTransition as next } from './update-reducer'
+import {
+  noPublishedRelease,
+  parseReleaseNotes,
+  updateErrorMessage,
+  updateTransition as next,
+} from './update-reducer'
 
 const release = { version: '0.0.2', notes: [{ title: 'Features', items: ['Updates'] }] }
 const available: UpdateState = { kind: 'available', release }
@@ -99,4 +104,38 @@ test('release notes are plain sections with CRLF, empty sections, and no interpr
   ])
 
   expect(parseReleaseNotes('')).toEqual([])
+})
+
+test('update errors become one short line', () => {
+  const httpError = new Error(
+    'Cannot find channel "latest-mac.yml" update info: HttpError: 503 "method: GET url: https://github.com/x"\n\nHeaders: { "set-cookie": "secret" }',
+  )
+
+  expect(updateErrorMessage(httpError)).toBe('The update server answered 503.')
+
+  expect(updateErrorMessage(new Error('net::ERR_INTERNET_DISCONNECTED'))).toBe(
+    "Couldn't reach the update server.",
+  )
+
+  expect(updateErrorMessage(new Error('Code signature did not pass validation: code failed'))).toBe(
+    "The update isn't signed by OpenYap.",
+  )
+
+  expect(updateErrorMessage(new Error('sha512 checksum mismatch, expected a, got b'))).toBe(
+    'The download was damaged.',
+  )
+
+  expect(updateErrorMessage(new Error(`Offline\n${'x'.repeat(200)}`))).toBe('Offline')
+  expect(updateErrorMessage('x'.repeat(200))).toHaveLength(120)
+})
+
+test('only a missing channel file means no release is published', () => {
+  expect(
+    noPublishedRelease(
+      Object.assign(new Error('404'), { code: 'ERR_UPDATER_CHANNEL_FILE_NOT_FOUND' }),
+    ),
+  ).toBe(true)
+
+  expect(noPublishedRelease(new Error('404'))).toBe(false)
+  expect(noPublishedRelease(null)).toBe(false)
 })

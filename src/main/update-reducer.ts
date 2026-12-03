@@ -83,3 +83,31 @@ export function parseReleaseNotes(text: string): Release['notes'] {
 
   return notes
 }
+
+// electron-updater errors carry the full HTTP response, headers and cookies included.
+// The popover shows one short line, and the full error goes to the log.
+export function updateErrorMessage(error: unknown): string {
+  const message = error instanceof Error ? error.message : String(error)
+  const status = /HttpError: (\d{3})/.exec(message)?.[1]
+
+  if (/code requirement|did not pass validation/i.test(message))
+    return "The update isn't signed by OpenYap."
+  if (/sha512 checksum mismatch/i.test(message)) return 'The download was damaged.'
+  if (/net::ERR_|ENOTFOUND|ECONNREFUSED|ECONNRESET|ETIMEDOUT/.test(message))
+    return "Couldn't reach the update server."
+  if (status) return `The update server answered ${status}.`
+
+  const line = message.split('\n')[0]?.trim() ?? ''
+
+  return line.length > 120 ? `${line.slice(0, 119)}…` : line
+}
+
+// Before the first release, the feed answers 404 for latest-mac.yml.
+export function noPublishedRelease(error: unknown): boolean {
+  return (
+    typeof error === 'object' &&
+    error !== null &&
+    'code' in error &&
+    error.code === 'ERR_UPDATER_CHANNEL_FILE_NOT_FOUND'
+  )
+}
