@@ -1,4 +1,5 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Progress, ProgressLabel } from '@/components/ui/progress'
 import { SetupText } from '@/components/ui/setup'
 import { reducedMotion } from '@/lib/motion'
@@ -81,7 +82,11 @@ export function MicrophoneTest() {
         <ProgressLabel>Microphone level</ProgressLabel>
       </Progress>
       <SetupText>Speak and watch the level move.</SetupText>
-      {error && <SetupText role="alert">{error}</SetupText>}
+      {error && (
+        <Alert variant="destructive">
+          <AlertDescription>{error}</AlertDescription>
+        </Alert>
+      )}
     </div>
   )
 }
