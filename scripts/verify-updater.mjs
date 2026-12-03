@@ -84,7 +84,7 @@ const requests = []
 const processes = () =>
   execFileSync('ps', ['-axo', 'pid=,command='], { encoding: 'utf8' })
     .split('\n')
-    .filter((line) => line.trim().split(/\s+/).slice(1).join(' ').startsWith(executable))
+    .filter((line) => line.replace(/^\s*\d+ /, '').startsWith(executable))
 
 assert.equal(processes().length, 0, 'A scratch instance is already running')
 

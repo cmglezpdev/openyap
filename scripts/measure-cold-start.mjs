@@ -1,7 +1,7 @@
 import { spawn } from 'node:child_process'
 import { access, mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { join, resolve } from 'node:path'
 import { createInterface } from 'node:readline'
 import { fileURLToPath } from 'node:url'
 import electron from 'electron'
@@ -15,7 +15,8 @@ if (!Number.isSafeInteger(count) || count < 1 || process.argv.length > 3) {
 
 const root = fileURLToPath(new URL('..', import.meta.url))
 // OPENYAP_BINARY measures a packaged app, for example dist/mac-arm64/OpenYap.app/Contents/MacOS/OpenYap.
-const binary = process.env.OPENYAP_BINARY
+// The app starts in the repository root, so a relative path is resolved here, against the caller's folder.
+const binary = process.env.OPENYAP_BINARY ? resolve(process.env.OPENYAP_BINARY) : undefined
 
 try {
   if (binary) {
