@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useRef, useState } from 'react'
+import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import {
   AudioLines,
@@ -30,6 +30,7 @@ import { Kbd } from '@/components/ui/kbd'
 import { Toaster } from '@/components/ui/sonner'
 import { useSettings } from '@/settings-context'
 import { toast } from 'sonner'
+import { UpdateButton } from '@/UpdateButton'
 
 type AppPage = AppEventPayload<'navigate'>
 
@@ -126,9 +127,17 @@ export function Shell({ page, children }: { page: AppPage | null; children: Reac
   const [peek, setPeek] = useState(false)
   const [actions, setActions] = useState<HTMLElement | null>(null)
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  const updateOpen = useRef(false)
   const nav = useRef<HTMLElement>(null)
   const trigger = useRef<HTMLButtonElement>(null)
   const { label: title, description } = pages[page ?? 'history']
+
+  const updatePopoverChanged = useCallback((value: boolean) => {
+    updateOpen.current = value
+    clearTimeout(timer.current)
+    if (!value && !nav.current?.querySelector(':focus-visible'))
+      timer.current = setTimeout(() => setPeek(false), 220)
+  }, [])
 
   function later(value: boolean, delay: number) {
     clearTimeout(timer.current)
@@ -137,7 +146,7 @@ export function Shell({ page, children }: { page: AppPage | null; children: Reac
 
   // A focused link must stay visible. A link that only a pointer clicked must not hold the peek open.
   function leave() {
-    if (!nav.current?.querySelector(':focus-visible')) later(false, 220)
+    if (!updateOpen.current && !nav.current?.querySelector(':focus-visible')) later(false, 220)
   }
 
   function pin(value: boolean) {
@@ -206,7 +215,8 @@ export function Shell({ page, children }: { page: AppPage | null; children: Reac
             if (!open) setPeek(true)
           }}
           onBlurCapture={(event) => {
-            if (!event.currentTarget.contains(event.relatedTarget)) later(false, 0)
+            if (!updateOpen.current && !event.currentTarget.contains(event.relatedTarget))
+              later(false, 0)
           }}
         >
           <SidebarNav ref={nav} aria-label="Main" id="main-navigation">
@@ -222,13 +232,14 @@ export function Shell({ page, children }: { page: AppPage | null; children: Reac
               ))}
             </SidebarContent>
             <SidebarFooter>
-              <SidebarMenu>
+              <SidebarMenu className="flex-1">
                 <PageLink
                   value="settings"
                   active={page === 'settings'}
                   shortcut={mac ? '⌘,' : 'Ctrl+,'}
                 />
               </SidebarMenu>
+              <UpdateButton onOpenChange={updatePopoverChanged} />
             </SidebarFooter>
           </SidebarNav>
         </Sidebar>

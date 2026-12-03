@@ -849,6 +849,19 @@ async function daemon(name, options) {
 
       return {}
     },
+    async 'set-update'(a) {
+      const [{ updateStateSchema }, { fakeUpdater, publishUpdate }] = await Promise.all([
+        import('../../../../src/shared/update.ts'),
+        import('../../../../tests/e2e/update-helpers.ts'),
+      ])
+
+      const state = updateStateSchema.parse(JSON.parse(await readFile(a.file, 'utf8')))
+
+      await fakeUpdater(app, state)
+      await publishUpdate(app, state)
+
+      return { state }
+    },
     async 'set-accessibility'(a) {
       if (!['granted', 'denied'].includes(a.value))
         throw new Error('--value must be granted or denied')
@@ -1070,6 +1083,7 @@ const usage = `control-openyap <command> [--instance default] [flags]
   pill-layout     [--label text] [--path file.png] [--motion reduce|no-preference]   capsule dimensions, margins, dot baseline
   screenshot      --path file [--full-page]
   reload | close-window | activate | set-accessibility --value granted|denied
+  set-update --file <UpdateState JSON> (test IPC fixture; never contacts a release feed)
 `
 
 async function send(name, command, args, limit) {

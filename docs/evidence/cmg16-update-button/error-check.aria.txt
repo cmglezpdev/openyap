@@ -1,0 +1,4 @@
+- dialog "Couldn’t check for updates":
+  - heading "Couldn’t check for updates" [level=2]
+  - paragraph: Could not reach github.com.
+  - button "Try again"

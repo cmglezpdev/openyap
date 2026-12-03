@@ -127,7 +127,7 @@ function SidebarFooter({ className, ...props }: React.ComponentProps<'div'>) {
     <div
       data-slot="sidebar-footer"
       data-sidebar="footer"
-      className={cn('shrink-0 pt-1', className)}
+      className={cn('flex shrink-0 items-center gap-1 pt-1', className)}
       {...props}
     />
   )

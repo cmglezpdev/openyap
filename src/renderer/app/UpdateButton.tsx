@@ -1,0 +1,153 @@
+import { useEffect, useId, useState, type ReactElement } from 'react'
+import type { RequestOutput } from '@shared/app-ipc'
+import { Button } from '@/components/ui/button'
+import {
+  Popover,
+  PopoverContent,
+  PopoverDescription,
+  PopoverHeader,
+  PopoverTitle,
+  PopoverTrigger,
+} from '@/components/ui/popover'
+import { Progress } from '@/components/ui/progress'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import {
+  UpdateDownloadLabel,
+  UpdateIconButton,
+  UpdateNotes,
+  UpdateStatus,
+} from '@/components/ui/update'
+import { useUpdate } from '@/update-context'
+import { downloadProgress, updateButtonView, updateTooltip } from '@/update-view'
+
+export function UpdateButton({ onOpenChange }: { onOpenChange(open: boolean): void }) {
+  const { snapshot, confirmed, check } = useUpdate()
+  const [now, setNow] = useState(Date.now)
+
+  if (!snapshot) return null
+
+  const { state, version } = snapshot
+  const view = updateButtonView(state)
+
+  if (view.hidden) return null
+
+  const trigger = (
+    <UpdateIconButton
+      aria-label={
+        view.popover
+          ? 'OpenYap updates'
+          : view.spinning
+            ? 'Checking for updates'
+            : 'Check for updates'
+      }
+      aria-disabled={!view.canCheck}
+      spinning={view.spinning}
+      dot={view.dot}
+      onClick={() => {
+        if (view.canCheck) check()
+      }}
+    />
+  )
+
+  if (!view.popover)
+    return (
+      <Tooltip>
+        <TooltipTrigger render={trigger} onPointerEnter={() => setNow(Date.now())} />
+        <TooltipContent side="right">
+          {updateTooltip(state, version, confirmed, now)}
+        </TooltipContent>
+      </Tooltip>
+    )
+
+  return <UpdatePopover {...snapshot} trigger={trigger} onOpenChange={onOpenChange} />
+}
+
+function UpdatePopover({
+  state,
+  version,
+  trigger,
+  onOpenChange,
+}: RequestOutput<'getUpdate'> & {
+  trigger: ReactElement
+  onOpenChange(open: boolean): void
+}) {
+  const { check, install } = useUpdate()
+  const [open, setOpen] = useState(false)
+  const triggerId = useId()
+
+  useEffect(() => {
+    onOpenChange(open)
+
+    return () => onOpenChange(false)
+  }, [open, onOpenChange])
+
+  const release = 'release' in state ? state.release : null
+
+  const progress =
+    state.kind === 'downloading' ? downloadProgress(state.received, state.total) : null
+
+  return (
+    <Popover
+      triggerId={triggerId}
+      open={open}
+      onOpenChange={(value, details) => {
+        if (details.reason === 'trigger-press') return
+
+        setOpen(value)
+      }}
+    >
+      <PopoverTrigger
+        id={triggerId}
+        openOnHover
+        delay={200}
+        closeDelay={250}
+        render={trigger}
+        onFocus={() => {
+          setOpen(true)
+        }}
+      />
+      <PopoverContent side="right" align="end" sideOffset={8} initialFocus={false}>
+        <PopoverHeader>
+          <PopoverTitle>
+            {state.kind === 'error'
+              ? state.retry === 'download'
+                ? 'Couldn’t download the update'
+                : 'Couldn’t check for updates'
+              : `OpenYap ${release?.version} is available`}
+          </PopoverTitle>
+          <PopoverDescription>
+            {state.kind === 'error' ? state.message : `You have ${version}`}
+          </PopoverDescription>
+        </PopoverHeader>
+        {state.kind === 'available' && release && <UpdateNotes notes={release.notes} />}
+        {progress && (
+          <>
+            <Progress aria-label="Update download" value={progress.value} />
+            <UpdateDownloadLabel>
+              <span>Downloading</span>
+              <span>{progress.text}</span>
+            </UpdateDownloadLabel>
+          </>
+        )}
+        {state.kind === 'waiting' && (
+          <UpdateStatus>
+            {state.stage === 'install'
+              ? 'OpenYap restarts when your dictation finishes.'
+              : 'OpenYap downloads the update when your dictation finishes.'}
+          </UpdateStatus>
+        )}
+        {state.kind === 'installing' ? (
+          <UpdateStatus>Restarting OpenYap…</UpdateStatus>
+        ) : state.kind === 'error' ? (
+          <Button variant="outline" onClick={state.retry === 'check' ? check : install}>
+            Try again
+          </Button>
+        ) : (
+          <Button disabled={state.kind !== 'available'} onClick={install}>
+            Update and restart
+          </Button>
+        )}
+      </PopoverContent>
+    </Popover>
+  )
+}

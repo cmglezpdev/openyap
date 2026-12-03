@@ -3,6 +3,7 @@ import { Appearance } from './Appearance'
 import { Hotkeys } from './Hotkeys'
 import { Sound } from './Sound'
 import { Projects } from './Projects'
+import { About } from './About'
 
 export function SettingsPage() {
   const { settings } = useSettings()
@@ -15,6 +16,7 @@ export function SettingsPage() {
       <Hotkeys hotkeys={settings.hotkeys} />
       <Sound sound={settings.recordingSound} pauseMedia={settings.pauseMedia} />
       <Projects rules={settings.projectRules} />
+      <About />
     </div>
   )
 }
