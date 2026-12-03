@@ -12,7 +12,7 @@ export function SetupLayout({
   footer: ReactNode
 }) {
   return (
-    <main className="onboarding flex h-full min-h-0 gap-6 px-6 pb-6">
+    <main className="flex h-full min-h-0 gap-6 px-6 pt-16 pb-6 [background:var(--window-texture),var(--window-background)]">
       <div className="window-drag" aria-hidden="true" />
       {rail && (
         <nav aria-label="Setup checklist" className="w-52 shrink-0 space-y-5 overflow-auto">

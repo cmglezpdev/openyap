@@ -338,9 +338,6 @@ body {
     sans-serif;
   -webkit-font-smoothing: antialiased;
 }
-.onboarding {
-  background: var(--window-texture), var(--window-background);
-}
 .window-drag {
   position: absolute;
   inset: 0 0 auto;
@@ -367,9 +364,6 @@ textarea,
 }
 .shell-page[hidden] {
   display: none;
-}
-.onboarding {
-  padding-top: 64px;
 }
 .theme-preview {
   height: 70px;
