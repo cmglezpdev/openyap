@@ -1,0 +1,1016 @@
+<!doctype html>
+<html lang="en" data-theme="gradient">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OpenYap onboarding A, guided wizard (throwaway)</title>
+<style>
+/* Tokens copied from src/renderer/app/globals.css (:root + [data-theme='gradient']). Prototype-only tokens are marked NEW. */
+:root {
+  color-scheme: dark;
+  --radius: 0.625rem;
+  --foreground: oklch(0.985 0 0);
+  --card-foreground: oklch(0.985 0 0);
+  --popover-foreground: oklch(0.985 0 0);
+  --primary: oklch(0.922 0 0);
+  --primary-foreground: oklch(0.205 0 0);
+  --secondary: oklch(0.269 0 0);
+  --secondary-foreground: oklch(0.985 0 0);
+  --muted: oklch(0.269 0 0);
+  --muted-foreground: oklch(0.708 0 0);
+  --accent: oklch(0.269 0 0);
+  --destructive: oklch(0.704 0.191 22.216);
+  --border: oklch(1 0 0 / 10%);
+  --input: oklch(1 0 0 / 15%);
+  --ring: oklch(0.556 0 0);
+  --raw: oklch(0.79 0.13 75);
+  --surface: color-mix(in oklab, var(--foreground) 4%, var(--card));
+  --background: #151515;
+  --window-background: radial-gradient(85% 95% at 0% 0%, #292929 0%, #191919 42%, #0c0c0c 100%);
+  --window-texture: none;
+  --card: #161616;
+  --popover: #202020;
+  --selected: oklch(1 0 0 / 9%);
+  --shell-shadow: oklch(0 0 0 / 25%);
+  --floating-shadow: oklch(0 0 0 / 60%);
+  --preview-close: #ff5f57;
+  --preview-minimize: #febc2e;
+  --preview-maximize: #28c840;
+  --out: cubic-bezier(0.16, 1, 0.3, 1);
+  --spring-soft: linear(0, 0.12 5%, 0.4 12%, 0.78 23%, 0.98 35%, 1.045 46%, 1.025 60%, 0.997 78%, 1);
+  --spring: linear(0, 0.009, 0.035 2.1%, 0.141 4.4%, 0.723 12.9%, 0.938 16.7%, 1.017, 1.077, 1.121, 1.149 24.3%, 1.159, 1.163, 1.161, 1.154 29.9%, 1.129 32.8%, 1.051 39.6%, 1.017 43.1%, 0.991, 0.977 51%, 0.974 53.8%, 0.975 57.1%, 0.997 69.8%, 1.003 76.9%, 1.004 83.8%, 1);
+  /* NEW: success, the pill (from docs/prototypes/p10-pill-animations.html), the prototype control */
+  --success: oklch(0.78 0.14 155);
+  --pill-bg: #0b0b0b;
+  --pill-border: #ffffff24;
+  --pill-ctl: #2a2a2a;
+  --pill-bar: #f2f2f2;
+  --pill-label: #a8a8a8;
+  --proto: oklch(0.8 0.12 300);
+  --shadow-floating: 0 0 0 1px var(--border), 0 18px 44px var(--floating-shadow);
+  --shadow-popover: 0 0 0 1px color-mix(in oklab, var(--foreground) 10%, transparent), 0 4px 6px -1px rgb(0 0 0 / 10%), 0 14px 32px -8px var(--floating-shadow);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; }
+body {
+  background: var(--window-texture), var(--window-background);
+  background-color: var(--background);
+  color: var(--foreground);
+  font: 14px/1.45 -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+button, input, textarea { font: inherit; color: inherit; }
+:focus { outline: none; }
+:focus-visible { outline: 2px solid color-mix(in oklab, var(--ring) 70%, transparent); outline-offset: 2px; }
+svg.i { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+.muted { color: var(--muted-foreground); }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+/* ---------- window ---------- */
+.win { position: relative; height: 100%; display: flex; flex-direction: column; min-width: 0; }
+.top { height: 52px; flex-shrink: 0; display: grid; grid-template-columns: 80px 1fr 80px; align-items: center; padding: 0 14px; }
+.lights { display: flex; gap: 8px; }
+.lights i { width: 12px; height: 12px; border-radius: 50%; background: var(--preview-close); }
+.lights i:nth-child(2) { background: var(--preview-minimize); }
+.lights i:nth-child(3) { background: var(--preview-maximize); }
+.stage { flex: 1; min-height: 0; display: grid; place-items: center; padding: 0 24px 44px; overflow: auto; }
+
+/* ---------- stepper (maps to a new Stepper component) ---------- */
+.stepper { display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 12px; }
+.st { display: flex; align-items: center; gap: 6px; padding: 3px 8px 3px 4px; border: 0; background: none; border-radius: 999px; color: var(--muted-foreground); cursor: default; white-space: nowrap; transition: color 200ms, background-color 200ms; }
+.st .n { width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; font-weight: 600; box-shadow: inset 0 0 0 1px var(--input); transition: background-color 300ms var(--out), color 300ms, box-shadow 300ms; }
+.st .n svg { width: 11px; height: 11px; stroke-width: 3; }
+.st[data-s='done'] { color: var(--foreground); cursor: pointer; }
+.st[data-s='done']:hover { background: var(--selected); }
+.st[data-s='done'] .n { background: var(--secondary); box-shadow: none; }
+.st[data-s='now'] { color: var(--foreground); font-weight: 500; }
+.st[data-s='now'] .n { background: var(--primary); color: var(--primary-foreground); box-shadow: none; }
+.st + .bar { width: 14px; height: 1px; background: var(--border); }
+
+/* ---------- card ---------- */
+.card { position: relative; width: min(540px, 100%); border-radius: calc(var(--radius) * 1.4); background: var(--surface); box-shadow: 0 0 0 1px var(--border), 0 8px 24px var(--shell-shadow); overflow: hidden; transition: height 420ms var(--spring-soft); }
+.body { position: relative; }
+.pane { padding: 24px 24px 20px; }
+.pane.leave { position: absolute; inset: 0 0 auto; pointer-events: none; animation: leave 180ms var(--out) forwards; }
+.pane.enter-f { animation: enter-f 340ms var(--out); }
+.pane.enter-b { animation: enter-b 340ms var(--out); }
+@keyframes enter-f { from { opacity: 0; translate: 18px 0; } }
+@keyframes enter-b { from { opacity: 0; translate: -18px 0; } }
+@keyframes leave { to { opacity: 0; } }
+.foot { display: flex; align-items: center; gap: 8px; padding: 12px 16px; border-top: 1px solid var(--border); min-height: 57px; }
+.foot .grow { flex: 1; display: flex; justify-content: center; }
+h1 { font-size: 18px; font-weight: 600; letter-spacing: -0.01em; margin: 0; }
+.lead { margin: 4px 0 0; color: var(--muted-foreground); font-size: 13px; }
+
+/* ---------- components (one class per shadcn component) ---------- */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 32px; padding: 0 10px; border-radius: var(--radius); border: 1px solid transparent; font-size: 13px; font-weight: 500; white-space: nowrap; cursor: pointer; user-select: none; background: var(--primary); color: var(--primary-foreground); transition: scale 480ms var(--spring-soft), background-color 160ms, color 160ms, border-color 160ms, opacity 160ms; }
+.btn:hover { background: color-mix(in oklab, var(--primary) 80%, transparent); }
+.btn:active:not(:disabled) { scale: 0.96; transition-duration: 80ms; transition-timing-function: var(--out); }
+.btn:disabled { opacity: 0.5; cursor: default; }
+.btn.lg { height: 36px; padding: 0 14px; }
+.btn.sm { height: 28px; padding: 0 10px; font-size: 12px; border-radius: calc(var(--radius) * 0.8); }
+.btn.outline { background: transparent; border-color: var(--border); color: var(--muted-foreground); }
+.btn.outline:hover { background: color-mix(in oklab, var(--input) 30%, transparent); color: var(--foreground); }
+.btn.secondary { background: var(--secondary); color: var(--secondary-foreground); }
+.btn.secondary:hover { background: color-mix(in oklch, var(--secondary), var(--foreground) 5%); }
+.btn.ghost { background: transparent; color: var(--muted-foreground); }
+.btn.ghost:hover { background: color-mix(in oklab, var(--muted) 50%, transparent); color: var(--foreground); }
+.btn.text { background: none; height: auto; padding: 0; font-weight: 400; color: var(--muted-foreground); text-decoration: underline; text-decoration-color: color-mix(in oklab, currentColor 35%, transparent); text-underline-offset: 3px; }
+.btn.text:hover { color: var(--foreground); background: none; }
+.btn.text.proto-link { color: var(--proto); }
+.btn.icon { width: 28px; padding: 0; }
+.btn svg { width: 15px; height: 15px; }
+.badge { display: inline-flex; align-items: center; gap: 4px; height: 20px; padding: 0 8px; border-radius: 999px; font-size: 12px; font-weight: 500; white-space: nowrap; background: var(--secondary); color: var(--secondary-foreground); }
+.badge.outline { background: none; box-shadow: inset 0 0 0 1px var(--border); color: var(--muted-foreground); }
+.badge.ok { background: color-mix(in oklab, var(--success) 14%, transparent); color: var(--success); }
+.badge.bad { background: color-mix(in oklab, var(--destructive) 14%, transparent); color: var(--destructive); }
+.badge.wait { background: var(--secondary); color: var(--muted-foreground); }
+.badge .dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.kbd { display: inline-flex; align-items: center; justify-content: center; height: 20px; min-width: 20px; padding: 0 5px; border-radius: calc(var(--radius) * 0.6); background: var(--muted); color: var(--muted-foreground); font-size: 12px; font-weight: 500; font-family: inherit; }
+.input { height: 32px; width: 100%; min-width: 0; padding: 0 10px; border-radius: var(--radius); border: 1px solid var(--input); background: color-mix(in oklab, var(--input) 30%, transparent); font-size: 13px; transition: border-color 160ms, box-shadow 160ms; }
+.input::placeholder { color: var(--muted-foreground); }
+.input:focus-visible { outline: none; border-color: var(--ring); box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent); }
+.input[aria-invalid='true'] { border-color: color-mix(in oklab, var(--destructive) 50%, transparent); box-shadow: 0 0 0 3px color-mix(in oklab, var(--destructive) 20%, transparent); }
+.input.mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
+textarea.input { height: 76px; padding: 8px 10px; resize: none; line-height: 1.5; }
+.label { display: block; font-size: 12px; font-weight: 500; margin: 0 0 6px; }
+.field + .field { margin-top: 12px; }
+.row2 { display: grid; grid-template-columns: 1fr 1.6fr; gap: 10px; }
+.tabs { display: inline-flex; gap: 2px; padding: 3px; border-radius: var(--radius); background: var(--muted); }
+.tabs button { white-space: nowrap; border: 0; background: none; height: 26px; padding: 0 10px; border-radius: calc(var(--radius) * 0.8); font-size: 12px; font-weight: 500; color: var(--muted-foreground); cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: background-color 200ms, color 200ms; }
+.tabs button[aria-selected='true'] { background: var(--card); color: var(--foreground); box-shadow: 0 0 0 1px var(--border); }
+.tabs button svg { width: 13px; height: 13px; }
+.crumb { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; font-size: 12px; color: var(--muted-foreground); }
+.crumb svg { width: 12px; height: 12px; opacity: 0.6; }
+.crumb b { font-weight: 500; color: var(--foreground); }
+.note { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted-foreground); }
+.note svg { width: 13px; height: 13px; }
+.note.ok { color: var(--success); }
+.note.bad { color: var(--destructive); }
+.spin { width: 13px; height: 13px; border-radius: 50%; border: 2px solid var(--input); border-top-color: var(--foreground); animation: spin 700ms linear infinite; }
+@keyframes spin { to { rotate: 1turn; } }
+.shimmer { color: transparent; background: linear-gradient(90deg, var(--muted-foreground) 0 35%, var(--foreground) 50%, var(--muted-foreground) 65% 100%) 0 0 / 250% 100%; background-clip: text; -webkit-background-clip: text; animation: shimmer 1.6s linear infinite; }
+@keyframes shimmer { from { background-position: 100% 0; } to { background-position: -150% 0; } }
+.swap { animation: swap 320ms var(--out); }
+@keyframes swap { from { opacity: 0; filter: blur(4px); } }
+.pop { animation: pop 520ms var(--spring); }
+@keyframes pop { from { opacity: 0; scale: 0.6; } }
+
+/* ---------- intro ---------- */
+.art { position: relative; height: 188px; border-radius: var(--radius); background: color-mix(in oklab, var(--foreground) 3%, var(--card)); box-shadow: inset 0 0 0 1px var(--border); overflow: hidden; display: grid; place-items: center; margin-bottom: 18px; }
+.art .replay { position: absolute; top: 8px; right: 8px; opacity: 0; transition: opacity 200ms; }
+.art:hover .replay, .art .replay:focus-visible { opacity: 1; }
+.dots { display: flex; gap: 6px; }
+.dots button { width: 6px; height: 6px; padding: 0; border: 0; border-radius: 3px; background: var(--input); cursor: pointer; transition: width 420ms var(--spring-soft), background-color 200ms; }
+.dots button[aria-current='true'] { width: 18px; background: var(--foreground); }
+.intro-title { font-size: 20px; }
+
+/* slide 1: hotkey -> pill -> pasted text */
+.a1 { width: 360px; display: grid; gap: 14px; justify-items: center; }
+.doc { width: 100%; height: 66px; border-radius: 8px; background: var(--card); box-shadow: 0 0 0 1px var(--border); padding: 10px 12px; font-size: 13px; position: relative; }
+.doc .app { font-size: 11px; color: var(--muted-foreground); margin-bottom: 4px; display: flex; gap: 6px; align-items: center; }
+.doc .app i { width: 8px; height: 8px; border-radius: 2px; background: var(--secondary); }
+.caret { display: inline-block; width: 1.5px; height: 15px; background: var(--foreground); vertical-align: -3px; margin-left: 1px; }
+.typed { opacity: 0; transition: opacity 300ms; }
+.a1[data-p='3'] .typed { opacity: 1; animation: flash 900ms var(--out); border-radius: 3px; }
+@keyframes flash { from { background: var(--selected); } }
+.a1 .keys { display: flex; gap: 4px; align-items: center; height: 26px; }
+.a1 .keys .kbd { height: 24px; min-width: 24px; font-size: 13px; color: var(--foreground); box-shadow: 0 1px 0 var(--input); transition: translate 120ms var(--out), box-shadow 120ms; }
+.a1[data-p='1'] .keys .kbd { translate: 0 1px; box-shadow: none; background: color-mix(in oklab, var(--foreground) 18%, var(--muted)); }
+.a1 .mini-pill { transition: opacity 300ms var(--out), scale 520ms var(--spring), translate 520ms var(--spring); }
+.a1:not([data-p='1']):not([data-p='2']) .mini-pill { opacity: 0; scale: 0.8; translate: 0 8px; }
+/* the pill, small copy for illustrations and the real one at the bottom */
+.capsule { display: flex; align-items: center; justify-content: center; gap: 6px; height: 30px; width: 124px; border-radius: 40px; background: var(--pill-bg); border: 1px solid var(--pill-border); color: var(--foreground); box-shadow: 0 6px 20px #00000059, inset 0 1px 0 #ffffff12; font-size: 12px; font-weight: 500; overflow: hidden; transition: width 520ms var(--spring), height 520ms var(--spring); }
+.capsule .bars { display: flex; align-items: center; gap: 3px; height: 18px; }
+.capsule .bars i { display: block; width: 3px; height: 18px; border-radius: 3px; background: var(--pill-bar); transform: scaleY(calc(0.16 + var(--v, 0) * 0.84)); }
+.capsule .lbl { color: var(--pill-label); white-space: nowrap; }
+.a1 .bars i { animation: talk 380ms ease-in-out 6 alternate both; animation-play-state: paused; }
+.a1[data-p='1'] .bars i { animation-play-state: running; }
+.a1 .bars i:nth-child(2n) { animation-duration: 300ms; }
+.a1 .bars i:nth-child(3n) { animation-duration: 460ms; }
+@keyframes talk { from { --v: 0.1; transform: scaleY(0.2); } to { transform: scaleY(0.9); } }
+.a1 .proc { display: none; }
+.a1[data-p='2'] .proc { display: inline; }
+.a1[data-p='2'] .bars { display: none; }
+.a1[data-p='2'] .capsule { width: 150px; height: 28px; }
+
+/* slide 2: cleanup */
+.a2 { width: 380px; display: grid; gap: 10px; }
+.line { border-radius: 8px; padding: 9px 12px; font-size: 13px; background: var(--card); box-shadow: 0 0 0 1px var(--border); }
+.line small { display: block; font-size: 11px; color: var(--muted-foreground); margin-bottom: 3px; }
+.line.raw span { color: var(--raw); }
+.raw .f { transition: opacity 400ms var(--out), filter 400ms; text-decoration-color: transparent; }
+.a2[data-p='1'] .raw .f, .a2[data-p='2'] .raw .f { opacity: 0.35; text-decoration: line-through; text-decoration-color: currentColor; }
+.a2 .clean { transition: opacity 400ms var(--out), translate 520ms var(--spring); }
+.a2:not([data-p='2']) .clean { opacity: 0; translate: 0 8px; }
+
+/* slide 3: dictionary */
+.a3 { width: 390px; display: grid; gap: 12px; justify-items: center; }
+.chips { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+.chip { display: inline-flex; align-items: center; height: 24px; padding: 0 9px; border-radius: 999px; font-size: 12px; background: var(--secondary); color: var(--muted-foreground); transition: background-color 300ms, color 300ms, box-shadow 300ms; }
+.chip.hit { color: var(--foreground); box-shadow: inset 0 0 0 1px var(--ring); background: var(--selected); }
+.a3 .line { width: 100%; text-align: center; }
+.w { display: inline-grid; }
+.w > * { grid-area: 1 / 1; transition: opacity 360ms var(--out), filter 360ms, translate 420ms var(--spring); }
+.w .new { opacity: 0; filter: blur(4px); translate: 0 6px; font-weight: 600; }
+.w.on .old { opacity: 0; filter: blur(4px); translate: 0 -6px; }
+.w.on .new { opacity: 1; filter: none; translate: 0 0; }
+.w .old { color: var(--raw); }
+
+/* slide 4: bring your own key */
+.a4 { display: flex; align-items: center; gap: 18px; }
+.keychip { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 10px; background: var(--card); box-shadow: 0 0 0 1px var(--border); font-size: 12px; }
+.keychip .k { width: 26px; height: 26px; border-radius: 7px; display: grid; place-items: center; background: var(--secondary); }
+.keychip b { display: block; font-weight: 500; font-size: 13px; }
+.wire { width: 40px; height: 2px; background: linear-gradient(90deg, var(--input), var(--ring)); transform-origin: left; transition: scale 500ms var(--out); }
+.a4[data-p='0'] .wire { scale: 0 1; }
+.labs { display: grid; grid-template-columns: repeat(3, 38px); gap: 8px; }
+.lab { width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center; background: var(--card); box-shadow: 0 0 0 1px var(--border); transition: opacity 300ms, scale 520ms var(--spring); transition-delay: calc(var(--i) * 70ms); }
+.lab svg { width: 18px; height: 18px; fill: currentColor; }
+.a4:not([data-p='2']) .lab { opacity: 0; scale: 0.6; }
+.a4 .price { position: absolute; bottom: 14px; left: 0; right: 0; text-align: center; font-size: 12px; color: var(--muted-foreground); transition: opacity 400ms 500ms; }
+.a4:not([data-p='2']) .price { opacity: 0; }
+
+/* ---------- permission steps ---------- */
+.perm-head { display: flex; gap: 14px; align-items: flex-start; }
+.big { width: 52px; height: 52px; border-radius: 14px; flex-shrink: 0; display: grid; place-items: center; background: var(--secondary); box-shadow: inset 0 0 0 1px var(--border); position: relative; transition: background-color 300ms; }
+.big svg { width: 24px; height: 24px; stroke-width: 1.8; }
+.big .tick { position: absolute; right: -4px; bottom: -4px; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; background: var(--success); color: var(--background); box-shadow: 0 0 0 3px var(--surface); }
+.big .tick svg { width: 11px; height: 11px; stroke-width: 3.2; }
+.perm-head h1 { display: flex; align-items: center; gap: 8px; }
+.act { margin-top: 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
+.test { margin-top: 18px; padding: 14px; border-radius: var(--radius); background: color-mix(in oklab, var(--foreground) 2.5%, var(--card)); box-shadow: inset 0 0 0 1px var(--border); }
+.test[data-locked='true'] { opacity: 0.55; }
+.test-head { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; font-size: 13px; font-weight: 500; }
+.test-head .badge { margin-left: auto; }
+.meter { height: 44px; display: flex; align-items: center; gap: 3px; }
+.meter i { flex: 1; height: 100%; border-radius: 3px; background: var(--foreground); transform: scaleY(calc(0.06 + var(--v, 0) * 0.94)); transition: background-color 300ms; }
+.meter.quiet i { background: var(--ring); }
+.meter.idle i { background: var(--input); --v: 0 !important; }
+.test-foot { margin-top: 10px; display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--muted-foreground); min-height: 20px; }
+.test-foot .sp { flex: 1; }
+.dialog { flex-shrink: 0; display: flex; gap: 10px; align-items: center; padding: 10px 12px; border-radius: 10px; background: var(--popover); box-shadow: var(--shadow-popover); font-size: 12px; max-width: 400px; }
+.dialog .opts { display: flex; gap: 6px; margin-left: auto; }
+.dialog .opts span { white-space: nowrap; padding: 3px 9px; border-radius: 6px; background: var(--secondary); font-size: 11px; }
+.dialog .opts span:last-child { background: var(--primary); color: var(--primary-foreground); }
+.sys { width: 100%; border-radius: 10px; background: var(--popover); box-shadow: var(--shadow-popover); font-size: 12px; overflow: hidden; }
+.sys .bar2 { padding: 6px 10px; font-size: 11px; color: var(--muted-foreground); border-bottom: 1px solid var(--border); }
+.sys .r { display: flex; align-items: center; gap: 8px; padding: 7px 10px; }
+.sys .r + .r { border-top: 1px solid var(--border); }
+.sys .ico { width: 18px; height: 18px; border-radius: 5px; background: var(--secondary); display: grid; place-items: center; font-size: 10px; font-weight: 700; }
+.sys .ico.oy { background: var(--primary); color: var(--primary-foreground); }
+.switch { margin-left: auto; width: 28px; height: 16px; border-radius: 8px; background: var(--input); position: relative; transition: background-color 300ms; }
+.switch::after { content: ''; position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; border-radius: 50%; background: var(--foreground); transition: translate 420ms var(--spring); }
+.switch.on { background: var(--success); }
+.switch.on::after { translate: 12px 0; }
+.sys .hl { box-shadow: inset 2px 0 0 var(--foreground); background: var(--selected); }
+.paste-box { position: relative; }
+.paste-box textarea.flash { animation: flash 1s var(--out); }
+.hint { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; font-size: 12px; color: var(--muted-foreground); }
+
+/* ---------- key + models ---------- */
+.provider-line { margin: 14px 0 14px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-size: 12px; color: var(--muted-foreground); }
+.reveal { position: relative; }
+.reveal .input { padding-right: 34px; }
+.reveal .btn { position: absolute; right: 2px; top: 2px; height: 28px; width: 28px; padding: 0; }
+.status { margin-top: 8px; min-height: 18px; }
+.pick { border-radius: var(--radius); box-shadow: inset 0 0 0 1px var(--border); background: color-mix(in oklab, var(--foreground) 2%, var(--card)); }
+.pick + .pick { margin-top: 10px; }
+.pick-h { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 12px; border: 0; background: none; text-align: left; cursor: pointer; border-radius: var(--radius); }
+.pick-h:hover { background: var(--selected); }
+.pick-h .role { width: 92px; flex-shrink: 0; font-size: 12px; color: var(--muted-foreground); }
+.pick-h .chev { margin-left: auto; color: var(--muted-foreground); transition: rotate 300ms var(--out); }
+.pick[data-open='true'] .chev { rotate: 180deg; }
+.logo { width: 24px; height: 24px; border-radius: 6px; flex-shrink: 0; display: grid; place-items: center; background: var(--secondary); color: var(--foreground); font-size: 11px; font-weight: 600; }
+.logo svg { width: 14px; height: 14px; fill: currentColor; }
+.mname { font-size: 13px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mlab { font-size: 11px; color: var(--muted-foreground); }
+.price { font-size: 12px; color: var(--muted-foreground); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.list { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 380ms var(--out); }
+.pick[data-open='true'] .list { grid-template-rows: 1fr; }
+.list > div { overflow: hidden; }
+.list .scroll { max-height: 178px; overflow-y: auto; padding: 4px; border-top: 1px solid var(--border); scrollbar-width: thin; scrollbar-color: var(--input) transparent; }
+.opt { display: flex; align-items: center; gap: 10px; width: 100%; padding: 6px 8px; border: 0; border-radius: calc(var(--radius) * 0.8); background: none; text-align: left; cursor: pointer; }
+.opt:hover { background: var(--selected); }
+.opt[aria-checked='true'] { background: var(--selected); }
+.opt .txt { min-width: 0; flex: 1; display: flex; align-items: baseline; gap: 6px; }
+.opt .radio { width: 14px; height: 14px; border-radius: 50%; box-shadow: inset 0 0 0 1px var(--input); flex-shrink: 0; display: grid; place-items: center; }
+.opt[aria-checked='true'] .radio::after { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--foreground); }
+.more { padding: 6px 8px 4px; }
+.estimate { margin-top: 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 12px; color: var(--muted-foreground); }
+.estimate b { color: var(--foreground); font-weight: 500; font-variant-numeric: tabular-nums; }
+
+/* ---------- ready ---------- */
+.summary { margin-top: 16px; border-radius: var(--radius); box-shadow: inset 0 0 0 1px var(--border); }
+.summary .r { display: flex; align-items: center; gap: 10px; padding: 7px 12px; font-size: 13px; min-height: 36px; }
+.summary .r + .r { border-top: 1px solid var(--border); }
+.summary .k { width: 108px; color: var(--muted-foreground); font-size: 12px; flex-shrink: 0; }
+.summary .v { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.summary .ok { display: flex; margin-left: auto; color: var(--success); }
+.summary .ok svg { width: 14px; height: 14px; }
+.result { font-size: 12px; color: var(--muted-foreground); }
+
+/* ---------- real pill at the bottom of the window ---------- */
+.pill { position: absolute; left: 50%; bottom: 14px; translate: -50% 0; z-index: 20; transition: opacity 260ms var(--out), scale 520ms var(--spring), translate 520ms var(--spring); }
+.pill[data-state='hidden'] { opacity: 0; scale: 0.85; translate: -50% 10px; pointer-events: none; }
+.pill .capsule { width: 128px; height: 32px; padding: 0 5px; justify-content: space-between; }
+.pill .ctl { width: 22px; height: 22px; border-radius: 50%; border: 0; background: var(--pill-ctl); color: var(--foreground); display: grid; place-items: center; cursor: pointer; padding: 0; }
+.pill .ctl svg { width: 11px; height: 11px; stroke-width: 3; }
+.pill .proc, .pill .done { display: none; }
+.pill[data-state='transcribing'] .capsule { width: 150px; height: 28px; justify-content: center; }
+.pill[data-state='done'] .capsule { width: 104px; height: 28px; justify-content: center; }
+.pill[data-state='transcribing'] .rec, .pill[data-state='done'] .rec { display: none; }
+.pill[data-state='transcribing'] .proc { display: inline; }
+.pill[data-state='done'] .done { display: inline-flex; align-items: center; gap: 5px; }
+.pill .done svg { width: 12px; height: 12px; stroke-width: 3; color: var(--success); }
+
+/* ---------- prototype-only control ---------- */
+.proto { position: absolute; top: 12px; right: 12px; z-index: 30; font-size: 12px; }
+.proto > button { height: 26px; padding: 0 10px; border-radius: 999px; border: 1px dashed var(--proto); background: color-mix(in oklab, var(--proto) 10%, transparent); color: var(--proto); cursor: pointer; display: inline-flex; align-items: center; gap: 5px; }
+.proto .panel { position: absolute; right: 0; top: 32px; width: 300px; padding: 12px; border-radius: 12px; border: 1px dashed var(--proto); background: var(--popover); box-shadow: var(--shadow-popover); display: none; animation: pop 420ms var(--spring-soft); transform-origin: top right; }
+.proto[data-open='true'] .panel { display: block; }
+.proto .grp { margin-bottom: 10px; }
+.proto .grp > span { display: block; color: var(--muted-foreground); margin-bottom: 4px; }
+.proto .seg { display: flex; gap: 2px; padding: 2px; background: var(--muted); border-radius: 8px; }
+.proto .seg button { flex: 1; height: 24px; border: 0; background: none; border-radius: 6px; font-size: 11px; color: var(--muted-foreground); cursor: pointer; }
+.proto .seg button[aria-pressed='true'] { background: var(--card); color: var(--foreground); box-shadow: 0 0 0 1px var(--border); }
+.proto .btns { display: flex; gap: 6px; flex-wrap: wrap; }
+.proto small { display: block; margin-top: 8px; color: var(--muted-foreground); line-height: 1.4; }
+
+@media (max-height: 700px) {
+  .pane { padding: 20px 22px 16px; }
+  .art { height: 172px; margin-bottom: 14px; }
+  .test { margin-top: 14px; padding: 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; transition-delay: 0ms !important; }
+  .shimmer { color: var(--muted-foreground); background: none; animation: none; }
+}
+</style>
+</head>
+<body>
+<div class="win" id="win">
+  <div class="top">
+    <div class="lights" aria-hidden="true"><i></i><i></i><i></i></div>
+    <nav class="stepper" id="stepper" aria-label="Setup steps"></nav>
+    <div></div>
+  </div>
+  <main class="stage">
+    <section class="card" id="card" aria-live="polite">
+      <div class="body" id="body"></div>
+      <footer class="foot" id="foot"></footer>
+    </section>
+  </main>
+  <div class="pill" id="pill" data-state="hidden" aria-hidden="true">
+    <div class="capsule">
+      <button class="ctl rec" id="pillCancel" title="Cancel (Esc)"><svg class="i" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+      <span class="bars rec" id="pillBars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+      <button class="ctl rec" id="pillStop" title="Stop"><svg class="i" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg></button>
+      <span class="lbl proc shimmer">Transcribing</span>
+      <span class="lbl done"><svg class="i" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>Pasted</span>
+    </div>
+  </div>
+  <div class="proto" id="proto">
+    <button id="protoBtn" aria-expanded="false"><svg class="i" viewBox="0 0 24 24" style="width:12px;height:12px"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>Prototype</button>
+    <div class="panel" id="protoPanel"></div>
+  </div>
+</div>
+<script>
+const MODELS = [{"id":"assemblyai/stt-3.7","name":"STT-3.7","labName":"AssemblyAI","logo":"assemblyai","role":"transcription","ppm":0.0035,"est":false,"pin":null,"pout":null},{"id":"assemblyai/universal-2","name":"Universal-2","labName":"AssemblyAI","logo":"assemblyai","role":"transcription","ppm":0.0025,"est":false,"pin":null,"pout":null},{"id":"elevenlabs/scribe-v2","name":"Scribe v2","labName":"ElevenLabs","logo":"elevenlabs","role":"transcription","ppm":0.003667,"est":false,"pin":null,"pout":null},{"id":"fish-audio/transcribe-1","name":"Transcribe-1","labName":"Fish Audio","logo":"fishaudio","role":"transcription","ppm":0.006,"est":false,"pin":null,"pout":null},{"id":"google/gemini-3.5-transcribe","name":"Gemini 3.5 Transcribe","labName":"Google","logo":"google","role":"transcription","ppm":0.0038,"est":true,"pin":2,"pout":12},{"id":"microsoft/mai-transcribe-2","name":"MAI-Transcribe 2","labName":"Microsoft","logo":"microsoft","role":"transcription","ppm":0.001667,"est":false,"pin":null,"pout":null},{"id":"mistral/voxtral-mini-transcribe-3","name":"Voxtral Mini Transcribe 3","labName":"Mistral","logo":"mistral","role":"transcription","ppm":0.0035,"est":false,"pin":null,"pout":null},{"id":"mistral/voxtral-small-transcribe-3","name":"Voxtral Small Transcribe 3","labName":"Mistral","logo":"mistral","role":"transcription","ppm":0.004,"est":false,"pin":null,"pout":null},{"id":"openai/gpt-4o-mini-transcribe","name":"GPT-4o mini Transcribe","labName":"OpenAI","logo":"openai","role":"transcription","ppm":0.003,"est":true,"pin":1.25,"pout":5},{"id":"openai/gpt-4o-transcribe","name":"GPT-4o Transcribe","labName":"OpenAI","logo":"openai","role":"transcription","ppm":0.006,"est":true,"pin":2.5,"pout":10},{"id":"openai/whisper-1","name":"Whisper","labName":"OpenAI","logo":"openai","role":"transcription","ppm":0.006,"est":false,"pin":null,"pout":null},{"id":"anthropic/claude-haiku-5.5","name":"Claude Haiku 5.5","labName":"Anthropic","logo":"anthropic","role":"cleanup","ppm":null,"est":false,"pin":0.1,"pout":0.5},{"id":"anthropic/claude-sonnet-5.5","name":"Claude Sonnet 5.5","labName":"Anthropic","logo":"anthropic","role":"cleanup","ppm":null,"est":false,"pin":2,"pout":10},{"id":"anthropic/claude-opus-5.5","name":"Claude Opus 5.5","labName":"Anthropic","logo":"anthropic","role":"cleanup","ppm":null,"est":false,"pin":4,"pout":20},{"id":"anthropic/claude-haiku-4.5","name":"Claude Haiku 4.5","labName":"Anthropic","logo":"anthropic","role":"cleanup","ppm":null,"est":false,"pin":1,"pout":5},{"id":"openai/gpt-6.1-sol","name":"GPT-6.1 Sol","labName":"OpenAI","logo":"openai","role":"cleanup","ppm":null,"est":false,"pin":2,"pout":10},{"id":"openai/gpt-6.1-terra","name":"GPT-6.1 Terra","labName":"OpenAI","logo":"openai","role":"cleanup","ppm":null,"est":false,"pin":1,"pout":5},{"id":"openai/gpt-6-luna","name":"GPT-6 Luna","labName":"OpenAI","logo":"openai","role":"cleanup","ppm":null,"est":false,"pin":0.1,"pout":0.5},{"id":"openai/gpt-6.2-sol","name":"GPT-6.2 Sol","labName":"OpenAI","logo":"openai","role":"cleanup","ppm":null,"est":false,"pin":2,"pout":10},{"id":"openai/gpt-5.4-mini","name":"GPT 5.4 Mini","labName":"OpenAI","logo":"openai","role":"cleanup","ppm":null,"est":false,"pin":0.75,"pout":4.5},{"id":"openai/gpt-5.4-nano","name":"GPT 5.4 Nano","labName":"OpenAI","logo":"openai","role":"cleanup","ppm":null,"est":false,"pin":0.2,"pout":1.25},{"id":"openai/gpt-oss-120b","name":"GPT OSS 120B","labName":"OpenAI","logo":"openai","role":"cleanup","ppm":null,"est":false,"pin":0.1,"pout":0.5},{"id":"openai/gpt-4.1-mini","name":"GPT-4.1 mini","labName":"OpenAI","logo":"openai","role":"cleanup","ppm":null,"est":false,"pin":0.4,"pout":1.6},{"id":"openai/gpt-5-nano","name":"GPT-5 nano","labName":"OpenAI","logo":"openai","role":"cleanup","ppm":null,"est":false,"pin":0.05,"pout":0.4},{"id":"google/gemini-4-hydrogen","name":"Gemini 4 Hydrogen","labName":"Google","logo":"google","role":"cleanup","ppm":null,"est":false,"pin":1.5,"pout":7.5},{"id":"google/gemini-3.8-flash","name":"Gemini 3.8 Flash","labName":"Google","logo":"google","role":"cleanup","ppm":null,"est":false,"pin":0.75,"pout":3.75},{"id":"google/gemini-3.5-flash-lite","name":"Gemini 3.5 Flash Lite","labName":"Google","logo":"google","role":"cleanup","ppm":null,"est":false,"pin":0.3,"pout":2.5},{"id":"google/gemini-3.1-flash-lite","name":"Gemini 3.1 Flash Lite","labName":"Google","logo":"google","role":"cleanup","ppm":null,"est":false,"pin":0.25,"pout":1.5},{"id":"google/gemini-2.5-flash-lite","name":"Gemini 2.5 Flash Lite","labName":"Google","logo":"google","role":"cleanup","ppm":null,"est":false,"pin":0.1,"pout":0.4},{"id":"google/gemma-4-31b-it","name":"Gemma 4 31B IT","labName":"Google","logo":"google","role":"cleanup","ppm":null,"est":false,"pin":0.14,"pout":0.4},{"id":"spacexai/grok-4.7","name":"Grok 4.7","labName":"xAI","logo":"xai","role":"cleanup","ppm":null,"est":false,"pin":2,"pout":6},{"id":"spacexai/grok-4.6","name":"Grok 4.6","labName":"xAI","logo":"xai","role":"cleanup","ppm":null,"est":false,"pin":2,"pout":6},{"id":"meta/muse-ember","name":"Muse Ember","labName":"Meta","logo":"meta","role":"cleanup","ppm":null,"est":false,"pin":0.1,"pout":0.5},{"id":"meta/muse-spark-1.3","name":"Muse Spark 1.3","labName":"Meta","logo":"meta","role":"cleanup","ppm":null,"est":false,"pin":1.25,"pout":4.25},{"id":"meta/llama-4-maverick","name":"Llama 4 Maverick 17B Instruct","labName":"Meta","logo":"meta","role":"cleanup","ppm":null,"est":false,"pin":0.24,"pout":0.97},{"id":"meta/llama-4-scout","name":"Llama 4 Scout 17B Instruct","labName":"Meta","logo":"meta","role":"cleanup","ppm":null,"est":false,"pin":0.17,"pout":0.66},{"id":"mistral/mistral-large-4","name":"Mistral Large 4","labName":"Mistral","logo":"mistral","role":"cleanup","ppm":null,"est":false,"pin":0.7,"pout":2.1},{"id":"mistral/ministral-14b","name":"Ministral 14B","labName":"Mistral","logo":"mistral","role":"cleanup","ppm":null,"est":false,"pin":0.2,"pout":0.2},{"id":"deepseek/deepseek-v4.1-flash","name":"DeepSeek V4.1 Flash","labName":"DeepSeek","logo":"deepseek","role":"cleanup","ppm":null,"est":false,"pin":0.3,"pout":1.2},{"id":"deepseek/deepseek-v3.2","name":"DeepSeek V3.2","labName":"DeepSeek","logo":"deepseek","role":"cleanup","ppm":null,"est":false,"pin":0.62,"pout":1.85},{"id":"alibaba/qwen3.8-flash","name":"Qwen 3.8 Flash","labName":"Alibaba","logo":"alibaba","role":"cleanup","ppm":null,"est":false,"pin":0.15,"pout":0.47},{"id":"alibaba/qwen3.7-flash","name":"Qwen 3.7 Flash","labName":"Alibaba","logo":"alibaba","role":"cleanup","ppm":null,"est":false,"pin":0.03,"pout":0.13},{"id":"alibaba/qwen3.8-max","name":"Qwen 3.8 Max","labName":"Alibaba","logo":"alibaba","role":"cleanup","ppm":null,"est":false,"pin":2,"pout":6},{"id":"alibaba/qwen4-max","name":"Qwen 4 Max","labName":"Alibaba","logo":"alibaba","role":"cleanup","ppm":null,"est":false,"pin":1.5,"pout":4.5},{"id":"moonshotai/kimi-k3.1-pro","name":"Kimi K3.1 Pro","labName":"Moonshot AI","logo":"moonshot","role":"cleanup","ppm":null,"est":false,"pin":2,"pout":10},{"id":"moonshotai/kimi-k3","name":"Kimi K3","labName":"Moonshot AI","logo":"moonshot","role":"cleanup","ppm":null,"est":false,"pin":3,"pout":15},{"id":"zai/glm-5.3-flash","name":"GLM 5.3 Flash","labName":"Z.ai","logo":"zai","role":"cleanup","ppm":null,"est":false,"pin":0.15,"pout":0.5},{"id":"zai/glm-5.3","name":"GLM 5.3","labName":"Z.ai","logo":"zai","role":"cleanup","ppm":null,"est":false,"pin":1.4,"pout":4.4},{"id":"minimax/minimax-m3.1-flash","name":"MiniMax-M3.1-Flash","labName":"MiniMax","logo":"minimax","role":"cleanup","ppm":null,"est":false,"pin":0.15,"pout":0.6},{"id":"nvidia/nemotron-3.5-lightning","name":"Nemotron 3.5 Lightning 30B","labName":"NVIDIA","logo":"nvidia","role":"cleanup","ppm":null,"est":false,"pin":0.06,"pout":0.16},{"id":"nvidia/nemotron-3.5-lightning-free","name":"Nemotron 3.5 Lightning Free","labName":"NVIDIA","logo":"nvidia","role":"cleanup","ppm":null,"est":false,"pin":0,"pout":0},{"id":"amazon/nova-2-lite","name":"Nova 2 Lite","labName":"Amazon","logo":"amazon","role":"cleanup","ppm":null,"est":false,"pin":0.33,"pout":2.75},{"id":"amazon/nova-lite","name":"Nova Lite","labName":"Amazon","logo":"amazon","role":"cleanup","ppm":null,"est":false,"pin":0.06,"pout":0.24},{"id":"cohere/command-a","name":"Command A","labName":"Cohere","logo":"cohere","role":"cleanup","ppm":null,"est":false,"pin":2.5,"pout":10},{"id":"perplexity/sonar","name":"Sonar","labName":"Perplexity","logo":"perplexity","role":"cleanup","ppm":null,"est":false,"pin":0.25,"pout":2.5},{"id":"xiaomi/mimo-v2.6-flash","name":"MiMo V2.6 Flash","labName":"Xiaomi","logo":"xiaomi","role":"cleanup","ppm":null,"est":false,"pin":0.14,"pout":0.28},{"id":"thinkingmachines/inkling-2-mini","name":"Inkling 2 Mini","labName":"Thinking Machines","logo":"thinkingmachines","role":"cleanup","ppm":null,"est":false,"pin":0.075,"pout":0.3},{"id":"tencent/hy4-flash","name":"Hy4 Flash","labName":"Tencent","logo":"tencent","role":"cleanup","ppm":null,"est":false,"pin":0.07,"pout":0.281},{"id":"inception/mercury-3","name":"Mercury 3","labName":"Inception","logo":"inception","role":"cleanup","ppm":null,"est":false,"pin":0.1,"pout":0.35}];
+const LOGOS = {"assemblyai":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M10.595 1.5a3.695 3.695 0 00-3.444 2.355L0 22.26h5.432l5.629-14.486h.002a.96.96 0 011.782 0h.75V4.835h-1.393L13.498 1.5h-2.902z\" fill-rule=\"evenodd\"/><path d=\"M7.151 3.855a3.695 3.695 0 013.26-2.35l-.002-.005H13.405c1.524 0 2.893.936 3.444 2.355L24 22.26h-5.525L11.54 4.413a2.528 2.528 0 00-4.609.006l.22-.564z\" fill-rule=\"evenodd\"/></svg>","elevenlabs":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M4.6035 0v24h4.9317V0zm9.8613 0v24h4.9317V0z\"/></svg>","fishaudio":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M23.556 12.189c.244 0 .444.126.444.28v.951c0 .154-.2.28-.444.28s-.444-.126-.444-.28v-.952c0-.153.2-.279.444-.279zm-1.764.372c.244 0 .444.126.444.28v2.095c0 .153-.2.279-.444.279-.245 0-.444-.126-.444-.28V12.84c0-.153.2-.28.444-.28zm-1.765.434c.244 0 .444.125.444.279v2.355c0 .154-.2.28-.444.28s-.444-.126-.444-.28v-2.355c0-.154.2-.28.444-.28zm-1.764.359c.244 0 .444.125.444.279v2.33c0 .153-.2.279-.444.279s-.444-.126-.444-.28v-2.33c0-.153.2-.278.444-.278zm-1.765.316c.245 0 .444.126.444.28v2.017c0 .154-.2.28-.444.28s-.444-.126-.444-.28V13.95c0-.154.2-.28.444-.28zm-1.755 1.287c.244 0 .444.125.444.28v.64c0 .153-.2.278-.444.278s-.444-.125-.444-.279v-.64c0-.154.2-.28.444-.28z\" fill-rule=\"evenodd\"/><path d=\"M23.556 9.63c.244 0 .444.125.444.279v1.575c0 .154-.2.28-.444.28s-.444-.126-.444-.28V9.909c0-.154.2-.28.444-.28zm-1.764-1.058c.244 0 .444.125.444.28v2.81c0 .153-.2.278-.444.278-.245 0-.444-.125-.444-.279v-2.81c0-.154.2-.28.444-.28zm-1.765-.398c.244 0 .444.126.444.28v3.667c0 .153-.2.28-.444.28s-.444-.127-.444-.28V8.453c0-.153.2-.28.444-.28zM18.263 8c.244 0 .444.126.444.28v4.29c0 .154-.2.28-.444.28s-.444-.126-.444-.28V8.28c0-.154.2-.28.444-.28zm-1.765.109c.245 0 .444.126.444.28v4.355c0 .154-.2.28-.444.28s-.444-.126-.444-.28V8.388c0-.153.2-.28.444-.28zm-1.755.273c.244 0 .444.125.444.28v5.434c0 .153-.2.28-.444.28s-.444-.126-.444-.28V8.66c0-.154.2-.28.444-.28zm-1.801.463c.244 0 .444.125.444.279v6.162c0 .154-.2.28-.444.28s-.444-.126-.444-.28V9.124c0-.154.2-.28.444-.28zm-1.764.784c.244 0 .444.126.444.28v5.928c0 .154-.2.28-.444.28-.245 0-.444-.126-.444-.28V9.909c0-.154.2-.28.444-.28zm-1.765 1.022c.245 0 .444.126.444.28v5.161c0 .154-.2.28-.444.28s-.444-.126-.444-.28V10.93c0-.154.2-.28.444-.28zm-1.764.706c.244 0 .444.126.444.28v5.084c0 .153-.2.279-.444.279s-.444-.126-.444-.28v-5.083c0-.154.2-.28.444-.28zm-1.756.585c.245 0 .444.126.444.28v2.705c0 .154-.2.28-.444.28s-.444-.126-.444-.28v-2.706c0-.153.2-.279.444-.279zM4.076 9.304c.244 0 .444.126.444.28v3.771c0 .154-.2.28-.444.28s-.444-.126-.444-.28V9.584c0-.154.2-.28.444-.28zm-1.814.247c.244 0 .443.126.443.28v1.16c0 .153-.2.279-.443.279-.245 0-.444-.126-.444-.28V9.83c0-.153.2-.279.444-.279zM.444 9.395c.244 0 .444.126.444.28v.523c0 .153-.2.279-.444.279S0 10.351 0 10.197v-.522c0-.154.2-.28.444-.28zm5.45-.442c.244 0 .443.126.443.28v.392c0 .154-.2.28-.444.28s-.444-.126-.444-.28v-.393c0-.154.2-.28.444-.28z\" fill-rule=\"evenodd\"/></svg>","google":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M23 12.245c0-.905-.075-1.565-.236-2.25h-10.54v4.083h6.186c-.124 1.014-.797 2.542-2.294 3.569l-.021.136 3.332 2.53.23.022C21.779 18.417 23 15.593 23 12.245z\" fill-rule=\"evenodd\"/><path d=\"M12.225 23c3.03 0 5.574-.978 7.433-2.665l-3.542-2.688c-.948.648-2.22 1.1-3.891 1.1a6.745 6.745 0 01-6.386-4.572l-.132.011-3.465 2.628-.045.124C4.043 20.531 7.835 23 12.225 23z\" fill-rule=\"evenodd\"/><path d=\"M5.84 14.175A6.65 6.65 0 015.463 12c0-.758.138-1.491.361-2.175l-.006-.147-3.508-2.67-.115.054A10.831 10.831 0 001 12c0 1.772.436 3.447 1.197 4.938l3.642-2.763z\" fill-rule=\"evenodd\"/><path d=\"M12.225 5.253c2.108 0 3.529.892 4.34 1.638l3.167-3.031C17.787 2.088 15.255 1 12.225 1 7.834 1 4.043 3.469 2.197 7.062l3.63 2.763a6.77 6.77 0 016.398-4.572z\" fill-rule=\"evenodd\"/></svg>","microsoft":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M11.49 2H2v9.492h9.492V2h-.002z\" fill-rule=\"evenodd\"/><path d=\"M22 2h-9.492v9.492H22V2z\" fill-rule=\"evenodd\"/><path d=\"M11.49 12.508H2V22h9.492v-9.492h-.002z\" fill-rule=\"evenodd\"/><path d=\"M22 12.508h-9.492V22H22v-9.492z\" fill-rule=\"evenodd\"/></svg>","mistral":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M3.428 3.4h3.429v3.428h3.429v3.429h-.002 3.431V6.828h3.427V3.4h3.43v13.714H24v3.429H13.714v-3.428h-3.428v-3.429h-3.43v3.428h3.43v3.429H0v-3.429h3.428V3.4zm10.286 13.715h3.428v-3.429h-3.427v3.429z\" fill-rule=\"evenodd\"/></svg>","openai":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M21.55 10.004a5.416 5.416 0 00-.478-4.501c-1.217-2.09-3.662-3.166-6.05-2.66A5.59 5.59 0 0010.831 1C8.39.995 6.224 2.546 5.473 4.838A5.553 5.553 0 001.76 7.496a5.487 5.487 0 00.691 6.5 5.416 5.416 0 00.477 4.502c1.217 2.09 3.662 3.165 6.05 2.66A5.586 5.586 0 0013.168 23c2.443.006 4.61-1.546 5.361-3.84a5.553 5.553 0 003.715-2.66 5.488 5.488 0 00-.693-6.497v.001zm-8.381 11.558a4.199 4.199 0 01-2.675-.954c.034-.018.093-.05.132-.074l4.44-2.53a.71.71 0 00.364-.623v-6.176l1.877 1.069c.02.01.033.029.036.05v5.115c-.003 2.274-1.87 4.118-4.174 4.123zM4.192 17.78a4.059 4.059 0 01-.498-2.763c.032.02.09.055.131.078l4.44 2.53c.225.13.504.13.73 0l5.42-3.088v2.138a.068.068 0 01-.027.057L9.9 19.288c-1.999 1.136-4.552.46-5.707-1.51h-.001zM3.023 8.216A4.15 4.15 0 015.198 6.41l-.002.151v5.06a.711.711 0 00.364.624l5.42 3.087-1.876 1.07a.067.067 0 01-.063.005l-4.489-2.559c-1.995-1.14-2.679-3.658-1.53-5.63h.001zm15.417 3.54l-5.42-3.088L14.896 7.6a.067.067 0 01.063-.006l4.489 2.557c1.998 1.14 2.683 3.662 1.529 5.633a4.163 4.163 0 01-2.174 1.807V12.38a.71.71 0 00-.363-.623zm1.867-2.773a6.04 6.04 0 00-.132-.078l-4.44-2.53a.731.731 0 00-.729 0l-5.42 3.088V7.325a.068.068 0 01.027-.057L14.1 4.713c2-1.137 4.555-.46 5.707 1.513.487.833.664 1.809.499 2.757h.001zm-11.741 3.81l-1.877-1.068a.065.065 0 01-.036-.051V6.559c.001-2.277 1.873-4.122 4.181-4.12.976 0 1.92.338 2.671.954-.034.018-.092.05-.131.073l-4.44 2.53a.71.71 0 00-.365.623l-.003 6.173v.002zm1.02-2.168L12 9.25l2.414 1.375v2.75L12 14.75l-2.415-1.375v-2.75z\" fill-rule=\"evenodd\"/></svg>","anthropic":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M13.827 3.52h3.603L24 20h-3.603l-6.57-16.48zm-7.258 0h3.767L16.906 20h-3.674l-1.343-3.461H5.017l-1.344 3.46H0L6.57 3.522zm4.132 9.959L8.453 7.687 6.205 13.48H10.7z\" fill-rule=\"evenodd\"/></svg>","xai":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M9.27 15.29l7.978-5.897c.391-.29.95-.177 1.137.272.98 2.369.542 5.215-1.41 7.169-1.951 1.954-4.667 2.382-7.149 1.406l-2.711 1.257c3.889 2.661 8.611 2.003 11.562-.953 2.341-2.344 3.066-5.539 2.388-8.42l.006.007c-.983-4.232.242-5.924 2.75-9.383.06-.082.12-.164.179-.248l-3.301 3.305v-.01L9.267 15.292M7.623 16.723c-2.792-2.67-2.31-6.801.071-9.184 1.761-1.763 4.647-2.483 7.166-1.425l2.705-1.25a7.808 7.808 0 00-1.829-1A8.975 8.975 0 005.984 5.83c-2.533 2.536-3.33 6.436-1.962 9.764 1.022 2.487-.653 4.246-2.34 6.022-.599.63-1.199 1.259-1.682 1.925l7.62-6.815\" fill-rule=\"evenodd\"/></svg>","meta":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M6.897 4c1.915 0 3.516.932 5.43 3.376l.282-.373c.19-.246.383-.484.58-.71l.313-.35C14.588 4.788 15.792 4 17.225 4c1.273 0 2.469.557 3.491 1.516l.218.213c1.73 1.765 2.917 4.71 3.053 8.026l.011.392.002.25c0 1.501-.28 2.759-.818 3.7l-.14.23-.108.153c-.301.42-.664.758-1.086 1.009l-.265.142-.087.04a3.493 3.493 0 01-.302.118 4.117 4.117 0 01-1.33.208c-.524 0-.996-.067-1.438-.215-.614-.204-1.163-.56-1.726-1.116l-.227-.235c-.753-.812-1.534-1.976-2.493-3.586l-1.43-2.41-.544-.895-1.766 3.13-.343.592C7.597 19.156 6.227 20 4.356 20c-1.21 0-2.205-.42-2.936-1.182l-.168-.184c-.484-.573-.837-1.311-1.043-2.189l-.067-.32a8.69 8.69 0 01-.136-1.288L0 14.468c.002-.745.06-1.49.174-2.23l.1-.573c.298-1.53.828-2.958 1.536-4.157l.209-.34c1.177-1.83 2.789-3.053 4.615-3.16L6.897 4zm-.033 2.615l-.201.01c-.83.083-1.606.673-2.252 1.577l-.138.199-.01.018c-.67 1.017-1.185 2.378-1.456 3.845l-.004.022a12.591 12.591 0 00-.207 2.254l.002.188c.004.18.017.36.04.54l.043.291c.092.503.257.908.486 1.208l.117.137c.303.323.698.492 1.17.492 1.1 0 1.796-.676 3.696-3.641l2.175-3.4.454-.701-.139-.198C9.11 7.3 8.084 6.616 6.864 6.616zm10.196-.552l-.176.007c-.635.048-1.223.359-1.82.933l-.196.198c-.439.462-.887 1.064-1.367 1.807l.266.398c.18.274.362.56.55.858l.293.475 1.396 2.335.695 1.114c.583.926 1.03 1.6 1.408 2.082l.213.262c.282.326.529.54.777.673l.102.05c.227.1.457.138.718.138.176.002.35-.023.518-.073.338-.104.61-.32.813-.637l.095-.163.077-.162c.194-.459.29-1.06.29-1.785l-.006-.449c-.08-2.871-.938-5.372-2.2-6.798l-.176-.189c-.67-.683-1.444-1.074-2.27-1.074z\" fill-rule=\"evenodd\"/></svg>","deepseek":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M23.748 4.482c-.254-.124-.364.113-.512.234-.051.039-.094.09-.137.136-.372.397-.806.657-1.373.626-.829-.046-1.537.214-2.163.848-.133-.782-.575-1.248-1.247-1.548-.352-.156-.708-.311-.955-.65-.172-.241-.219-.51-.305-.774-.055-.16-.11-.323-.293-.35-.2-.031-.278.136-.356.276-.313.572-.434 1.202-.422 1.84.027 1.436.633 2.58 1.838 3.393.137.093.172.187.129.323-.082.28-.18.552-.266.833-.055.179-.137.217-.329.14a5.526 5.526 0 01-1.736-1.18c-.857-.828-1.631-1.742-2.597-2.458a11.365 11.365 0 00-.689-.471c-.985-.957.13-1.743.388-1.836.27-.098.093-.432-.779-.428-.872.004-1.67.295-2.687.684a3.055 3.055 0 01-.465.137 9.597 9.597 0 00-2.883-.102c-1.885.21-3.39 1.102-4.497 2.623C.082 8.606-.231 10.684.152 12.85c.403 2.284 1.569 4.175 3.36 5.653 1.858 1.533 3.997 2.284 6.438 2.14 1.482-.085 3.133-.284 4.994-1.86.47.234.962.327 1.78.397.63.059 1.236-.03 1.705-.128.735-.156.684-.837.419-.961-2.155-1.004-1.682-.595-2.113-.926 1.096-1.296 2.746-2.642 3.392-7.003.05-.347.007-.565 0-.845-.004-.17.035-.237.23-.256a4.173 4.173 0 001.545-.475c1.396-.763 1.96-2.015 2.093-3.517.02-.23-.004-.467-.247-.588zM11.581 18c-2.089-1.642-3.102-2.183-3.52-2.16-.392.024-.321.471-.235.763.09.288.207.486.371.739.114.167.192.416-.113.603-.673.416-1.842-.14-1.897-.167-1.361-.802-2.5-1.86-3.301-3.307-.774-1.393-1.224-2.887-1.298-4.482-.02-.386.093-.522.477-.592a4.696 4.696 0 011.529-.039c2.132.312 3.946 1.265 5.468 2.774.868.86 1.525 1.887 2.202 2.891.72 1.066 1.494 2.082 2.48 2.914.348.292.625.514.891.677-.802.09-2.14.11-3.054-.614zm1-6.44a.306.306 0 01.415-.287.302.302 0 01.2.288.306.306 0 01-.31.307.303.303 0 01-.304-.308zm3.11 1.596c-.2.081-.399.151-.59.16a1.245 1.245 0 01-.798-.254c-.274-.23-.47-.358-.552-.758a1.73 1.73 0 01.016-.588c.07-.327-.008-.537-.239-.727-.187-.156-.426-.199-.688-.199a.559.559 0 01-.254-.078c-.11-.054-.2-.19-.114-.358.028-.054.16-.186.192-.21.356-.202.767-.136 1.146.016.352.144.618.408 1.001.782.391.451.462.576.685.914.176.265.336.537.445.848.067.195-.019.354-.25.452z\" fill-rule=\"evenodd\"/></svg>","alibaba":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M12.604 1.34c.393.69.784 1.382 1.174 2.075a.18.18 0 00.157.091h5.552c.174 0 .322.11.446.327l1.454 2.57c.19.337.24.478.024.837-.26.43-.513.864-.76 1.3l-.367.658c-.106.196-.223.28-.04.512l2.652 4.637c.172.301.111.494-.043.77-.437.785-.882 1.564-1.335 2.34-.159.272-.352.375-.68.37-.777-.016-1.552-.01-2.327.016a.099.099 0 00-.081.05 575.097 575.097 0 01-2.705 4.74c-.169.293-.38.363-.725.364-.997.003-2.002.004-3.017.002a.537.537 0 01-.465-.271l-1.335-2.323a.09.09 0 00-.083-.049H4.982c-.285.03-.553-.001-.805-.092l-1.603-2.77a.543.543 0 01-.002-.54l1.207-2.12a.198.198 0 000-.197 550.951 550.951 0 01-1.875-3.272l-.79-1.395c-.16-.31-.173-.496.095-.965.465-.813.927-1.625 1.387-2.436.132-.234.304-.334.584-.335a338.3 338.3 0 012.589-.001.124.124 0 00.107-.063l2.806-4.895a.488.488 0 01.422-.246c.524-.001 1.053 0 1.583-.006L11.704 1c.341-.003.724.032.9.34zm-3.432.403a.06.06 0 00-.052.03L6.254 6.788a.157.157 0 01-.135.078H3.253c-.056 0-.07.025-.041.074l5.81 10.156c.025.042.013.062-.034.063l-2.795.015a.218.218 0 00-.2.116l-1.32 2.31c-.044.078-.021.118.068.118l5.716.008c.046 0 .08.02.104.061l1.403 2.454c.046.081.092.082.139 0l5.006-8.76.783-1.382a.055.055 0 01.096 0l1.424 2.53a.122.122 0 00.107.062l2.763-.02a.04.04 0 00.035-.02.041.041 0 000-.04l-2.9-5.086a.108.108 0 010-.113l.293-.507 1.12-1.977c.024-.041.012-.062-.035-.062H9.2c-.059 0-.073-.026-.043-.077l1.434-2.505a.107.107 0 000-.114L9.225 1.774a.06.06 0 00-.053-.031zm6.29 8.02c.046 0 .058.02.034.06l-.832 1.465-2.613 4.585a.056.056 0 01-.05.029.058.058 0 01-.05-.029L8.498 9.841c-.02-.034-.01-.052.028-.054l.216-.012 6.722-.012z\" fill-rule=\"evenodd\"/></svg>","moonshot":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M1.052 16.916l9.539 2.552a21.007 21.007 0 00.06 2.033l5.956 1.593a11.997 11.997 0 01-5.586.865l-.18-.016-.044-.004-.084-.009-.094-.01a11.605 11.605 0 01-.157-.02l-.107-.014-.11-.016a11.962 11.962 0 01-.32-.051l-.042-.008-.075-.013-.107-.02-.07-.015-.093-.019-.075-.016-.095-.02-.097-.023-.094-.022-.068-.017-.088-.022-.09-.024-.095-.025-.082-.023-.109-.03-.062-.02-.084-.025-.093-.028-.105-.034-.058-.019-.08-.026-.09-.031-.066-.024a6.293 6.293 0 01-.044-.015l-.068-.025-.101-.037-.057-.022-.08-.03-.087-.035-.088-.035-.079-.032-.095-.04-.063-.028-.063-.027a5.655 5.655 0 01-.041-.018l-.066-.03-.103-.047-.052-.024-.096-.046-.062-.03-.084-.04-.086-.044-.093-.047-.052-.027-.103-.055-.057-.03-.058-.032a6.49 6.49 0 01-.046-.026l-.094-.053-.06-.034-.051-.03-.072-.041-.082-.05-.093-.056-.052-.032-.084-.053-.061-.039-.079-.05-.07-.047-.053-.035a7.785 7.785 0 01-.054-.036l-.044-.03-.044-.03a6.066 6.066 0 01-.04-.028l-.057-.04-.076-.054-.069-.05-.074-.054-.056-.042-.076-.057-.076-.059-.086-.067-.045-.035-.064-.052-.074-.06-.089-.073-.046-.039-.046-.039a7.516 7.516 0 01-.043-.037l-.045-.04-.061-.053-.07-.062-.068-.06-.062-.058-.067-.062-.053-.05-.088-.084a13.28 13.28 0 01-.099-.097l-.029-.028-.041-.042-.069-.07-.05-.051-.05-.053a6.457 6.457 0 01-.168-.179l-.08-.088-.062-.07-.071-.08-.042-.049-.053-.062-.058-.068-.046-.056a7.175 7.175 0 01-.027-.033l-.045-.055-.066-.082-.041-.052-.05-.064-.02-.025a11.99 11.99 0 01-1.44-2.402zm-1.02-5.794l11.353 3.037a20.468 20.468 0 00-.469 2.011l10.817 2.894a12.076 12.076 0 01-1.845 2.005L.657 15.923l-.016-.046-.035-.104a11.965 11.965 0 01-.05-.153l-.007-.023a11.896 11.896 0 01-.207-.741l-.03-.126-.018-.08-.021-.097-.018-.081-.018-.09-.017-.084-.018-.094c-.026-.141-.05-.283-.071-.426l-.017-.118-.011-.083-.013-.102a12.01 12.01 0 01-.019-.161l-.005-.047a12.12 12.12 0 01-.034-2.145zm1.593-5.15l11.948 3.196c-.368.605-.705 1.231-1.01 1.875l11.295 3.022c-.142.82-.368 1.612-.668 2.365l-11.55-3.09L.124 10.26l.015-.1.008-.049.01-.067.015-.087.018-.098c.026-.148.056-.295.088-.442l.028-.124.02-.085.024-.097c.022-.09.045-.18.07-.268l.028-.102.023-.083.03-.1.025-.082.03-.096.026-.082.031-.095a11.896 11.896 0 011.01-2.232zm4.442-4.4L17.352 4.59a20.77 20.77 0 00-1.688 1.721l7.823 2.093c.267.852.442 1.744.513 2.665L2.106 5.213l.045-.065.027-.04.04-.055.046-.065.055-.076.054-.072.064-.086.05-.065.057-.073.055-.07.06-.074.055-.069.065-.077.054-.066.066-.077.053-.06.072-.082.053-.06.067-.074.054-.058.073-.078.058-.06.063-.067.168-.17.1-.098.059-.056.076-.071a12.084 12.084 0 012.272-1.677zM12.017 0h.097l.082.001.069.001.054.002.068.002.046.001.076.003.047.002.06.003.054.002.087.005.105.007.144.011.088.007.044.004.077.008.082.008.047.005.102.012.05.006.108.014.081.01.042.006.065.01.207.032.07.012.065.011.14.026.092.018.11.022.046.01.075.016.041.01L14.7.3l.042.01.065.015.049.012.071.017.096.024.112.03.113.03.113.032.05.015.07.02.078.024.073.023.05.016.05.016.076.025.099.033.102.036.048.017.064.023.093.034.11.041.116.045.1.04.047.02.06.024.041.018.063.026.04.018.057.025.11.048.1.046.074.035.075.036.06.028.092.046.091.045.102.052.053.028.049.026.046.024.06.033.041.022.052.029.088.05.106.06.087.051.057.034.053.032.096.059.088.055.098.062.036.024.064.041.084.056.04.027.062.042.062.043.023.017c.054.037.108.075.161.114l.083.06.065.048.056.043.086.065.082.064.04.03.05.041.086.069.079.065.085.071c.712.6 1.353 1.283 1.909 2.031L7.222.994l.062-.027.065-.028.081-.034.086-.035c.113-.045.227-.09.341-.131l.096-.035.093-.033.084-.03.096-.031c.087-.03.176-.058.264-.085l.091-.027.086-.025.102-.03.085-.023.1-.026L9.04.37l.09-.023.091-.022.095-.022.09-.02.098-.021.091-.02.095-.018.092-.018.1-.018.091-.016.098-.017.092-.014.097-.015.092-.013.102-.013.091-.012.105-.012.09-.01.105-.01c.093-.01.186-.018.28-.024l.106-.008.09-.005.11-.006.093-.004.1-.004.097-.002.099-.002.197-.002z\" fill-rule=\"evenodd\"/></svg>","zai":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M12.105 2L9.927 4.953H.653L2.83 2h9.276zM23.254 19.048L21.078 22h-9.242l2.174-2.952h9.244zM24 2L9.264 22H0L14.736 2H24z\" fill-rule=\"evenodd\"/></svg>","minimax":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M16.278 2c1.156 0 2.093.927 2.093 2.07v12.501a.74.74 0 00.744.709.74.74 0 00.743-.709V9.099a2.06 2.06 0 012.071-2.049A2.06 2.06 0 0124 9.1v6.561a.649.649 0 01-.652.645.649.649 0 01-.653-.645V9.1a.762.762 0 00-.766-.758.762.762 0 00-.766.758v7.472a2.037 2.037 0 01-2.048 2.026 2.037 2.037 0 01-2.048-2.026v-12.5a.785.785 0 00-.788-.753.785.785 0 00-.789.752l-.001 15.904A2.037 2.037 0 0113.441 22a2.037 2.037 0 01-2.048-2.026V18.04c0-.356.292-.645.652-.645.36 0 .652.289.652.645v1.934c0 .263.142.506.372.638.23.131.514.131.744 0a.734.734 0 00.372-.638V4.07c0-1.143.937-2.07 2.093-2.07zm-5.674 0c1.156 0 2.093.927 2.093 2.07v11.523a.648.648 0 01-.652.645.648.648 0 01-.652-.645V4.07a.785.785 0 00-.789-.78.785.785 0 00-.789.78v14.013a2.06 2.06 0 01-2.07 2.048 2.06 2.06 0 01-2.071-2.048V9.1a.762.762 0 00-.766-.758.762.762 0 00-.766.758v3.8a2.06 2.06 0 01-2.071 2.049A2.06 2.06 0 010 12.9v-1.378c0-.357.292-.646.652-.646.36 0 .653.29.653.646V12.9c0 .418.343.757.766.757s.766-.339.766-.757V9.099a2.06 2.06 0 012.07-2.048 2.06 2.06 0 012.071 2.048v8.984c0 .419.343.758.767.758.423 0 .766-.339.766-.758V4.07c0-1.143.937-2.07 2.093-2.07z\" fill-rule=\"evenodd\"/></svg>","nvidia":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M10.212 8.976V7.62c.127-.01.256-.017.388-.021 3.596-.117 5.957 3.184 5.957 3.184s-2.548 3.647-5.282 3.647a3.227 3.227 0 01-1.063-.175v-4.109c1.4.174 1.681.812 2.523 2.258l1.873-1.627a4.905 4.905 0 00-3.67-1.846 6.594 6.594 0 00-.729.044m0-4.476v2.025c.13-.01.259-.019.388-.024 5.002-.174 8.261 4.226 8.261 4.226s-3.743 4.69-7.643 4.69c-.338 0-.675-.031-1.007-.092v1.25c.278.038.558.057.838.057 3.629 0 6.253-1.91 8.794-4.169.421.347 2.146 1.193 2.501 1.564-2.416 2.083-8.048 3.763-11.24 3.763-.308 0-.603-.02-.894-.048V19.5H24v-15H10.21zm0 9.756v1.068c-3.356-.616-4.287-4.21-4.287-4.21a7.173 7.173 0 014.287-2.138v1.172h-.005a3.182 3.182 0 00-2.502 1.178s.615 2.276 2.507 2.931m-5.961-3.3c1.436-1.935 3.604-3.148 5.961-3.336V6.523C5.81 6.887 2 10.723 2 10.723s2.158 6.427 8.21 7.015v-1.166C5.77 16 4.25 10.958 4.25 10.958h-.002z\" fill-rule=\"evenodd\"/></svg>","amazon":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M.045 18.02c.072-.116.187-.124.348-.022 3.636 2.11 7.594 3.166 11.87 3.166 2.852 0 5.668-.533 8.447-1.595l.315-.14c.138-.06.234-.1.293-.13.226-.088.39-.046.525.13.12.174.09.336-.12.48-.256.19-.6.41-1.006.654-1.244.743-2.64 1.316-4.185 1.726a17.617 17.617 0 01-10.951-.577 17.88 17.88 0 01-5.43-3.35c-.1-.074-.151-.15-.151-.22 0-.047.021-.09.051-.13zm6.565-6.218c0-1.005.247-1.863.743-2.577.495-.71 1.17-1.25 2.04-1.615.796-.335 1.756-.575 2.912-.72.39-.046 1.033-.103 1.92-.174v-.37c0-.93-.105-1.558-.3-1.875-.302-.43-.78-.65-1.44-.65h-.182c-.48.046-.896.196-1.246.46-.35.27-.575.63-.675 1.096-.06.3-.206.465-.435.51l-2.52-.315c-.248-.06-.372-.18-.372-.39 0-.046.007-.09.022-.15.247-1.29.855-2.25 1.82-2.88.976-.616 2.1-.975 3.39-1.05h.54c1.65 0 2.957.434 3.888 1.29.135.15.27.3.405.48.12.165.224.314.283.45.075.134.15.33.195.57.06.254.105.42.135.51.03.104.062.3.076.615.01.313.02.493.02.553v5.28c0 .376.06.72.165 1.036.105.313.21.54.315.674l.51.674c.09.136.136.256.136.36 0 .12-.06.226-.18.314-1.2 1.05-1.86 1.62-1.963 1.71-.165.135-.375.15-.63.045a6.062 6.062 0 01-.526-.496l-.31-.347a9.391 9.391 0 01-.317-.42l-.3-.435c-.81.886-1.603 1.44-2.4 1.665-.494.15-1.093.227-1.83.227-1.11 0-2.04-.343-2.76-1.034-.72-.69-1.08-1.665-1.08-2.94l-.05-.076zm3.753-.438c0 .566.14 1.02.425 1.364.285.34.675.512 1.155.512.045 0 .106-.007.195-.02.09-.016.134-.023.166-.023.614-.16 1.08-.553 1.424-1.178.165-.28.285-.58.36-.91.09-.32.12-.59.135-.8.015-.195.015-.54.015-1.005v-.54c-.84 0-1.484.06-1.92.18-1.275.36-1.92 1.17-1.92 2.43l-.035-.02zm9.162 7.027c.03-.06.075-.11.132-.17.362-.243.714-.41 1.05-.5a8.094 8.094 0 011.612-.24c.14-.012.28 0 .41.03.65.06 1.05.168 1.172.33.063.09.099.228.099.39v.15c0 .51-.149 1.11-.424 1.8-.278.69-.664 1.248-1.156 1.68-.073.06-.14.09-.197.09-.03 0-.06 0-.09-.012-.09-.044-.107-.12-.064-.24.54-1.26.806-2.143.806-2.64 0-.15-.03-.27-.087-.344-.145-.166-.55-.257-1.224-.257-.243 0-.533.016-.87.046-.363.045-.7.09-1 .135-.09 0-.148-.014-.18-.044-.03-.03-.036-.047-.02-.077 0-.017.006-.03.02-.063v-.06z\"/></svg>","cohere":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M8.128 14.099c.592 0 1.77-.033 3.398-.703 1.897-.781 5.672-2.2 8.395-3.656 1.905-1.018 2.74-2.366 2.74-4.18A4.56 4.56 0 0018.1 1H7.549A6.55 6.55 0 001 7.55c0 3.617 2.745 6.549 7.128 6.549z\" fill-rule=\"evenodd\"/><path d=\"M9.912 18.61a4.387 4.387 0 012.705-4.052l3.323-1.38c3.361-1.394 7.06 1.076 7.06 4.715a5.104 5.104 0 01-5.105 5.104l-3.597-.001a4.386 4.386 0 01-4.386-4.387z\" fill-rule=\"evenodd\"/><path d=\"M4.776 14.962A3.775 3.775 0 001 18.738v.489a3.776 3.776 0 007.551 0v-.49a3.775 3.775 0 00-3.775-3.775z\" fill-rule=\"evenodd\"/></svg>","perplexity":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M19.785 0v7.272H22.5V17.62h-2.935V24l-7.037-6.194v6.145h-1.091v-6.152L4.392 24v-6.465H1.5V7.188h2.884V0l7.053 6.494V.19h1.09v6.49L19.786 0zm-7.257 9.044v7.319l5.946 5.234V14.44l-5.946-5.397zm-1.099-.08l-5.946 5.398v7.235l5.946-5.234V8.965zm8.136 7.58h1.844V8.349H13.46l6.105 5.54v2.655zm-8.982-8.28H2.59v8.195h1.8v-2.576l6.192-5.62zM5.475 2.476v4.71h5.115l-5.115-4.71zm13.219 0l-5.115 4.71h5.115v-4.71z\" fill-rule=\"evenodd\"/></svg>","xiaomi":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M12 0C8.016 0 4.756.255 2.493 2.516.23 4.776 0 8.033 0 12.012c0 3.98.23 7.235 2.494 9.497C4.757 23.77 8.017 24 12 24c3.983 0 7.243-.23 9.506-2.491C23.77 19.247 24 15.99 24 12.012c0-3.984-.233-7.243-2.502-9.504C19.234.252 15.978 0 12 0zM4.906 7.405h5.624c1.47 0 3.007.068 3.764.827.746.746.827 2.233.83 3.676v4.54a.15.15 0 0 1-.152.147h-1.947a.15.15 0 0 1-.152-.148V11.83c-.002-.806-.048-1.634-.464-2.051-.358-.36-1.026-.441-1.72-.458H7.158a.15.15 0 0 0-.151.147v6.98a.15.15 0 0 1-.152.148H4.906a.15.15 0 0 1-.15-.148V7.554a.15.15 0 0 1 .15-.149zm12.131 0h1.949a.15.15 0 0 1 .15.15v8.892a.15.15 0 0 1-.15.148h-1.949a.15.15 0 0 1-.151-.148V7.554a.15.15 0 0 1 .151-.149zM8.92 10.948h2.046c.083 0 .15.066.15.147v5.352a.15.15 0 0 1-.15.148H8.92a.15.15 0 0 1-.152-.148v-5.352a.15.15 0 0 1 .152-.147Z\"/></svg>","tencent":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M9.976 1L24 9.8l-10.587.015L10.723 23H5.489L8.18 9.8H3.244L1 5.4h8.077L9.976 1z\" fill-rule=\"evenodd\"/></svg>","inception":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M14.767 1H7.884L1 7.883v6.884h6.884V7.883h6.883V1zM9.234 23h6.882L23 16.116V9.233h-6.884v6.883H9.234V23z\" fill-rule=\"evenodd\"/></svg>","vercel":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M12 0l12 20.785H0L12 0z\" fill-rule=\"evenodd\"/></svg>","generic":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M5 4h14a2 2 0 012 2v3a2 2 0 01-2 2H5a2 2 0 01-2-2V6a2 2 0 012-2zm0 9h14a2 2 0 012 2v3a2 2 0 01-2 2H5a2 2 0 01-2-2v-3a2 2 0 012-2zM6.5 6.25a1 1 0 100 2 1 1 0 000-2zm0 9a1 1 0 100 2 1 1 0 000-2zM10 6.75h6v1h-6zm0 9h6v1h-6z\" fill-rule=\"evenodd\"/></svg>"};
+
+/* ===== icons ===== */
+const I = {
+  mic: '<path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><path d="M12 19v3"/>',
+  acc: '<circle cx="16" cy="4" r="1"/><path d="m18 19 1-7-6 1"/><path d="m5 8 3-3 5.5 3-2.36 3.5"/><path d="M4.24 14.5a5 5 0 0 0 6.88 6"/><path d="M13.76 17.5a5 5 0 0 0-6.88-6"/>',
+  key: '<path d="m15.5 7.5 2.3 2.3a1 1 0 0 0 1.4 0l2.1-2.1a1 1 0 0 0 0-1.4L19 4"/><path d="m21 2-9.6 9.6"/><circle cx="7.5" cy="15.5" r="5.5"/>',
+  check: '<path d="M20 6 9 17l-5-5"/>',
+  chevR: '<path d="m9 18 6-6-6-6"/>',
+  chevD: '<path d="m6 9 6 6 6-6"/>',
+  left: '<path d="m15 18-6-6 6-6"/>',
+  lock: '<rect width="16" height="10" x="4" y="11" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+  x: '<path d="M18 6 6 18M6 6l12 12"/>',
+  replay: '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>',
+  ext: '<path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>',
+  eye: '<path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>',
+  alert: '<circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/>',
+  gear: '<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>',
+}
+const ic = (n, cls = 'i') => `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg>`
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
+const $ = (s, r = document) => r.querySelector(s)
+const logo = m => LOGOS[m.logo] ? `<span class="logo">${LOGOS[m.logo]}</span>` : `<span class="logo">${esc((m.labName || m.id)[0].toUpperCase())}</span>`
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
+
+/* ===== data shape =====
+   Step:   'welcome' | 'microphone' | 'accessibility' | 'key' | 'models' | 'ready'
+   Perm:   'not-asked' | 'waiting' | 'denied' | 'granted'
+   Check:  'idle' | 'checking' | 'ok' | 'bad'
+   Continue is a pure function of state: canContinue(S). */
+const STEPS = [
+  { id: 'welcome', label: 'Welcome' },
+  { id: 'microphone', label: 'Microphone' },
+  { id: 'accessibility', label: 'Accessibility' },
+  { id: 'key', label: 'API key' },
+  { id: 'models', label: 'Models' },
+  { id: 'ready', label: 'Ready' },
+]
+const SLIDES = [
+  { title: 'Talk, and it types.', sub: 'Press ⌥D or hold right Option, speak, and OpenYap pastes the words where your cursor is.' },
+  { title: 'It cleans up as you go.', sub: 'A cleanup model fixes punctuation and drops the ums before the text lands.' },
+  { title: 'It knows your words.', sub: 'Add names and jargon to the Dictionary and they come out spelled your way.' },
+  { title: 'Your key, your models.', sub: 'Bring an API key, pick any speech and cleanup model, and pay the provider only for what you use.' },
+]
+const SAMPLES = [
+  'Running ten minutes late, start the standup without me.',
+  'Can we move the design review to Thursday at 3?',
+  'Ship the OpenYap build to Nativo before Friday.',
+]
+const DEFAULTS = {
+  gateway: { speech: 'openai/gpt-4o-mini-transcribe', cleanup: 'anthropic/claude-haiku-5.5' },
+  compat: { speech: 'openai/gpt-4o-mini-transcribe', cleanup: 'openai/gpt-5.4-nano' },
+}
+const COMPAT_IDS = ['openai/gpt-4o-mini-transcribe', 'openai/gpt-4o-transcribe', 'openai/whisper-1', 'openai/gpt-5.4-nano', 'openai/gpt-5-nano', 'openai/gpt-4.1-mini', 'openai/gpt-5.4-mini']
+const FEATURED = {
+  speech: ['openai/gpt-4o-mini-transcribe', 'elevenlabs/scribe-v2', 'assemblyai/universal-2', 'mistral/voxtral-mini-transcribe-3'],
+  cleanup: ['anthropic/claude-haiku-5.5', 'openai/gpt-6-luna', 'google/gemini-3.1-flash-lite', 'alibaba/qwen3.8-flash'],
+}
+
+const S = {
+  step: 'welcome', slide: 0,
+  mic: 'not-asked', micSim: false, micHeard: false, micLabel: '', micSlow: false,
+  acc: 'not-asked', pasted: false,
+  key: { provider: 'gateway', name: 'Personal', value: '', baseUrl: 'https://api.openai.com/v1', check: 'idle', touched: false },
+  speech: DEFAULTS.gateway.speech, cleanup: DEFAULTS.gateway.cleanup, open: null, showAll: { speech: false, cleanup: false },
+  firstRun: null, sample: 0, finished: false,
+}
+
+const idx = id => STEPS.findIndex(s => s.id === id)
+function keyProblem(k = S.key) {
+  const v = k.value.trim()
+  if (k.provider === 'compat') {
+    try {
+      const u = new URL(k.baseUrl.trim())
+      const local = ['localhost', '127.0.0.1', '[::1]'].includes(u.hostname)
+      if (!(u.protocol === 'https:' || (u.protocol === 'http:' && local))) return { field: 'url', msg: 'Use https, or http for localhost.' }
+    } catch { return { field: 'url', msg: 'Enter a URL like https://api.openai.com/v1' } }
+  }
+  if (!v) return { field: 'key', msg: '', empty: true }
+  if (/\s/.test(v)) return { field: 'key', msg: 'Keys have no spaces. Paste it again.' }
+  if (v.length < 20) return { field: 'key', msg: 'That is too short for an API key.' }
+  return null
+}
+function canContinue() {
+  switch (S.step) {
+    case 'welcome': return true
+    case 'microphone': return S.mic === 'granted' && (S.micHeard || S.micSlow)
+    case 'accessibility': return S.acc === 'granted' && S.pasted
+    case 'key': return S.key.check === 'ok'
+    case 'models': return !!S.speech
+    default: return true
+  }
+}
+const modelById = id => MODELS.find(m => m.id === id)
+const compat = () => S.key.provider === 'compat'
+const modelName = id => id ? (compat() ? id.split('/')[1] : modelById(id)?.name || id) : 'None'
+function priceText(m, role) {
+  if (compat()) return 'not reported'
+  if (role === 'speech') return m.ppm == null ? 'not listed' : `${m.est ? '≈ ' : ''}$${+m.ppm.toFixed(4)}/min`
+  const f = n => (n >= 0.1 || n === 0 ? n.toFixed(2) : String(+n.toFixed(3)))
+  return m.pin == null ? '' : `$${f(m.pin)} / $${f(m.pout)} per 1M`
+}
+/* A dictated hour: 60 audio minutes; cleanup sees ~9,000 words (~12k tokens) out plus ~20k tokens in (prompt, frame, dictionary, text). */
+function hourCost() {
+  if (compat()) return null
+  const s = modelById(S.speech), c = S.cleanup && modelById(S.cleanup)
+  if (!s || s.ppm == null) return null
+  return s.ppm * 60 + (c ? (20000 * c.pin + 12000 * c.pout) / 1e6 : 0)
+}
+const lastFour = () => S.key.value.trim().slice(-4).toUpperCase()
+
+/* ===== audio: real mic through an AnalyserNode, or a simulated voice ===== */
+const A = { stream: null, ctx: null, an: null, buf: null, level: 0, consumers: new Set(), raf: 0 }
+async function openMic() {
+  if (S.micSim) return true
+  if (A.stream) return true
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+    A.stream = stream
+    A.ctx = new AudioContext()
+    A.an = A.ctx.createAnalyser(); A.an.fftSize = 1024
+    A.ctx.createMediaStreamSource(stream).connect(A.an)
+    A.buf = new Float32Array(A.an.fftSize)
+    S.micLabel = stream.getAudioTracks()[0]?.label || 'Default microphone'
+    return true
+  } catch (e) { console.info('mic unavailable:', e.name); return false }
+}
+function closeMic() {
+  A.stream?.getTracks().forEach(t => t.stop()); A.stream = null
+  A.ctx?.close(); A.ctx = null; A.an = null
+}
+function sample(t) {
+  let target
+  if (A.an) {
+    A.an.getFloatTimeDomainData(A.buf)
+    let s = 0; for (const x of A.buf) s += x * x
+    target = Math.min(1, Math.pow(Math.sqrt(s / A.buf.length) * 8, 0.7))
+  } else {
+    const phrase = Math.sin(t / 1900) > -0.35 ? 1 : 0
+    target = phrase * Math.max(0, Math.sin(t / 85)) * (0.45 + 0.45 * Math.abs(Math.sin(t / 530))) + Math.random() * 0.04
+  }
+  A.level += (target - A.level) * (target > A.level ? 0.55 : 0.14)
+  return A.level
+}
+function tick(t) {
+  const lv = sample(t)
+  A.consumers.forEach(fn => fn(t, lv))
+  A.raf = A.consumers.size ? requestAnimationFrame(tick) : 0
+}
+function listen(fn) { A.consumers.add(fn); if (!A.raf) A.raf = requestAnimationFrame(tick) }
+function unlisten(fn) { A.consumers.delete(fn) }
+
+/* ===== pill + fake dictation (hotkey test) ===== */
+const R = { state: 'idle', mode: null, start: 0, hist: Array(9).fill(0), timer: 0 }
+const pill = $('#pill')
+function setPill(s) { pill.dataset.state = s }
+function pillLoop(t, lv) {
+  R.hist.push(lv); R.hist.shift()
+  const bars = pill.querySelectorAll('.bars i'), shape = [0.5, 0.7, 0.85, 1, 1, 1, 0.85, 0.7, 0.5]
+  bars.forEach((b, i) => b.style.setProperty('--v', Math.min(1, R.hist[(i * 3) % 9] * shape[i] * 1.3).toFixed(3)))
+}
+const hotkeysOn = () => (S.step === 'accessibility' && S.acc === 'granted') || S.step === 'ready'
+async function startRec(mode) {
+  if (R.state !== 'idle' || !hotkeysOn()) return
+  R.state = 'recording'; R.mode = mode; R.start = performance.now()
+  setPill('recording')
+  if (S.mic === 'granted') await openMic()
+  if (R.state === 'recording') listen(pillLoop)
+  refreshTest()
+}
+function stopRec() {
+  if (R.state !== 'recording') return
+  if (R.mode === 'hold' && performance.now() - R.start < 200) return cancelRec()
+  unlisten(pillLoop)
+  R.state = 'transcribing'; setPill('transcribing'); refreshTest()
+  R.timer = setTimeout(() => {
+    R.state = 'done'; setPill('done')
+    pasteSample()
+    R.timer = setTimeout(() => { R.state = 'idle'; setPill('hidden'); if (S.step !== 'microphone') closeMic(); refreshTest() }, 900)
+  }, S.step === 'ready' ? 1200 : 850)
+}
+function cancelRec() {
+  clearTimeout(R.timer); unlisten(pillLoop)
+  R.state = 'idle'; setPill('hidden'); refreshTest()
+}
+function demoRec() { startRec('demo'); R.timer = setTimeout(stopRec, 1600) }
+function pasteSample() {
+  const box = $('#pasteBox'); if (!box) return
+  const text = SAMPLES[S.sample++ % SAMPLES.length]
+  const v = box.value
+  box.value = v + (v && !/\s$/.test(v) ? ' ' : '') + text
+  box.classList.remove('flash'); void box.offsetWidth; box.classList.add('flash')
+  if (S.step === 'accessibility') S.pasted = true
+  if (S.step === 'ready') {
+    const c = S.cleanup && modelById(S.cleanup), sp = modelById(S.speech)
+    const cost = compat() || !sp?.ppm ? null : sp.ppm * 0.08 + (c ? (300 * c.pin + 40 * c.pout) / 1e6 : 0)
+    S.firstRun = { secs: (0.9 + Math.random() * 0.6).toFixed(1), cost }
+  }
+  refreshStep()
+}
+pill.querySelector('#pillCancel').onclick = cancelRec
+pill.querySelector('#pillStop').onclick = stopRec
+addEventListener('keydown', e => {
+  if (!hotkeysOn()) return
+  if (e.code === 'KeyD' && e.altKey && !e.metaKey && !e.ctrlKey) {
+    e.preventDefault()
+    if (e.repeat) return
+    R.state === 'recording' ? stopRec() : startRec('toggle')
+  } else if (e.code === 'AltRight' && !e.repeat) {
+    e.preventDefault(); startRec('hold')
+  } else if (e.key === 'Escape' && R.state === 'recording') cancelRec()
+})
+addEventListener('keyup', e => { if (e.code === 'AltRight' && R.mode === 'hold') stopRec() })
+
+/* ===== intro illustrations: each plays once when its slide shows ===== */
+let artTimers = []
+function playArt() {
+  artTimers.forEach(clearTimeout); artTimers = []
+  const old = $('.art > [data-p]'); if (!old) return
+  old.outerHTML = artHTML(S.slide)
+  const el = $('.art > [data-p]')
+  const n = S.slide
+  const at = (ms, fn) => artTimers.push(setTimeout(fn, reduced ? 0 : ms))
+  const P = p => () => (el.dataset.p = p)
+  el.dataset.p = '0'
+  if (n === 0) { at(500, P('1')); at(2600, P('2')); at(3600, P('3')) }
+  if (n === 1) { at(700, P('1')); at(1500, P('2')) }
+  if (n === 2) {
+    el.querySelectorAll('.w').forEach(w => w.classList.remove('on')); el.querySelectorAll('.chip').forEach(c => c.classList.remove('hit'))
+    ;['openyap', 'nativo', 'k8s'].forEach((k, i) => at(700 + i * 650, () => { el.querySelector(`.w[data-k=${k}]`).classList.add('on'); el.querySelector(`.chip[data-k=${k}]`).classList.add('hit') }))
+  }
+  if (n === 3) { at(300, P('1')); at(700, P('2')) }
+}
+function artHTML(n) {
+  if (n === 0) return `<div class="a1" data-p="0">
+      <div class="doc"><div class="app"><i></i>Slack · #design</div><span class="typed">Running ten minutes late, start without me.</span><span class="caret"></span></div>
+      <div class="mini-pill"><div class="capsule"><span class="bars">${'<i></i>'.repeat(9)}</span><span class="lbl proc shimmer">Transcribing</span></div></div>
+      <div class="keys"><span class="kbd">⌥</span><span class="kbd">D</span></div>
+    </div>`
+  if (n === 1) return `<div class="a2" data-p="0">
+      <div class="line raw"><small>Heard</small><span><span class="f">um so </span>the meeting is <span class="f">uh </span>moved to thursday at 3<span class="f"> i think</span></span></div>
+      <div class="line clean"><small>Pasted</small>The meeting moved to Thursday at 3.</div>
+    </div>`
+  if (n === 2) return `<div class="a3" data-p="0">
+      <div class="chips"><span class="chip" data-k="openyap">OpenYap</span><span class="chip" data-k="nativo">Nativo</span><span class="chip" data-k="k8s">Kubernetes</span><span class="chip">Wispr</span></div>
+      <div class="line">Ship <span class="w" data-k="openyap"><span class="old">open yap</span><span class="new">OpenYap</span></span> to <span class="w" data-k="nativo"><span class="old">nah tivo</span><span class="new">Nativo</span></span> on <span class="w" data-k="k8s"><span class="old">cooper netties</span><span class="new">Kubernetes</span></span>.</div>
+    </div>`
+  const labs = ['openai', 'anthropic', 'google', 'mistral', 'elevenlabs', 'assemblyai']
+  return `<div class="a4" data-p="0">
+      <div class="keychip"><span class="k">${ic('key')}</span><span><b>Personal</b><span class="muted">AI Gateway ••••8F2A</span></span></div>
+      <div class="wire"></div>
+      <div class="labs">${labs.map((l, i) => `<span class="lab" style="--i:${i}">${LOGOS[l] || ''}</span>`).join('')}</div>
+      <div class="price">About $0.19 for an hour of dictation</div>
+    </div>`
+}
+
+/* ===== step views: html(), mount(), refresh() ===== */
+const V = {}
+V.welcome = {
+  html: () => `<div class="art">${artHTML(S.slide)}<button class="btn ghost icon replay" data-act="replay" title="Replay">${ic('replay')}</button></div>
+    <h1 class="intro-title">${SLIDES[S.slide].title}</h1><p class="lead">${SLIDES[S.slide].sub}</p>`,
+  foot: () => `${S.slide === 0 ? `<button class="btn ghost" data-act="skip">Skip intro</button>` : `<button class="btn ghost" data-act="back">${ic('left')}Back</button>`}
+    <div class="grow"><div class="dots">${SLIDES.map((_, i) => `<button aria-label="Slide ${i + 1}" aria-current="${i === S.slide}" data-slide="${i}"></button>`).join('')}</div></div>
+    <button class="btn" data-act="next">${S.slide === 3 ? 'Set up OpenYap' : 'Next'}</button>`,
+  mount: () => playArt(),
+}
+
+function permBadge(p) {
+  return { 'not-asked': '', waiting: `<span class="badge wait swap"><span class="spin" style="width:9px;height:9px;border-width:1.5px"></span>Waiting</span>`, denied: `<span class="badge bad swap"><span class="dot"></span>Off</span>`, granted: `<span class="badge ok swap"><span class="dot"></span>Allowed</span>` }[p]
+}
+const crumb = last => `<div class="crumb">${ic('gear')}<span>System Settings</span>${ic('chevR')}<span>Privacy &amp; Security</span>${ic('chevR')}<b>${last}</b></div>`
+
+V.microphone = {
+  html: () => `<div class="perm-head"><div class="big">${ic('mic')}${S.mic === 'granted' ? `<span class="tick pop">${ic('check')}</span>` : ''}</div>
+      <div><h1>Microphone ${permBadge(S.mic)}</h1><p class="lead">OpenYap listens only while a hotkey is on.</p></div></div>
+    <div id="permArea">${micArea()}</div>
+    <div class="test" id="micTest" data-locked="${S.mic !== 'granted'}">
+      <div class="test-head">Say something${S.micHeard ? `<span class="badge ok pop">${ic('check')}We hear you</span>` : ''}</div>
+      <div class="meter ${S.mic === 'granted' ? 'quiet' : 'idle'}" id="meter">${'<i></i>'.repeat(40)}</div>
+      <div class="test-foot">${micFoot()}</div>
+    </div>`,
+  mount: () => { if (S.mic === 'granted') startMeter() },
+  leave: () => { unlisten(meterLoop); closeMic() },
+}
+function micArea() {
+  if (S.mic === 'not-asked') return `<div class="act"><button class="btn lg" data-act="mic-allow">Allow microphone</button>${crumb('Microphone')}</div>`
+  if (S.mic === 'waiting') return `<div class="act swap"><div class="dialog"><span>${ic('mic')}</span><span>“OpenYap” would like to access the microphone.</span><span class="opts"><span>Don't Allow</span><span>Allow</span></span></div><span class="note">Choose Allow.</span></div>`
+  if (S.mic === 'denied') return `<div class="act swap"><button class="btn lg" data-act="open-settings">${ic('ext')}Open System Settings</button>${crumb('Microphone')}</div>
+      <p class="note bad" style="margin:10px 0 0">${ic('alert')}Microphone access is off. Turn on OpenYap, then come back.<button class="btn text proto-link" data-act="mic-sim" style="margin-left:auto" title="Prototype only">Simulate</button></p>`
+  return `<div class="act">${crumb('Microphone')}</div>`
+}
+function micFoot() {
+  if (S.mic !== 'granted') return 'The meter moves when the microphone is on.'
+  const dev = S.micSim ? 'Simulated microphone' : esc(S.micLabel || 'Default microphone')
+  if (S.micHeard) return `${ic('mic', 'i')}<span>${dev}</span><span class="sp"></span>`
+  if (S.micSlow) return `${ic('mic', 'i')}<span>${dev}</span><span class="sp"></span><span>Not hearing you? Check System Settings › Sound › Input.</span>`
+  return `${ic('mic', 'i')}<span>${dev}</span>`
+}
+let meterHist = [], meterLast = 0, voiced = 0, slowTimer = 0
+function meterLoop(t, lv) {
+  const m = $('#meter'); if (!m) return
+  if (t - meterLast < 45) return
+  meterLast = t
+  meterHist.push(lv); if (meterHist.length > 40) meterHist.shift()
+  const bars = m.children, off = 40 - meterHist.length
+  for (let i = 0; i < 40; i++) bars[i].style.setProperty('--v', i < off ? 0 : meterHist[i - off].toFixed(3))
+  m.classList.toggle('quiet', lv < 0.2)
+  if (lv > 0.22) voiced += 45
+  if (!S.micHeard && voiced > 450) { S.micHeard = true; refreshStep() }
+}
+async function startMeter() {
+  const ok = await openMic()
+  if (S.step !== 'microphone') return
+  if (!ok) { S.mic = 'denied'; return refreshStep() }
+  meterHist = []; voiced = 0
+  $('#meter')?.classList.remove('idle')
+  listen(meterLoop)
+  clearTimeout(slowTimer)
+  slowTimer = setTimeout(() => { if (S.step === 'microphone' && !S.micHeard) { S.micSlow = true; refreshStep() } }, 7000)
+}
+
+V.accessibility = {
+  html: () => `<div class="perm-head"><div class="big">${ic('acc')}${S.acc === 'granted' ? `<span class="tick pop">${ic('check')}</span>` : ''}</div>
+      <div><h1>Accessibility ${permBadge(S.acc)}</h1><p class="lead">Lets OpenYap paste into the app you're using and hear the hotkey anywhere.</p></div></div>
+    <div id="permArea">${accArea()}</div>
+    ${S.acc === 'granted' || S.acc === 'not-asked' ? testHTML() : ''}`,
+  leave: () => { cancelRec(); closeMic() },
+}
+function accArea() {
+  if (S.acc === 'not-asked') return `<div class="act"><button class="btn lg" data-act="acc-allow">Allow in System Settings</button>${crumb('Accessibility')}</div>`
+  if (S.acc === 'waiting') return `<div class="act swap" style="display:block">
+      ${crumb('Accessibility')}
+      <div class="sys" style="margin-top:10px"><div class="bar2">Allow the applications below to control your computer.</div>
+        <div class="r"><span class="ico">R</span>Raycast<span class="switch on"></span></div>
+        <div class="r hl"><span class="ico oy">O</span>OpenYap<span class="switch" id="sysSwitch"></span></div></div>
+      <div class="test-foot" style="margin-top:12px"><span class="shimmer">Waiting for you to turn on OpenYap…</span><span class="sp"></span><button class="btn text" data-act="open-settings">Open again</button><button class="btn text proto-link" data-act="acc-sim" title="Prototype only">Simulate</button></div>
+    </div>`
+  if (S.acc === 'denied') return `<div class="act swap"><button class="btn lg" data-act="open-settings">${ic('ext')}Open System Settings</button>${crumb('Accessibility')}</div>
+      <p class="note bad" style="margin:10px 0 0">${ic('alert')}OpenYap is off. If its switch looks on, turn it off and on again.</p>`
+  return `<div class="act">${crumb('Accessibility')}</div>`
+}
+function testHTML() {
+  const locked = S.acc !== 'granted'
+  return `<div class="test" data-locked="${locked}">
+    <div class="test-head">Try the hotkey${S.pasted ? `<span class="badge ok pop">${ic('check')}It pasted</span>` : locked ? '' : `<span class="badge outline">Sample text</span>`}</div>
+    <div class="paste-box"><textarea class="input" id="pasteBox" ${locked ? 'disabled' : ''} placeholder="Click here, press ⌥D, say anything, press ⌥D again."></textarea></div>
+    <div class="test-foot" id="testFoot">${testFoot(locked)}</div>
+  </div>`
+}
+function testFoot(locked) {
+  if (locked) return 'Unlocks when Accessibility is on.'
+  if (R.state === 'recording') return `<span class="shimmer">Listening… press ⌥D again${R.mode === 'hold' ? ' or let go of Option' : ''}.</span>`
+  if (R.state === 'transcribing') return `<span class="shimmer">Transcribing…</span>`
+  return `<span class="hint"><span class="kbd">⌥</span><span class="kbd">D</span> to start and stop, or hold <span class="kbd">right ⌥</span></span><span class="sp"></span><button class="btn sm secondary" data-act="demo">Try with a click</button>`
+}
+function refreshTest() {
+  const f = $('#testFoot'); if (f) f.innerHTML = S.step === 'ready' ? readyFoot() : testFoot(S.acc !== 'granted')
+}
+
+V.key = {
+  html: () => `<div class="perm-head"><div class="big">${ic('key')}</div>
+      <div><h1>Add an API key</h1><p class="lead">OpenYap has no free tier. Your key pays the provider directly for each dictation.</p></div></div>
+    <div class="provider-line"><div class="tabs" role="tablist">
+      <button role="tab" aria-selected="${!compat()}" data-prov="gateway">${LOGOS.vercel}Vercel AI Gateway</button>
+      <button role="tab" aria-selected="${compat()}" data-prov="compat">${LOGOS.generic || ''}OpenAI-compatible</button></div>
+      <span>${compat() ? 'Any endpoint that speaks the OpenAI API.' : 'One key for every lab. Reports cost.'}</span></div>
+    ${compat() ? `<div class="field"><label class="label" for="kUrl">Base URL</label><input class="input mono" id="kUrl" value="${esc(S.key.baseUrl)}" spellcheck="false"></div>` : ''}
+    <div class="field row2">
+      <div><label class="label" for="kName">Name</label><input class="input" id="kName" value="${esc(S.key.name)}" placeholder="Personal"></div>
+      <div><label class="label" for="kVal">API key ${compat() ? '' : `<a class="btn text" style="font-size:12px;margin-left:6px" href="https://vercel.com/ai-gateway" target="_blank" rel="noreferrer">Get one</a>`}</label>
+        <div class="reveal"><input class="input mono" id="kVal" type="password" autocomplete="off" spellcheck="false" value="${esc(S.key.value)}" placeholder="${compat() ? 'sk-…' : 'vck_…'}"><button class="btn ghost" data-act="reveal" title="Show key">${ic('eye')}</button></div></div>
+    </div>
+    <div class="status" id="kStatus">${keyStatus()}</div>`,
+  mount: () => {
+    const val = $('#kVal'), url = $('#kUrl'), name = $('#kName')
+    val.oninput = () => { S.key.value = val.value; scheduleCheck() }
+    val.onblur = () => { S.key.touched = true; refreshKey() }
+    if (url) url.oninput = () => { S.key.baseUrl = url.value; scheduleCheck() }
+    name.oninput = () => { S.key.name = name.value }
+    if (!S.key.value) setTimeout(() => val.focus({ preventScroll: true }), 350)
+  },
+}
+function keyStatus() {
+  const p = keyProblem(), k = S.key
+  if (k.check === 'checking') return `<span class="note"><span class="spin"></span>Checking the key…</span>`
+  if (k.check === 'ok') return `<span class="note ok swap">${ic('check')}Key works · ••••${esc(lastFour())}<span class="muted" style="margin-left:auto;display:inline-flex;gap:5px;align-items:center">${ic('lock')}Stored in your macOS Keychain</span></span>`
+  if (k.check === 'bad') return `<span class="note bad swap">${ic('alert')}${compat() ? 'The endpoint refused this key.' : 'The gateway refused this key.'} Check it and paste it again.</span>`
+  if (p && p.msg && (k.touched || p.field === 'url')) return `<span class="note bad">${ic('alert')}${p.msg}</span>`
+  return `<span class="note">${ic('lock')}Stored in your macOS Keychain. Only the last four characters are ever shown.</span>`
+}
+let checkTimer = 0
+function scheduleCheck() {
+  clearTimeout(checkTimer)
+  S.key.check = 'idle'
+  const p = keyProblem()
+  if (!p) { checkTimer = setTimeout(runCheck, 450) }
+  refreshKey()
+}
+function runCheck() {
+  S.key.check = 'checking'; refreshKey()
+  checkTimer = setTimeout(() => {
+    S.key.check = /^bad/i.test(S.key.value.trim()) ? 'bad' : 'ok'
+    if (S.key.check === 'ok') { const d = compat() ? DEFAULTS.compat : DEFAULTS.gateway; S.speech = d.speech; S.cleanup = d.cleanup }
+    refreshKey()
+  }, 900)
+}
+function refreshKey() {
+  const st = $('#kStatus'); if (st) st.innerHTML = keyStatus()
+  const p = keyProblem()
+  $('#kVal')?.setAttribute('aria-invalid', String(S.key.check === 'bad' || !!(p && p.field === 'key' && p.msg && S.key.touched)))
+  $('#kUrl')?.setAttribute('aria-invalid', String(!!(p && p.field === 'url')))
+  renderFoot()
+}
+
+V.models = {
+  html: () => `<h1>Choose your models</h1><p class="lead">Good defaults are picked. You can change them any time in Settings.</p>
+    <div style="margin-top:16px">${pickHTML('speech')}${pickHTML('cleanup')}</div>
+    <div class="estimate" id="estimate">${estimateHTML()}</div>`,
+}
+function options(role) {
+  const r = role === 'speech' ? 'transcription' : 'cleanup'
+  let list = MODELS.filter(m => m.role === r)
+  if (compat()) return list.filter(m => COMPAT_IDS.includes(m.id))
+  if (!S.showAll[role]) list = FEATURED[role].map(modelById)
+  return list
+}
+function pickHTML(role) {
+  const id = S[role], m = id && modelById(id), open = S.open === role
+  const rec = (compat() ? DEFAULTS.compat : DEFAULTS.gateway)[role]
+  const opts = options(role)
+  const head = m
+    ? `${logo(m)}<span style="min-width:0"><div class="mname">${esc(modelName(id))}</div><div class="mlab">${esc(m.labName)}${id === rec ? ' · Recommended' : ''}</div></span><span class="price" style="margin-left:auto">${priceText(m, role)}</span>`
+    : `<span class="logo">–</span><span><div class="mname">No cleanup</div><div class="mlab">Pastes the raw transcript</div></span><span style="margin-left:auto"></span>`
+  return `<div class="pick" data-open="${open}" data-role="${role}">
+    <button class="pick-h" data-act="toggle-pick" aria-expanded="${open}"><span class="role">${role === 'speech' ? 'Speech to text' : 'Cleanup'}</span>${head}<span class="chev">${ic('chevD')}</span></button>
+    <div class="list"><div><div class="scroll" role="radiogroup">
+      ${opts.map(o => `<button class="opt" role="radio" aria-checked="${o.id === id}" data-pick="${o.id}">${logo(o)}<span class="txt"><span class="mname">${esc(modelName(o.id))}</span><span class="mlab">${esc(o.labName)}</span>${o.id === rec ? '<span class="badge outline" style="height:18px;font-size:11px">Recommended</span>' : ''}</span><span class="price">${priceText(o, role)}</span><span class="radio"></span></button>`).join('')}
+      ${role === 'cleanup' ? `<button class="opt" role="radio" aria-checked="${!id}" data-pick=""><span class="logo">–</span><span class="txt"><span class="mname">No cleanup</span><span class="mlab">Pastes the raw transcript</span></span><span class="radio"></span></button>` : ''}
+      ${compat() ? '' : `<div class="more"><button class="btn text" style="font-size:12px" data-act="show-all" data-role="${role}">${S.showAll[role] ? 'Show fewer' : `Show all ${MODELS.filter(x => x.role === (role === 'speech' ? 'transcription' : 'cleanup')).length}`}</button></div>`}
+    </div></div></div>
+  </div>`
+}
+function estimateHTML() {
+  const c = hourCost()
+  if (c == null) return `<span>Your provider does not report prices.</span>`
+  return `<span>An hour of dictation costs about</span><b>$${c.toFixed(2)}</b>`
+}
+
+V.ready = {
+  html: () => {
+    const sp = modelById(S.speech)
+    return `<div class="perm-head"><div class="big">${ic('check')}</div><div><h1>You're ready.</h1><p class="lead">Press <span class="kbd">⌥</span> <span class="kbd">D</span> in any app, or hold <span class="kbd">right ⌥</span>, and speak.</p></div></div>
+    <div class="summary">
+      <div class="r"><span class="k">Microphone</span><span class="v">${S.micSim ? 'Simulated microphone' : esc(S.micLabel || 'Default microphone')}</span><span class="ok">${ic('check')}</span></div>
+      <div class="r"><span class="k">Accessibility</span><span class="v">Paste and hotkeys</span><span class="ok">${ic('check')}</span></div>
+      <div class="r"><span class="k">API key</span><span class="v">${esc(S.key.name || 'Key')} <span class="muted">${compat() ? 'OpenAI-compatible' : 'AI Gateway'} ••••${esc(lastFour() || '8F2A')}</span></span><span class="ok">${ic('check')}</span></div>
+      <div class="r"><span class="k">Models</span><span class="v">${sp ? logo(sp) : ''}${esc(modelName(S.speech))}<span class="muted">+</span>${esc(modelName(S.cleanup))}</span><span class="ok">${ic('check')}</span></div>
+    </div>
+    <div class="test" style="margin-top:14px">
+      <div class="test-head">Your first real dictation${S.firstRun ? `<span class="badge ok pop">${ic('check')}Done</span>` : ''}</div>
+      <textarea class="input" id="pasteBox" style="height:58px" placeholder="Click here and press ⌥D."></textarea>
+      <div class="test-foot" id="testFoot">${readyFoot()}</div>
+    </div>`
+  },
+  leave: () => { cancelRec(); closeMic() },
+}
+function readyFoot() {
+  if (R.state === 'recording') return `<span class="shimmer">Listening… press ⌥D again to paste.</span>`
+  if (R.state === 'transcribing') return `<span class="shimmer">${esc(modelName(S.speech))} is transcribing…</span>`
+  if (S.firstRun) return `<span class="result">${esc(modelName(S.speech))}${S.cleanup ? ` + ${esc(modelName(S.cleanup))}` : ''} · ${S.firstRun.secs} s${S.firstRun.cost != null ? ` · $${S.firstRun.cost.toFixed(5)}` : ''}</span><span class="sp"></span><button class="btn sm secondary" data-act="demo">Again</button>`
+  return `<span class="hint">Uses your key and models.</span><span class="sp"></span><button class="btn sm secondary" data-act="demo">Try with a click</button>`
+}
+
+/* ===== rendering ===== */
+function renderStepper() {
+  const now = idx(S.step)
+  $('#stepper').innerHTML = STEPS.map((s, i) => `${i ? '<span class="bar"></span>' : ''}<button class="st" data-go="${s.id}" data-s="${i < now ? 'done' : i === now ? 'now' : 'next'}" ${i < now ? '' : 'tabindex="-1"'} aria-current="${i === now ? 'step' : 'false'}"><span class="n">${i < now ? ic('check') : i + 1}</span>${s.label}</button>`).join('')
+}
+/* Replacing the footer between mousedown and click would swallow the click (an input's blur re-renders), so only write when the markup changes. */
+let footHTML = ''
+function renderFoot() {
+  const v = V[S.step], last = S.step === 'ready'
+  const html = v.foot ? v.foot() : `<button class="btn ghost" data-act="back">${ic('left')}Back</button><div class="grow"></div>
+    <button class="btn" data-act="${last ? 'finish' : 'next'}" ${canContinue() ? '' : 'disabled'}>${last ? (S.finished ? 'Opening OpenYap…' : 'Start using OpenYap') : 'Continue'}</button>`
+  if (html !== footHTML) $('#foot').innerHTML = footHTML = html
+}
+let current = null
+function render(dir = 0) {
+  const card = $('#card'), body = $('#body')
+  const from = card.offsetHeight
+  const old = body.firstElementChild
+  const pane = document.createElement('div')
+  pane.className = 'pane' + (dir > 0 ? ' enter-f' : dir < 0 ? ' enter-b' : '')
+  pane.innerHTML = V[S.step].html()
+  if (old && dir) { old.classList.add('leave'); setTimeout(() => old.remove(), 200) } else if (old) old.remove()
+  body.prepend(pane)
+  renderFoot(); renderStepper()
+  if (dir && !reduced) {
+    card.style.height = 'auto'
+    const to = card.offsetHeight
+    card.style.height = from + 'px'; card.offsetHeight; card.style.height = to + 'px'
+    setTimeout(() => (card.style.height = 'auto'), 450)
+  }
+  V[S.step].mount?.()
+  try { history.replaceState(null, '', '#step=' + S.step + (S.step === 'welcome' && S.slide ? '&slide=' + (S.slide + 1) : '')) } catch {}
+}
+/* State change inside one step: swap the pane's content without the slide animation. Focus and typed text are kept by the key step, which refreshes in place. */
+function refreshStep() {
+  if (S.step === 'key') return refreshKey()
+  const pane = $('#body .pane:not(.leave)')
+  const focusId = document.activeElement?.id, boxVal = $('#pasteBox')?.value
+  const card = $('#card'), from = card.offsetHeight
+  pane.innerHTML = V[S.step].html()
+  if (boxVal != null && $('#pasteBox')) $('#pasteBox').value = boxVal
+  if (focusId && document.getElementById(focusId)) document.getElementById(focusId).focus({ preventScroll: true })
+  renderFoot()
+  if (!reduced) {
+    card.style.height = 'auto'; const to = card.offsetHeight
+    if (to !== from) { card.style.height = from + 'px'; card.offsetHeight; card.style.height = to + 'px'; setTimeout(() => (card.style.height = 'auto'), 450) }
+  }
+  if (S.step === 'microphone' && S.mic === 'granted' && !A.consumers.has(meterLoop)) startMeter()
+  renderProto()
+}
+function go(step, dir) {
+  if (step === S.step) return
+  const d = dir ?? (Math.sign(idx(step) - idx(S.step)) || 1)
+  V[S.step].leave?.()
+  artTimers.forEach(clearTimeout)
+  S.step = step
+  render(d)
+  renderProto()
+}
+function next() {
+  if (S.step === 'welcome' && S.slide < 3) { S.slide++; return render(1) }
+  if (!canContinue()) return
+  go(STEPS[idx(S.step) + 1].id, 1)
+}
+function back() {
+  if (S.step === 'welcome') { if (S.slide > 0) { S.slide--; render(-1) } return }
+  if (S.step === 'microphone') S.slide = 3
+  go(STEPS[idx(S.step) - 1].id, -1)
+}
+
+/* ===== actions ===== */
+document.addEventListener('click', async e => {
+  const t = e.target.closest('[data-act],[data-go],[data-slide],[data-prov],[data-pick]')
+  if (!t || t.disabled) return
+  if (t.dataset.go) { const i = idx(t.dataset.go); if (i < idx(S.step)) { if (t.dataset.go === 'welcome') S.slide = 0; go(t.dataset.go, -1) } return }
+  if (t.dataset.slide) { const n = +t.dataset.slide; if (n !== S.slide) { const d = Math.sign(n - S.slide); S.slide = n; render(d) } return }
+  if (t.dataset.prov) { if ((t.dataset.prov === 'compat') !== compat()) { S.key.provider = t.dataset.prov; S.key.check = 'idle'; S.key.touched = false; const p = $('#body .pane'); p.innerHTML = V.key.html(); V.key.mount(); scheduleCheck() } return }
+  if ('pick' in t.dataset) {
+    const role = t.closest('.pick').dataset.role; S[role] = t.dataset.pick || null; refreshStep()
+    S.open = null; setTimeout(() => { const p = $(`.pick[data-role=${role}]`); if (p) p.dataset.open = 'false' }, reduced ? 0 : 160); return
+  }
+  switch (t.dataset.act) {
+    case 'next': return next()
+    case 'back': return back()
+    case 'skip': return go('microphone', 1)
+    case 'replay': return playArt()
+    case 'mic-allow': {
+      S.mic = 'waiting'; refreshStep()
+      const ok = await openMic()
+      if (S.mic !== 'waiting') return
+      S.mic = ok ? 'granted' : 'denied'; refreshStep(); return
+    }
+    case 'mic-sim': S.mic = 'granted'; S.micSim = true; return refreshStep()
+    case 'acc-allow': S.acc = 'waiting'; return refreshStep()
+    case 'acc-sim': {
+      const sw = $('#sysSwitch'); sw?.classList.add('on')
+      setTimeout(() => { S.acc = 'granted'; refreshStep() }, reduced ? 0 : 550); return
+    }
+    case 'open-settings': if (S.step === 'accessibility' && S.acc !== 'waiting') { S.acc = 'waiting'; refreshStep() } return
+    case 'demo': return demoRec()
+    case 'reveal': { const v = $('#kVal'); v.type = v.type === 'password' ? 'text' : 'password'; return }
+    case 'toggle-pick': { const role = t.closest('.pick').dataset.role; S.open = S.open === role ? null : role; document.querySelectorAll('.pick').forEach(p => { p.dataset.open = String(p.dataset.role === S.open); p.querySelector('.pick-h').setAttribute('aria-expanded', String(p.dataset.role === S.open)) }); return }
+    case 'show-all': { const role = t.dataset.role; S.showAll[role] = !S.showAll[role]; S.open = role; refreshStep(); return }
+    case 'finish': S.finished = true; renderFoot(); return
+  }
+})
+
+/* ===== prototype-only control: permission states, sample keys, restart ===== */
+function renderProto() {
+  const seg = (what, vals) => `<div class="seg">${vals.map(([v, l]) => `<button data-proto="${what}" data-v="${v}" aria-pressed="${S[what] === v}">${l}</button>`).join('')}</div>`
+  const P = [['not-asked', 'Not asked'], ['waiting', 'Waiting'], ['denied', 'Denied'], ['granted', 'Granted']]
+  $('#protoPanel').innerHTML = `
+    <div class="grp"><span>Microphone</span>${seg('mic', P)}</div>
+    <div class="grp"><span>Accessibility</span>${seg('acc', P)}</div>
+    <div class="grp"><span>API key</span><div class="btns"><button class="btn sm secondary" data-proto="key" data-v="good">Fill a sample key</button><button class="btn sm secondary" data-proto="key" data-v="bad">Fill a refused key</button></div></div>
+    <div class="btns"><button class="btn sm outline" data-proto="restart">Restart</button></div>
+    <small>Not part of the design. Links like #step=key, #step=microphone&amp;mic=denied, #step=intro-2 jump straight to a screen.</small>`
+}
+$('#protoBtn').onclick = () => { const p = $('#proto'); const o = p.dataset.open !== 'true'; p.dataset.open = String(o); $('#protoBtn').setAttribute('aria-expanded', String(o)); renderProto() }
+$('#protoPanel').addEventListener('click', e => {
+  const b = e.target.closest('[data-proto]'); if (!b) return
+  const what = b.dataset.proto, v = b.dataset.v
+  if (what === 'mic') {
+    S.mic = v; if (v !== 'granted') { unlisten(meterLoop); closeMic(); S.micSim = false; S.micHeard = false; S.micSlow = false }
+    if (S.step === 'microphone') refreshStep(); else renderProto()
+  }
+  if (what === 'acc') { S.acc = v; if (v !== 'granted') S.pasted = false; if (S.step === 'accessibility') refreshStep(); else renderProto() }
+  if (what === 'key') {
+    if (S.step !== 'key') go('key')
+    S.key.value = v === 'good' ? (compat() ? 'sk-proj-4kTq9vX2mB7wL1nR8F2A' : 'vck_live_7Hq2mNx9Lw4pRt6Yb8F2A') : 'bad_vck_0000000000000000000'
+    const i = $('#kVal'); if (i) i.value = S.key.value
+    scheduleCheck()
+  }
+  if (what === 'restart') { location.hash = ''; location.reload() }
+})
+
+/* ===== #step=<id> deep links fill in what earlier steps would have set ===== */
+function fromHash() {
+  const p = new URLSearchParams(location.hash.slice(1))
+  let step = p.get('step') || 'welcome'
+  if (/^intro-[1-4]$/.test(step)) { S.slide = +step.slice(6) - 1; step = 'welcome' }
+  if (p.get('slide')) S.slide = Math.min(3, Math.max(0, +p.get('slide') - 1))
+  if (idx(step) < 0) step = 'welcome'
+  const at = idx(step)
+  if (at > 1) { S.mic = 'granted'; S.micSim = true; S.micHeard = true }
+  if (at > 2) { S.acc = 'granted'; S.pasted = true }
+  if (at > 3) { S.key.value = 'vck_live_7Hq2mNx9Lw4pRt6Yb8F2A'; S.key.check = 'ok' }
+  if (p.get('mic')) S.mic = p.get('mic')
+  if (p.get('acc')) S.acc = p.get('acc')
+  if (p.get('sim')) S.micSim = true
+  if (p.get('open')) S.open = p.get('open')
+  S.step = step
+}
+fromHash()
+render(0)
+renderProto()
+addEventListener('hashchange', () => {
+  const want = new URLSearchParams(location.hash.slice(1)).get('step') || 'welcome'
+  if (want !== S.step && !want.startsWith('intro')) { V[S.step].leave?.(); fromHash(); render(1); renderProto() }
+})
+addEventListener('pagehide', closeMic)
+</script>
+</body>
+</html>

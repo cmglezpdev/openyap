@@ -5,7 +5,7 @@ description: Launch and drive the real OpenYap macOS dictation app (Electron Set
 
 # Verify OpenYap
 
-OpenYap is an Electron app for macOS with two windows: `OpenYap` (History, Analytics, Dictionary, Speech to text, Cleanup, API keys, Settings, or Accessibility onboarding) and `OpenYap Pill` (the floating capsule that records). This skill drives the built app with `scripts/control-openyap.mjs`, a Playwright Electron driver. Read [features/README.md](features/README.md) and the matching feature file before you drive a feature.
+OpenYap is an Electron app for macOS with two windows: `OpenYap` (History, Analytics, Dictionary, Speech to text, Cleanup, API keys, Settings, or the setup checklist) and `OpenYap Pill` (the floating capsule that records). This skill drives the built app with `scripts/control-openyap.mjs`, a Playwright Electron driver. Read [features/README.md](features/README.md) and the matching feature file before you drive a feature.
 
 All commands run from the repo root. In this file `C` means:
 
@@ -35,11 +35,12 @@ pnpm build                       # also builds the Swift helper, about 1 minute 
 $C launch
 ```
 
-`launch` returns when the app is usable: the user-data path is confirmed, both windows exist, and the Settings renderer has drawn `main`. It prints `run`, `appPid`, `userData`, `providerUrl`, and the `artifacts` folder. A first launch has no models, so the pill is disabled until you configure Transcription, and the main window opens on Speech to text.
+`launch` returns when the app is usable: the user-data path is confirmed, both windows exist, and the Settings renderer has drawn `main`. It prints `run`, `appPid`, `userData`, `providerUrl`, and the `artifacts` folder. A first launch has no models, so the pill is disabled until you configure Transcription, and the main window opens on the onboarding intro. For page features other than the first-run model recipe, use `$C configure-models` to establish a configured workspace before navigating.
 
 Launch flags:
 
-- `--accessibility denied` starts on the onboarding screen.
+- `--accessibility denied` starts with Accessibility denied.
+- `--microphone not-determined|granted|denied|restricted` controls the microphone permission status. The default is granted.
 - `--raw-text <t>` and `--final-text <t>` set what the fake provider returns for transcription and cleanup. Defaults are `hello open yap` and `Hello OpenYap.`.
 - `--transcription-error <msg>` and `--cleanup-error <msg>` make that provider call fail with HTTP 400.
 - `--provider-delay <ms>` delays every provider POST, which keeps the pill in `Transcribing` long enough to act.
@@ -110,7 +111,7 @@ Commands that set up or read state:
 - `$C clipboard [--equals <t>]` reports the length and SHA-256 of the system clipboard text. It never prints or changes the clipboard.
 - `$C windows` reports each window's title, visibility, focus, and bounds.
 - `$C drag --dx <px> --dy <px>` drags the pill capsule.
-- `$C reload`, `$C close-window` (hides the main window), `$C activate` (the Dock-icon click), and `$C set-accessibility --value granted|denied` (the System Settings grant) stand in for user actions outside the app's own windows.
+- `$C reload`, `$C close-window` (hides the main window), `$C activate` (the Dock-icon click), and `$C set-accessibility --value granted|denied` or `$C set-microphone --value not-determined|granted|denied|restricted` (the System Settings grant) stand in for user actions outside the app's own windows.
 
 ## Evidence
 

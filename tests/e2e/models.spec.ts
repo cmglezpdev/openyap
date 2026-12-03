@@ -6,6 +6,7 @@ import { providerServer } from '@main/providers/test-server'
 import { cleanup, launch, temporaryUserData, windowByTitle } from './helpers'
 import {
   configureCompatible,
+  openOnboardingStep,
   keyMatches,
   restoreClipboard,
   saveClipboard,
@@ -45,14 +46,9 @@ test('a first run adds a named key, chooses both models, deletes the key with un
   try {
     let page = await windowByTitle(app, 'OpenYap')
 
-    await expect(
-      page.getByRole('heading', { name: 'Speech to text', exact: true, level: 1 }),
-    ).toBeVisible()
+    await openOnboardingStep(page, 'API key Required')
 
-    await expect(hero(page)).toContainText('Add a key, then choose a model below.')
-    await page.getByRole('button', { name: 'Add a key to start' }).click()
-
-    const form = page.getByRole('dialog', { name: 'New API key' })
+    const form = page
 
     await form.getByRole('button', { name: 'OpenAI-compatible' }).click()
     await form.getByRole('button', { name: 'Add key', exact: true }).click()
@@ -66,6 +62,7 @@ test('a first run adds a named key, chooses both models, deletes the key with un
     await form.getByLabel('Base URL', { exact: true }).fill(server.url)
     await form.getByLabel('Base URL', { exact: true }).press('Enter')
 
+    await page.getByRole('button', { name: 'Continue', exact: true }).click()
     await expect(hero(page).getByRole('button', { name: /^Key: Groq/ })).toBeVisible()
     await expect(hero(page)).toContainText('Choose one below to dictate.')
     await expect(shown(page).getByText('Looks like speech to text')).toBeVisible()
@@ -74,6 +71,7 @@ test('a first run adds a named key, chooses both models, deletes the key with un
     const search = shown(page).getByRole('textbox', { name: 'Search models' })
 
     await search.fill('whisper')
+    await expect(shown(page).getByRole('radio')).toHaveCount(1)
     await search.press('ArrowDown')
     await expect(shown(page).getByRole('radio')).toBeFocused()
     await page.keyboard.press('Enter')
@@ -81,6 +79,23 @@ test('a first run adds a named key, chooses both models, deletes the key with un
     await expect(shown(page).getByRole('radio', { name: /^whisper-1/ })).toBeChecked()
     expect(await models(page)).toEqual(['whisper-1', null])
 
+    // A toast over the setup footer would take the clicks meant for Continue and Skip.
+    const chosen = page.locator('[data-sonner-toast]', { hasText: 'Speech to text uses whisper-1' })
+
+    const footer = page
+      .locator('footer')
+      .filter({ has: page.getByRole('button', { name: 'Back', exact: true }) })
+
+    await expect
+      .poll(async () => {
+        const [toast, bar] = await Promise.all([chosen.boundingBox(), footer.boundingBox()])
+
+        return toast && bar ? toast.y + toast.height <= bar.y : false
+      })
+      .toBe(true)
+
+    await page.getByRole('button', { name: 'Continue', exact: true }).click()
+    await page.getByRole('button', { name: 'Skip for now', exact: true }).click()
     await navigate(page, 'Cleanup')
 
     await expect(hero(page)).toContainText(
@@ -468,6 +483,7 @@ test('an unreadable stored key is shown, is not offered, and can be deleted', as
   try {
     const page = await windowByTitle(app, 'OpenYap')
 
+    await openOnboardingStep(page, 'Models Required')
     await hero(page).getByRole('button', { name: 'Choose a key' }).click()
 
     await expect(page.getByRole('option', { name: /Stored key/ })).toHaveAttribute(
@@ -477,6 +493,7 @@ test('an unreadable stored key is shown, is not offered, and can be deleted', as
 
     await page.keyboard.press('Escape')
     await configureCompatible(page, server.url, 'replacement-fixture-1234', ['Transcription'])
+    await navigate(page, 'Speech to text')
     await expect(hero(page).getByRole('button', { name: /^Key: E2E key/ })).toBeVisible()
     await navigate(page, 'API keys')
     await expect(shown(page).getByText('Delete it and add it again.')).toBeVisible()

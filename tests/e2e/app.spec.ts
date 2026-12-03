@@ -1,3 +1,4 @@
+import { openWorkspace } from './provider-helpers'
 import { expect, test } from '@playwright/test'
 import { cleanup, launch, temporaryUserData, windowByTitle } from './helpers'
 
@@ -37,6 +38,7 @@ test('closing hides the main window and activating shows the same page while the
   try {
     const window = await windowByTitle(app, 'OpenYap')
 
+    await openWorkspace(window)
     await window.getByRole('link', { name: 'API keys', exact: true }).click()
 
     await app.evaluate(({ BrowserWindow }) => {
@@ -85,7 +87,10 @@ test('closing hides the main window and activating shows the same page while the
       .toBe(true)
 
     expect(await reopened.evaluate(() => globalThis.window.openyapApp.getSettings())).toMatchObject(
-      { ok: true, value: { models: { transcription: null, cleanup: null }, keys: [] } },
+      {
+        ok: true,
+        value: { models: { transcription: { model: 'openai/whisper-1' }, cleanup: null } },
+      },
     )
   } finally {
     await cleanup(app, userData)

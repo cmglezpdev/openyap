@@ -1,3 +1,4 @@
+import { getMicrophone, requestMicrophone } from './platform/macos'
 import { createPlatform } from './platform/select'
 import { join } from 'node:path'
 import { app, clipboard, nativeTheme, shell } from 'electron'
@@ -93,6 +94,8 @@ void app.whenReady().then(async () => {
       settings,
       secrets,
       providers,
+      microphone: { get: getMicrophone, request: requestMicrophone },
+      toggleDictation: toggle,
       platform,
       hotkeys,
       history,
@@ -124,6 +127,8 @@ void app.whenReady().then(async () => {
   history.subscribe(usageChanged)
   history.subscribe(historyChanged)
   actions.subscribe(historyChanged)
+
+  main.open()
 
   app.on('activate', () => {
     main.open()

@@ -19,9 +19,9 @@ The workspace keeps one content card beside the sidebar. Hiding the sidebar expa
 
 ## Driving it with control-openyap
 
-Preconditions: Build, `$C launch`, `$C doctor`, then set Recording sound to Off before recording.
+Preconditions: Build, `$C launch`, `$C doctor`, and `$C configure-models`. Set Recording sound to Off before recording.
 
-- **Groups.** `$C snapshot --role navigation --name Main` lists `Workspace` with History, Analytics, Dictionary, then `Models` with Speech to text, Cleanup, API keys, then Settings alone at the bottom. A first launch shows the heading `Speech to text`. `$C press --key Meta+Comma` opens Settings (Control+Comma elsewhere) and only `Settings` has `aria-current=page`.
+- **Groups.** `$C snapshot --role navigation --name Main` lists `Workspace` with History, Analytics, Dictionary, then `Models` with Speech to text, Cleanup, API keys, then Settings alone at the bottom. The configured workspace opens on `History`. `$C press --key Meta+Comma` opens Settings (Control+Comma elsewhere) and only `Settings` has `aria-current=page`.
 - **Pin.** `$C click --role button --name Sidebar`; `$C wait --role button --name Sidebar --attr-is aria-expanded=false`; `$C shell`. Card x is 8, width is 1184 at the default 1200 px window. `$C press --key Meta+b` pins it on macOS. The expanded card x is 188, width is 1004.
 - **Pointer peek.** Hide it, then `$C hover --testid sidebar-edge`; `$C wait --css '[data-slot="sidebar-wrapper"]' --attr-is data-peek=true`; `$C shell`; `$C screenshot --path shell/peek.png`. Hover the Graphite radio in Appearance to leave it, then wait for data-peek=false. The header is a drag region, so move the pointer to content, not the heading.
 - **Keyboard peek.** Pin it, then click Sidebar to hide it and `$C wait --role button --name Sidebar --attr-is aria-expanded=false`. Run `$C press --key Tab`, then wait for data-peek=true. `$C shell` reports History focused. `$C press --key Escape` hides it and returns focus to Sidebar.

@@ -86,6 +86,9 @@ test('the sidebar groups every page, keeps Settings at the bottom and fits the s
 
   try {
     const page = await windowByTitle(app, 'OpenYap')
+
+    await navigate(page, 'History')
+
     const nav = page.getByRole('navigation', { name: 'Main' })
 
     const names = async (group: string) =>
@@ -93,7 +96,7 @@ test('the sidebar groups every page, keeps Settings at the bottom and fits the s
         (name) => name.trim(),
       )
 
-    await expect(page.getByRole('heading', { name: 'Speech to text', level: 1 })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'History', level: 1 })).toBeVisible()
     expect(await names('Workspace')).toEqual(['History', 'Analytics', 'Dictionary'])
     expect(await names('Models')).toEqual(['Speech to text', 'Cleanup', 'API keys'])
 
@@ -142,6 +145,10 @@ test('a popup closes when another page opens', async () => {
   try {
     const page = await windowByTitle(app, 'OpenYap')
 
+    await navigate(page, 'API keys')
+    await page.getByRole('button', { name: 'Actions for E2E key', exact: true }).click()
+    await page.getByRole('menuitem', { name: 'Delete', exact: true }).click()
+    await page.getByRole('button', { name: 'Delete', exact: true }).click()
     await navigate(page, 'Speech to text')
     await page.getByRole('button', { name: 'Add a key to start' }).click()
 

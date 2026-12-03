@@ -76,6 +76,8 @@ async function harness(
   const copyText = vi.fn(async () => {})
 
   const handlers = createAppHandlers({
+    microphone: { get: () => 'granted', request: async () => true },
+    toggleDictation() {},
     settings,
     secrets,
     providers,

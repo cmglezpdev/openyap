@@ -98,7 +98,13 @@ export const appEvents = {
 export type AppEvent = keyof typeof appEvents
 export type AppEventPayload<K extends AppEvent> = z.infer<(typeof appEvents)[K]>
 
+export const microphoneAccess = z.enum(['not-determined', 'granted', 'denied', 'restricted'])
+export type MicrophoneAccess = z.infer<typeof microphoneAccess>
+
 export const requests = {
+  getMicrophone: { input: z.undefined(), output: microphoneAccess },
+  requestMicrophone: { input: z.undefined(), output: z.boolean() },
+  toggleDictation: { input: z.undefined(), output: z.undefined() },
   getAccessibility: { input: z.undefined(), output: z.enum(['granted', 'denied']) },
   requestAccessibility: { input: z.undefined(), output: z.undefined() },
   getSettings: { input: z.undefined(), output: settingsView },
