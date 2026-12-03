@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { isDeepStrictEqual, promisify } from 'node:util'
 import { _electron, expect } from '@playwright/test'
+import { openMainWindow } from '../tests/e2e/helpers.ts'
 
 const key = process.env.OPENYAP_GATEWAY_KEY
 
@@ -91,6 +92,8 @@ try {
 
   if ((await app.evaluate(({ app }) => app.getPath('userData'))) !== userData)
     throw new Error('userData isolation failed')
+
+  await openMainWindow(app)
 
   savedClipboard = await readClipboard()
 

@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 import type { ElectronApplication } from '@playwright/test'
 import { providerServer } from '@main/providers/test-server'
-import { cleanup, launch, temporaryUserData, windowByTitle } from './helpers'
+import { cleanup, launch, openMainWindow, temporaryUserData, windowByTitle } from './helpers'
 import { configureCompatible } from './provider-helpers'
 
 export async function clickTray(app: ElectronApplication, id: string): Promise<void> {
@@ -105,5 +105,64 @@ test('tray uses the pill toggle, routes pages and shows live recording status', 
   } finally {
     await cleanup(app, userData)
     await server.close()
+  }
+})
+
+test('OpenYap starts with only the pill and out of the Dock, and the tray opens and hides the main window', async () => {
+  const userData = await temporaryUserData()
+  const app = await launch(userData, true, true, [], {}, false)
+
+  const state = () =>
+    app.evaluate(({ app, BrowserWindow, Menu }) => {
+      const menu = Reflect.get(globalThis, 'testTrayMenu')
+
+      return {
+        main: BrowserWindow.getAllWindows()
+          .find((window) => window.getTitle() === 'OpenYap')
+          ?.isVisible(),
+        dock: app.dock?.isVisible(),
+        item:
+          menu instanceof Menu
+            ? menu.items.find((item) => item.id === 'open' || item.id === 'hide')?.label
+            : undefined,
+      }
+    })
+
+  try {
+    await windowByTitle(app, 'OpenYap Pill')
+
+    expect(
+      await app.evaluate(({ BrowserWindow }) =>
+        BrowserWindow.getAllWindows().map((window) => window.getTitle()),
+      ),
+    ).toEqual(['OpenYap Pill'])
+
+    expect(await app.evaluate(({ app }) => app.dock?.isVisible())).toBe(false)
+
+    await app.evaluate(({ Tray }) => {
+      const set = Tray.prototype.setContextMenu
+
+      Tray.prototype.setContextMenu = function (menu) {
+        Reflect.set(globalThis, 'testTrayMenu', menu)
+
+        return set.call(this, menu)
+      }
+    })
+
+    // Background runs never show the Dock icon, so it appears only in visible runs.
+    const dockWhileOpen = process.env.OPENYAP_E2E_VISIBLE === '1'
+
+    await openMainWindow(app)
+
+    await expect.poll(state).toEqual({ main: true, dock: dockWhileOpen, item: 'Hide OpenYap' })
+
+    await clickTray(app, 'hide')
+    await expect.poll(state).toEqual({ main: false, dock: false, item: 'Open OpenYap' })
+
+    await clickTray(app, 'open')
+
+    await expect.poll(state).toEqual({ main: true, dock: dockWhileOpen, item: 'Hide OpenYap' })
+  } finally {
+    await cleanup(app, userData)
   }
 })

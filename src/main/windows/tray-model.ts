@@ -1,7 +1,7 @@
 import type { Session } from '@shared/session'
 import { presentationOf } from '@shared/pill'
 
-export function trayModel(sessions: readonly Session[]) {
+export function trayModel(sessions: readonly Session[], mainVisible: boolean) {
   const presentation = presentationOf(sessions)
 
   return [
@@ -22,7 +22,9 @@ export function trayModel(sessions: readonly Session[]) {
     { id: 'analytics', label: 'Analytics', enabled: true },
     { id: 'history', label: 'History', enabled: true },
     { id: 'settings', label: 'Settings…', enabled: true },
-    { id: 'open', label: 'Open OpenYap', enabled: true },
+    mainVisible
+      ? { id: 'hide', label: 'Hide OpenYap', enabled: true }
+      : { id: 'open', label: 'Open OpenYap', enabled: true },
     { id: 'quit', label: 'Quit OpenYap', enabled: true },
   ]
 }
