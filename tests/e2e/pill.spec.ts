@@ -1,5 +1,5 @@
 import { captureEvidence } from './evidence'
-import { readFile, readdir, stat } from 'node:fs/promises'
+import { readFile, readdir, stat, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
@@ -540,6 +540,47 @@ test('a recorder that stops on its own reports the failure and allows another re
     expect(await readdir(join(userData, 'recordings')).catch(() => [])).toHaveLength(0)
     await pill.getByRole('button').click()
     await expect(pill.getByRole('button', { name: 'Confirm recording' })).toBeVisible()
+  } finally {
+    await fixture.close(app)
+  }
+})
+
+test('hide idle reveals the pill for recording and processing, then hides after pasting', async () => {
+  const userData = await temporaryUserData()
+
+  await writeFile(
+    join(userData, 'settings.json'),
+    JSON.stringify({ hideIdlePill: true, recordingSound: 'off' }),
+  )
+
+  const fixture = await configuredCapture(userData, true, true, 1000)
+  const app = fixture.app
+
+  try {
+    const pill = await windowByTitle(app, 'OpenYap Pill')
+    const surface = pill.locator('.pill-surface')
+
+    await expect(surface).toHaveAttribute('data-hidden', 'true')
+    await expect(surface).toHaveAttribute('aria-hidden', 'true')
+    await expect(surface).toHaveAttribute('inert', '')
+    await expect(surface).toHaveCSS('opacity', '0')
+
+    await pill.evaluate(() => {
+      window.openyap.toggle()
+    })
+
+    await expect(pill.locator('[data-state="recording"]')).toHaveCount(1)
+    await expect(surface).toHaveAttribute('data-hidden', 'false')
+    await expect(surface).toHaveAttribute('aria-hidden', 'false')
+    await expect(surface).not.toHaveAttribute('inert')
+    await audioStarted(pill)
+    await audioAudible(pill)
+    await pill.getByRole('button', { name: 'Confirm recording' }).click()
+    await expect(pill.locator('[data-presentation="processing"]')).toHaveCount(1)
+    await expect(surface).toHaveAttribute('data-hidden', 'false')
+    await expect(surface).toHaveAttribute('data-hidden', 'true', { timeout: 10_000 })
+    await expect(pill.locator('[data-presentation="idle"]')).toHaveCount(1)
+    await expect(surface).toHaveCSS('opacity', '0')
   } finally {
     await fixture.close(app)
   }

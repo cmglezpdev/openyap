@@ -8,7 +8,7 @@ import {
   restoreClipboard,
   saveClipboard,
 } from '../tests/e2e/provider-helpers.ts'
-import { windowByTitle } from '../tests/e2e/helpers.ts'
+import { openMainWindow, windowByTitle } from '../tests/e2e/helpers.ts'
 
 // The plan's gate: pill animation frame time during a recording. Fail below 60 frames per second.
 const medianLimitMs = 16.9
@@ -67,6 +67,8 @@ try {
 
   if ((await app.evaluate(({ app }) => app.getPath('userData'))) !== userData)
     throw new Error('userData isolation failed')
+
+  await openMainWindow(app)
 
   const pill = await windowByTitle(app, 'OpenYap Pill')
 

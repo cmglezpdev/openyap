@@ -5,10 +5,6 @@ import type { BrowserWindow } from 'electron'
 // and draws nothing on the desktop of the person using this Mac.
 export const background = process.env.OPENYAP_BACKGROUND === '1'
 
-export function startInBackground(): void {
-  if (background) app.dock?.hide()
-}
-
 export function showWindow(window: BrowserWindow): void {
   if (background) {
     showOverlay(window)
@@ -16,6 +12,7 @@ export function showWindow(window: BrowserWindow): void {
     return
   }
 
+  void app.dock?.show()
   window.show()
   window.focus()
 }

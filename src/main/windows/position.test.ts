@@ -5,7 +5,7 @@ const primary = { x: 0, y: 25, width: 1440, height: 875 }
 const left = { x: -1920, y: 0, width: 1920, height: 1080 }
 
 test('default pill position is bottom center of the primary work area', () => {
-  expect(pillPosition(null, [primary, left], primary)).toEqual({ x: 656, y: 830 })
+  expect(pillPosition('center', [primary, left], primary)).toEqual({ x: 656, y: 830 })
 })
 
 test('saved position stays on its connected display and clamps fully inside it', () => {
@@ -70,7 +70,7 @@ test('a window that must grow does so at once and one that must shrink waits', (
 test('each label resize keeps the capsule bottom at the saved anchor', async () => {
   const { pillBoundsFromAnchor } = await import('./position')
   const { pillWindowSize, processingLabels } = await import('@shared/pill')
-  const anchor = pillPosition(null, [primary], primary)
+  const anchor = pillPosition('center', [primary], primary)
 
   for (const status of Object.values(processingLabels)) {
     const bounds = pillBoundsFromAnchor(
@@ -83,4 +83,16 @@ test('each label resize keeps the capsule bottom at the saved anchor', async () 
     expect(bounds.y + bounds.height).toBe(anchor.y + pillSize.height)
     expect(bounds.x + bounds.width).toBeLessThanOrEqual(primary.x + primary.width)
   }
+})
+
+test.each([
+  ['left', 16],
+  ['center', 656],
+  ['right', 1296],
+] as const)('the %s dock sits at the bottom of the primary work area', (dock, x) => {
+  expect(pillPosition(dock, [left, primary], primary)).toEqual({ x, y: 830 })
+
+  const offset = { ...primary, x: 200, y: -600 }
+
+  expect(pillPosition(dock, [left, offset], offset)).toEqual({ x: x + 200, y: 205 })
 })

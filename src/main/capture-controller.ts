@@ -1,5 +1,6 @@
 import type { HotkeyEvent } from '@shared/hotkeys'
 import type { CaptureCommand, PillEvents } from '@shared/ipc'
+import { presentationOf } from '@shared/pill'
 import type { PillNotice } from '@shared/pill'
 import type { Dictation } from './dictation/dictation'
 import { createRecorder } from './dictation/recorder'
@@ -13,7 +14,10 @@ const setupNotice: PillNotice = {
   message: 'Choose a speech to text model first.',
 }
 
-export type PillSnapshot = Pick<PillEvents, 'sessions' | 'notice' | 'configured' | 'recordingSound'>
+export type PillSnapshot = Pick<
+  PillEvents,
+  'sessions' | 'notice' | 'configured' | 'recordingSound' | 'hidden'
+>
 
 function createNoticeQueue(publish: () => void) {
   let queue: PillNotice[] = []
@@ -89,15 +93,24 @@ export function createCaptureController(deps: {
   publish(snapshot: PillSnapshot): void
 }) {
   const notices = createNoticeQueue(publish)
+  let hidden = false
   let previous = deps.dictation.getState().sessions
   const configured = (): boolean => deps.settings.get().models.transcription !== null
 
   function publish(): void {
+    const sessions = deps.dictation.getState().sessions
+    const notice = notices.head()
+    const settings = deps.settings.get()
+
+    hidden = settings.hideIdlePill && presentationOf(sessions).kind === 'idle' && notice === null
+    if (hidden) notices.hover(false, !configured())
+
     deps.publish({
-      sessions: deps.dictation.getState().sessions,
-      notice: notices.head(),
+      sessions,
+      notice,
+      hidden,
       configured: configured(),
-      recordingSound: deps.settings.get().recordingSound,
+      recordingSound: settings.recordingSound,
     })
   }
 
@@ -178,7 +191,7 @@ export function createCaptureController(deps: {
       hotkeys.handle(event)
     },
     hover(hovered: boolean): void {
-      notices.hover(hovered, !configured())
+      notices.hover(hovered && !hidden, !configured())
     },
     cancel: recorder.cancel,
     captureFinished: recorder.captureFinished,

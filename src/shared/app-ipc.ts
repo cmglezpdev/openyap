@@ -15,6 +15,7 @@ import {
   modelConfig,
   modelRole,
   providerKind,
+  pillDock,
   settingsSchema,
 } from './settings'
 import { maxAudioBytes } from './ipc'
@@ -38,6 +39,8 @@ export const settingsView = z
     hotkeys: hotkeysSchema,
     recordingSound,
     pauseMedia: z.boolean(),
+    pillPosition: z.union([pillDock, z.literal('custom')]),
+    hideIdlePill: z.boolean(),
     theme: settingsSchema.shape.theme.removeDefault(),
     sidebarOpen: z.boolean(),
     cleanupPrompt: settingsSchema.shape.cleanupPrompt,
@@ -89,6 +92,7 @@ export const appPage = z.enum([
 export const appEvents = {
   update: updateStateSchema,
   usageChanged: z.undefined(),
+  pillPositionChanged: settingsView.shape.pillPosition,
   historyChanged: z.undefined(),
   navigate: appPage,
 }
@@ -132,6 +136,14 @@ export const requests = {
   saveHotkeys: { input: z.object({ hotkeys: hotkeysSchema }).strict(), output: settingsView },
   saveRecordingSound: { input: z.object({ recordingSound }).strict(), output: settingsView },
   savePauseMedia: { input: z.object({ pauseMedia: z.boolean() }).strict(), output: settingsView },
+  savePillPosition: {
+    input: z.object({ pillPosition: pillDock }).strict(),
+    output: settingsView,
+  },
+  saveHideIdlePill: {
+    input: z.object({ hideIdlePill: z.boolean() }).strict(),
+    output: settingsView,
+  },
   saveTheme: {
     input: z.object({ theme: settingsSchema.shape.theme.removeDefault() }).strict(),
     output: settingsView,

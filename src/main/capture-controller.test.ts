@@ -496,3 +496,62 @@ test('a toggle that ends a hold recording leaves the release with nothing to sto
 
   expect(states(h)).toEqual(['recording'])
 })
+
+test.each([false, true])(
+  'hide idle setting %s keeps every active stage visible until delivery',
+  async (hideIdlePill) => {
+    const h = await harness()
+
+    await h.settings.update({ hideIdlePill })
+    h.controller.loaded()
+    expect(h.snapshots.at(-1)?.hidden).toBe(hideIdlePill)
+    await h.record()
+
+    for (const state of ['recording', 'transcribing', 'cleaning', 'ready', 'delivering']) {
+      const active = h.snapshots.filter((snapshot) =>
+        snapshot.sessions.some((session) => session.state === state),
+      )
+
+      expect(active.length, state).toBeGreaterThan(0)
+
+      expect(
+        active.every((snapshot) => !snapshot.hidden),
+        state,
+      ).toBe(true)
+    }
+
+    expect(h.snapshots.at(-1)).toMatchObject({ hidden: hideIdlePill, notice: null })
+    expect(h.dictation.getState().sessions[0]?.state).toBe('delivered')
+    if (!hideIdlePill) expect(h.snapshots.every((snapshot) => !snapshot.hidden)).toBe(true)
+  },
+)
+
+test('hide idle keeps setup notices visible for their lifetime', async () => {
+  const h = await harness({ configured: false })
+
+  await h.settings.update({ hideIdlePill: true })
+  vi.useFakeTimers()
+  expect(h.snapshots.at(-1)?.hidden).toBe(true)
+  h.controller.toggle()
+  expect(h.snapshots.at(-1)).toMatchObject({ hidden: false, notice: { kind: 'setup' } })
+  vi.advanceTimersByTime(noticeLifetimeMs - 1)
+  expect(h.snapshots.at(-1)?.hidden).toBe(false)
+  vi.advanceTimersByTime(1)
+  expect(h.snapshots.at(-1)).toMatchObject({ hidden: true, notice: null })
+})
+
+test('hiding a hovered pill clears hover so the next error dismisses without a mouseleave', async () => {
+  const h = await harness()
+
+  h.controller.hover(true)
+  await h.settings.update({ hideIdlePill: true })
+  expect(h.snapshots.at(-1)?.hidden).toBe(true)
+  vi.useFakeTimers()
+  h.controller.hover(true)
+  failCapture(h, 'Microphone blocked')
+  expect(h.snapshots.at(-1)).toMatchObject({ hidden: false, notice: { kind: 'error' } })
+  vi.advanceTimersByTime(noticeLifetimeMs - 1)
+  expect(h.snapshots.at(-1)?.hidden).toBe(false)
+  vi.advanceTimersByTime(1)
+  expect(h.snapshots.at(-1)).toMatchObject({ hidden: true, notice: null })
+})

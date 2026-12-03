@@ -48,7 +48,9 @@ export function createAppHandlers({
   updater: Pick<Updater, 'getState' | 'checkForUpdate' | 'installUpdate'>
   version: string
 }): AppHandlers {
-  const getSettings = async (): Promise<SettingsView> => {
+  const view = async (): Promise<SettingsView> => {
+    const keys = await secrets.list()
+
     const {
       models,
       hotkeys,
@@ -59,6 +61,8 @@ export function createAppHandlers({
       projectRules,
       theme,
       sidebarOpen,
+      pillPosition,
+      hideIdlePill,
     } = settings.get()
 
     return {
@@ -71,7 +75,9 @@ export function createAppHandlers({
       cleanupPrompt,
       dictionary,
       projectRules,
-      keys: await secrets.list(),
+      pillPosition: typeof pillPosition === 'string' ? pillPosition : 'custom',
+      hideIdlePill,
+      keys,
     }
   }
 
@@ -87,6 +93,10 @@ export function createAppHandlers({
 
     return result
   }
+
+  // Queued behind key and model changes, so the keys and the models come from one state. Inside a
+  // mutation, call view() instead: waiting on the queue there would wait on itself.
+  const getSettings = (): Promise<SettingsView> => mutate(view)
 
   /** The settings once every queued key and model change is saved. */
   const settled = async (): Promise<Settings> => {
@@ -135,14 +145,14 @@ export function createAppHandlers({
       return mutate(async () => {
         await secrets.rename(ref, name)
 
-        return getSettings()
+        return view()
       })
     },
     replaceKey({ ref, key }) {
       return mutate(async () => {
         await secrets.replace(ref, key)
 
-        return getSettings()
+        return view()
       })
     },
     deleteKey({ ref, replacement }) {
@@ -177,7 +187,7 @@ export function createAppHandlers({
         await secrets.delete(ref)
         deleted.set(ref, { before, after })
 
-        return getSettings()
+        return view()
       })
     },
     restoreKey({ ref }) {
@@ -203,7 +213,7 @@ export function createAppHandlers({
 
         deleted.delete(ref)
 
-        return getSettings()
+        return view()
       })
     },
     saveModelConfig({ role, config }) {
@@ -217,7 +227,7 @@ export function createAppHandlers({
 
         await settings.update((current) => ({ models: { ...current.models, [role]: config } }))
 
-        return getSettings()
+        return view()
       })
     },
     async saveHotkeys({ hotkeys: next }) {
@@ -236,6 +246,16 @@ export function createAppHandlers({
     },
     async savePauseMedia({ pauseMedia }) {
       await settings.update({ pauseMedia })
+
+      return getSettings()
+    },
+    async savePillPosition({ pillPosition }) {
+      await settings.update({ pillPosition })
+
+      return getSettings()
+    },
+    async saveHideIdlePill({ hideIdlePill }) {
+      await settings.update({ hideIdlePill })
 
       return getSettings()
     },
