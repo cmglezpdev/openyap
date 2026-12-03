@@ -43,7 +43,7 @@ export function createAppHandlers({
   actions: HistoryActions
   copyText(text: string): Promise<void>
 }): AppHandlers {
-  const getSettings = async (): Promise<SettingsView> => {
+  const view = async (): Promise<SettingsView> => {
     const keys = await secrets.list()
 
     const {
@@ -89,6 +89,10 @@ export function createAppHandlers({
     return result
   }
 
+  // Queued behind key and model changes, so the keys and the models come from one state. Inside a
+  // mutation, call view() instead: waiting on the queue there would wait on itself.
+  const getSettings = (): Promise<SettingsView> => mutate(view)
+
   /** The settings once every queued key and model change is saved. */
   const settled = async (): Promise<Settings> => {
     await pending.catch(() => {})
@@ -127,14 +131,14 @@ export function createAppHandlers({
       return mutate(async () => {
         await secrets.rename(ref, name)
 
-        return getSettings()
+        return view()
       })
     },
     replaceKey({ ref, key }) {
       return mutate(async () => {
         await secrets.replace(ref, key)
 
-        return getSettings()
+        return view()
       })
     },
     deleteKey({ ref, replacement }) {
@@ -169,7 +173,7 @@ export function createAppHandlers({
         await secrets.delete(ref)
         deleted.set(ref, { before, after })
 
-        return getSettings()
+        return view()
       })
     },
     restoreKey({ ref }) {
@@ -195,7 +199,7 @@ export function createAppHandlers({
 
         deleted.delete(ref)
 
-        return getSettings()
+        return view()
       })
     },
     saveModelConfig({ role, config }) {
@@ -209,7 +213,7 @@ export function createAppHandlers({
 
         await settings.update((current) => ({ models: { ...current.models, [role]: config } }))
 
-        return getSettings()
+        return view()
       })
     },
     async saveHotkeys({ hotkeys: next }) {

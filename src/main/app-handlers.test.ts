@@ -777,6 +777,32 @@ test('concurrent model saves and deletes cannot persist a reference to a deleted
   }
 })
 
+test('a settings read waits for a key and model change that is still saving', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'openyap-settings-pending-'))
+
+  try {
+    const { handlers } = await keyTestEnvironment(directory)
+
+    const key = await handlers.addKey({
+      name: 'Key',
+      key: 'key-value-1234',
+      provider: 'gateway',
+      baseUrl: null,
+    })
+
+    const config = { provider: 'gateway', baseUrl: null, keyRef: key.ref, model: 'model' } as const
+    const saving = handlers.saveModelConfig({ role: 'cleanup', config })
+    const view = await handlers.getSettings(undefined)
+
+    await saving
+
+    expect(view.models.cleanup).toEqual(config)
+    expect(view.keys.map(({ ref }) => ref)).toEqual([key.ref])
+  } finally {
+    await rm(directory, { recursive: true, force: true })
+  }
+})
+
 test('prompt and transcription tests use saved models, unsaved prompt and dictionary, and record no usage', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'openyap-prompt-test-'))
 
