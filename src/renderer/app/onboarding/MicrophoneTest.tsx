@@ -42,6 +42,8 @@ export function MicrophoneTest() {
         await context.resume()
         if (!active) return
 
+        setError('')
+
         const data = new Uint8Array(analyser.fftSize)
 
         timer = setInterval(

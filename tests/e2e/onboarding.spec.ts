@@ -47,6 +47,11 @@ test('onboarding detects permission changes live and requires a key and model be
       const getUserMedia = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices)
 
       navigator.mediaDevices.getUserMedia = async (constraints) => {
+        if (Reflect.get(window, 'onboardingMicrophoneFails')) {
+          Reflect.set(window, 'onboardingMicrophoneFails', false)
+          throw new DOMException('Could not start audio source', 'NotReadableError')
+        }
+
         const stream = await getUserMedia(constraints)
 
         Reflect.set(window, 'onboardingMicrophoneTracks', stream.getTracks())
@@ -93,6 +98,18 @@ test('onboarding detects permission changes live and requires a key and model be
     await expect.poll(() => microphone(page)).toBe('ended')
     await setHidden(page, false)
     await expect.poll(() => microphone(page)).toBe('live')
+
+    // A start that fails shows an error, and the next start that works clears it.
+    const startError = page.getByText('The microphone could not start.', { exact: false })
+
+    await setHidden(page, true)
+    await page.evaluate(() => Reflect.set(window, 'onboardingMicrophoneFails', true))
+    await setHidden(page, false)
+    await expect(startError).toBeVisible()
+    await setHidden(page, true)
+    await setHidden(page, false)
+    await expect.poll(() => microphone(page)).toBe('live')
+    await expect(startError).toBeHidden()
     await page.getByRole('button', { name: 'Continue', exact: true }).click()
     await expect.poll(() => microphone(page)).toBe('ended')
 
