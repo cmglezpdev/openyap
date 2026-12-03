@@ -599,6 +599,76 @@ test('a key can be replaced without checking when its server cannot list models'
   }
 })
 
+test('an edit during a key check drops that check', async () => {
+  const userData = await temporaryUserData()
+  let held = Promise.resolve()
+  let release = (): void => undefined
+
+  const hold = () => {
+    held = new Promise((resolve) => {
+      release = resolve
+    })
+  }
+
+  const server = await providerServer('openai-compatible', { beforeModels: () => held })
+  const app = await launch(userData)
+
+  try {
+    const page = await windowByTitle(app, 'OpenYap')
+
+    await configureCompatible(page, server.url, 'first-fixture-key-1111')
+    await navigate(page, 'API keys')
+    await page.getByRole('button', { name: 'Add key', exact: true }).click()
+
+    const form = page.getByRole('region', { name: 'New key' })
+    const add = form.getByRole('button', { name: 'Add key', exact: true })
+
+    await form.getByRole('button', { name: 'OpenAI-compatible' }).click()
+    await form.getByLabel('Name', { exact: true }).fill('Held')
+    await form.getByLabel('API key', { exact: true }).fill('held-fixture-key-2222')
+    await form.getByLabel('Base URL', { exact: true }).fill(server.url)
+    hold()
+    await add.click()
+    await expect(form.getByRole('button', { name: 'Checking key…' })).toBeDisabled()
+    await form.getByLabel('Name', { exact: true }).fill('Edited')
+    await expect(add).toBeEnabled()
+    release()
+    await add.click()
+    await expect(form).toHaveCount(0)
+
+    const names = (await storedKeys(page)).map((key) => key.name)
+
+    expect(names).toContain('Edited')
+    expect(names).not.toContain('Held')
+
+    await page.getByRole('button', { name: 'Actions for E2E key' }).click()
+    await page.getByRole('menuitem', { name: 'Replace key…' }).click()
+
+    const dialog = page.getByRole('dialog')
+    const replace = dialog.getByRole('button', { name: 'Replace', exact: true })
+
+    await dialog.getByLabel('New key', { exact: true }).fill('replacement-fixture-key-3333')
+    hold()
+    await replace.click()
+    await expect(dialog.getByRole('button', { name: 'Checking key…' })).toBeDisabled()
+    await dialog.getByLabel('New key', { exact: true }).fill('replacement-fixture-key-4444')
+    await expect(replace).toBeEnabled()
+    release()
+    await replace.click()
+    await expect(dialog).toHaveCount(0)
+    await expect(page.getByText('E2E key now ends in 4444')).toBeVisible()
+    await expect(page.getByText('E2E key now ends in 3333')).toHaveCount(0)
+
+    expect(await storedKeys(page)).toEqual(
+      expect.arrayContaining([expect.objectContaining({ name: 'E2E key', lastFour: '4444' })]),
+    )
+  } finally {
+    release()
+    await cleanup(app, userData)
+    await server.close()
+  }
+})
+
 test('an unreadable stored key is shown, is not offered, and can be deleted', async () => {
   const userData = await temporaryUserData()
 

@@ -76,6 +76,14 @@ export function KeyForm({
     if (first) inputs[first].current?.focus()
   }
 
+  // An edit drops the check in flight, so that check cannot store the text it started with.
+  function edited() {
+    if (phase === 'storing') return
+
+    attempt.current++
+    setPhase('idle')
+  }
+
   async function submit(check = true) {
     if (phase === 'checking' || phase === 'storing' || (!check && phase !== 'unverified')) return
 
@@ -146,8 +154,7 @@ export function KeyForm({
           aria-invalid={Boolean(problem)}
           aria-describedby={problem ? `${id}-${name}-problem` : undefined}
           onChange={(event) => {
-            if (phase === 'unverified') setPhase('idle')
-
+            edited()
             setValues({ ...values, [name]: event.target.value })
             setProblems({ ...problems, [name]: undefined })
           }}
@@ -178,8 +185,7 @@ export function KeyForm({
           onValueChange={([next]) => {
             if (!next) return
 
-            if (phase === 'unverified') setPhase('idle')
-
+            edited()
             setProvider(providerKind.parse(next))
             setProblems({})
           }}

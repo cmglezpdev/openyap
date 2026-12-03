@@ -145,11 +145,11 @@ export function ReplaceKeyDialog({ target, onClose }: { target: Key; onClose: ()
   const [secret, setSecret] = useState('')
   const [problem, setProblem] = useState('')
   const [phase, setPhase] = useState<'idle' | 'checking' | 'unverified' | 'storing'>('idle')
-  const closed = useRef(false)
+  const attempt = useRef(0)
   const input = useRef<HTMLInputElement>(null)
 
   function show(shown: boolean) {
-    if (!shown) closed.current = true
+    if (!shown) attempt.current++
 
     setOpen(shown)
   }
@@ -170,14 +170,16 @@ export function ReplaceKeyDialog({ target, onClose }: { target: Key; onClose: ()
 
     setProblem('')
 
+    const mine = ++attempt.current
+
     if (check) {
       setPhase('checking')
 
       const source = sourceOf(target)
       const problem = source && (await keyProblem(source, parsed.data))
 
-      // A check that answers after Cancel must not replace the key.
-      if (closed.current) return
+      // A check that answers after Cancel or after an edit must not replace the key.
+      if (attempt.current !== mine) return
 
       if (problem) {
         setPhase(rejected(problem) ? 'idle' : 'unverified')
@@ -245,7 +247,10 @@ export function ReplaceKeyDialog({ target, onClose }: { target: Key; onClose: ()
                 aria-invalid={Boolean(problem)}
                 aria-describedby={problem ? 'replace-key-problem' : undefined}
                 onChange={(event) => {
-                  if (phase === 'unverified') setPhase('idle')
+                  if (phase !== 'storing') {
+                    attempt.current++
+                    setPhase('idle')
+                  }
 
                   setSecret(event.target.value)
                   setProblem('')
