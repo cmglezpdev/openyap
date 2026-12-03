@@ -10,9 +10,9 @@ import type { KeyRef } from '@shared/settings'
 import { atomicWrite } from '@main/storage/atomic-write'
 
 export type Cipher = {
-  isAvailable(): boolean
-  encrypt(plain: string): Buffer
-  decrypt(data: Buffer): string
+  isAvailable(): Promise<boolean>
+  encrypt(plain: string): Promise<Buffer>
+  decrypt(data: Buffer): Promise<string>
 }
 
 export type SecretStore = ReturnType<typeof createSecretStore>
@@ -69,14 +69,14 @@ export function createSecretStore({ directory, cipher }: { directory: string; ci
     return result
   }
 
-  const seal = (key: string, binding: KeyBinding) => ({
-    sealed: cipher.encrypt(JSON.stringify({ key, binding })).toString('base64'),
+  const seal = async (key: string, binding: KeyBinding) => ({
+    sealed: (await cipher.encrypt(JSON.stringify({ key, binding }))).toString('base64'),
     lastFour: key.slice(-4),
     binding,
   })
 
-  function unseal(data: string): { key: string; binding: KeyBinding | null } {
-    const plain = cipher.decrypt(Buffer.from(data, 'base64'))
+  async function unseal(data: string): Promise<{ key: string; binding: KeyBinding | null }> {
+    const plain = await cipher.decrypt(Buffer.from(data, 'base64'))
 
     try {
       return payload.parse(JSON.parse(plain))
@@ -136,7 +136,7 @@ export function createSecretStore({ directory, cipher }: { directory: string; ci
       details?: { name: string; baseUrl: string | null },
     ): Promise<KeyRef> {
       return serialize(async (current) => {
-        if (!cipher.isAvailable()) throw new Error('Secure key storage is unavailable')
+        if (!(await cipher.isAvailable())) throw new Error('Secure key storage is unavailable')
 
         const name = keyName.parse(details?.name ?? unique(current, defaultName(binding)))
 
@@ -147,7 +147,7 @@ export function createSecretStore({ directory, cipher }: { directory: string; ci
 
         try {
           entry = {
-            ...seal(key, binding),
+            ...(await seal(key, binding)),
             name,
             baseUrl: details
               ? (details.baseUrl?.trim().replace(/\/+$/, '') ?? null)
@@ -176,10 +176,10 @@ export function createSecretStore({ directory, cipher }: { directory: string; ci
 
         if (!keyMatches(shown, source)) refuse(shown)
 
-        let opened: ReturnType<typeof unseal>
+        let opened: Awaited<ReturnType<typeof unseal>>
 
         try {
-          opened = unseal(
+          opened = await unseal(
             typeof entry === 'string' ? entry : 'sealed' in entry ? entry.sealed : entry.ciphertext,
           )
         } catch {
@@ -217,12 +217,12 @@ export function createSecretStore({ directory, cipher }: { directory: string; ci
           if (!binding) continue
 
           try {
-            const opened = unseal(legacy.ciphertext)
+            const opened = await unseal(legacy.ciphertext)
 
             // An entry sealed before keeps its own binding, so a file edited to look legacy cannot move the key.
             current[ref] = {
               ...metadata.partial().parse(legacy),
-              ...seal(opened.key, opened.binding ?? binding),
+              ...(await seal(opened.key, opened.binding ?? binding)),
             }
           } catch {
             // Unreadable keys remain replaceable.
@@ -242,7 +242,7 @@ export function createSecretStore({ directory, cipher }: { directory: string; ci
             let suffix: string | null = null
 
             try {
-              suffix = unseal(entry).key.slice(-4)
+              suffix = (await unseal(entry)).key.slice(-4)
             } catch {
               /* Keep unreadable keys visible. */
             }
@@ -313,23 +313,23 @@ export function createSecretStore({ directory, cipher }: { directory: string; ci
         const entry = current[ref]
 
         if (!entry || typeof entry === 'string') throw new Error('Stored key is missing')
-        if (!cipher.isAvailable()) throw new Error('Secure key storage is unavailable')
+        if (!(await cipher.isAvailable())) throw new Error('Secure key storage is unavailable')
 
         // Read the sealed binding, never trust the editable display binding for replacement.
         let binding: KeyBinding | null
 
         try {
-          binding = unseal('sealed' in entry ? entry.sealed : entry.ciphertext).binding
+          binding = (await unseal('sealed' in entry ? entry.sealed : entry.ciphertext)).binding
         } catch {
           throw new Error('Stored key cannot be read. Delete it and add it again.')
         }
 
         if (!binding) refuse(null)
 
-        let sealed: ReturnType<typeof seal>
+        let sealed: Awaited<ReturnType<typeof seal>>
 
         try {
-          sealed = seal(key, binding)
+          sealed = await seal(key, binding)
         } catch {
           throw new Error('Could not encrypt key')
         }

@@ -57,7 +57,7 @@ test('unavailable encryption refuses to add a key with no plaintext fallback', a
   try {
     const store = createSecretStore({
       directory,
-      cipher: { ...testCipher(), isAvailable: () => false },
+      cipher: { ...testCipher(), isAvailable: async () => false },
     })
 
     await expect(store.add('do-not-store-me', { provider: 'gateway' })).rejects.toThrow(
@@ -84,7 +84,7 @@ test('listing new keys never decrypts and legacy unreadable keys do not hide hea
     await writeFile(
       join(directory, 'secrets.json'),
       JSON.stringify({
-        [first]: cipher.encrypt('legacy-1234').toString('base64'),
+        [first]: (await cipher.encrypt('legacy-1234')).toString('base64'),
         [broken]: Buffer.from('unreadable').toString('base64'),
       }),
     )
@@ -93,7 +93,7 @@ test('listing new keys never decrypts and legacy unreadable keys do not hide hea
 
     const checkingCipher = {
       ...cipher,
-      decrypt(data: Buffer) {
+      async decrypt(data: Buffer) {
         decryptions++
 
         return cipher.decrypt(data)
@@ -120,7 +120,7 @@ test('listing new keys never decrypts and legacy unreadable keys do not hide hea
       directory,
       cipher: {
         ...cipher,
-        decrypt() {
+        async decrypt() {
           throw new Error('Unavailable')
         },
       },
@@ -146,7 +146,7 @@ test('a stored key refuses another provider or origin before decrypting', async 
       directory,
       cipher: {
         ...cipher,
-        decrypt(data) {
+        async decrypt(data) {
           decryptions++
 
           return cipher.decrypt(data)
@@ -190,9 +190,9 @@ test('startup binds legacy keys to transcription first and leaves unused keys un
     await writeFile(
       join(directory, 'secrets.json'),
       JSON.stringify({
-        [ref]: cipher.encrypt('used-1234').toString('base64'),
+        [ref]: (await cipher.encrypt('used-1234')).toString('base64'),
         [unused]: {
-          ciphertext: cipher.encrypt('unused-5678').toString('base64'),
+          ciphertext: (await cipher.encrypt('unused-5678')).toString('base64'),
           lastFour: '5678',
         },
       }),
@@ -311,7 +311,7 @@ test.each([
     try {
       await writeFile(
         file,
-        JSON.stringify({ [ref]: legacy(cipher.encrypt('legacy-1234').toString('base64')) }),
+        JSON.stringify({ [ref]: legacy((await cipher.encrypt('legacy-1234')).toString('base64')) }),
       )
 
       const before = createSecretStore({ directory, cipher })
@@ -376,7 +376,7 @@ test('a key that cannot be rewritten at startup still works in this run', async 
   try {
     await writeFile(
       join(directory, 'secrets.json'),
-      JSON.stringify({ [ref]: cipher.encrypt('legacy-1234').toString('base64') }),
+      JSON.stringify({ [ref]: (await cipher.encrypt('legacy-1234')).toString('base64') }),
     )
 
     const store = createSecretStore({ directory, cipher })
@@ -457,8 +457,10 @@ test('startup migrates display metadata once using saved paths and unique provid
     throw new Error('Missing fixture ref')
 
   try {
-    const encrypted = (binding: unknown) => ({
-      sealed: cipher.encrypt(JSON.stringify({ key: 'test-key-1234', binding })).toString('base64'),
+    const encrypted = async (binding: unknown) => ({
+      sealed: (await cipher.encrypt(JSON.stringify({ key: 'test-key-1234', binding }))).toString(
+        'base64',
+      ),
       lastFour: '1234',
       binding,
     })
@@ -468,13 +470,22 @@ test('startup migrates display metadata once using saved paths and unique provid
     await writeFile(
       file,
       JSON.stringify({
-        [first]: encrypted({ provider: 'gateway' }),
-        [second]: encrypted({ provider: 'gateway' }),
-        [third]: encrypted({ provider: 'gateway' }),
-        [customRef]: encrypted({ provider: 'openai-compatible', origin: 'https://custom.example' }),
-        [openaiRef]: encrypted({ provider: 'openai-compatible', origin: 'https://api.openai.com' }),
-        [unused]: encrypted({ provider: 'openai-compatible', origin: 'https://unused.example' }),
-        [unknown]: cipher.encrypt('unbound-1234').toString('base64'),
+        [first]: await encrypted({ provider: 'gateway' }),
+        [second]: await encrypted({ provider: 'gateway' }),
+        [third]: await encrypted({ provider: 'gateway' }),
+        [customRef]: await encrypted({
+          provider: 'openai-compatible',
+          origin: 'https://custom.example',
+        }),
+        [openaiRef]: await encrypted({
+          provider: 'openai-compatible',
+          origin: 'https://api.openai.com',
+        }),
+        [unused]: await encrypted({
+          provider: 'openai-compatible',
+          origin: 'https://unused.example',
+        }),
+        [unknown]: (await cipher.encrypt('unbound-1234')).toString('base64'),
       }),
     )
 
@@ -582,7 +593,9 @@ test('keys of a host longer than a key name migrate to unique names that can be 
   }
 
   const entry = {
-    sealed: cipher.encrypt(JSON.stringify({ key: 'test-key-1234', binding })).toString('base64'),
+    sealed: (await cipher.encrypt(JSON.stringify({ key: 'test-key-1234', binding }))).toString(
+      'base64',
+    ),
     lastFour: '1234',
     binding,
   }
