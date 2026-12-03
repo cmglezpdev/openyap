@@ -4,6 +4,7 @@ import { Shell } from './Shell'
 import { Page } from './components/page'
 import { Alert, AlertAction, AlertDescription } from './components/ui/alert'
 import { Button } from './components/ui/button'
+import { Toaster } from './components/ui/sonner'
 import { Onboarding } from './onboarding/Onboarding'
 import { usePermissions } from './onboarding/use-permissions'
 import { appPage } from '@shared/app-ipc'
@@ -82,42 +83,39 @@ export function App() {
   )
 
   // Losing the permission later must not take history or an unsaved draft away.
-  if (showPages)
-    return (
-      <Shell page={page}>
-        {(accessibility === 'denied' || alert) && (
-          <div className="space-y-2 px-(--gutter) pt-1 pb-2">
-            {accessibility === 'denied' && (
-              <Alert role="status">
-                <AlertDescription>
-                  OpenYap cannot paste without Accessibility permission. Your dictations stay in
-                  History, where you can copy them.
-                </AlertDescription>
-                <AlertAction>
-                  <Button variant="secondary" onClick={requestAccessibility}>
-                    Allow Accessibility
-                  </Button>
-                </AlertAction>
-              </Alert>
-            )}
-            {alert}
-          </div>
-        )}
-        {appPage.options.map((name) => {
-          const Content = pages[name]
+  const content = showPages ? (
+    <Shell page={page}>
+      {(accessibility === 'denied' || alert) && (
+        <div className="space-y-2 px-(--gutter) pt-1 pb-2">
+          {accessibility === 'denied' && (
+            <Alert role="status">
+              <AlertDescription>
+                OpenYap cannot paste without Accessibility permission. Your dictations stay in
+                History, where you can copy them.
+              </AlertDescription>
+              <AlertAction>
+                <Button variant="secondary" onClick={requestAccessibility}>
+                  Allow Accessibility
+                </Button>
+              </AlertAction>
+            </Alert>
+          )}
+          {alert}
+        </div>
+      )}
+      {appPage.options.map((name) => {
+        const Content = pages[name]
 
-          return (
-            visited.has(name) && (
-              <Page key={name} active={page === name}>
-                <Content />
-              </Page>
-            )
+        return (
+          visited.has(name) && (
+            <Page key={name} active={page === name}>
+              <Content />
+            </Page>
           )
-        })}
-      </Shell>
-    )
-
-  return settings ? (
+        )
+      })}
+    </Shell>
+  ) : settings ? (
     <Onboarding
       settings={settings}
       permissions={permissions}
@@ -128,5 +126,13 @@ export function App() {
     />
   ) : (
     <main>{alert}</main>
+  )
+
+  // Setup keeps Continue and Skip at the bottom right, where a toast would take their clicks.
+  return (
+    <>
+      {content}
+      <Toaster offset={showPages ? undefined : { bottom: 96 }} />
+    </>
   )
 }

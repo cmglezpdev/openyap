@@ -79,6 +79,18 @@ test('a first run adds a named key, chooses both models, deletes the key with un
     await expect(shown(page).getByRole('radio', { name: /^whisper-1/ })).toBeChecked()
     expect(await models(page)).toEqual(['whisper-1', null])
 
+    // A toast over the setup footer would take the clicks meant for Continue and Skip.
+    const chosen = page.locator('[data-sonner-toast]', { hasText: 'Speech to text uses whisper-1' })
+    const footer = page.locator('.onboarding footer')
+
+    await expect
+      .poll(async () => {
+        const [toast, bar] = await Promise.all([chosen.boundingBox(), footer.boundingBox()])
+
+        return toast && bar ? toast.y + toast.height <= bar.y : false
+      })
+      .toBe(true)
+
     await page.getByRole('button', { name: 'Continue', exact: true }).click()
     await page.getByRole('button', { name: 'Skip for now', exact: true }).click()
     await navigate(page, 'Cleanup')
