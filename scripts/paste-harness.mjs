@@ -4,6 +4,7 @@ import { basename, join, resolve } from 'node:path'
 import { promisify } from 'node:util'
 import { _electron, expect } from '@playwright/test'
 import { providerServer } from '../src/main/providers/test-server.ts'
+import { openMainWindow } from '../tests/e2e/helpers.ts'
 
 const exec = promisify(execFile)
 
@@ -78,6 +79,8 @@ export async function harness(kind = 'textedit', providerOptions = {}, { configu
 
     if ((await app.evaluate(({ app }) => app.getPath('userData'))) !== userData)
       throw new Error('App data isolation failed')
+
+    await openMainWindow(app)
 
     savedClipboard = await app.evaluate(async ({ clipboard }) =>
       Promise.all(

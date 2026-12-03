@@ -14,13 +14,12 @@ import { openDatabase } from './storage/database'
 import { createUsage } from './storage/usage'
 import { createHistory } from './storage/history'
 import { createSettingsStore } from './storage/settings'
-import { startInBackground } from './windows/background'
 import { createPill, loadPill } from './windows/pill'
 import { createMainWindow } from './windows/main'
 import { installPermissions } from './permissions'
 import { createTray } from './windows/tray'
 
-startInBackground()
+app.dock?.hide()
 
 void app.whenReady().then(async () => {
   if (!app.isPackaged) app.dock?.setIcon(join(app.getAppPath(), 'resources/icon.png'))
@@ -85,7 +84,7 @@ void app.whenReady().then(async () => {
 
   app.once('before-quit', historyManagement.flush)
 
-  createTray({ dictation, toggle, open: main.open })
+  createTray({ dictation, toggle, main })
   loadPill(pill)
 
   registerAppIpc(
@@ -125,7 +124,6 @@ void app.whenReady().then(async () => {
   history.subscribe(usageChanged)
   history.subscribe(historyChanged)
   actions.subscribe(historyChanged)
-  main.open()
 
   app.on('activate', () => {
     main.open()

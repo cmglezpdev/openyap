@@ -1,5 +1,5 @@
 import { join } from 'node:path'
-import { BrowserWindow, screen } from 'electron'
+import { app, BrowserWindow, screen } from 'electron'
 import type { Settings } from '@shared/settings'
 import { background, showOverlay } from './background'
 import { pillBoundsFromAnchor, pillPosition, pillSize, sizeStep } from './position'
@@ -47,6 +47,12 @@ export function createPill(settings: Settings): BrowserWindow {
   })
 
   pill.once('ready-to-show', () => {
+    if (process.env.OPENYAP_PERF === '1') {
+      process.stdout.write(`OPENYAP_READY_TO_SHOW ${Date.now()}\n`, () => app.quit())
+
+      return
+    }
+
     showOverlay(pill)
   })
 

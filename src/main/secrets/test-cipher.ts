@@ -6,15 +6,15 @@ export function testCipher(): Cipher {
   const key = randomBytes(32)
 
   return {
-    isAvailable: () => true,
-    encrypt(plain) {
+    isAvailable: async () => true,
+    async encrypt(plain) {
       const iv = randomBytes(12)
       const cipher = createCipheriv('aes-256-gcm', key, iv)
       const sealed = Buffer.concat([cipher.update(plain, 'utf8'), cipher.final()])
 
       return Buffer.concat([iv, cipher.getAuthTag(), sealed])
     },
-    decrypt(data) {
+    async decrypt(data) {
       const decipher = createDecipheriv('aes-256-gcm', key, data.subarray(0, 12))
 
       decipher.setAuthTag(data.subarray(12, 28))

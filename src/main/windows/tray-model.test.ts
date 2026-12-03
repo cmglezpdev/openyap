@@ -6,7 +6,7 @@ const base = { id: sessionId.parse('11111111-1111-1111-1111-111111111111'), seq:
 
 describe('tray menu', () => {
   it('offers stable navigation and quit items at rest', () => {
-    expect(trayModel([])).toEqual([
+    expect(trayModel([], false)).toEqual([
       { id: 'toggle', label: 'Start Dictation', enabled: true },
       { id: 'analytics', label: 'Analytics', enabled: true },
       { id: 'history', label: 'History', enabled: true },
@@ -16,14 +16,19 @@ describe('tray menu', () => {
     ])
   })
 
+  it('offers to hide the main window while it is visible', () => {
+    expect(trayModel([], true)).toContainEqual({ id: 'hide', label: 'Hide OpenYap', enabled: true })
+    expect(trayModel([], true).map((item) => item.id)).not.toContain('open')
+  })
+
   it('shows recording and processing from the pill presentation', () => {
-    expect(trayModel([{ ...base, state: 'recording' }]).slice(0, 2)).toEqual([
+    expect(trayModel([{ ...base, state: 'recording' }], false).slice(0, 2)).toEqual([
       { id: 'toggle', label: 'Stop Dictation', enabled: true },
       { id: 'status', label: 'Recording…', enabled: false },
     ])
 
     expect(
-      trayModel([{ ...base, state: 'cleaning', audioPath: 'a', rawText: 'hi' }]).slice(0, 2),
+      trayModel([{ ...base, state: 'cleaning', audioPath: 'a', rawText: 'hi' }], false).slice(0, 2),
     ).toEqual([
       { id: 'toggle', label: 'Start Dictation', enabled: true },
       { id: 'status', label: 'Cleaning up…', enabled: false },

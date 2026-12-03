@@ -8,7 +8,7 @@ import {
   restoreClipboard,
   saveClipboard,
 } from '../tests/e2e/provider-helpers.ts'
-import { windowByTitle } from '../tests/e2e/helpers.ts'
+import { openMainWindow, windowByTitle } from '../tests/e2e/helpers.ts'
 
 const userData = await realpath(await mkdtemp(join(tmpdir(), 'openyap-perf-pill-')))
 const env = { ...process.env, OPENYAP_PLATFORM: 'clipboard-only' }
@@ -46,6 +46,8 @@ try {
 
   if ((await app.evaluate(({ app }) => app.getPath('userData'))) !== userData)
     throw new Error('userData isolation failed')
+
+  await openMainWindow(app)
 
   let pill
   const deadline = Date.now() + 10000
