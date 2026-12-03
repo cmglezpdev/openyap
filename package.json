@@ -5,7 +5,7 @@
   "description": "An open source macOS dictation app",
   "license": "MIT",
   "main": "./out/main/index.js",
-  "packageManager": "pnpm@11.23.0",
+  "packageManager": "pnpm@12.25.1",
   "engines": {
     "node": "26.x"
   },
