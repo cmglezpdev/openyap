@@ -26,7 +26,7 @@ try {
 const timeoutMs = 10_000
 const limitMs = 1500
 const marker = 'OPENYAP_READY_TO_SHOW '
-const env = { ...process.env, OPENYAP_PERF: '1' }
+const env = { ...process.env, OPENYAP_PERF: '1', OPENYAP_BACKGROUND: '1' }
 
 delete env.ELECTRON_RUN_AS_NODE
 delete env.ELECTRON_RENDERER_URL
@@ -103,7 +103,9 @@ async function measure() {
   return result
 }
 
-console.log(`Process spawn to ready-to-show, built app, ${count} runs, limit ${limitMs} ms`)
+console.log(
+  `Process spawn to dashboard ready-to-show, built app, ${count} runs, limit ${limitMs} ms`,
+)
 
 const times = []
 let failures = 0

@@ -52,14 +52,11 @@ export async function launch(
   return app
 }
 
-// OpenYap starts with only the pill. Activating the app, as relaunching it from Finder does, opens the main window.
-// Activation is repeated until startup has registered its handler, and it only shows a window that already exists.
+// Wait for the dashboard opened by process startup without synthesizing an activation.
 export async function openMainWindow(app: ElectronApplication): Promise<void> {
   await expect
     .poll(() =>
-      app.evaluate(({ app, BrowserWindow }) => {
-        app.emit('activate')
-
+      app.evaluate(({ BrowserWindow }) => {
         return BrowserWindow.getAllWindows().some((window) => window.getTitle() === 'OpenYap')
       }),
     )

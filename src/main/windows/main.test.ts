@@ -240,8 +240,14 @@ test('closing again while full screen is still ending hides the window, and leav
   expect(window.visible).toBe(true)
 })
 
-test('visibility listeners follow the window as it opens, hides, and closes for good', () => {
+test('visibility listeners follow the window even when native show and hide events are absent', () => {
   const { main, window } = loaded()
+  const emit = window.emit.bind(window)
+
+  vi.spyOn(window, 'emit').mockImplementation((event, ...args) =>
+    event === 'show' || event === 'hide' ? false : emit(event, ...args),
+  )
+
   const seen: boolean[] = []
 
   main.onVisibility(() => seen.push(main.visible()))

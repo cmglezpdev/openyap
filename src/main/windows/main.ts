@@ -43,7 +43,10 @@ export function createMainWindow(resumeHotkeys: () => void, settings?: SettingsS
       hiding = false
       if (!loaded) pending = page ?? pending
       else if (page) sendApp(window, 'navigate', page)
-      if (ready) showWindow(window)
+      if (ready) {
+        showWindow(window)
+        visibilityChanged()
+      }
 
       return
     }
@@ -102,10 +105,14 @@ export function createMainWindow(resumeHotkeys: () => void, settings?: SettingsS
 
       event.preventDefault()
       resumeHotkeys()
+
       if (created.isFullScreen()) {
         hiding = true
         created.setFullScreen(false)
-      } else created.hide()
+      } else {
+        created.hide()
+        visibilityChanged()
+      }
     })
 
     created.on('leave-full-screen', () => {
@@ -113,6 +120,7 @@ export function createMainWindow(resumeHotkeys: () => void, settings?: SettingsS
 
       hiding = false
       created.hide()
+      visibilityChanged()
     })
 
     created.webContents.once('did-finish-load', () => {
@@ -138,7 +146,15 @@ export function createMainWindow(resumeHotkeys: () => void, settings?: SettingsS
 
     created.once('ready-to-show', () => {
       ready = true
+
+      if (process.env.OPENYAP_PERF === '1') {
+        process.stdout.write(`OPENYAP_READY_TO_SHOW ${Date.now()}\n`, () => app.quit())
+
+        return
+      }
+
       showWindow(created)
+      visibilityChanged()
     })
 
     const loadFailed = (error: unknown): void => {

@@ -125,6 +125,8 @@ void app.whenReady().then(async () => {
   history.subscribe(historyChanged)
   actions.subscribe(historyChanged)
 
+  main.open()
+
   app.on('activate', () => {
     main.open()
   })
