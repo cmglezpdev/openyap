@@ -313,6 +313,25 @@ test('permissions are optional, while a missing model keeps setup open', async (
     await expect(
       page.getByRole('button', { name: 'First dictation Locked', exact: true }),
     ).toBeDisabled()
+
+    // A link to a page setup has no step for leaves no hash behind.
+    await page.evaluate(() => {
+      location.hash = 'dictionary'
+    })
+
+    await expect.poll(() => page.evaluate(() => location.hash)).toBe('')
+
+    // A window that opens on a page, such as after a renderer crash, starts setup on its step.
+    await page.evaluate(() => history.replaceState(null, '', '#cleanup'))
+    await page.reload()
+    await expect(page.getByRole('heading', { name: 'Models', exact: true })).toBeVisible()
+
+    await expect(page.getByRole('tab', { name: 'Cleanup, optional', exact: true })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    )
+
+    expect(await page.evaluate(() => location.hash)).toBe('')
   } finally {
     await cleanup(app, userData)
   }

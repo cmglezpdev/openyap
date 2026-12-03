@@ -119,18 +119,23 @@ export function Onboarding({
 
   useEffect(() => {
     const open = () => {
+      if (!location.hash) return
+
       const page = appPage.safeParse(location.hash.slice(1)).data
       const next = page && pageSteps[page]
+
+      // Without the hash, the same link changes it again next time, also for pages setup has no step for.
+      history.replaceState(null, '', location.pathname + location.search)
 
       if (!next) return
 
       if (page === 'speech' || page === 'cleanup') setModels(page)
 
       setStep(next)
-      // Without the hash, the same link changes it again next time.
-      history.replaceState(null, '', location.pathname + location.search)
     }
 
+    // A window can open on a page, such as after a renderer crash, so setup starts on its step.
+    open()
     window.addEventListener('hashchange', open)
 
     return () => window.removeEventListener('hashchange', open)
