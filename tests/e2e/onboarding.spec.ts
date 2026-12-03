@@ -66,7 +66,27 @@ test('onboarding detects permission changes live and requires a key and model be
 
     await expect(checklist.getByRole('button', { name: 'Microphone Not asked' })).toBeVisible()
     await expect(checklist.getByRole('button', { name: 'First dictation Locked' })).toBeDisabled()
+
+    // A failed request shows its error, and the next request that works clears it.
+    await app.evaluate(({ ipcMain }) => {
+      ipcMain.removeHandler('openyap:app:requestMicrophone')
+
+      ipcMain.handle('openyap:app:requestMicrophone', () => ({
+        ok: false,
+        error: 'Microphone request failed',
+      }))
+    })
+
     await page.getByRole('button', { name: 'Allow microphone', exact: true }).click()
+    await expect(page.getByRole('alert')).toHaveText('Microphone request failed')
+
+    await app.evaluate(({ ipcMain }) => {
+      ipcMain.removeHandler('openyap:app:requestMicrophone')
+      ipcMain.handle('openyap:app:requestMicrophone', () => ({ ok: true, value: false }))
+    })
+
+    await page.getByRole('button', { name: 'Allow microphone', exact: true }).click()
+    await expect(page.getByRole('alert')).toHaveCount(0)
 
     await app.evaluate(() => {
       process.env.OPENYAP_MICROPHONE = 'denied'

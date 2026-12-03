@@ -141,6 +141,7 @@ export function Onboarding({
 
   async function requestMicrophone() {
     setWaiting('microphone')
+    setError('')
 
     try {
       const reply = await window.openyapApp.requestMicrophone()
@@ -416,6 +417,7 @@ export function Onboarding({
                 disabled={!ready}
                 onClick={() => {
                   textarea.current?.focus()
+                  setError('')
 
                   void window.openyapApp
                     .toggleDictation()
