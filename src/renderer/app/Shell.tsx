@@ -27,7 +27,6 @@ import {
 } from '@/components/ui/sidebar'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { Kbd } from '@/components/ui/kbd'
-import { Toaster } from '@/components/ui/sonner'
 import { useSettings } from '@/settings-context'
 import { toast } from 'sonner'
 
@@ -249,7 +248,6 @@ export function Shell({ page, children }: { page: AppPage | null; children: Reac
             <PageActionsSlot value={actions}>{children}</PageActionsSlot>
           </div>
         </SidebarInset>
-        <Toaster />
       </SidebarProvider>
     </TooltipProvider>
   )

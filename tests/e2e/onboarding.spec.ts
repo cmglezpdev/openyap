@@ -183,7 +183,19 @@ test('onboarding detects permission changes live and requires a key and model be
     await form.getByLabel('API key', { exact: true }).fill('onboarding-fixture-5678')
     await form.getByLabel('Base URL', { exact: true }).fill(server.url)
     await form.getByRole('button', { name: 'Add key', exact: true }).click()
-    await page.getByRole('button', { name: 'Actions for Cleanup key' }).click()
+
+    // Deleting an unused key offers its only way back in a toast, which setup must show.
+    const actions = page.getByRole('button', { name: 'Actions for Cleanup key' })
+
+    await actions.click()
+    await page.getByRole('menuitem', { name: 'Delete' }).click()
+    await expect(actions).toHaveCount(0)
+
+    const deleted = page.locator('[data-sonner-toast]', { hasText: 'Cleanup key deleted' })
+
+    await expect(deleted).toBeVisible()
+    await deleted.getByRole('button', { name: 'Undo' }).click()
+    await actions.click()
     await page.getByRole('menuitem', { name: 'Use for Cleanup' }).click()
     await expect(page.getByRole('heading', { name: 'Models', exact: true })).toBeVisible()
 
