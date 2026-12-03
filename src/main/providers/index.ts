@@ -97,12 +97,22 @@ function parseModels(value: unknown, gateway: boolean): ModelInfo[] {
   })
 }
 
+class KeyRefused extends Error {
+  constructor(
+    status: number,
+    readonly body: string,
+  ) {
+    super(`The provider rejected this API key (HTTP ${status})`)
+  }
+}
+
 async function withTimeout<T>(
   label: string,
   operation: (fetchModels: typeof fetch) => Promise<T>,
 ): Promise<T> {
   const signal = AbortSignal.timeout(10_000)
   let status: number | undefined
+  let refusal = ''
 
   try {
     return await operation(async (input, init) => {
@@ -111,7 +121,9 @@ async function withTimeout<T>(
       status = response.status
 
       if (!response.ok) {
-        await response.body?.cancel()
+        if (status === 401 || status === 403) refusal = await response.text()
+        else await response.body?.cancel()
+
         throw new Error(`${label} failed`)
       }
 
@@ -119,8 +131,7 @@ async function withTimeout<T>(
     })
   } catch {
     if (signal.aborted) throw new Error(`${label} timed out after 10 seconds`)
-    if (status === 401 || status === 403)
-      throw new Error(`The provider rejected this API key (HTTP ${status})`)
+    if (status === 401 || status === 403) throw new KeyRefused(status, refusal)
 
     throw new Error(`${label} failed${status === undefined ? '' : ` (HTTP ${status})`}`)
   }
@@ -146,8 +157,11 @@ export const providers: Providers = {
       languageModel: (id) => chat.languageModel(id),
       listModels,
       // An OpenAI-compatible server lists its models only for a key it accepts.
+      // OpenAI also refuses a restricted key that it accepts but that may not list models, and names the missing scopes.
       async checkKey() {
-        await listModels()
+        await listModels().catch((error: unknown) => {
+          if (!(error instanceof KeyRefused && /missing scopes/i.test(error.body))) throw error
+        })
       },
     }
   },

@@ -374,6 +374,23 @@ test.each(['gateway', 'openai-compatible'] as const)(
   },
 )
 
+test('a key check passes for a restricted OpenAI key that may not list models', async () => {
+  const server = await providerServer('openai-compatible', {
+    acceptedKey: 'accepted-key-1234',
+    modelListing: 'missing-scope',
+  })
+
+  try {
+    const client = (apiKey: string) =>
+      providers['openai-compatible']({ apiKey, baseUrl: server.url })
+
+    await expect(client('accepted-key-1234').checkKey()).resolves.toBeUndefined()
+    await expect(client('random-letters').checkKey()).rejects.toThrow('rejected this API key')
+  } finally {
+    await server.close()
+  }
+})
+
 test('the gateway lists its public models for any key, so only the key check proves a key', async () => {
   const server = await providerServer('gateway', { acceptedKey: 'accepted-key-1234' })
 

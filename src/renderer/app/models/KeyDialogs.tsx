@@ -138,7 +138,14 @@ export function ReplaceKeyDialog({ target, onClose }: { target: Key; onClose: ()
   const [secret, setSecret] = useState('')
   const [problem, setProblem] = useState('')
   const [busy, setBusy] = useState(false)
+  const closed = useRef(false)
   const input = useRef<HTMLInputElement>(null)
+
+  function show(shown: boolean) {
+    if (!shown) closed.current = true
+
+    setOpen(shown)
+  }
 
   async function submit(event: FormEvent) {
     event.preventDefault()
@@ -156,6 +163,9 @@ export function ReplaceKeyDialog({ target, onClose }: { target: Key; onClose: ()
 
     const source = sourceOf(target)
     const problem = source && (await keyProblem(source, parsed.data))
+
+    // A check that answers after Cancel must not replace the key.
+    if (closed.current) return
 
     if (problem) {
       setBusy(false)
@@ -185,7 +195,7 @@ export function ReplaceKeyDialog({ target, onClose }: { target: Key; onClose: ()
   return (
     <Dialog
       open={open}
-      onOpenChange={setOpen}
+      onOpenChange={show}
       onOpenChangeComplete={(shown) => {
         if (!shown) onClose()
       }}
@@ -227,7 +237,7 @@ export function ReplaceKeyDialog({ target, onClose }: { target: Key; onClose: ()
             </Field>
           </DialogBody>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setOpen(false)}>
+            <Button variant="outline" onClick={() => show(false)}>
               Cancel
             </Button>
             <Button type="submit" disabled={busy}>

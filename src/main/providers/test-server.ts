@@ -25,6 +25,8 @@ export async function providerServer(
     transcriptions?: { text: string; delayMs: number }[]
     /** Answers 401 to any other key. The gateway catalog stays public, as on Vercel. */
     acceptedKey?: string
+    /** Answers the model listing as OpenAI does for a restricted key that may not list models. */
+    modelListing?: 'missing-scope'
   } = {},
 ) {
   const requests: ProviderRequest[] = []
@@ -63,6 +65,22 @@ export async function providerServer(
 
       response.end(
         JSON.stringify({ error: { message: 'Invalid key', type: 'authentication_error' } }),
+      )
+
+      return
+    }
+
+    if (options.modelListing === 'missing-scope' && path.endsWith('/models')) {
+      response.statusCode = 401
+
+      response.end(
+        JSON.stringify({
+          error: {
+            message:
+              'You have insufficient permissions for this operation. Missing scopes: api.model.read.',
+            type: 'invalid_request_error',
+          },
+        }),
       )
 
       return

@@ -1,4 +1,4 @@
-import { useId, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import type { FormEvent, ReactNode, RefObject } from 'react'
 import { ShieldCheck } from 'lucide-react'
 import { baseUrl, keyName, keySecret, providerKind } from '@shared/settings'
@@ -52,6 +52,15 @@ export function KeyForm({
   const [values, setValues] = useState<Values>({ name: '', url: '', secret: '' })
   const [problems, setProblems] = useState<Problems>({})
   const [busy, setBusy] = useState(false)
+  const attempt = useRef(0)
+
+  // A check that answers after the form closed must not store its key.
+  useEffect(
+    () => () => {
+      attempt.current++
+    },
+    [],
+  )
 
   const inputs: Record<keyof Values, RefObject<HTMLInputElement | null>> = {
     name: useRef(null),
@@ -76,8 +85,11 @@ export function KeyForm({
 
     setBusy(true)
 
+    const mine = ++attempt.current
     const source = { provider, baseUrl: provider === 'gateway' ? null : values.url }
     const problem = await keyProblem(source, values.secret)
+
+    if (attempt.current !== mine) return
 
     if (problem) {
       setBusy(false)
@@ -183,7 +195,15 @@ export function KeyForm({
           Encrypted with the macOS Keychain
         </span>
         {onCancel && (
-          <Button variant="ghost" size="sm" onClick={onCancel}>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => {
+              attempt.current++
+              setBusy(false)
+              onCancel()
+            }}
+          >
             Cancel
           </Button>
         )}

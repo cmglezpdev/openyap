@@ -122,11 +122,12 @@ test('a first run adds a named key, chooses both models, deletes the key with un
     await undo(page, 'Cleanup is off')
     await expect.poll(() => models(page)).toEqual(['whisper-1', 'cleanup-model'])
 
+    // One request checks the key when it is added, and one lists the models for both pages.
     expect(
       server.requests
         .filter(({ path }) => path === '/models')
         .map(({ headers }) => headers.authorization),
-    ).toEqual(['Bearer models-fixture-key-4321'])
+    ).toEqual(['Bearer models-fixture-key-4321', 'Bearer models-fixture-key-4321'])
 
     await navigate(page, 'API keys')
 
