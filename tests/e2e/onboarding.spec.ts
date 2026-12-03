@@ -168,9 +168,33 @@ test('onboarding detects permission changes live and requires a key and model be
       await expect(page.getByRole('heading', { name: 'Models', exact: true })).toBeVisible()
     }
 
+    // The key step adds a second key, and sending it to Cleanup opens the Cleanup tab.
+    await checklist.getByRole('button', { name: 'API key Done' }).click()
+
+    const add = page.getByRole('button', { name: 'Add key', exact: true })
+
+    await expect(add).toBeVisible()
+    await add.click()
+
+    const form = page.getByRole('region', { name: 'New key' })
+
+    await form.getByRole('button', { name: 'OpenAI-compatible', exact: true }).click()
+    await form.getByLabel('Name', { exact: true }).fill('Cleanup key')
+    await form.getByLabel('API key', { exact: true }).fill('onboarding-fixture-5678')
+    await form.getByLabel('Base URL', { exact: true }).fill(server.url)
+    await form.getByRole('button', { name: 'Add key', exact: true }).click()
+    await page.getByRole('button', { name: 'Actions for Cleanup key' }).click()
+    await page.getByRole('menuitem', { name: 'Use for Cleanup' }).click()
     await expect(page.getByRole('heading', { name: 'Models', exact: true })).toBeVisible()
-    await page.getByRole('tab', { name: 'Cleanup, optional', exact: true }).click()
+
+    const cleanupTab = page.getByRole('tab', { name: 'Cleanup, optional', exact: true })
+
+    await expect(cleanupTab).toHaveAttribute('aria-selected', 'true')
     await page.getByRole('radio', { name: 'Cleanup, Other, No price listed', exact: true }).click()
+    await page.getByRole('tab', { name: 'Speech to text', exact: true }).click()
+    await checklist.getByRole('button', { name: 'API key Done' }).click()
+    await page.getByRole('link', { name: 'Open Cleanup' }).click()
+    await expect(cleanupTab).toHaveAttribute('aria-selected', 'true')
     await page.getByRole('button', { name: 'Continue', exact: true }).click()
     await expect(page.getByLabel('Your first dictation')).toBeVisible()
     await expect(page.getByRole('button', { name: 'Finish setup', exact: true })).toBeDisabled()

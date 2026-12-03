@@ -23,7 +23,7 @@ import { KeyForm } from '@/models/KeyForm'
 import { KeysPage } from '@/models/KeysPage'
 import { SpeechPage } from '@/models/SpeechPage'
 import { CleanupPage } from '@/models/CleanupPage'
-import { Page } from '@/components/page'
+import { Page, PageActionsSlot } from '@/components/page'
 import { MicrophoneTest } from './MicrophoneTest'
 import { steps, stepStatuses } from './steps'
 import type { OnboardingStep } from './steps'
@@ -100,6 +100,10 @@ export function Onboarding({
   const [waiting, setWaiting] = useState<'microphone' | null>(null)
   const [error, setError] = useState('')
   const [text, setText] = useState('')
+  // The models tab outlives the step, so a link to Cleanup opens its tab.
+  const [models, setModels] = useState<'speech' | 'cleanup'>('speech')
+  // Where the embedded Keys page puts its Add key button.
+  const [actions, setActions] = useState<HTMLElement | null>(null)
   const textarea = useRef<HTMLTextAreaElement>(null)
 
   const status = stepStatuses({
@@ -119,6 +123,8 @@ export function Onboarding({
       const next = page && pageSteps[page]
 
       if (!next) return
+
+      if (page === 'speech' || page === 'cleanup') setModels(page)
 
       setStep(next)
       // Without the hash, the same link changes it again next time.
@@ -329,13 +335,18 @@ export function Onboarding({
               <SetupText>An API key is required. Add one from your provider to continue.</SetupText>
               {settings.keys.length > 0 && (
                 <>
-                  <Badge variant="done">
-                    <Check />
-                    API key saved
-                  </Badge>
-                  <Page active>
-                    <KeysPage />
-                  </Page>
+                  <div className="flex items-center justify-between gap-2">
+                    <Badge variant="done">
+                      <Check />
+                      API key saved
+                    </Badge>
+                    <div ref={setActions} className="flex gap-2" />
+                  </div>
+                  <PageActionsSlot value={actions}>
+                    <Page active>
+                      <KeysPage />
+                    </Page>
+                  </PageActionsSlot>
                 </>
               )}
               {settings.keys.length === 0 && (
@@ -351,7 +362,12 @@ export function Onboarding({
             <>
               <SetupText>Choose a speech to text model to continue. Cleanup is optional.</SetupText>
               <Page active>
-                <Tabs defaultValue="speech">
+                <Tabs
+                  value={models}
+                  onValueChange={(value) => {
+                    if (value === 'speech' || value === 'cleanup') setModels(value)
+                  }}
+                >
                   <TabsList variant="segmented" aria-label="Setup models">
                     <TabsTrigger value="speech">Speech to text</TabsTrigger>
                     <TabsTrigger value="cleanup">Cleanup, optional</TabsTrigger>
