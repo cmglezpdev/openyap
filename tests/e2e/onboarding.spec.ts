@@ -276,6 +276,13 @@ test('permissions are optional, while a missing model keeps setup open', async (
     const page = await windowByTitle(app, 'OpenYap')
 
     await intro(page)
+
+    // System Settings cannot lift a restriction, so setup offers no button for it.
+    await expect(
+      page.getByText('The administrator of this Mac blocks the microphone', { exact: false }),
+    ).toBeVisible()
+
+    await expect(page.getByRole('button', { name: 'Open Microphone settings' })).toHaveCount(0)
     await page.getByRole('button', { name: 'Continue', exact: true }).click()
     await page.getByRole('button', { name: 'Continue', exact: true }).click()
     await expect(page.getByRole('heading', { name: 'API key', exact: true })).toBeVisible()

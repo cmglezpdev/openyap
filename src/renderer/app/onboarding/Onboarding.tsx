@@ -284,6 +284,11 @@ export function Onboarding({
               </SetupHero>
               {permissions.microphone === 'granted' ? (
                 <MicrophoneTest />
+              ) : permissions.microphone === 'restricted' ? (
+                <SetupText>
+                  The administrator of this Mac blocks the microphone, and System Settings cannot
+                  change that. Ask them to allow it.
+                </SetupText>
               ) : (
                 <>
                   <SetupText>

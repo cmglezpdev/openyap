@@ -79,6 +79,8 @@ export async function requestMicrophone(): Promise<boolean> {
   if (process.platform !== 'darwin') return true
   if (getMicrophone() === 'not-determined') return systemPreferences.askForMediaAccess('microphone')
   if (getMicrophone() === 'granted') return true
+  // An administrator sets a restricted status, and System Settings cannot change it.
+  if (getMicrophone() === 'restricted') return false
 
   await shell.openExternal(
     'x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone',
