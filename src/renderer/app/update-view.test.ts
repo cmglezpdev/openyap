@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import type { UpdateState } from '@shared/update'
-import { downloadProgress, updateButtonView, updateTooltip } from './update-view'
+import {
+  downloadProgress,
+  shouldCloseSidebarPeek,
+  updateButtonView,
+  updateTooltip,
+} from './update-view'
 
 const release = { version: '0.1.1', notes: [] }
 
@@ -67,9 +72,43 @@ describe('update button presentation', () => {
     expect(downloadProgress(42_000_000, 115_000_000)).toEqual({
       value: (42 / 115) * 100,
       text: '42 of 115 MB',
+      announcement: 'Downloaded 25%',
     })
 
-    expect(downloadProgress(0, 0).value).toBeNull()
     expect(downloadProgress(120, 115).value).toBe(100)
   })
+
+  it.each([
+    [0, 'Downloaded 0%'],
+    [24, 'Downloaded 0%'],
+    [25, 'Downloaded 25%'],
+    [74, 'Downloaded 50%'],
+    [99, 'Downloaded 75%'],
+    [100, 'Downloaded 100%'],
+  ])('announces each quarter of the download, %i of 100', (received, announcement) => {
+    expect(downloadProgress(received, 100).announcement).toBe(announcement)
+  })
+
+  it.each([0, 42_000_000])(
+    'omits byte progress while the total is unknown, received %i',
+    (received) => {
+      expect(downloadProgress(received, 0)).toEqual({ value: null, text: null, announcement: null })
+    },
+  )
+
+  it.each([
+    [false, false, false, true],
+    [true, false, false, false],
+    [false, true, false, false],
+    [false, false, true, false],
+    [true, true, false, false],
+    [true, false, true, false],
+    [false, true, true, false],
+    [true, true, true, false],
+  ])(
+    'closes the sidebar peek only after pointer, popover and focus leave: %j, %j, %j',
+    (pointerInside, popoverOpen, focusVisible, close) => {
+      expect(shouldCloseSidebarPeek({ pointerInside, popoverOpen, focusVisible })).toBe(close)
+    },
+  )
 })

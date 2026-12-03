@@ -51,8 +51,12 @@ export function UpdateButton({ onOpenChange }: { onOpenChange(open: boolean): vo
 
   if (!view.popover)
     return (
-      <Tooltip>
-        <TooltipTrigger render={trigger} onPointerEnter={() => setNow(Date.now())} />
+      <Tooltip
+        onOpenChange={(open) => {
+          if (open) setNow(Date.now())
+        }}
+      >
+        <TooltipTrigger render={trigger} />
         <TooltipContent side="right">
           {updateTooltip(state, version, confirmed, now)}
         </TooltipContent>
@@ -76,7 +80,9 @@ function UpdatePopover({
   const triggerId = useId()
 
   useEffect(() => {
-    onOpenChange(open)
+    if (!open) return
+
+    onOpenChange(true)
 
     return () => onOpenChange(false)
   }, [open, onOpenChange])
@@ -102,7 +108,14 @@ function UpdatePopover({
         delay={200}
         closeDelay={250}
         render={trigger}
-        onFocus={() => {
+        onFocus={({ relatedTarget }) => {
+          // Closing with Escape hands focus back from the popup, and that must not reopen it.
+          if (
+            relatedTarget instanceof Element &&
+            relatedTarget.closest('[data-slot="popover-content"]')
+          )
+            return
+
           setOpen(true)
         }}
       />
@@ -123,9 +136,9 @@ function UpdatePopover({
         {progress && (
           <>
             <Progress aria-label="Update download" value={progress.value} />
-            <UpdateDownloadLabel>
+            <UpdateDownloadLabel announcement={progress.announcement}>
               <span>Downloading</span>
-              <span>{progress.text}</span>
+              {progress.text && <span>{progress.text}</span>}
             </UpdateDownloadLabel>
           </>
         )}

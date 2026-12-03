@@ -30,6 +30,7 @@ import { Kbd } from '@/components/ui/kbd'
 import { useSettings } from '@/settings-context'
 import { toast } from 'sonner'
 import { UpdateButton } from '@/UpdateButton'
+import { shouldCloseSidebarPeek } from '@/update-view'
 
 type AppPage = AppEventPayload<'navigate'>
 
@@ -127,25 +128,43 @@ export function Shell({ page, children }: { page: AppPage | null; children: Reac
   const [actions, setActions] = useState<HTMLElement | null>(null)
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const updateOpen = useRef(false)
+  const pointerInside = useRef(false)
   const nav = useRef<HTMLElement>(null)
   const trigger = useRef<HTMLButtonElement>(null)
   const { label: title, description } = pages[page ?? 'history']
 
-  const updatePopoverChanged = useCallback((value: boolean) => {
-    updateOpen.current = value
-    clearTimeout(timer.current)
-    if (!value && !nav.current?.querySelector(':focus-visible'))
-      timer.current = setTimeout(() => setPeek(false), 220)
+  const canClosePeek = useCallback(() => {
+    return shouldCloseSidebarPeek({
+      pointerInside: pointerInside.current,
+      popoverOpen: updateOpen.current,
+      focusVisible: Boolean(nav.current?.querySelector(':focus-visible')),
+    })
   }, [])
 
-  function later(value: boolean, delay: number) {
-    clearTimeout(timer.current)
-    timer.current = setTimeout(() => setPeek(value), delay)
-  }
+  const later = useCallback(
+    (value: boolean, delay: number) => {
+      clearTimeout(timer.current)
+
+      timer.current = setTimeout(() => {
+        if (value || canClosePeek()) setPeek(value)
+      }, delay)
+    },
+    [canClosePeek],
+  )
+
+  const updatePopoverChanged = useCallback(
+    (value: boolean) => {
+      updateOpen.current = value
+      if (value) clearTimeout(timer.current)
+      else if (canClosePeek()) later(false, 220)
+    },
+    [canClosePeek, later],
+  )
 
   // A focused link must stay visible. A link that only a pointer clicked must not hold the peek open.
   function leave() {
-    if (!updateOpen.current && !nav.current?.querySelector(':focus-visible')) later(false, 220)
+    pointerInside.current = false
+    if (canClosePeek()) later(false, 220)
   }
 
   function pin(value: boolean) {
@@ -202,9 +221,16 @@ export function Shell({ page, children }: { page: AppPage | null; children: Reac
             {open ? 'Hide sidebar' : 'Pin sidebar'} <Kbd>{mac ? '⌘B' : 'Ctrl+B'}</Kbd>
           </TooltipContent>
         </Tooltip>
-        <SidebarEdge onPointerEnter={() => later(true, 60)} onPointerLeave={leave} />
+        <SidebarEdge
+          onPointerEnter={() => {
+            pointerInside.current = true
+            later(true, 60)
+          }}
+          onPointerLeave={leave}
+        />
         <Sidebar
           onPointerEnter={() => {
+            pointerInside.current = true
             clearTimeout(timer.current)
             if (!open) setPeek(true)
           }}
@@ -214,7 +240,11 @@ export function Shell({ page, children }: { page: AppPage | null; children: Reac
             if (!open) setPeek(true)
           }}
           onBlurCapture={(event) => {
-            if (!updateOpen.current && !event.currentTarget.contains(event.relatedTarget))
+            if (
+              !pointerInside.current &&
+              !updateOpen.current &&
+              !event.currentTarget.contains(event.relatedTarget)
+            )
               later(false, 0)
           }}
         >

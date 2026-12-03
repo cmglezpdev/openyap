@@ -262,6 +262,16 @@ test('a keyboard and pointer can reach the changelog while the sidebar is peekin
     await page.keyboard.press('Tab')
     await page.keyboard.press('Tab')
     await expect(popup.getByRole('button', { name: 'Update and restart' })).toBeFocused()
+    await page.keyboard.press('Escape')
+    await expect(popup).toBeHidden()
+
+    await page.evaluate(
+      () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+    )
+
+    await expect(popup).toBeHidden()
+    await update.focus()
+    await expect(popup).toBeVisible()
   } finally {
     await cleanup(app, userData)
   }

@@ -42,8 +42,26 @@ export function updateTooltip(
 }
 
 export function downloadProgress(received: number, total: number) {
+  if (total <= 0) return { value: null, text: null, announcement: null }
+
+  const value = Math.min(100, (received / total) * 100)
+
   return {
-    value: total > 0 ? Math.min(100, (received / total) * 100) : null,
+    value,
     text: `${(received / 1_000_000).toFixed(0)} of ${(total / 1_000_000).toFixed(0)} MB`,
+    // A screen reader hears each quarter, not every chunk.
+    announcement: `Downloaded ${Math.floor(value / 25) * 25}%`,
   }
+}
+
+export function shouldCloseSidebarPeek({
+  pointerInside,
+  popoverOpen,
+  focusVisible,
+}: {
+  pointerInside: boolean
+  popoverOpen: boolean
+  focusVisible: boolean
+}) {
+  return !pointerInside && !popoverOpen && !focusVisible
 }

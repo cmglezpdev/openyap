@@ -14,9 +14,9 @@ export function UpdateIconButton({
   return (
     <Button
       {...props}
-      variant="ghost"
+      variant="sidebar-ghost"
       size="icon-sm"
-      className="relative hover:bg-sidebar-accent aria-expanded:bg-sidebar-accent"
+      className="relative"
     >
       <RotateCw
         aria-hidden="true"
@@ -68,10 +68,16 @@ export function UpdateStatus({ children }: ComponentProps<'p'>) {
   )
 }
 
-export function UpdateDownloadLabel({ children }: ComponentProps<'div'>) {
+export function UpdateDownloadLabel({
+  announcement,
+  children,
+}: ComponentProps<'div'> & { announcement: string | null }) {
   return (
     <div className="flex items-center justify-between text-sm text-muted-foreground tabular-nums">
       {children}
+      <span role="status" className="sr-only">
+        {announcement}
+      </span>
     </div>
   )
 }
