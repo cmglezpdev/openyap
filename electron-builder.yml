@@ -28,3 +28,7 @@ mac:
   extendInfo:
     NSMicrophoneUsageDescription: OpenYap records your voice while you dictate.
 afterPack: scripts/sign-mac.mjs
+# electron-builder writes latest-mac.yml for electron-updater. The app reads it from the newest published release.
+publish:
+  provider: generic
+  url: https://github.com/cmglezpdev/openyap/releases/latest/download

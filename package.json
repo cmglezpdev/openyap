@@ -12,7 +12,7 @@
   "scripts": {
     "dev": "node scripts/build-helper.mjs && electron-vite dev",
     "build": "node scripts/build-helper.mjs && electron-vite build",
-    "dist": "pnpm build && electron-builder --mac",
+    "dist": "pnpm build && electron-builder --mac --publish never",
     "icons": "env -u ELECTRON_RUN_AS_NODE electron scripts/build-icons.mjs",
     "lint": "oxlint . && prettier --check .",
     "format": "prettier --write . && oxlint --fix . && prettier --write .",
@@ -40,6 +40,7 @@
     "cmdk": "1.1.1",
     "cn": "0.5.2",
     "date-fns": "4.1.0",
+    "electron-updater": "6.8.11",
     "lucide-react": "1.82.0",
     "react": "19.3.1",
     "react-day-picker": "10.0.2",
