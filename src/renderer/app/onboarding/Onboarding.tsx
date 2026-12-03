@@ -1,6 +1,7 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { AudioLines, BookOpen, Check, KeyRound, Mic, Sparkles } from 'lucide-react'
-import type { SettingsView } from '@shared/app-ipc'
+import { appPage } from '@shared/app-ipc'
+import type { AppEventPayload, SettingsView } from '@shared/app-ipc'
 import { defaultHotkeys, formatShortcut } from '@shared/hotkeys'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
@@ -19,6 +20,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Textarea } from '@/components/ui/textarea'
 import { Field, FieldLabel } from '@/components/ui/field'
 import { KeyForm } from '@/models/KeyForm'
+import { KeysPage } from '@/models/KeysPage'
 import { SpeechPage } from '@/models/SpeechPage'
 import { CleanupPage } from '@/models/CleanupPage'
 import { Page } from '@/components/page'
@@ -26,6 +28,13 @@ import { MicrophoneTest } from './MicrophoneTest'
 import { steps, stepStatuses } from './steps'
 import type { OnboardingStep } from './steps'
 import type { Permissions } from './use-permissions'
+
+// The pages embedded in setup link to app pages, such as Manage keys. Setup opens the matching step instead.
+const pageSteps: Partial<Record<AppEventPayload<'navigate'>, OnboardingStep>> = {
+  keys: 'key',
+  speech: 'models',
+  cleanup: 'models',
+}
 
 const intros = [
   {
@@ -96,6 +105,23 @@ export function Onboarding({
   const ready = status.try !== 'Locked'
   const current = steps.find(({ id }) => id === step)
   const hotkeys = settings.hotkeys ?? defaultHotkeys
+
+  useEffect(() => {
+    const open = () => {
+      const page = appPage.safeParse(location.hash.slice(1)).data
+      const next = page && pageSteps[page]
+
+      if (!next) return
+
+      setStep(next)
+      // Without the hash, the same link changes it again next time.
+      history.replaceState(null, '', location.pathname + location.search)
+    }
+
+    window.addEventListener('hashchange', open)
+
+    return () => window.removeEventListener('hashchange', open)
+  }, [])
 
   const shortcut = (kind: 'toggle' | 'hold') =>
     hotkeys[kind] ? formatShortcut(hotkeys[kind]) : 'Not set'
@@ -296,10 +322,15 @@ export function Onboarding({
             <>
               <SetupText>An API key is required. Add one from your provider to continue.</SetupText>
               {settings.keys.length > 0 && (
-                <Badge variant="done">
-                  <Check />
-                  API key saved
-                </Badge>
+                <>
+                  <Badge variant="done">
+                    <Check />
+                    API key saved
+                  </Badge>
+                  <Page active>
+                    <KeysPage />
+                  </Page>
+                </>
               )}
               {settings.keys.length === 0 && (
                 <Card className="max-w-xl">

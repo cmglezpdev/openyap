@@ -477,6 +477,7 @@ test('an unreadable stored key is shown, is not offered, and can be deleted', as
 
     await page.keyboard.press('Escape')
     await configureCompatible(page, server.url, 'replacement-fixture-1234', ['Transcription'])
+    await navigate(page, 'Speech to text')
     await expect(hero(page).getByRole('button', { name: /^Key: E2E key/ })).toBeVisible()
     await navigate(page, 'API keys')
     await expect(shown(page).getByText('Delete it and add it again.')).toBeVisible()

@@ -6,6 +6,23 @@ import { providerServer } from '@main/providers/test-server'
 import { navigate } from './p8-helpers'
 import { configureCompatible, restoreClipboard, saveClipboard } from './provider-helpers'
 
+// The readyState of the microphone tracks the test opened last, such as 'live' or 'ended'.
+const microphone = (page: Page) =>
+  page.evaluate(() => {
+    const tracks: unknown = Reflect.get(window, 'onboardingMicrophoneTracks')
+
+    return Array.isArray(tracks)
+      ? [...new Set(tracks.map((track: MediaStreamTrack) => track.readyState))].join()
+      : ''
+  })
+
+// Background runs never hide the page, so the test sets what a hidden window reports.
+const setHidden = (page: Page, hidden: boolean) =>
+  page.evaluate((value) => {
+    Object.defineProperty(document, 'hidden', { configurable: true, get: () => value })
+    document.dispatchEvent(new Event('visibilitychange'))
+  }, hidden)
+
 async function intro(page: Page) {
   await expect(page.getByRole('heading', { name: 'Talk, and it types.' })).toBeVisible()
   await page.getByRole('tab', { name: 'Your own key', exact: true }).click()
@@ -71,23 +88,13 @@ test('onboarding detects permission changes live and requires a key and model be
       )
       .not.toBe('0')
 
+    // Closing the window hides it, and the microphone must not stay open behind it.
+    await setHidden(page, true)
+    await expect.poll(() => microphone(page)).toBe('ended')
+    await setHidden(page, false)
+    await expect.poll(() => microphone(page)).toBe('live')
     await page.getByRole('button', { name: 'Continue', exact: true }).click()
-
-    await expect
-      .poll(() =>
-        page.evaluate(() => {
-          const tracks = Reflect.get(window, 'onboardingMicrophoneTracks')
-
-          return (
-            Array.isArray(tracks) &&
-            tracks.length > 0 &&
-            tracks.every(
-              (track) => track instanceof MediaStreamTrack && track.readyState === 'ended',
-            )
-          )
-        }),
-      )
-      .toBe(true)
+    await expect.poll(() => microphone(page)).toBe('ended')
 
     await page.getByRole('button', { name: 'Allow Accessibility', exact: true }).click()
     await expect(checklist.getByRole('button', { name: 'Accessibility Waiting' })).toBeVisible()
@@ -114,6 +121,17 @@ test('onboarding detects permission changes live and requires a key and model be
       .click()
 
     await expect(checklist.getByRole('button', { name: 'Models Done' })).toBeVisible()
+
+    // Manage keys opens the key step, and its links lead back, more than once.
+    for (let round = 0; round < 2; round++) {
+      await page.getByRole('button', { name: /^Key: Onboarding key/ }).click()
+      await page.getByRole('option', { name: 'Manage keys' }).click()
+      await expect(page.getByRole('heading', { name: 'API key', exact: true })).toBeVisible()
+      await expect(page.getByRole('button', { name: 'Actions for Onboarding key' })).toBeVisible()
+      await page.getByRole('link', { name: 'Open Speech to text' }).click()
+      await expect(page.getByRole('heading', { name: 'Models', exact: true })).toBeVisible()
+    }
+
     await expect(page.getByRole('heading', { name: 'Models', exact: true })).toBeVisible()
     await page.getByRole('tab', { name: 'Cleanup, optional', exact: true }).click()
     await page.getByRole('radio', { name: 'Cleanup, Other, No price listed', exact: true }).click()

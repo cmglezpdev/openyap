@@ -1,13 +1,23 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 import { Progress, ProgressLabel } from '@/components/ui/progress'
 import { SetupText } from '@/components/ui/setup'
 import { reducedMotion } from '@/lib/motion'
 
+const subscribe = (change: () => void) => {
+  document.addEventListener('visibilitychange', change)
+
+  return () => document.removeEventListener('visibilitychange', change)
+}
+
 export function MicrophoneTest() {
   const [level, setLevel] = useState(0)
   const [error, setError] = useState('')
+  // Closing the window only hides it, so the test must release the microphone itself.
+  const hidden = useSyncExternalStore(subscribe, () => document.hidden)
 
   useEffect(() => {
+    if (hidden) return
+
     let active = true
     let stream: MediaStream | undefined
     let context: AudioContext | undefined
@@ -59,8 +69,9 @@ export function MicrophoneTest() {
       clearInterval(timer)
       stream?.getTracks().forEach((track) => track.stop())
       void context?.close()
+      setLevel(0)
     }
-  }, [])
+  }, [hidden])
 
   return (
     <div className="space-y-3">

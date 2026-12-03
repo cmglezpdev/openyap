@@ -70,7 +70,7 @@ export function App() {
   }, [])
 
   useEffect(() => {
-    if (configured !== null && !hashPage()) location.hash = configured ? 'history' : 'speech'
+    if (configured && !hashPage()) location.hash = 'history'
   }, [configured])
 
   const problem = error || settingsError
