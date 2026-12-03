@@ -1,0 +1,33 @@
+# Changelog
+
+## 0.1.0 (2026-12-03)
+
+
+### Features
+
+* **analytics:** record provider usage in createPipeline and add the analytics page ([#27](https://github.com/cmglezpdev/openyap/issues/27)) ([75b3fba](https://github.com/cmglezpdev/openyap/commit/75b3fba322fe413c209a626e559fd2e9740cb6f4))
+* **app:** first-run onboarding and open the dashboard at launch ([#37](https://github.com/cmglezpdev/openyap/issues/37)) ([08cb68d](https://github.com/cmglezpdev/openyap/commit/08cb68d5e49996f48948eaf5e1f8c6ddecab1ef0))
+* **app:** rebuild Analytics, Dictionary, models, API keys and Settings ([#33](https://github.com/cmglezpdev/openyap/issues/33)) ([cd79481](https://github.com/cmglezpdev/openyap/commit/cd7948109dde9b0559cc52a6cdf2fdb1b0dff347))
+* **delivery:** paste dictated text at the cursor with createDeliverer and the macOS helper ([#10](https://github.com/cmglezpdev/openyap/issues/10)) ([e6d91a7](https://github.com/cmglezpdev/openyap/commit/e6d91a7ca9a88b37b773403a6b43dcecf7c924e8))
+* **dictation:** add createDictation, the session core with ordered delivery ([#2](https://github.com/cmglezpdev/openyap/issues/2)) ([e4b6529](https://github.com/cmglezpdev/openyap/commit/e4b652937cdb4af9869bf61bc5c4a1c7e685fd6a))
+* **history:** add the tray, main window pages, and history with createHistoryActions retry ([#21](https://github.com/cmglezpdev/openyap/issues/21)) ([74676cc](https://github.com/cmglezpdev/openyap/commit/74676cc73e460f9e541643f0660c22c26308dcbb))
+* **hotkeys:** toggle and hold dictation from a helper event tap ([#11](https://github.com/cmglezpdev/openyap/issues/11)) ([9461e06](https://github.com/cmglezpdev/openyap/commit/9461e067ab089279834b85d4abdc14449926a519))
+* **icon:** add the app icon and show it in the Dock ([#16](https://github.com/cmglezpdev/openyap/issues/16)) ([9049e55](https://github.com/cmglezpdev/openyap/commit/9049e5538d6977d8e58c490d57b119409809466c))
+* **media:** pause and resume system media around recordings with createMediaControl ([#20](https://github.com/cmglezpdev/openyap/issues/20)) ([f275e67](https://github.com/cmglezpdev/openyap/commit/f275e6739a136dd6781e4ed93d365c3b1ebfd870))
+* **pill:** add the pill window with createRecorder and live audio capture ([#3](https://github.com/cmglezpdev/openyap/issues/3)) ([33e586c](https://github.com/cmglezpdev/openyap/commit/33e586c54a9afb655cc0ed4e67fc315b86156d35))
+* **pill:** black and gray design with spring pill motion and calm page transitions ([#28](https://github.com/cmglezpdev/openyap/issues/28)) ([6cd4ddd](https://github.com/cmglezpdev/openyap/commit/6cd4ddd07143622df7c75564e67bd59a07795598))
+* **pill:** hide the pill when idle and add Left, Center, Right positions ([#34](https://github.com/cmglezpdev/openyap/issues/34)) ([08e6323](https://github.com/cmglezpdev/openyap/commit/08e6323466fb88157ebabd281a1f9342c6156be0))
+* **providers:** transcribe and clean recordings with createPipeline ([#4](https://github.com/cmglezpdev/openyap/issues/4)) ([d14c793](https://github.com/cmglezpdev/openyap/commit/d14c79387bbc61e2f7d003d2126299ed26051acb))
+* **release:** ship signed macOS releases with in-app updates ([#38](https://github.com/cmglezpdev/openyap/issues/38)) ([4f5e08b](https://github.com/cmglezpdev/openyap/commit/4f5e08b5306eacc68e3f740c37507e1ca1ba2fdd))
+* **scaffold:** create the electron-vite app skeleton ([#1](https://github.com/cmglezpdev/openyap/issues/1)) ([1b038ff](https://github.com/cmglezpdev/openyap/commit/1b038ff458121fa0ee6d40a30f7eda9943344169))
+* **settings:** add initial settings configuration for enabled plugins ([d4aba25](https://github.com/cmglezpdev/openyap/commit/d4aba25a698400ae3afe2bcb7ef3b8d171373c5a))
+* **sounds:** add the Chime recording sound from OpenWhispr ([#23](https://github.com/cmglezpdev/openyap/issues/23)) ([a9a3bca](https://github.com/cmglezpdev/openyap/commit/a9a3bca869cd430a6c921fb01b7eb27cd3631307))
+* **sounds:** play a sound when recording starts and stops ([#19](https://github.com/cmglezpdev/openyap/issues/19)) ([ef29b3e](https://github.com/cmglezpdev/openyap/commit/ef29b3e904ba89684c74cc4e4838a6c6071c39ed))
+* **ui:** redesign the pill, the window shell, and HistoryPage ([#30](https://github.com/cmglezpdev/openyap/issues/30)) ([271d402](https://github.com/cmglezpdev/openyap/commit/271d402571d2d083edb8f9fcf6ebc2f3493cfe31))
+* **windows:** start with only the pill and keep OpenYap out of the Dock ([#35](https://github.com/cmglezpdev/openyap/issues/35)) ([e73c730](https://github.com/cmglezpdev/openyap/commit/e73c7302578804aef395f80c3ffa1455194db3cb))
+
+
+### Bug Fixes
+
+* **main:** use async safeStorage and one pill closed listener ([#36](https://github.com/cmglezpdev/openyap/issues/36)) ([2172a14](https://github.com/cmglezpdev/openyap/commit/2172a140dedd2e7b047375a2999af1c316e98447))
+* **pill:** size the notice popup to its message ([#12](https://github.com/cmglezpdev/openyap/issues/12)) ([cacba6f](https://github.com/cmglezpdev/openyap/commit/cacba6f79a1856489c479bef523848ba32ebb365))
