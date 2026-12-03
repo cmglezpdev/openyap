@@ -16,7 +16,7 @@ Speech to text and Cleanup each show the model in use, its key, and a list of th
 
 ## How to get to it (user POV)
 
-- Choose Speech to text, Cleanup or API keys in the sidebar. A first launch opens on Speech to text.
+- Choose Speech to text, Cleanup or API keys in the sidebar. A first launch opens the setup checklist.
 - Click the disabled pill. The main window comes forward.
 - Choose Manage keys in the key menu of a model page.
 
@@ -27,10 +27,10 @@ Preconditions:
 - `$C launch` and `$C doctor` reports `ok: true` with `configured: false`.
 - Take `providerUrl` from the `launch` or `doctor` output. Below it is `$URL`.
 
-- **Guided start.** `$C wait --text "Add a key, then choose a model below."` passes. Run `$C click --role button --name "Add a key to start"` and `$C click --role button --name "OpenAI-compatible"`.
+- **Guided start.** Run `$C click --role tab --name "Your own key"`, `$C click --role button --name "Set up OpenYap"`, and `$C click --role button --name "API key Required"`. Select OpenAI-compatible.
 - **Reject a bad URL.** Run `$C fill --label Name --value Fixture`, `$C fill --label "API key" --value "verify-fixture-key-4321"`, `$C fill --label "Base URL" --value "localhost:11434/v1"` and `$C click --role button --name "Add key"`. `$C wait --role alert --has-text "Enter a full URL starting with https://"` passes.
-- **Add key.** Run `$C fill --label "Base URL" --value "$URL"` and `$C click --role button --name "Add key"`. `$C wait --role button --name "Key: Fixture, ${URL#http://}"` passes. `$C requests` shows a `GET /models` with authorization `…4321`.
-- **Choose a model.** Run `$C click --role radio --name "whisper-1, OpenAI, No price listed"`. `$C wait --window pill --css .capsule --attr-is data-configured=true` passes and the same radio has `aria-checked=true`.
+- **Add key.** Run `$C fill --label "Base URL" --value "$URL"` and `$C click --role button --name "Add key"`. Click Continue to enter Models. The key appears in the In use region. `$C requests` shows a `GET /models` with authorization `…4321`.
+- **Choose a model.** Run `$C click --role radio --name "whisper-1, OpenAI, No price listed"`. `$C wait --window pill --css .capsule --attr-is data-configured=true` passes and the same radio has `aria-checked=true`. Click Continue, then Skip for now to open the workspace.
 - **Reuse key in Cleanup.** Run `$C click --role link --name Cleanup`. `$C wait --text "OpenYap pastes the raw transcript until you choose one."` passes with the key already shown. Run `$C click --role radio --name "Cleanup, Other, No price listed"`.
 - **Type an id.** Run `$C fill --css ".shell-page:not([hidden]) input[aria-label='Search models']" --value cleanup-x` and `$C click --role button --name "Use “cleanup-x” as the id"`. `$C settings` shows `models.cleanup.model` as `cleanup-x`. Run `$C click --css '[data-sonner-toast]:has-text("cleanup-x") button'`; it is `cleanup-model` again.
 - **Turn off cleanup.** Run `$C click --role button --name "Turn off cleanup"`. `$C settings` shows `models.cleanup` as `null` and the pill still has `data-configured=true`.

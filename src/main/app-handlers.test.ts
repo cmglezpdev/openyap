@@ -36,7 +36,14 @@ afterEach(() => {
 function createAppHandlers(
   deps: Omit<
     Parameters<typeof buildAppHandlers>[0],
-    'history' | 'historyWarning' | 'actions' | 'copyText' | 'usage' | 'historyManagement'
+    | 'history'
+    | 'historyWarning'
+    | 'actions'
+    | 'copyText'
+    | 'usage'
+    | 'historyManagement'
+    | 'microphone'
+    | 'toggleDictation'
   >,
 ) {
   const directory = mkdtempSync(join(tmpdir(), 'openyap-handler-'))
@@ -62,6 +69,8 @@ function createAppHandlers(
   })
 
   return buildAppHandlers({
+    microphone: { get: () => 'granted', request: async () => true },
+    toggleDictation() {},
     ...deps,
     history,
     historyWarning,

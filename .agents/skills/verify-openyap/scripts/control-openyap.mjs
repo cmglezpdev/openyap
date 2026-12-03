@@ -159,6 +159,7 @@ async function daemon(name, options) {
     delete env[key]
   env.OPENYAP_PLATFORM = 'clipboard-only'
   env.OPENYAP_ACCESSIBILITY = options.accessibility
+  env.OPENYAP_MICROPHONE = options.microphone
   if (options.visible) delete env.OPENYAP_BACKGROUND
   else env.OPENYAP_BACKGROUND = '1'
 
@@ -300,6 +301,7 @@ async function daemon(name, options) {
         version: process.versions.electron,
         platform: process.env.OPENYAP_PLATFORM,
         accessibility: process.env.OPENYAP_ACCESSIBILITY,
+        microphone: process.env.OPENYAP_MICROPHONE,
         background: process.env.OPENYAP_BACKGROUND === '1',
       }))
 
@@ -849,6 +851,16 @@ async function daemon(name, options) {
 
       return {}
     },
+    async 'set-microphone'(a) {
+      if (!['not-determined', 'granted', 'denied', 'restricted'].includes(a.value))
+        throw new Error('--value must be not-determined, granted, denied or restricted')
+
+      await app.evaluate((_electron, value) => {
+        process.env.OPENYAP_MICROPHONE = value
+      }, a.value)
+
+      return {}
+    },
     async 'set-accessibility'(a) {
       if (!['granted', 'denied'].includes(a.value))
         throw new Error('--value must be granted or denied')
@@ -1070,6 +1082,7 @@ const usage = `control-openyap <command> [--instance default] [flags]
   pill-layout     [--label text] [--path file.png] [--motion reduce|no-preference]   capsule dimensions, margins, dot baseline
   screenshot      --path file [--full-page]
   reload | close-window | activate | set-accessibility --value granted|denied
+  set-microphone --value not-determined|granted|denied|restricted
 `
 
 async function send(name, command, args, limit) {
@@ -1129,6 +1142,7 @@ async function launch(name, args) {
   const options = {
     visible: Boolean(args.visible),
     accessibility: args.accessibility ?? 'granted',
+    microphone: args.microphone ?? 'granted',
     provider,
     head,
   }

@@ -65,7 +65,7 @@ function TabsContent({ className, ...props }: TabsPrimitive.Panel.Props) {
     <TabsPrimitive.Panel
       data-slot="tabs-content"
       className={cn(
-        'flex-1 outline-none data-[activation-direction=left]:animate-swap data-[activation-direction=left]:[--swap-from:-18px] data-[activation-direction=right]:animate-swap data-[activation-direction=right]:[--swap-from:18px]',
+        'flex-1 outline-none data-ending-style:hidden data-[activation-direction=left]:animate-swap data-[activation-direction=left]:[--swap-from:-18px] data-[activation-direction=right]:animate-swap data-[activation-direction=right]:[--swap-from:18px]',
         className
       )}
       {...props}

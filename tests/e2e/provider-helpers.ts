@@ -134,3 +134,28 @@ export async function keyMatches(directory: string, key: string): Promise<string
 
   return matches
 }
+
+/** Page tests start from an installed workspace. First-run behavior has its own onboarding spec. */
+export async function openWorkspace(page: Page): Promise<void> {
+  await expect(
+    page
+      .getByRole('navigation', { name: 'Main', exact: true })
+      .or(page.getByRole('heading', { name: 'Talk, and it types.', exact: true })),
+  ).toBeVisible()
+
+  if (await page.getByRole('navigation', { name: 'Main', exact: true }).count()) return
+
+  await configureModels(page, { provider: 'gateway', baseUrl: null }, 'workspace-fixture-1234', {
+    transcription: 'openai/whisper-1',
+  })
+}
+
+export async function openOnboardingStep(page: Page, name: string): Promise<void> {
+  await page.getByRole('tab', { name: 'Your own key', exact: true }).click()
+  await page.getByRole('button', { name: 'Set up OpenYap', exact: true }).click()
+
+  await page
+    .getByRole('navigation', { name: 'Setup checklist' })
+    .getByRole('button', { name, exact: true })
+    .click()
+}

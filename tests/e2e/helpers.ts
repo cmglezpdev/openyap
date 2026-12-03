@@ -25,6 +25,7 @@ export async function launch(
   delete env.OPENYAP_GATEWAY_KEY
   env.OPENYAP_PLATFORM = 'clipboard-only'
   env.OPENYAP_ACCESSIBILITY = 'granted'
+  env.OPENYAP_MICROPHONE = 'granted'
   Object.assign(env, platformEnv)
   if (process.env.OPENYAP_E2E_VISIBLE === '1') delete env.OPENYAP_BACKGROUND
   else env.OPENYAP_BACKGROUND = '1'
