@@ -65,9 +65,12 @@ export function getMicrophone(): MicrophoneAccess {
   if (!app.isPackaged && process.env.OPENYAP_MICROPHONE)
     return microphoneAccess.parse(process.env.OPENYAP_MICROPHONE)
 
-  return process.platform === 'darwin'
-    ? microphoneAccess.parse(systemPreferences.getMediaAccessStatus('microphone'))
-    : 'granted'
+  if (process.platform !== 'darwin') return 'granted'
+
+  const status = systemPreferences.getMediaAccessStatus('microphone')
+
+  // An unknown status counts as not asked, so setup offers the system prompt.
+  return status === 'unknown' ? 'not-determined' : status
 }
 
 export async function requestMicrophone(): Promise<boolean> {

@@ -4,7 +4,10 @@ import type { MicrophoneAccess } from '@shared/app-ipc'
 export function usePermissions() {
   const [microphone, setMicrophone] = useState<MicrophoneAccess | null>(null)
   const [accessibility, setAccessibility] = useState<'granted' | 'denied' | null>(null)
-  const [error, setError] = useState('')
+  const [asking, setAsking] = useState(false)
+  const [readError, setReadError] = useState('')
+  // A failed request stays visible until the user retries or Accessibility is granted.
+  const [requestError, setRequestError] = useState('')
 
   useEffect(() => {
     let active = true
@@ -25,9 +28,14 @@ export function usePermissions() {
         if (mic.ok) setMicrophone(mic.value)
         if (access.ok) setAccessibility(access.value)
 
-        setError(!mic.ok ? mic.error : !access.ok ? access.error : '')
+        if (access.ok && access.value === 'granted') {
+          setAsking(false)
+          setRequestError('')
+        }
+
+        setReadError(!mic.ok ? mic.error : !access.ok ? access.error : '')
       } catch {
-        if (active) setError('Could not check permissions')
+        if (active) setReadError('Could not check permissions')
       } finally {
         pending = false
       }
@@ -53,16 +61,30 @@ export function usePermissions() {
   }, [])
 
   const requestAccessibility = useCallback(async () => {
+    setAsking(true)
+    setRequestError('')
+
     try {
       const reply = await window.openyapApp.requestAccessibility()
 
-      if (!reply.ok) setError(reply.error)
+      if (reply.ok) return
+
+      setAsking(false)
+      setRequestError(reply.error)
     } catch {
-      setError('Could not request Accessibility permission')
+      setAsking(false)
+      setRequestError('Could not request Accessibility permission')
     }
   }, [])
 
-  return { microphone, accessibility, error, requestAccessibility }
+  return {
+    microphone,
+    accessibility,
+    // True from the request until Accessibility is granted or the request fails.
+    asking,
+    error: requestError || readError,
+    requestAccessibility,
+  }
 }
 
 export type Permissions = ReturnType<typeof usePermissions>

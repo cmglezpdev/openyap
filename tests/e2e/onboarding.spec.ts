@@ -96,8 +96,44 @@ test('onboarding detects permission changes live and requires a key and model be
     await page.getByRole('button', { name: 'Continue', exact: true }).click()
     await expect.poll(() => microphone(page)).toBe('ended')
 
+    // A failed request leaves Denied, and its error outlives the next polls.
+    await app.evaluate(({ ipcMain }) => {
+      ipcMain.removeHandler('openyap:app:requestAccessibility')
+
+      ipcMain.handle('openyap:app:requestAccessibility', () => ({
+        ok: false,
+        error: 'Accessibility request failed',
+      }))
+    })
+
+    await page.getByRole('button', { name: 'Allow Accessibility', exact: true }).click()
+    await expect(page.getByRole('alert')).toHaveText('Accessibility request failed')
+    await expect(checklist.getByRole('button', { name: 'Accessibility Denied' })).toBeVisible()
+    // Permissions are polled every 500 ms.
+    await page.waitForTimeout(1500)
+    await expect(page.getByRole('alert')).toHaveText('Accessibility request failed')
+
+    await app.evaluate(({ ipcMain }) => {
+      ipcMain.removeHandler('openyap:app:requestAccessibility')
+      ipcMain.handle('openyap:app:requestAccessibility', () => ({ ok: true, value: undefined }))
+    })
+
     await page.getByRole('button', { name: 'Allow Accessibility', exact: true }).click()
     await expect(checklist.getByRole('button', { name: 'Accessibility Waiting' })).toBeVisible()
+    await expect(page.getByRole('alert')).toHaveCount(0)
+
+    await app.evaluate(() => {
+      process.env.OPENYAP_ACCESSIBILITY = 'granted'
+    })
+
+    await expect(checklist.getByRole('button', { name: 'Accessibility Done' })).toBeVisible()
+
+    // A grant ends the wait, so losing Accessibility again shows Denied.
+    await app.evaluate(() => {
+      process.env.OPENYAP_ACCESSIBILITY = 'denied'
+    })
+
+    await expect(checklist.getByRole('button', { name: 'Accessibility Denied' })).toBeVisible()
 
     await app.evaluate(() => {
       process.env.OPENYAP_ACCESSIBILITY = 'granted'

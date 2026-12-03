@@ -97,11 +97,18 @@ export function Onboarding({
 }) {
   const [step, setStep] = useState<OnboardingStep>('intro')
   const [intro, setIntro] = useState('what')
-  const [waiting, setWaiting] = useState<'microphone' | 'accessibility' | null>(null)
+  const [waiting, setWaiting] = useState<'microphone' | null>(null)
   const [error, setError] = useState('')
   const [text, setText] = useState('')
   const textarea = useRef<HTMLTextAreaElement>(null)
-  const status = stepStatuses({ ...permissions, settings, waiting, text })
+
+  const status = stepStatuses({
+    ...permissions,
+    settings,
+    waiting: waiting ?? (permissions.asking ? 'accessibility' : null),
+    text,
+  })
+
   const ready = status.try !== 'Locked'
   const current = steps.find(({ id }) => id === step)
   const hotkeys = settings.hotkeys ?? defaultHotkeys
@@ -309,7 +316,6 @@ export function Onboarding({
               {permissions.accessibility !== 'granted' && (
                 <Button
                   onClick={() => {
-                    setWaiting('accessibility')
                     void permissions.requestAccessibility()
                   }}
                 >
