@@ -31,6 +31,28 @@ test('the built app opens a dark OpenYap window', async () => {
   }
 })
 
+test('one quit request from macOS ends the process on a first run', async () => {
+  const userData = await temporaryUserData()
+  const app = await launch(userData)
+
+  try {
+    await windowByTitle(app, 'OpenYap')
+
+    const exited = new Promise<boolean>((resolve) => {
+      app.process().once('exit', () => resolve(true))
+    })
+
+    // SIGTERM starts the quit outside JavaScript, as the Dock, a logout and install.sh do.
+    app.process().kill('SIGTERM')
+
+    const waited = new Promise<boolean>((resolve) => setTimeout(() => resolve(false), 5000))
+
+    expect(await Promise.race([exited, waited])).toBe(true)
+  } finally {
+    await cleanup(app, userData)
+  }
+})
+
 test('closing hides the main window and activating shows the same page while the pill stays open', async () => {
   const userData = await temporaryUserData()
   const app = await launch(userData)
