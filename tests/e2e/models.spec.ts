@@ -71,6 +71,7 @@ test('a first run adds a named key, chooses both models, deletes the key with un
     const search = shown(page).getByRole('textbox', { name: 'Search models' })
 
     await search.fill('whisper')
+    await expect(shown(page).getByRole('radio')).toHaveCount(1)
     await search.press('ArrowDown')
     await expect(shown(page).getByRole('radio')).toBeFocused()
     await page.keyboard.press('Enter')
