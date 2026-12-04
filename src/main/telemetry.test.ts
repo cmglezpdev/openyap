@@ -409,12 +409,12 @@ test.each([true, false])('one active ping per UTC day with sharing %s', async (s
     properties: { app: 'openyap', version: '0.2.0', sharing, $process_person_profile: false },
   })
 
-  expect(firstPing?.distinct_id).not.toBe(settings.get().telemetry.installId)
+  expect(firstPing?.distinct_id).toBe(settings.get().telemetry.installId)
   expect(settings.get().telemetry.pingedDay).toBe('2026-12-03')
 
   if (!sharing) {
     expect(send.mock.calls[0]?.[0].batch).toEqual([firstPing])
-    expect(settings.get().telemetry.installId).toBe(before.installId)
+    expect(settings.get().telemetry.installId).toBe(before.installId ?? firstPing?.distinct_id)
     expect(settings.get().telemetry.sentUsageId).toBe(before.sentUsageId)
   }
 
@@ -430,11 +430,10 @@ test.each([true, false])('one active ping per UTC day with sharing %s', async (s
   const secondPing = send.mock.calls[1]?.[0].batch[0]
 
   expect(send.mock.calls[1]?.[0].batch).toEqual([
-    { ...firstPing, distinct_id: expect.any(String), timestamp: '2026-12-04T12:00:00.000Z' },
+    { ...firstPing, timestamp: '2026-12-04T12:00:00.000Z' },
   ])
 
-  expect(secondPing?.distinct_id).not.toBe(firstPing?.distinct_id)
-  expect(secondPing?.distinct_id).not.toBe(settings.get().telemetry.installId)
+  expect(secondPing?.distinct_id).toBe(firstPing?.distinct_id)
   expect(settings.get().telemetry.pingedDay).toBe('2026-12-04')
 })
 
@@ -461,7 +460,7 @@ test.each(['http', 'network'])('a failed %s ping retries while sharing is off', 
   expect(settings.get().telemetry).toMatchObject({
     pingedDay: '2026-12-03',
     sentUsageId: null,
-    installId: null,
+    installId: expect.any(String),
   })
 
   await telemetry.flush()

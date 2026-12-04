@@ -85,17 +85,23 @@ export function createTelemetry({
   async function pending() {
     await cursorChecked
 
-    if (settings.get().telemetry.enabled && settings.get().telemetry.installId === null)
+    // The daily ping uses the install ID too, so active installs can be counted across days
+    // whether or not sharing is on.
+    if (settings.get().telemetry.installId === null)
       await settings.update(({ telemetry }) =>
-        telemetry.enabled && telemetry.installId === null
+        telemetry.installId === null
           ? { telemetry: { ...telemetry, installId: crypto.randomUUID() } }
           : {},
       )
 
     const { telemetry, theme } = settings.get()
 
+    const installId = telemetry.installId
+
+    if (installId === null) throw new Error('The install ID was not saved')
+
     const groups =
-      telemetry.enabled && telemetry.installId !== null && telemetry.sentUsageId !== null
+      telemetry.enabled && telemetry.sentUsageId !== null
         ? z.array(usageGroup).parse(
             db
               .prepare(
@@ -117,7 +123,7 @@ export function createTelemetry({
         : [
             telemetryPing.parse({
               event: 'openyap_active',
-              distinct_id: crypto.randomUUID(),
+              distinct_id: installId,
               timestamp: `${pingedDay}T12:00:00.000Z`,
               properties: {
                 app: 'openyap',
@@ -135,7 +141,7 @@ export function createTelemetry({
         ...ping,
         ...groups.map(({ day, maxId: _maxId, ...group }) => ({
           event: 'openyap_usage',
-          distinct_id: telemetry.installId,
+          distinct_id: installId,
           timestamp: `${day}T12:00:00.000Z`,
           properties: { app: 'openyap', version, theme, ...group, $process_person_profile: false },
         })),
