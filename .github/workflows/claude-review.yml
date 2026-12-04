@@ -18,8 +18,12 @@ concurrency:
 
 jobs:
   review:
-    # Drafts are still changing, and release-please opens its PRs as a bot.
-    if: ${{ !github.event.pull_request.draft && github.event.pull_request.user.type != 'Bot' }}
+    # Drafts are still changing, and release-please opens its PRs as a bot. GitHub gives a fork's PR
+    # no secrets, so skip it here and show it as skipped instead of a green check that reviewed nothing.
+    if: >-
+      ${{ !github.event.pull_request.draft
+      && github.event.pull_request.user.type != 'Bot'
+      && github.event.pull_request.head.repo.full_name == github.repository }}
     name: Claude ${{ matrix.kind }} review
     runs-on: ubuntu-24.04
     timeout-minutes: 20
