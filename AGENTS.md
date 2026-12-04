@@ -24,3 +24,9 @@ Project skills live in `.agents/skills/<name>/`, where Codex reads them. `.claud
 ## Verification
 
 Run `pnpm lint`, `pnpm typecheck` and `pnpm test` before you commit. To prove a UI change in the running app, use the `verify-openyap` skill.
+
+## Linear
+
+When a PR finishes a Linear issue, add `Closes CMG-XX` on its own line in the PR description, one line per issue. For partial work, write `Refs CMG-XX`, the form the commit history already uses, in the PR description and in commit bodies. Linear links the PR without moving the issue when it merges.
+
+A branch named after the issue, such as the one Linear's "Copy git branch name" gives, also links the PR and can close the issue on merge. For partial work, keep the issue ID out of the branch name.
