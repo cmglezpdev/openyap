@@ -29,6 +29,7 @@ test('saving models enables the pill, and a dictation that finishes first still 
       `${server.url}${incoming.url}`,
       { method: incoming.method, headers: incoming.headers },
       async (response) => {
+        response.on('error', () => outgoing.destroy())
         if (hold) await firstTranscription.promise
 
         outgoing.writeHead(response.statusCode ?? 500, response.headers)
