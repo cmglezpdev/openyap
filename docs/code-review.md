@@ -1,0 +1,60 @@
+# Code review
+
+CodeRabbit reviews OpenYap pull requests on its free open source plan. That plan gives this repo about one review per hour. `.coderabbit.yaml` is set so that the hourly review goes to finished work.
+
+## Why CodeRabbit reviews a pull request at most twice
+
+Every push to a pull request that CodeRabbit already reviewed starts another review, and each one spends the hourly quota. Before this setup, PR #38 drew 10 CodeRabbit reviews over 26 commits, and PR #46 drew 6. PRs #43, #44, #47, and #49 got no review at all, because CodeRabbit answered "Review limit reached" each time.
+
+Two settings stop the waste:
+
+- `auto_review.drafts: false` skips a draft. Pushes to a draft cost nothing.
+- `auto_review.auto_incremental_review: false` reviews the first ready push only. A later push waits for an `@coderabbitai review` comment.
+
+The price is that CodeRabbit does not look at your fixes unless someone asks. The flow below asks once, at the end.
+
+## How a pull request gets reviewed
+
+1. Open the pull request as a draft while the work is still changing. Push as often as you need.
+2. Mark it ready for review when the work is done. CodeRabbit reviews the whole diff.
+3. Push your fixes for its comments, for CI, and for other reviewers.
+4. When you stop pushing, comment `@coderabbitai review` once. CodeRabbit reviews the commits since its first review.
+5. Merge when that review is clean.
+
+If no commit follows the first review, skip steps 3 and 4. If CodeRabbit answers "Review limit reached", wait the time it names and comment `@coderabbitai review` again.
+
+`AGENTS.md` gives agents the same steps, so Claude Code and Codex open drafts and post the final comment themselves.
+
+## What CodeRabbit reads
+
+CodeRabbit skips `docs/prototypes/` and `docs/evidence/`. It also skips images and lockfiles by default. It skips the pull requests that `/update-site-stats` opens, which change only `site/src/data/stats.json`.
+
+It reads `AGENTS.md`, `CLAUDE.md`, and every `SKILL.md` as review rules without any setting. `.coderabbit.yaml` adds two kinds of focus:
+
+- `path_instructions` tell it what matters in a folder. Scripts get checked for wrong results and unsafe shell, not style. `site/scripts/` gets checked so that only sums and counts leave the database. Skill steps get checked for commands and paths that do not exist. `src/main/dictation/` gets held to the dictation promises in `verify-dictation-pipeline`. `tests/e2e/` gets held to the "Where a test goes" section of `AGENTS.md`.
+- `knowledge_base.code_guidelines` maps each file in `docs/decisions/` to the code it governs. When you add a decision record, add its entry there.
+
+## Claude reviews every push
+
+`.github/workflows/claude-review.yml` runs two Claude reviews on every push to a ready pull request. They match the `/code-review` and `/security-review` commands of Claude Code. Both post inline comments on the lines, the way the ChatGPT Codex connector does.
+
+- The `code` job looks for bugs the change introduces and for broken `AGENTS.md` rules.
+- The `security` job looks for holes an attacker could use. It checks IPC, the preload, the Content Security Policy, permission handlers, shell calls, file paths, and secrets.
+
+Each run reviews the whole pull request and skips findings already posted. A newer push cancels a running review, so reviewing only the new commits would leave the cancelled push unreviewed. It skips drafts, bot pull requests such as release-please, and pull requests from forks.
+
+The workflow uses `anthropics/claude-code-action`, which works on a personal plan. The managed Claude Code Review product is only for Team and Enterprise plans. The `anthropics/claude-code-security-review` action takes only an API key, so the `security` job uses `claude-code-action` with its own prompt instead.
+
+### Turn it on
+
+1. Install the Claude GitHub App on this repository from https://github.com/apps/claude.
+2. Run `claude setup-token` in a terminal and copy the token it prints.
+3. Run `gh secret set CLAUDE_CODE_OAUTH_TOKEN` in this repository and paste the token.
+
+Until the secret exists, both jobs pass without reviewing. After you add it, push to a ready pull request and open the log of each job. The `anthropics/claude-code-action` step must run, not the step that says the token is not set. A review that finds nothing new posts no comment, so a missing comment does not mean the review failed.
+
+### What it costs
+
+Each run uses your Claude plan limits, because it runs on the subscription token. Every push to a ready pull request starts two runs. Push to a draft while the work is still changing. Anthropic's terms say that subscription tokens are for ordinary use of Claude Code, so check your usage page after a week of pushes. If the reviews crowd out your own sessions, store an `ANTHROPIC_API_KEY` secret and make three changes in `.github/workflows/claude-review.yml`: point `HAS_TOKEN` at `secrets.ANTHROPIC_API_KEY`, change the `claude_code_oauth_token` input to `anthropic_api_key`, and name the new secret in the not-set message. Both reviews share that one job, so these changes cover both. If you change only the input, `HAS_TOKEN` still checks the old secret and both reviews stop running without failing.
+
+Sources: [Claude Code GitHub Actions](https://code.claude.com/docs/en/github-actions), [claude-code-action](https://github.com/anthropics/claude-code-action), [CodeRabbit rate limits](https://docs.coderabbit.ai/management/rate-limits), [CodeRabbit review triggers](https://docs.coderabbit.ai/pr-reviews/when-reviews-run).

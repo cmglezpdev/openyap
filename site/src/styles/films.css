@@ -1,0 +1,546 @@
+/* ---------- Film chrome: cursor, key HUD, voice caption ---------- */
+.film {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+  overflow: hidden;
+}
+.fit {
+  position: relative;
+  width: 100%;
+}
+.cursor {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 100;
+  width: 22px;
+  height: 22px;
+  pointer-events: none;
+  will-change: transform;
+}
+.cursor svg {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: 22px;
+  height: 22px;
+  filter: drop-shadow(0 1px 1.5px #0008);
+  transition: transform 120ms var(--out);
+  transform-origin: 4px 3px;
+}
+.cursor.down svg {
+  transform: scale(0.86);
+}
+.cursor .rip {
+  position: absolute;
+  left: -12px;
+  top: -13px;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: oklch(1 0 0 / 22%);
+  opacity: 0;
+}
+.cursor .rip.go {
+  animation: ripple-out 480ms var(--out);
+}
+.hud {
+  position: absolute;
+  z-index: 60;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: oklch(0.2 0 0 / 82%);
+  backdrop-filter: blur(12px);
+  box-shadow: var(--shadow-floating);
+  font-size: 12px;
+  color: var(--muted-foreground);
+  translate: -50% 0;
+  opacity: 0;
+  scale: 0.94;
+  transition:
+    opacity 160ms var(--out),
+    scale 420ms var(--spring-soft);
+}
+.hud.on {
+  opacity: 1;
+  scale: 1;
+}
+.voice {
+  position: absolute;
+  z-index: 55;
+  left: 50%;
+  max-width: 560px;
+  translate: -50% 0;
+  padding: 7px 14px;
+  border-radius: 12px;
+  background: oklch(0.16 0 0 / 88%);
+  box-shadow: 0 0 0 1px var(--border);
+  font-size: 13.5px;
+  line-height: 20px;
+  color: var(--muted-foreground);
+  text-align: center;
+  opacity: 0;
+  transition: opacity 240ms var(--out);
+}
+.voice.on {
+  opacity: 1;
+}
+.voice .mic {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 8px;
+  border-radius: 50%;
+  background: #ff5f57;
+  vertical-align: 1px;
+  animation: pulse 1.2s ease-in-out infinite;
+}
+.voice em {
+  font-style: normal;
+  color: var(--foreground);
+}
+
+/* Seeking renders a frame at once. */
+.instant,
+.instant * {
+  transition: none !important;
+}
+.instant *:not(.page-enter):not(.text-shimmer):not(.plabel):not(.working i):not(.skel) {
+  animation-duration: 0s !important;
+  animation-delay: 0s !important;
+}
+
+@keyframes popup-open {
+  from {
+    opacity: 0;
+    scale: 0.94;
+  }
+}
+@keyframes popup-close {
+  to {
+    opacity: 0;
+    scale: 0.96;
+  }
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    translate: 0 6px;
+  }
+}
+@keyframes swap {
+  from {
+    opacity: 0;
+    filter: blur(4px);
+    transform: translateX(var(--swap-from, 0));
+  }
+}
+@keyframes crossfade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -50% 0;
+  }
+}
+@keyframes page-enter {
+  from {
+    opacity: 0;
+    filter: blur(6px);
+    transform: scale(0.985);
+  }
+}
+@keyframes pulse {
+  50% {
+    opacity: 0.5;
+  }
+}
+@keyframes blink {
+  50% {
+    opacity: 0;
+  }
+}
+@keyframes ripple-out {
+  from {
+    opacity: 1;
+    transform: scale(0.2);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.4);
+  }
+}
+@keyframes letter-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes bounce {
+  from {
+    transform: none;
+    opacity: 0.4;
+  }
+  to {
+    transform: translateY(-3px);
+    opacity: 1;
+  }
+}
+@keyframes notice-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.9);
+  }
+}
+@keyframes icon-turnback {
+  from {
+    transform: rotate(360deg);
+  }
+}
+@keyframes icon-kick {
+  from {
+    transform: rotate(38deg);
+  }
+}
+@keyframes icon-grow {
+  from {
+    transform: scaleY(0.05);
+  }
+}
+@keyframes icon-tilt {
+  from {
+    transform: rotate(-11deg);
+  }
+}
+@keyframes icon-dash {
+  from {
+    stroke-dashoffset: 30;
+    opacity: 0;
+  }
+}
+@keyframes icon-wave {
+  from {
+    transform: rotate(-16deg);
+  }
+}
+@keyframes icon-pop {
+  from {
+    transform: scale(0) rotate(45deg);
+    opacity: 0;
+  }
+}
+@keyframes icon-key {
+  from {
+    transform: rotate(-34deg);
+  }
+}
+@keyframes icon-gear {
+  from {
+    transform: rotate(-60deg);
+  }
+}
+
+/* ---------- Hero desktop film ---------- */
+.mac {
+  width: 960px;
+  height: 600px;
+  border-radius: 14px;
+  background: var(--desktop);
+  box-shadow:
+    0 0 0 1px var(--rule),
+    0 40px 100px -30px #000;
+  font-family: var(--sans);
+}
+.mac .menubar {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 70;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  height: 26px;
+  padding: 0 14px;
+  background: oklch(0.12 0 0 / 70%);
+  backdrop-filter: blur(20px);
+  font-size: 12.5px;
+  color: #e8e8e8;
+}
+.mac .menubar b {
+  font-weight: 600;
+}
+.mac .menubar .sp {
+  flex: 1;
+}
+.mac .menubar .tray {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 20px;
+  border-radius: 5px;
+  transition: background-color 120ms;
+}
+.mac .menubar .tray.on {
+  background: oklch(1 0 0 / 18%);
+}
+.mac .menubar .tray svg {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: #f0f0f0;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+.mac .menubar .ico svg {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: #e8e8e8;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.term {
+  position: absolute;
+  left: 140px;
+  top: 62px;
+  width: 680px;
+  height: 420px;
+  overflow: hidden;
+  border-radius: 12px;
+  background: #0e0e0e;
+  box-shadow:
+    0 0 0 1px oklch(1 0 0 / 14%),
+    0 30px 70px -20px #000,
+    0 10px 20px -10px #000a;
+}
+.term .bar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 30px;
+  padding: 0 12px;
+  border-bottom: 1px solid #ffffff10;
+  background: #171717;
+  font-size: 12px;
+  color: #9a9a9a;
+}
+.term .bar .lt {
+  display: flex;
+  gap: 8px;
+}
+.term .bar .lt i {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #ff5f57;
+}
+.term .bar .lt i:nth-child(2) {
+  background: #febc2e;
+}
+.term .bar .lt i:nth-child(3) {
+  background: #28c840;
+}
+.term .bar .tt {
+  position: absolute;
+  inset: 0 90px;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.term .scr {
+  padding: 14px 16px;
+  font: 12.5px/19px var(--mono);
+  color: #d6d6d6;
+}
+.cc-box {
+  padding: 8px 14px;
+  border: 1px solid var(--claude);
+  border-radius: 8px;
+}
+.cc-box .t {
+  color: #f2f2f2;
+}
+.cc-box .t b {
+  color: var(--claude);
+  font-weight: 400;
+}
+.cc-box .m {
+  color: #8a8a8a;
+}
+.tr-log {
+  min-height: 0;
+  margin-top: 12px;
+}
+.tr-log > div {
+  animation: crossfade 220ms ease;
+}
+.tr-log .you {
+  color: #9a9a9a;
+}
+.tr-log .you span {
+  color: #eaeaea;
+}
+.tr-log .dot {
+  color: #eaeaea;
+}
+.tr-log .dot::before {
+  content: '⏺ ';
+  color: #eaeaea;
+}
+.tr-log .tool::before {
+  color: #5fc76d;
+}
+.tr-log .sub {
+  color: #8a8a8a;
+  padding-left: 18px;
+}
+.tr-log .think {
+  color: var(--claude);
+}
+.tr-log .think span {
+  color: transparent;
+  background: linear-gradient(90deg, var(--claude) 0 35%, #ffd3c2 50%, var(--claude) 65% 100%) 0 0 /
+    250% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  animation: shimmer 1.6s linear infinite;
+}
+.prompt {
+  margin-top: 12px;
+  padding: 8px 12px;
+  border: 1px solid #4a4a4a;
+  border-radius: 8px;
+  color: #eaeaea;
+  min-height: 38px;
+}
+.prompt .gt {
+  color: #9a9a9a;
+  margin-right: 8px;
+}
+.prompt .hint {
+  color: #6a6a6a;
+}
+.prompt .typed.flash {
+  animation: paste-flash 700ms var(--out);
+}
+.term .help {
+  margin: 6px 2px 0;
+  color: #6a6a6a;
+}
+.tcaret[hidden] {
+  display: none;
+}
+.tcaret {
+  display: inline-block;
+  width: 8px;
+  height: 16px;
+  margin-left: 1px;
+  vertical-align: -3px;
+  background: #d6d6d6;
+  animation: blink 1s steps(1) infinite;
+}
+@keyframes paste-flash {
+  from {
+    background: oklch(1 0 0 / 16%);
+  }
+}
+.tray-menu {
+  right: 168px;
+  top: 30px;
+  z-index: 80;
+  width: 214px;
+  padding: 5px;
+  transform-origin: top center;
+  opacity: 0;
+  pointer-events: none;
+}
+.tray-menu.on {
+  opacity: 1;
+  animation: popup-open 420ms var(--spring-soft);
+}
+.tray-menu.off {
+  animation: popup-close 120ms var(--out) forwards;
+}
+.tray-menu button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  height: 28px;
+  padding: 0 9px;
+  border-radius: 6px;
+  font-size: 13px;
+}
+.tray-menu button.hover {
+  background: var(--selected);
+}
+.tray-menu button .kbd {
+  background: none;
+  padding: 0;
+}
+.tray-menu hr {
+  margin: 4px 6px;
+  border: 0;
+  border-top: 1px solid var(--border);
+}
+.oy-win {
+  position: absolute;
+  left: 150px;
+  top: 70px;
+  width: 1024px;
+  height: 640px;
+  z-index: 65;
+  transform: scale(0.64);
+  transform-origin: 0 0;
+  opacity: 0;
+  pointer-events: none;
+}
+.oy-win .app {
+  transition:
+    opacity 120ms var(--out),
+    scale 120ms var(--out);
+  opacity: 0;
+  scale: 0.96;
+  transform-origin: 50% 0;
+}
+.oy-win.on {
+  opacity: 1;
+}
+.oy-win.on .app {
+  opacity: 1;
+  scale: 1;
+  transition:
+    opacity 160ms var(--out),
+    scale 420ms var(--spring-soft);
+}
+.oy-win.off .app {
+  opacity: 0;
+  scale: 0.96;
+}
+.mac .dockzone {
+  position: absolute;
+  inset: auto 0 0;
+  height: 90px;
+  z-index: 75;
+}
+.mac .hud {
+  bottom: 70px;
+}
+.mac .voice {
+  bottom: 112px;
+}

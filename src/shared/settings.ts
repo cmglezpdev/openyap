@@ -91,6 +91,15 @@ export const settingsSchema = z
     hotkeys: hotkeysSchema.default(defaultHotkeys),
     recordingSound: recordingSound.default(defaultRecordingSound),
     pauseMedia: z.boolean().default(true),
+    telemetry: z
+      .object({
+        enabled: z.boolean(),
+        installId: z.uuid().nullable(),
+        sentUsageId: z.number().int().nonnegative().nullable(),
+        pingedDay: z.iso.date().nullable().default(null),
+      })
+      .strict()
+      .default({ enabled: true, installId: null, sentUsageId: 0, pingedDay: null }),
     theme: theme.default('gradient'),
     sidebarOpen: z.boolean().default(true),
   })

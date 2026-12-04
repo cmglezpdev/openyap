@@ -9,3 +9,6 @@ playwright-report/
 .DS_Store
 .build/
 verify-artifacts/
+
+site/.astro/
+site/dist/

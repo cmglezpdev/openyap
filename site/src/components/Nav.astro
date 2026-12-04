@@ -1,0 +1,35 @@
+---
+import { version, links } from '../site'
+import Button from './Button.astro'
+import Mark from './Mark.astro'
+---
+
+<header
+  class="nav sticky top-0 z-[200] [background:color-mix(in_oklab,var(--page)_78%,transparent)] [backdrop-filter:blur(16px)_saturate(1.2)] border-0 border-b border-solid border-transparent transition-[border-color] duration-200"
+  id="nav"
+>
+  <div class="wrap flex items-center gap-7 h-[58px] max-w-[1360px] mx-auto px-10 narrow:px-4">
+    <a
+      class="brand inline-flex items-center gap-[10px] text-[15px] font-semibold tracking-[-0.01em]"
+      href="#top"
+    >
+      <Mark />
+      OpenYap
+    </a>
+    <nav
+      class="flex gap-[22px] text-[13.5px] text-muted-foreground narrow:hidden [&_a:hover]:text-foreground"
+      aria-label="Sections"
+    >
+      <a href="#inside">Features</a>
+      <a href="#install">Install</a>
+      <a href={links.source}>GitHub</a>
+    </nav>
+    <span class="sp flex-1"></span>
+    <span class="ver text-[12px] text-dim tabular-nums">
+      v<span data-release-version>{version}</span>
+    </span>
+    <Button variant="secondary" size="sm" href="#install">
+      Install
+    </Button>
+  </div>
+</header>

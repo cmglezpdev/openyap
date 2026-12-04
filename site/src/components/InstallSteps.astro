@@ -1,0 +1,84 @@
+---
+import { version, links } from '../site'
+import Button from './Button.astro'
+import Kbd from './Kbd.astro'
+import Kicker from './Kicker.astro'
+import Mark from './Mark.astro'
+import InstallBox from './InstallBox.astro'
+import InstallStep from './InstallStep.astro'
+
+const requirements = [
+  ['Version', version],
+  ['System', 'macOS on Apple Silicon'],
+  ['Provider', 'Vercel AI Gateway or an OpenAI-compatible server'],
+  ['Price', 'Free. You pay your provider'],
+  ['License', 'MIT'],
+]
+---
+
+<section
+  class="wrap install-sec max-w-[1360px] mx-auto px-10 narrow:px-4 pt-[140px] pb-[100px] narrow:pt-20"
+  id="install"
+  aria-label="Install"
+>
+  <div class="section-h pt-0 pb-2">
+    <Kicker>Install</Kicker>
+    <h2 class="mt-[10px] mb-3 text-[38px] leading-[1.08] font-semibold tracking-[-0.035em] narrow:text-[30px]">
+      Three steps to your first dictation.
+    </h2>
+  </div>
+  <div class="install-grid grid grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] gap-14 items-start mt-9 narrow:grid-cols-[minmax(0,1fr)] narrow:gap-10">
+    <ol class="steps grid gap-[26px] m-0 pt-2 px-0 pb-0 list-none">
+      <InstallStep n={1} title="Install the app">
+        Run the command in Terminal, or <a href={links.releases}>download the latest release</a>.
+        The command is the better way: the app is self-signed, and only the command skips the
+        Gatekeeper warning.
+      </InstallStep>
+      <InstallStep n={2} title="Finish the onboarding">
+        Allow Microphone and Accessibility. Add your API key for Vercel AI Gateway or any
+        OpenAI-compatible server, then choose your models.
+      </InstallStep>
+      <InstallStep n={3} title="Start talking">
+        Press <Kbd>⌥D</Kbd> and speak. The clean text lands at your cursor.
+      </InstallStep>
+    </ol>
+    <div class="get-card grid grid-cols-[minmax(0,1fr)] gap-[22px] p-8 rounded-3xl [background:var(--card-glow)] [box-shadow:0_0_0_1px_var(--border),0_40px_100px_-40px_#000] narrow:p-[22px]">
+      <div class="gc-head flex items-center gap-4">
+        <Mark class="!w-16 !h-16 shrink-0" />
+        <div>
+          <b class="block text-[26px] leading-[1.15] font-semibold tracking-[-0.03em]">
+            OpenYap <span data-release-version>{version}</span>
+          </b>
+          <small class="text-[13.5px] text-muted-foreground">
+            Dictation for macOS. Free and open source.
+          </small>
+        </div>
+      </div>
+      <InstallBox />
+      <div class="ctas flex flex-wrap gap-2 -mt-2">
+        <Button
+          variant="default"
+          size="lg"
+          href={links.releases}
+          icon="download"
+          data-release-download
+        >
+          Download for Mac
+        </Button>
+        <Button variant="outline" size="lg" href={links.source} icon="github">
+          cmglezpdev/openyap
+        </Button>
+      </div>
+      <dl class="req m-0 border-0 border-t border-solid border-border">
+        {requirements.map(([term, value]) => (
+          <div class="flex justify-between gap-4 py-[11px] text-[13.5px] [&+div]:border-0 [&+div]:border-t [&+div]:border-solid [&+div]:border-border">
+            <dt class="text-muted-foreground">{term}</dt>
+            <dd class="m-0 text-right" data-release-version={term === 'Version' || undefined}>
+              {value}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </div>
+  </div>
+</section>

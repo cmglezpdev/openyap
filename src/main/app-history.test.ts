@@ -17,6 +17,7 @@ import { openDatabase } from './storage/database'
 import { createHistory, recordHistory } from './storage/history'
 import { createUsage } from './storage/usage'
 import { createSettingsStore } from './storage/settings'
+import { createTelemetry } from './telemetry'
 
 const disposals: (() => void | Promise<void>)[] = []
 
@@ -77,6 +78,13 @@ async function harness(
   let openAtLogin = false
 
   const handlers = createAppHandlers({
+    telemetry: createTelemetry({
+      db: database,
+      settings,
+      version: '0.0.1',
+      key: 'phc_test',
+      enabled: false,
+    }),
     loginItem: {
       get: () => openAtLogin,
       set(value) {

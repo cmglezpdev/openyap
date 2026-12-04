@@ -64,6 +64,8 @@ jobs:
             printf '### Features\n\n* Test build\n' > "$RUNNER_TEMP/release-notes.md"
           fi
       - name: Build the signed installers
+        env:
+          MAIN_VITE_POSTHOG_KEY: ${{ vars.POSTHOG_KEY }}
         run: |
           export OPENYAP_SIGNING_DIR="$RUNNER_TEMP/openyap-signing"
           pnpm dist "-c.releaseInfo.releaseNotesFile=$RUNNER_TEMP/release-notes.md"

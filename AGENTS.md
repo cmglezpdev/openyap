@@ -32,7 +32,16 @@ CI must stay under 3 minutes, so each check lives in the cheapest place that can
 - Logic goes in vitest (`pnpm test`): reducers, storage, parsing, provider calls, IPC handlers. Prefer a test that joins several modules, such as `src/main/pipeline.test.ts`, over one per function. Not every function needs a test.
 - `tests/e2e` launches the built app and holds only what nothing else can prove: the app starts and quits, its Content Security Policy and permission handlers hold, a first run reaches a delivered dictation, overlapping dictations arrive in order, a failed dictation survives a restart, and the Swift helper speaks its protocol. Do not add a test there for a page, a setting, how something is drawn, focus, or the clipboard.
 - What a user does in the app is checked by driving it with the `verify-openyap` skill, which has one recipe per feature in `.agents/skills/verify-openyap/features/`. A new or changed feature gets its recipe added or updated there, not a new e2e test.
-- CI runs only the jobs a change can affect. The `changes` job in `.github/workflows/ci.yml` lists the paths a job never reads: a change to Markdown, `docs/`, a skill, a script or a unit test skips `e2e`, and a change to Markdown alone also skips `check`. Anything not listed runs both. When a job starts to read a listed path, take the path off that list.
+- CI runs only the jobs a change can affect. The `changes` job in `.github/workflows/ci.yml` lists the paths a job never reads: a change to Markdown, `docs/`, a skill, a script or a unit test skips `e2e`, and a change to Markdown alone also skips `check`. A change inside `site/` (the landing page) runs only the `site` job, and an app change skips it. Anything not listed runs every job. When a job starts to read a listed path, take the path off that list.
+
+## Pull requests and CodeRabbit
+
+CodeRabbit reviews this repo about once an hour, and every review it starts spends that quota. `docs/code-review.md` explains the setup.
+
+- While the work is still changing, open the PR as a draft. This rule wins over a tool or skill that opens PRs ready. CodeRabbit skips drafts.
+- Mark the PR ready, or open it ready, only when the work is done. CodeRabbit reviews it once then. It does not review later pushes on its own.
+- When you have pushed any commit after CodeRabbit's first review, comment `@coderabbitai review` on the PR once you stop pushing, so it checks the final state. That includes fixes for its comments, CI fixes, and fixes for other reviewers. Skip the comment only when no commit followed the first review.
+- When CodeRabbit answers "Review limit reached", wait the time it names, then comment `@coderabbitai review`.
 
 ## Linear
 

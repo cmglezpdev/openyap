@@ -1,0 +1,2125 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OpenYap · Dictation for your Mac</title>
+<meta name="description" content="OpenYap records your voice, cleans up the words and pastes them at your cursor. Free and open source, for macOS on Apple Silicon.">
+<style>
+/* Tokens copied from src/renderer/app/globals.css (:root plus the default gradient theme). */
+:root {
+  color-scheme: dark;
+  --radius: 0.625rem;
+  --success: oklch(0.8 0.15 158);
+  --raw: oklch(0.79 0.13 75);
+  --surface: color-mix(in oklab, var(--foreground) 4%, var(--card));
+  --raw-surface: color-mix(in oklab, var(--raw) 6%, var(--surface));
+  --background: #151515;
+  --window-background: radial-gradient(85% 95% at 0% 0%, #292929 0%, #191919 42%, #0c0c0c 100%);
+  --foreground: oklch(0.985 0 0);
+  --card: #161616;
+  --card-foreground: oklch(0.985 0 0);
+  --popover: #202020;
+  --popover-foreground: oklch(0.985 0 0);
+  --primary: oklch(0.922 0 0);
+  --primary-foreground: oklch(0.205 0 0);
+  --secondary: oklch(0.269 0 0);
+  --muted: oklch(0.269 0 0);
+  --muted-foreground: oklch(0.708 0 0);
+  --accent: oklch(0.269 0 0);
+  --destructive: oklch(0.704 0.191 22.216);
+  --update: #0a84ff;
+  --border: oklch(1 0 0 / 10%);
+  --input: oklch(1 0 0 / 15%);
+  --ring: oklch(0.556 0 0);
+  --chart-1: oklch(0.87 0 0);
+  --chart-2: oklch(0.708 0 0);
+  --chart-3: oklch(0.556 0 0);
+  --chart-4: oklch(0.439 0 0);
+  --chart-5: oklch(0.371 0 0);
+  --sidebar-accent: oklch(1 0 0 / 5%);
+  --selected: oklch(1 0 0 / 9%);
+  --edge-hint: oklch(1 0 0 / 28%);
+  --shell-shadow: oklch(0 0 0 / 25%);
+  --floating-shadow: oklch(0 0 0 / 60%);
+  --preview-close: #ff5f57;
+  --preview-minimize: #febc2e;
+  --preview-maximize: #28c840;
+  --out: cubic-bezier(0.16, 1, 0.3, 1);
+  --spring-soft: linear(0, 0.12 5%, 0.4 12%, 0.78 23%, 0.98 35%, 1.045 46%, 1.025 60%, 0.997 78%, 1);
+  --spring: linear(0, 0.009, 0.035 2.1%, 0.141 4.4%, 0.723 12.9%, 0.938 16.7%, 1.017, 1.077, 1.121, 1.149 24.3%, 1.159, 1.163, 1.161, 1.154 29.9%, 1.129 32.8%, 1.051 39.6%, 1.017 43.1%, 0.991, 0.977 51%, 0.974 53.8%, 0.975 57.1%, 0.997 69.8%, 1.003 76.9%, 1.004 83.8%, 1);
+  --shadow-window: 0 0 0 1px var(--border), 0 8px 24px var(--shell-shadow);
+  --shadow-floating: 0 0 0 1px var(--border), 0 18px 44px var(--floating-shadow);
+  --shadow-tooltip: 0 0 0 1px var(--border), 0 4px 12px var(--shell-shadow);
+  --shadow-lift: 0 10px 22px -12px var(--floating-shadow);
+  --shadow-popover: 0 0 0 1px color-mix(in oklab, var(--foreground) 10%, transparent), 0 4px 6px -1px rgb(0 0 0 / 10%), 0 14px 32px -8px var(--floating-shadow);
+  --shadow-dialog: 0 0 0 1px color-mix(in oklab, var(--foreground) 10%, transparent), 0 24px 60px var(--floating-shadow);
+
+  /* The pill, from src/renderer/pill/pill.css. */
+  --pill-bg: #0b0b0b;
+  --pill-fg: #ededed;
+  --pill-border: #ffffff24;
+  --pill-control: #2a2a2a;
+  --pill-dot: #6f6f6f;
+  --pill-bar: #f2f2f2;
+  --pill-label: #a8a8a8;
+  --pill-shimmer-low: #7d7d7d;
+  --pill-shimmer-high: #fff;
+  --pill-shadow: #00000066;
+  --pill-inset: #ffffff12;
+
+  /* The website around the films. */
+  --page: #0a0a0a;
+  --page-raised: #111111;
+  --hairline: oklch(1 0 0 / 7%);
+  --faint: oklch(0.56 0 0);
+  --frame-shadow: 0 0 0 1px oklch(1 0 0 / 9%), 0 40px 120px -40px oklch(0 0 0 / 90%);
+  --nav-bg: color-mix(in oklab, var(--page) 78%, transparent);
+  --brand: #c6f432;
+  --brand-ink: #0c0c0d;
+
+  /* The Mac around the app. */
+  --wall-sky-top: #2a2a2c;
+  --wall-sky-bottom: #0f0f10;
+  --wall-ridge-3: #1d1d1f;
+  --wall-ridge-2: #161617;
+  --wall-ridge-1: #0e0e0f;
+  --wall-light: oklch(1 0 0 / 5%);
+  --menubar-bg: oklch(0.16 0 0 / 62%);
+  --menubar-fg: oklch(0.96 0 0);
+  --menu-bg: oklch(0.22 0 0 / 86%);
+  --menu-border: oklch(1 0 0 / 14%);
+  --menu-highlight: oklch(1 0 0 / 16%);
+  --menu-dim: oklch(1 0 0 / 45%);
+  --dock-bg: oklch(0.2 0 0 / 52%);
+  --dock-border: oklch(1 0 0 / 12%);
+  --dock-dot: oklch(1 0 0 / 70%);
+  --mac-window-edge: oklch(1 0 0 / 14%);
+  --mac-window-shadow: 0 0 0 0.5px oklch(0 0 0 / 80%), 0 0 0 1px var(--mac-window-edge), 0 30px 70px oklch(0 0 0 / 55%), 0 8px 20px oklch(0 0 0 / 35%);
+  --term-bg: #121212;
+  --term-bar: #1e1e1e;
+  --term-fg: #e6e6e6;
+  --term-dim: #8b8b8b;
+  --term-faint: #5c5c5c;
+  --term-line: #3a3a3a;
+  --term-user: #262626;
+  --claude: #d97757;
+  --cursor-fill: #000;
+  --cursor-edge: #fff;
+  --ripple: oklch(1 0 0 / 35%);
+  --hud-bg: oklch(0.16 0 0 / 80%);
+  --key-bg: #2b2b2b;
+  --key-edge: #0d0d0d;
+  --sub-bg: oklch(0 0 0 / 55%);
+  --sub-fg: oklch(1 0 0 / 92%);
+  --veil: #000;
+
+  --sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --mono: ui-monospace, 'SF Mono', SFMono-Regular, Menlo, monospace;
+}
+
+* { box-sizing: border-box; }
+html { background: var(--page); -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--foreground);
+  font: 14px/1.45 var(--sans);
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+a { color: inherit; }
+button { font: inherit; color: inherit; }
+::selection { background: oklch(1 0 0 / 22%); }
+
+/* ---------- Page ---------- */
+.wrap { max-width: 1228px; margin: 0 auto; padding: 0 24px; }
+.nav {
+  position: sticky; top: 0; z-index: 50;
+  background: var(--nav-bg);
+  backdrop-filter: saturate(140%) blur(16px);
+  -webkit-backdrop-filter: saturate(140%) blur(16px);
+  border-bottom: 1px solid transparent;
+  transition: border-color 200ms;
+}
+.nav.scrolled { border-bottom-color: var(--hairline); }
+.nav .wrap { display: flex; align-items: center; gap: 24px; height: 56px; }
+.brand { display: inline-flex; align-items: center; gap: 9px; font-weight: 600; font-size: 15px; letter-spacing: -0.01em; text-decoration: none; }
+.brand svg { width: 24px; height: 24px; }
+.nav-links { display: flex; gap: 22px; margin-left: auto; align-items: center; }
+.nav-links a { text-decoration: none; color: var(--muted-foreground); font-size: 13px; transition: color 160ms; }
+.nav-links a:hover { color: var(--foreground); }
+
+/* Buttons, from components/ui/button.tsx. */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  height: 32px; padding: 0 10px; border-radius: var(--radius);
+  border: 1px solid transparent; background: transparent;
+  font-size: 13px; font-weight: 500; line-height: 1; white-space: nowrap;
+  text-decoration: none; cursor: pointer; user-select: none;
+  transition: scale 480ms var(--spring-soft), background-color 160ms, color 160ms, border-color 160ms, box-shadow 160ms;
+}
+.btn svg { width: 16px; height: 16px; flex-shrink: 0; }
+.btn:active, .btn.is-pressed { scale: 0.96; transition-duration: 80ms; transition-timing-function: var(--out); }
+.btn.default { background: var(--primary); color: var(--primary-foreground); }
+.btn.default:hover, .btn.default.is-hover { background: color-mix(in oklab, var(--primary) 80%, transparent); }
+.btn.outline { border-color: var(--border); color: var(--muted-foreground); }
+.btn.outline:hover, .btn.outline.is-hover { background: color-mix(in oklab, var(--input) 30%, transparent); color: var(--foreground); }
+.btn.value { border-color: var(--border); color: var(--foreground); }
+.btn.value svg { color: var(--muted-foreground); }
+.btn.value.is-hover, .btn.value.is-open { background: color-mix(in oklab, var(--input) 30%, transparent); }
+.btn.secondary { background: var(--secondary); color: var(--foreground); }
+.btn.secondary:hover { background: color-mix(in oklch, var(--secondary), var(--foreground) 5%); }
+.btn.ghost { color: var(--muted-foreground); }
+.btn.ghost:hover, .btn.ghost.is-hover { background: color-mix(in oklab, var(--muted) 50%, transparent); color: var(--foreground); }
+.btn.lg { height: 36px; }
+.btn.xl { height: 42px; padding: 0 16px; font-size: 14px; border-radius: 12px; }
+.btn.sm { height: 28px; padding: 0 10px; font-size: 12px; border-radius: 8px; gap: 4px; }
+.btn.sm svg { width: 14px; height: 14px; }
+.btn.xs { height: 24px; padding: 0 8px; font-size: 12px; border-radius: 8px; gap: 4px; }
+.btn.xs svg { width: 12px; height: 12px; }
+.btn.icon-sm { width: 28px; height: 28px; padding: 0; border-radius: 8px; }
+.btn.icon-sm svg { width: 16px; height: 16px; }
+.btn.icon-xs { width: 24px; height: 24px; padding: 0; border-radius: 8px; }
+.btn.icon-xs svg { width: 13px; height: 13px; }
+.btn:focus-visible { outline: none; box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent); border-color: var(--ring); }
+
+.kbd {
+  display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+  height: 20px; min-width: 20px; padding: 0 4px; border-radius: 6px;
+  background: var(--muted); color: var(--muted-foreground);
+  font: 500 12px var(--sans);
+}
+
+/* Hero */
+.hero { padding: 28px 0 0; }
+.hero-film { width: min(100%, calc((100svh - 190px) * 1.6)); min-width: min(100%, 760px); margin: 0 auto; }
+.chapters { display: grid; grid-template-columns: auto 1fr auto; align-items: start; gap: 18px; margin: 18px auto 0; width: min(100%, calc((100svh - 190px) * 1.6)); min-width: min(100%, 760px); }
+.chapters .play { margin-top: -6px; }
+.chapter-list { display: flex; gap: 4px; min-width: 0; }
+.chapter {
+  all: unset; cursor: pointer; flex: var(--len) 1 0; min-width: 0;
+  display: grid; gap: 8px; padding: 0 0 4px;
+}
+.chapter i { display: block; height: 2px; border-radius: 2px; background: var(--hairline); overflow: hidden; }
+.chapter i b { display: block; height: 100%; width: calc(var(--p, 0) * 100%); background: var(--foreground); border-radius: inherit; }
+.chapter span { font-size: 12px; color: var(--faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: color 220ms; }
+.chapter[aria-current="true"] span, .chapter:hover span { color: var(--foreground); }
+.chapter:focus-visible i { box-shadow: 0 0 0 2px var(--ring); }
+.timecode { font: 12px var(--mono); color: var(--faint); font-variant-numeric: tabular-nums; }
+
+.hero-copy { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; text-align: center; padding: 88px 0 0; }
+.eyebrow { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted-foreground); border: 1px solid var(--hairline); border-radius: 99px; padding: 4px 10px 4px 6px; }
+.eyebrow b { font-weight: 500; color: var(--brand-ink); background: var(--brand); border-radius: 99px; padding: 1px 7px; font-size: 11px; }
+h1.display {
+  margin: 22px 0 0; max-width: 820px;
+  font-size: clamp(38px, 6vw, 68px); line-height: 1.02; letter-spacing: -0.045em; font-weight: 600;
+  text-wrap: balance;
+}
+.lede { margin: 18px 0 0; max-width: 600px; font-size: 18px; line-height: 1.5; color: var(--muted-foreground); text-wrap: pretty; }
+.get { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 34px; }
+.cmd {
+  display: inline-flex; align-items: center; gap: 4px; max-width: 100%;
+  height: 42px; padding: 0 5px 0 14px; border-radius: 12px;
+  background: var(--page-raised); box-shadow: 0 0 0 1px var(--border);
+  font: 13px var(--mono); color: var(--muted-foreground);
+}
+.cmd code { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.get .cmd { width: min(100%, 560px); }
+.get { width: 100%; }
+.cmd code b { color: var(--foreground); font-weight: 400; }
+.cmd .btn { flex-shrink: 0; }
+.facts { margin-top: 18px; font-size: 13px; color: var(--faint); display: flex; flex-wrap: wrap; gap: 6px 14px; justify-content: center; }
+.facts span + span::before { content: '·'; margin-right: 14px; }
+
+/* Feature sections */
+.feature { padding-top: 168px; }
+.feature .film { width: 100%; }
+.feature.narrow .film { width: min(100%, 1040px); }
+.cap { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.3fr) minmax(0, 0.8fr); gap: 48px; margin-top: 30px; }
+.feature.narrow .cap { max-width: 1040px; }
+.num { font: 12px var(--mono); color: var(--faint); letter-spacing: 0.02em; }
+.cap h2 { margin: 8px 0 0; font-size: 30px; line-height: 1.12; letter-spacing: -0.03em; font-weight: 600; text-wrap: balance; }
+.cap p { margin: 22px 0 0; font-size: 16px; line-height: 1.6; color: var(--muted-foreground); text-wrap: pretty; }
+.cap p strong { color: var(--foreground); font-weight: 500; }
+.cap ul { list-style: none; margin: 22px 0 0; padding: 0; font-size: 13px; color: var(--muted-foreground); }
+.cap li { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-top: 1px solid var(--hairline); }
+.cap li:last-child { border-bottom: 1px solid var(--hairline); }
+.cap li b { color: var(--foreground); font-weight: 500; font-variant-numeric: tabular-nums; text-align: right; }
+
+.section-head { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 2.1fr); gap: 48px; align-items: end; }
+.section-head h2 { margin: 8px 0 0; font-size: 30px; line-height: 1.12; letter-spacing: -0.03em; font-weight: 600; }
+.section-head p { margin: 0; font-size: 16px; line-height: 1.6; color: var(--muted-foreground); max-width: 560px; }
+.shorts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 56px 28px; margin-top: 44px; }
+.short h3 { margin: 22px 0 0; font-size: 18px; letter-spacing: -0.015em; font-weight: 600; }
+.short p { margin: 8px 0 0; font-size: 15px; line-height: 1.55; color: var(--muted-foreground); max-width: 460px; }
+
+/* Install */
+.install { padding: 180px 0 0; }
+.install-card {
+  border-radius: 24px; padding: 64px 56px;
+  background: radial-gradient(120% 140% at 0% 0%, #1b1b1b 0%, #111 45%, #0b0b0b 100%);
+  box-shadow: 0 0 0 1px var(--hairline);
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 56px; align-items: start;
+}
+.install-card h2 { margin: 18px 0 0; font-size: clamp(32px, 4vw, 46px); line-height: 1.04; letter-spacing: -0.04em; font-weight: 600; }
+.install-card .appicon { width: 64px; height: 64px; display: block; }
+.install-card p.lead { margin: 16px 0 0; color: var(--muted-foreground); font-size: 16px; line-height: 1.55; max-width: 420px; }
+.steps { display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; }
+.step .label { font-size: 12px; color: var(--faint); margin-bottom: 8px; display: flex; gap: 8px; }
+.step .cmd { display: flex; width: 100%; }
+.step .row { display: flex; flex-wrap: wrap; gap: 10px; }
+.step small { display: block; margin-top: 10px; font-size: 13px; line-height: 1.5; color: var(--faint); max-width: 480px; }
+.reqs { display: flex; flex-wrap: wrap; gap: 8px; }
+.reqs span { font-size: 12px; color: var(--muted-foreground); border: 1px solid var(--hairline); border-radius: 99px; padding: 4px 10px; }
+
+footer { padding: 120px 0 56px; }
+footer .wrap { display: flex; flex-wrap: wrap; gap: 16px 28px; align-items: center; color: var(--faint); font-size: 13px; padding-top: 28px; background: linear-gradient(var(--hairline), var(--hairline)) 24px 0 / calc(100% - 48px) 1px no-repeat; }
+.step small code { font-size: 12px; overflow-wrap: anywhere; }
+@media (min-width: 641px) { .step small code { white-space: nowrap; } }
+footer a { text-decoration: none; color: var(--muted-foreground); }
+footer a:hover { color: var(--foreground); }
+footer .spacer { flex: 1; }
+
+/* ---------- Film frame ---------- */
+.film { position: relative; margin: 0; }
+.film-screen {
+  position: relative; overflow: hidden; border-radius: 18px;
+  background: var(--page-raised); box-shadow: var(--frame-shadow);
+  isolation: isolate;
+}
+.film.small .film-screen { border-radius: 14px; }
+.stage { position: absolute; left: 0; top: 0; transform-origin: 0 0; overflow: hidden; contain: layout paint; }
+.veil { position: absolute; inset: 0; background: var(--veil); pointer-events: none; opacity: 0; z-index: 20; }
+.film-ui {
+  position: absolute; right: 12px; bottom: 12px; z-index: 30; display: flex; align-items: center; gap: 8px;
+  opacity: 0; transition: opacity 220ms var(--out);
+}
+.film:hover .film-ui, .film-ui:focus-within { opacity: 1; }
+.film-ui .btn { background: var(--hud-bg); color: var(--foreground); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); box-shadow: 0 0 0 1px var(--border); }
+.film-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; z-index: 25; background: transparent; }
+.film-bar b { display: block; height: 100%; width: calc(var(--p, 0) * 100%); background: oklch(1 0 0 / 28%); }
+.film.seeking .stage *, .film.seeking .stage *::before, .film.seeking .stage *::after { transition: none !important; animation-duration: 0s !important; animation-delay: 0s !important; }
+
+/* ---------- The fake cursor ---------- */
+.cursor { position: absolute; left: 0; top: 0; z-index: 90; pointer-events: none; transition: opacity 160ms; will-change: transform; }
+.cursor svg { position: absolute; display: block; filter: drop-shadow(0 1px 1.5px oklch(0 0 0 / 55%)); transition: scale 120ms var(--out); transform-origin: 3px 3px; }
+.cursor .beam { opacity: 0; left: -5px; top: -10px; }
+.cursor.text .arrow { opacity: 0; }
+.cursor.text .beam { opacity: 1; }
+.cursor.down svg { scale: 0.86; }
+.ripple { position: absolute; left: 0; top: 0; width: 34px; height: 34px; margin: -17px 0 0 -17px; border-radius: 50%; z-index: 89; pointer-events: none; box-shadow: 0 0 0 1.5px var(--ripple); opacity: 0; }
+
+/* ---------- Mac desktop ---------- */
+.wall { position: absolute; inset: 0; }
+.wall svg { width: 100%; height: 100%; display: block; }
+.menubar {
+  position: absolute; inset: 0 0 auto; height: 26px; z-index: 40;
+  display: flex; align-items: center; gap: 18px; padding: 0 14px;
+  background: var(--menubar-bg); color: var(--menubar-fg);
+  backdrop-filter: blur(24px) saturate(160%); -webkit-backdrop-filter: blur(24px) saturate(160%);
+  font: 13px/1 var(--sans);
+}
+.menubar .apple { width: 14px; height: 16px; fill: var(--menubar-fg); margin-right: 2px; }
+.menubar .appname { font-weight: 700; min-width: 58px; }
+.menubar .right { margin-left: auto; display: flex; align-items: center; gap: 6px; }
+.menubar .mi { height: 22px; min-width: 26px; padding: 0 5px; display: grid; place-items: center; border-radius: 5px; transition: background-color 120ms; }
+.menubar .mi svg { width: 16px; height: 16px; }
+.menubar .mi.is-open { background: var(--menu-highlight); }
+.menubar .clock { padding: 0 6px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.dock {
+  position: absolute; left: 50%; bottom: 8px; z-index: 35; translate: -50% 0;
+  display: flex; gap: 6px; padding: 6px; border-radius: 20px;
+  background: var(--dock-bg); box-shadow: inset 0 0 0 1px var(--dock-border);
+  backdrop-filter: blur(24px) saturate(160%); -webkit-backdrop-filter: blur(24px) saturate(160%);
+}
+.dock .app-ic { position: relative; width: 50px; height: 50px; }
+.dock .app-ic svg { width: 100%; height: 100%; display: block; }
+.dock .app-ic::after { content: ''; position: absolute; left: 50%; bottom: -5px; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: var(--dock-dot); opacity: 0; transition: opacity 200ms; }
+.dock .app-ic.running::after { opacity: 1; }
+
+.macwin {
+  position: absolute; border-radius: 12px; overflow: hidden;
+  box-shadow: var(--mac-window-shadow);
+  opacity: 0; scale: 0.94; transform-origin: 50% 60%; visibility: hidden;
+  transition: opacity 160ms var(--out), scale 200ms var(--out), visibility 0s linear 200ms;
+}
+.macwin.open { opacity: 1; scale: 1; visibility: visible; transition: opacity 180ms var(--out), scale 480ms var(--spring-soft), visibility 0s; }
+.lights { position: absolute; left: 14px; top: 14px; display: flex; gap: 8px; z-index: 13; }
+.lights i { width: 12px; height: 12px; border-radius: 50%; display: grid; place-items: center; box-shadow: inset 0 0 0 0.5px oklch(0 0 0 / 25%); }
+.lights i:nth-child(1) { background: var(--preview-close); }
+.lights i:nth-child(2) { background: var(--preview-minimize); }
+.lights i:nth-child(3) { background: var(--preview-maximize); }
+.lights i svg { width: 8px; height: 8px; opacity: 0; stroke: oklch(0 0 0 / 60%); stroke-width: 2.4; fill: none; transition: opacity 100ms; }
+.lights.is-hover i svg { opacity: 1; }
+
+/* Terminal with Claude Code */
+.term { background: var(--term-bg); color: var(--term-fg); font: 13px/1.5 var(--mono); }
+.term-bar { height: 30px; background: var(--term-bar); border-bottom: 1px solid oklch(0 0 0 / 60%); display: grid; place-items: center; color: var(--term-dim); font: 600 13px var(--sans); }
+.term-bar + .lights { top: 9px; left: 12px; }
+.term-body { padding: 12px 16px; height: calc(100% - 30px); display: flex; flex-direction: column; }
+.term-body .dim { color: var(--term-dim); }
+.term-body .faint { color: var(--term-faint); }
+.tline { white-space: pre-wrap; min-height: 19.5px; }
+.tcaret { display: inline-block; width: 8px; height: 16px; vertical-align: -3px; background: var(--term-fg); opacity: 0.85; }
+.cc { opacity: 0; translate: 0 6px; transition: opacity 280ms var(--out), translate 280ms var(--out); }
+.cc.on { opacity: 1; translate: 0 0; }
+.cc-welcome { margin-top: 10px; border: 1px solid color-mix(in oklab, var(--claude) 62%, transparent); border-radius: 6px; padding: 10px 14px; width: 560px; }
+.cc-welcome b { font-weight: 600; }
+.cc-star { color: var(--claude); display: inline-block; }
+.cc-log { margin-top: 14px; display: grid; gap: 8px; }
+.cc-user { background: var(--term-user); border-radius: 4px; padding: 2px 8px; color: var(--term-fg); width: fit-content; max-width: 100%; }
+.cc-input { margin-top: 14px; border: 1px solid var(--term-line); border-radius: 6px; padding: 6px 12px; display: flex; gap: 10px; min-height: 36px; }
+.cc-input .ph { color: var(--term-faint); }
+.cc-input .txt { white-space: pre-wrap; }
+.cc-hint { padding: 4px 2px; color: var(--term-faint); font-size: 12px; }
+.cc-think .lbl { color: transparent; background: linear-gradient(90deg, var(--term-dim) 0 35%, var(--term-fg) 50%, var(--term-dim) 65% 100%) 0 0 / 250% 100%; -webkit-background-clip: text; background-clip: text; animation: shimmer 1.6s linear infinite; }
+.cc-think .cc-star { animation: spin 2.4s linear infinite; }
+
+/* Tray menu (macOS) */
+.traymenu {
+  position: absolute; top: 29px; z-index: 45; width: 236px; padding: 5px;
+  background: var(--menu-bg); border-radius: 9px;
+  box-shadow: 0 0 0 1px var(--menu-border), 0 12px 32px oklch(0 0 0 / 55%);
+  backdrop-filter: blur(30px) saturate(160%); -webkit-backdrop-filter: blur(30px) saturate(160%);
+  font: 13px/1 var(--sans); color: var(--menubar-fg);
+  opacity: 0; visibility: hidden; transition: opacity 140ms var(--out), visibility 0s linear 140ms;
+}
+.traymenu.open { opacity: 1; visibility: visible; transition: opacity 60ms, visibility 0s; }
+.tm-item { height: 22px; padding: 0 10px; border-radius: 5px; display: flex; align-items: center; justify-content: space-between; }
+.tm-item.is-hover { background: var(--menu-highlight); }
+.tm-item kbd { font: 13px var(--sans); color: var(--menu-dim); }
+.tm-sep { height: 1px; margin: 5px 10px; background: var(--menu-border); }
+
+/* Key display and subtitles */
+.hud { position: absolute; z-index: 60; display: flex; gap: 6px; padding: 8px; border-radius: 14px; background: var(--hud-bg); box-shadow: 0 0 0 1px var(--border), 0 12px 30px oklch(0 0 0 / 40%); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); opacity: 0; scale: 0.9; transition: opacity 160ms var(--out), scale 160ms var(--out); }
+.hud.on { opacity: 1; scale: 1; transition: opacity 120ms var(--out), scale 420ms var(--spring-soft); }
+.hud span { min-width: 40px; height: 40px; padding: 0 10px; display: grid; place-items: center; border-radius: 8px; background: var(--key-bg); box-shadow: inset 0 -2px 0 var(--key-edge), inset 0 1px 0 oklch(1 0 0 / 8%); font: 500 18px var(--sans); color: var(--foreground); transition: translate 80ms var(--out), box-shadow 80ms; }
+.hud span small { font-size: 12px; color: var(--muted-foreground); margin-right: 4px; }
+.hud.on span { translate: 0 1px; box-shadow: inset 0 -1px 0 var(--key-edge), inset 0 1px 0 oklch(1 0 0 / 8%); }
+.subs { position: absolute; z-index: 55; left: 50%; translate: -50% 0; max-width: 820px; width: max-content; text-align: center; padding: 8px 14px; border-radius: 10px; background: var(--sub-bg); color: var(--sub-fg); font: 500 19px/1.4 var(--sans); letter-spacing: -0.01em; opacity: 0; transition: opacity 240ms var(--out); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+.subs.on { opacity: 1; }
+.subs .w { display: none; }
+.subs .w.on { display: inline; animation: crossfade 220ms ease; }
+.subs .q { color: var(--muted-foreground); }
+
+/* ---------- The pill, from src/renderer/pill/pill.css ---------- */
+.pill { position: absolute; z-index: 50; width: max-content; display: flex; flex-direction: column; align-items: center; gap: 4px; translate: -50% 0; transform-origin: 50% 100%; transition: opacity 160ms ease-out, transform 520ms var(--spring); }
+.pill.hidden { opacity: 0; transform: translateY(6px) scale(0.94); transition: opacity 160ms ease-out, transform 160ms ease-out; }
+.capsule {
+  position: relative; overflow: hidden; flex-shrink: 0;
+  width: 104px; height: 30px; border: 1px solid var(--pill-border); border-radius: 40px;
+  background: var(--pill-bg); color: var(--pill-fg);
+  box-shadow: 0 2px 8px var(--pill-shadow), inset 0 1px 0 var(--pill-inset);
+  font: 500 13px var(--sans);
+  transition: width 520ms var(--spring), height 520ms var(--spring), transform 160ms var(--out), border-color 200ms;
+}
+.capsule.is-hover { transform: scale(1.07); border-color: #ffffff47; }
+.capsule .content { position: absolute; inset: 0; display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 0 4px; opacity: 0; visibility: hidden; transform: scale(0.82); transition: opacity 110ms ease, transform 110ms ease, visibility 0s linear 110ms; }
+.capsule .content.on { opacity: 1; visibility: visible; transform: none; transition: opacity 160ms ease 90ms, transform 480ms var(--spring) 90ms, visibility 0s; }
+.capsule .idle { justify-content: center; }
+.idle-dots { display: flex; gap: 4px; }
+.idle-dots i { width: 3px; height: 3px; border-radius: 50%; background: var(--pill-dot); }
+.capsule .control { flex-shrink: 0; display: grid; place-items: center; width: 24px; height: 24px; padding: 5px; border-radius: 50%; background: var(--pill-control); color: var(--pill-fg); transform: scale(0.3); transition: transform 200ms ease; }
+.capsule .rec.on .control { transform: none; transition: transform 520ms var(--spring) 140ms; }
+.capsule .rec.on .control:last-child { transition: transform 520ms var(--spring) 200ms; }
+.capsule .control svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.audio-bars { height: 20px; display: flex; align-items: center; justify-content: center; gap: 3px; }
+.audio-bar { display: block; width: 3px; height: 18px; border-radius: 3px; background: var(--pill-bar); transform: scaleY(0.16); }
+.capsule .proc { justify-content: center; padding: 0 13px; }
+.proc-status { width: 100%; display: inline-flex; align-items: baseline; gap: 2.5px; }
+.status-label { flex: 1; min-width: 0; white-space: nowrap; color: var(--pill-label); }
+.proc.on .status-label { background: linear-gradient(90deg, var(--pill-shimmer-low) 0%, var(--pill-shimmer-low) 35%, var(--pill-shimmer-high) 50%, var(--pill-shimmer-low) 65%, var(--pill-shimmer-low) 100%) 0 0 / 250% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: shimmer 1.6s linear infinite; }
+.working { display: flex; gap: 3px; flex-shrink: 0; }
+.working i { width: 3px; height: 3px; border-radius: 50%; background: var(--pill-label); }
+.proc.on .working i { animation: bounce 900ms var(--out) infinite alternate; }
+.proc.on .working i:nth-child(2) { animation-delay: 120ms; }
+.proc.on .working i:nth-child(3) { animation-delay: 240ms; }
+.pill-notice { display: flex; align-items: flex-start; gap: 7px; max-width: 320px; padding: 8px 12px 8px 10px; border: 1px solid var(--pill-border); border-radius: 14px; background: var(--pill-bg); color: #e6e6e6; box-shadow: 0 2px 8px var(--pill-shadow); font: 500 12px/16px var(--sans); transform-origin: 50% 100%; }
+.pill-notice svg { flex-shrink: 0; width: 14px; height: 14px; margin-top: 1px; fill: none; stroke: #d0d0d0; stroke-width: 2.2; stroke-linecap: round; }
+.pill-notice p { margin: 0; }
+.pill-notice.show { animation: notice-in 520ms var(--spring); }
+.pill-notice:not(.show) { display: none; }
+
+/* ---------- The app window, from Shell.tsx and components/ui ---------- */
+.app { position: absolute; overflow: hidden; background: var(--window-background); color: var(--foreground); font: 14px/1.45 var(--sans); }
+.app.full { inset: 0; }
+.app .trigger { position: absolute; top: 22px; left: 98px; z-index: 12; }
+.sb { position: absolute; top: 64px; bottom: 8px; left: 8px; width: 172px; padding: 4px; display: flex; flex-direction: column; }
+.sb-marker { position: absolute; left: 4px; right: 4px; border-radius: var(--radius); background: var(--selected); box-shadow: inset 0 1px 0 var(--border); transition: top 300ms var(--out), height 300ms var(--out); }
+.sb-group + .sb-group { margin-top: 14px; }
+.sb-label { height: 28px; padding: 0 9px; font-size: 12px; line-height: 28px; color: color-mix(in oklab, var(--muted-foreground) 82%, transparent); }
+.sb-item { position: relative; display: flex; align-items: center; gap: 14px; height: 36px; padding: 0 9px; border-radius: var(--radius); font-size: 14px; color: var(--muted-foreground); white-space: nowrap; transition: scale 480ms var(--spring-soft), background-color 160ms, color 160ms; }
+.sb-item + .sb-item { margin-top: 4px; }
+.sb-item svg { width: 18px; height: 18px; flex-shrink: 0; stroke-width: 1.75; overflow: visible; }
+.sb-item.is-hover:not(.on) { background: var(--sidebar-accent); color: var(--foreground); }
+.sb-item.on { color: var(--foreground); }
+.sb-item.is-pressed { scale: 0.96; transition-duration: 80ms; }
+.sb-foot { margin-top: auto; display: flex; align-items: center; gap: 4px; padding-top: 4px; }
+.sb-foot .sb-item { flex: 1; }
+.upd { position: relative; }
+.upd.dot::after { content: ''; position: absolute; top: 3px; right: 3px; width: 7px; height: 7px; border-radius: 50%; background: var(--update); box-shadow: 0 0 0 2px #141414; }
+.inset { position: absolute; top: 8px; right: 8px; bottom: 8px; left: 188px; z-index: 2; overflow: hidden; border-radius: 14px; background: var(--card); box-shadow: var(--shadow-window); container-type: inline-size; }
+.pg { position: absolute; inset: 0; display: flex; flex-direction: column; opacity: 0; visibility: hidden; }
+.pg.on { opacity: 1; visibility: visible; animation: page-enter 300ms cubic-bezier(0.16, 1, 0.3, 1); }
+.pghead { display: flex; align-items: flex-start; gap: 16px; min-height: 74px; padding: 15px 24px 0; flex-shrink: 0; }
+.pghead > div:first-child { flex: 1; min-width: 0; }
+.pg.on .pghead h1 { animation: rise 300ms var(--out); }
+.pghead h1 { margin: 0; font-size: 20px; line-height: 26px; font-weight: 600; letter-spacing: -0.02em; }
+.pghead p { margin: 3px 0 0; font-size: 13px; line-height: 18px; color: var(--muted-foreground); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pghead .acts { display: flex; align-items: center; gap: 8px; padding-top: 4px; min-height: 32px; }
+.pgbody { flex: 1; min-height: 0; overflow: hidden; padding: 0 24px 24px; }
+.scroller { overflow: hidden; height: 100%; padding: 0 24px 24px; margin: 0 -24px; }
+
+.card { position: relative; display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); font-size: 13px; transition: translate 300ms var(--out), border-color 300ms var(--out), box-shadow 300ms var(--out), background-color 300ms var(--out); }
+.card.raw { border-color: color-mix(in oklab, var(--raw) 30%, transparent); background: var(--raw-surface); }
+.card.lifted { box-shadow: var(--shadow-lift); }
+.card.lift { translate: 0 -2px; box-shadow: var(--shadow-lift); border-color: var(--input); }
+.card-title { font-size: 14px; font-weight: 500; line-height: 20px; }
+.panel { padding: 14px 0; gap: 14px; }
+.panel-head { display: flex; align-items: center; justify-content: space-between; padding: 0 14px; min-height: 28px; gap: 10px; }
+.panel-head .note { font-size: 12px; color: var(--muted-foreground); margin-left: 10px; }
+.panel-body { padding: 0 14px; }
+
+.badge { display: inline-flex; align-items: center; gap: 4px; height: 20px; padding: 2px 8px; border-radius: 99px; font-size: 12px; font-weight: 500; white-space: nowrap; }
+.badge.done { background: color-mix(in oklab, var(--success) 12%, transparent); color: var(--success); }
+.badge.secondary { background: var(--secondary); }
+.badge svg { width: 12px; height: 12px; }
+
+.seg { position: relative; display: inline-flex; padding: 2px; border-radius: 8px; background: color-mix(in oklab, var(--input) 30%, transparent); }
+.seg > span:not(.seg-thumb) { position: relative; z-index: 1; height: 24px; padding: 0 8px; display: inline-flex; align-items: center; border-radius: 6px; font-size: 12px; font-weight: 500; color: var(--muted-foreground); transition: color 160ms; white-space: nowrap; }
+.seg > span.on { color: var(--foreground); }
+.seg > span.on.rawtone { color: var(--raw); }
+.seg-thumb { position: absolute; top: 2px; bottom: 2px; border-radius: 6px; background: var(--selected); box-shadow: inset 0 1px 0 var(--border); transition: left 420ms var(--spring-soft), width 420ms var(--spring-soft); }
+
+.input { display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 10px; border-radius: var(--radius); border: 1px solid var(--input); background: color-mix(in oklab, var(--input) 30%, transparent); font-size: 13px; color: var(--foreground); transition: border-color 160ms, box-shadow 160ms; }
+.input svg { width: 16px; height: 16px; color: var(--muted-foreground); flex-shrink: 0; }
+.input .ph { color: var(--muted-foreground); }
+.input.focus { border-color: var(--ring); box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent); }
+.input .kbd { margin-left: auto; }
+.caret { display: inline-block; width: 1.5px; height: 1.1em; margin-left: 1px; vertical-align: -0.18em; background: var(--foreground); animation: blink 1s steps(1) infinite; }
+.field-label { font-size: 12px; color: var(--muted-foreground); margin-bottom: 6px; }
+
+/* Popover, dropdown and dialog */
+.pop { position: absolute; z-index: 30; border-radius: var(--radius); background: var(--popover); color: var(--popover-foreground); box-shadow: var(--shadow-popover); transform-origin: var(--origin, top right); opacity: 0; visibility: hidden; scale: 0.96; transition: opacity 120ms var(--out), scale 120ms var(--out), visibility 0s linear 120ms; }
+.pop.open { opacity: 1; visibility: visible; scale: 1; animation: popup-open 420ms var(--spring-soft); transition: visibility 0s; }
+.overlay { position: absolute; inset: 0; z-index: 25; background: oklch(0 0 0 / 45%); opacity: 0; visibility: hidden; transition: opacity 140ms ease, visibility 0s linear 140ms; }
+.overlay.open { opacity: 1; visibility: visible; transition: opacity 140ms ease, visibility 0s; }
+
+/* Analytics */
+.metrics { position: relative; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-bottom: 1px solid var(--border); }
+.metric-marker { position: absolute; top: 0; bottom: 0; background: color-mix(in oklab, var(--foreground) 5%, transparent); box-shadow: inset 0 -2px var(--foreground); transition: left 420ms var(--spring-soft), width 420ms var(--spring-soft); }
+.metric { position: relative; display: grid; gap: 8px; padding: 14px 16px 12px; min-width: 0; transition: background-color 160ms; }
+.metric + .metric { border-left: 1px solid var(--border); }
+.metric.is-hover { background: color-mix(in oklab, var(--foreground) 3%, transparent); }
+.metric .m-label { display: flex; align-items: center; gap: 6px; font-size: 13px; line-height: 20px; color: var(--muted-foreground); transition: color 160ms; }
+.metric .m-label svg { width: 14px; height: 14px; }
+.metric.on .m-label { color: var(--foreground); }
+.metric .delta { margin-left: auto; display: inline-flex; align-items: center; gap: 2px; font-size: 12px; color: var(--muted-foreground); font-variant-numeric: tabular-nums; }
+.metric .delta svg { width: 12px; height: 12px; }
+.metric .m-row { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
+.metric .total { font-size: 26px; line-height: 30px; font-weight: 600; letter-spacing: -0.025em; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.metric .m-note { font-size: 12px; line-height: 16px; color: var(--muted-foreground); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.spark { display: flex; align-items: flex-end; gap: 1px; height: 28px; width: 88px; flex-shrink: 1; min-width: 0; overflow: hidden; }
+.spark i { flex: 1; max-width: 8px; min-width: 1px; border-radius: 1px; background: var(--chart-4); transition: background-color 160ms; }
+.metric.on .spark i { background: var(--chart-2); }
+.compact .metric { gap: 6px; padding: 12px 8px 11px 14px; }
+.compact .metric .m-label > svg, .compact .spark { display: none; }
+.compact .metric .total { font-size: 22px; line-height: 26px; }
+
+.chart-block { padding: 12px 16px 14px; }
+.chart-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 28px; margin-bottom: 12px; }
+.chart { position: relative; height: 202px; font-size: 11px; color: var(--muted-foreground); font-variant-numeric: tabular-nums; }
+.chart .grid-line { position: absolute; right: 0; height: 1px; background: color-mix(in oklab, var(--foreground) 7%, transparent); }
+.chart .grid-line.base { background: var(--border); }
+.chart .ylab { position: absolute; left: 0; text-align: right; line-height: 12px; translate: 0 -6px; }
+.chart .xlab { position: absolute; top: 186px; translate: -50% 0; white-space: nowrap; }
+.chart .bar { position: absolute; bottom: 22px; border-radius: 3px 3px 0 0; background: var(--chart-1); transition: opacity 160ms; }
+.chart .bar.empty { height: 2px !important; border-radius: 1px; background: color-mix(in oklab, var(--foreground) 12%, transparent); }
+.chart.dim .bar:not(.on) { opacity: 0.36; }
+.tip { position: absolute; left: 0; top: 0; z-index: 5; display: grid; gap: 1px; width: max-content; max-width: 260px; padding: 7px 10px; border-radius: 8px; background: var(--popover); color: var(--popover-foreground); box-shadow: var(--shadow-tooltip); font-size: 12px; pointer-events: none; opacity: 0; transition: transform 180ms var(--out), opacity 120ms; }
+.tip.on { opacity: 1; }
+.tip b { font-size: 13px; font-weight: 500; }
+.tip .tl { color: var(--muted-foreground); }
+.tip dl { margin: 5px 0 0; padding-top: 5px; border-top: 1px solid var(--border); display: grid; gap: 1px; }
+.tip dl div { display: flex; justify-content: space-between; gap: 16px; }
+.tip dt { color: var(--muted-foreground); }
+.tip dd { margin: 0; font-variant-numeric: tabular-nums; }
+.xfade { animation: crossfade 220ms ease; }
+.stack > * + * { margin-top: 14px; }
+
+.cal { display: grid; grid-template-columns: 30px minmax(0, 1fr); row-gap: 5px; font-size: 11px; color: var(--muted-foreground); }
+.cal-months { grid-column: 2; display: grid; gap: 3px; height: 14px; line-height: 14px; white-space: nowrap; }
+.cal-months span { grid-row: 1; }
+.astats { margin: 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); border-top: 1px solid var(--border); }
+.astat { padding: 12px 8px 12px 14px; min-width: 0; }
+.astat + .astat { border-left: 1px solid var(--border); }
+.astat dt { font-size: 12px; line-height: 16px; color: var(--muted-foreground); white-space: nowrap; }
+.astat .av { margin: 3px 0 0; font-size: 18px; line-height: 24px; font-weight: 600; letter-spacing: -0.02em; white-space: nowrap; }
+.astat .an { margin: 0; font-size: 11px; line-height: 14px; color: var(--muted-foreground); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.compact .astats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.compact .astat:nth-child(4) { border-left: 0; }
+.compact .astat:nth-child(n + 4) { border-top: 1px solid var(--border); }
+.legend i.l0 { background: color-mix(in oklab, var(--foreground) 4%, transparent); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--foreground) 6%, transparent); }
+.legend i.l1 { background: var(--chart-5); } .legend i.l2 { background: var(--chart-4); } .legend i.l3 { background: var(--chart-3); } .legend i.l4 { background: var(--chart-2); } .legend i.l5 { background: var(--chart-1); }
+.cal-days { display: grid; grid-template-rows: repeat(7, 1fr); gap: 3px; }
+.cal-days span { display: flex; align-items: center; line-height: 1; }
+.cal-grid { display: grid; grid-auto-flow: column; grid-template-rows: repeat(7, auto); gap: 3px; }
+.compact .cal-grid, .compact .cal-months { gap: 2px; }
+.cal-grid i { aspect-ratio: 1; border-radius: 22%; box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--foreground) 6%, transparent); opacity: 0; scale: 0.6; transition: opacity 300ms var(--out), scale 420ms var(--spring-soft); }
+.shown .cal-grid i { opacity: 1; scale: 1; }
+.cal-grid i.l0 { background: color-mix(in oklab, var(--foreground) 4%, transparent); }
+.cal-grid i.l1 { background: var(--chart-5); }
+.cal-grid i.l2 { background: var(--chart-4); }
+.cal-grid i.l3 { background: var(--chart-3); }
+.cal-grid i.l4 { background: var(--chart-2); }
+.cal-grid i.l5 { background: var(--chart-1); }
+.cal-grid i.none { visibility: hidden; }
+.legend { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--muted-foreground); }
+.legend span { display: flex; gap: 3px; }
+.legend i { width: 10px; height: 10px; border-radius: 22%; }
+
+.bl { font-size: 13px; }
+.bl-head, .bl-row { display: grid; grid-template-columns: 22px minmax(0, 1fr) 84px 84px 84px; column-gap: 8px; }
+.bl-head { padding-bottom: 4px; font-size: 12px; line-height: 16px; color: var(--muted-foreground); }
+.bl-head span:nth-child(n + 3), .bl-row .v { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.bl-row { position: relative; isolation: isolate; align-items: center; row-gap: 7px; padding: 7px 0 9px; }
+.bl-row::before { content: ''; position: absolute; inset: 0 -8px; z-index: -1; border-radius: 6px; transition: background-color 160ms; }
+.bl-row.is-hover::before { background: color-mix(in oklab, var(--foreground) 4%, transparent); }
+.bl-row .v { color: var(--muted-foreground); }
+.bl-row .v.main { color: var(--foreground); font-weight: 500; }
+.bl-row .name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bl-row .name small { color: var(--muted-foreground); font-size: 12px; margin-left: 6px; }
+.bl-track { grid-column: 1 / -1; height: 4px; border-radius: 99px; background: color-mix(in oklab, var(--foreground) 6%, transparent); overflow: hidden; }
+.bl-track i { display: block; height: 100%; width: 0; border-radius: inherit; background: var(--chart-2); transition: width 520ms var(--out), background-color 160ms; }
+.shown .bl-track i { width: var(--share); }
+.bl.has-hover .bl-track i { background: var(--chart-4); }
+.bl .bl-row.is-hover .bl-track i { background: var(--chart-1); }
+.lab { width: 18px; height: 18px; border-radius: 5px; display: grid; place-items: center; background: var(--secondary); font-size: 10px; font-weight: 600; color: var(--muted-foreground); }
+
+.table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+.table th { height: 36px; padding: 0 10px; text-align: left; font-weight: 500; font-size: 12px; color: var(--muted-foreground); border-bottom: 1px solid var(--border); white-space: nowrap; }
+.table td { height: 38px; padding: 0 10px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+.table tr:last-child td { border-bottom: 0; }
+.table .r { text-align: right; }
+.table .m { color: var(--muted-foreground); }
+.table tbody tr { opacity: 0; translate: 0 6px; transition: opacity 280ms var(--out), translate 280ms var(--out); }
+.shown .table tbody tr { opacity: 1; translate: 0 0; }
+.table tbody tr { transition: opacity 280ms var(--out), translate 280ms var(--out), background-color 160ms; }
+.table tbody tr.is-hover { background: color-mix(in oklab, var(--foreground) 4%, transparent); }
+
+/* Range picker */
+.range-pop { width: 468px; display: grid; grid-template-columns: 148px auto; overflow: hidden; }
+.presets { padding: 8px; border-right: 1px solid var(--border); display: grid; gap: 1px; align-content: start; }
+.opt { height: 32px; padding: 0 8px; border-radius: 8px; display: flex; align-items: center; justify-content: space-between; font-size: 13px; color: var(--foreground); transition: background-color 120ms; }
+.opt.is-hover { background: var(--accent); }
+.opt svg { width: 14px; height: 14px; opacity: 0; }
+.opt.on svg { opacity: 1; }
+.mini-cal { padding: 12px 14px 10px; font-size: 12px; }
+.mini-cal .mh { display: flex; justify-content: space-between; align-items: center; font-weight: 500; font-size: 13px; margin-bottom: 8px; }
+.mini-cal .mh svg { width: 14px; height: 14px; color: var(--muted-foreground); }
+.mini-cal .dg { display: grid; grid-template-columns: repeat(7, 38px); row-gap: 2px; text-align: center; }
+.mini-cal .dg .w { color: var(--muted-foreground); font-size: 11px; height: 22px; line-height: 22px; }
+.mini-cal .dg .d { height: 30px; line-height: 30px; border-radius: 0; color: var(--foreground); }
+.mini-cal .dg .d.out { color: var(--chart-4); }
+.mini-cal .dg .d.in { background: var(--accent); }
+.mini-cal .dg .d.edge { background: var(--primary); color: var(--primary-foreground); border-radius: 8px; }
+.range-foot { grid-column: 2; display: flex; align-items: center; justify-content: space-between; gap: 10px; border-top: 1px solid var(--border); padding: 10px 14px; font-size: 12px; color: var(--muted-foreground); }
+
+/* History */
+.toolbar { display: flex; gap: 8px; }
+.toolbar .input { flex: 1; }
+.daylabel { margin: 18px 0 8px; padding-left: 2px; font-size: 13px; line-height: 18px; font-weight: 500; color: var(--muted-foreground); }
+.hcard { margin-bottom: 8px; }
+.hcard .hc-main { padding: 14px 14px 12px; position: relative; }
+.hc-top { display: flex; align-items: center; gap: 6px; height: 18px; margin-bottom: 6px; padding-right: 56px; font-size: 12px; color: var(--muted-foreground); white-space: nowrap; }
+.hc-top .st:not(:empty)::before { content: '·'; margin-right: 6px; }
+.hc-top .st:empty { display: none; }
+.hc-top .exact { opacity: 0; translate: -8px 0; transition: opacity 420ms var(--out), translate 420ms var(--out); }
+.hc-top .exact::before { content: '·'; margin-right: 6px; }
+.hcard.lift .hc-top .exact { opacity: 1; translate: 0 0; }
+.hc-acts { position: absolute; top: 8px; right: 8px; display: flex; gap: 2px; opacity: 0; transition: opacity 160ms; }
+.hcard.lift .hc-acts { opacity: 1; }
+.hc-text { font-size: 14.5px; line-height: 1.55; color: var(--foreground); text-wrap: pretty; transition: opacity 200ms; }
+.hc-text.busy { opacity: 0.38; }
+.hc-foot { display: flex; align-items: center; gap: 14px; border-top: 1px solid var(--border); padding: 8px 14px; min-height: 44px; }
+.card.raw .hc-foot { border-top-color: color-mix(in oklab, var(--raw) 20%, transparent); }
+.meta { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: var(--muted-foreground); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.meta svg { width: 13px; height: 13px; opacity: 0.8; }
+.hc-foot .seg { margin-left: auto; }
+del.rm { color: var(--muted-foreground); text-decoration-color: var(--raw); }
+ins.ad { text-decoration: none; color: var(--raw); background: color-mix(in oklab, var(--raw) 18%, transparent); border-radius: 3px; }
+.alert { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 160px; padding: 6px 10px; border-radius: 8px; font-size: 12.5px; color: var(--destructive); background: color-mix(in oklab, var(--destructive) 8%, transparent); border: 1px solid color-mix(in oklab, var(--destructive) 22%, transparent); }
+.alert svg { width: 14px; height: 14px; flex-shrink: 0; }
+.hc-row { display: flex; gap: 8px; align-items: center; margin-top: 8px; transition: opacity 200ms; }
+.shimmer { color: transparent; background: linear-gradient(90deg, var(--muted-foreground) 0 35%, var(--foreground) 50%, var(--muted-foreground) 65% 100%) 0 0 / 250% 100%; -webkit-background-clip: text; background-clip: text; animation: shimmer 1.6s linear infinite; }
+
+/* Dictionary */
+.board-input { display: flex; align-items: center; gap: 10px; height: 50px; padding: 0 14px; border-bottom: 1px solid var(--border); font-size: 15px; }
+.board-input svg { width: 18px; height: 18px; color: var(--muted-foreground); }
+.board-input .ph { color: var(--muted-foreground); }
+.board-input .addon { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted-foreground); opacity: 0; transition: opacity 160ms; }
+.board-input .addon.on { opacity: 1; }
+.board-input .addon svg { width: 14px; height: 14px; }
+.board { display: flex; flex-wrap: wrap; gap: 8px; padding: 18px 16px 24px; align-content: flex-start; }
+.word { display: inline-flex; align-items: center; height: 32px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--border); background: color-mix(in oklab, var(--foreground) 4%, transparent); font-size: 13px; white-space: nowrap; transition: border-color 150ms, background-color 150ms; }
+.word.new { overflow: hidden; max-width: 0; padding: 0; border-width: 0; margin-right: -8px; opacity: 0; transition: max-width 420ms var(--out), padding 420ms var(--out), margin 420ms var(--out), opacity 200ms; }
+.word.new.on { max-width: 160px; padding: 0 12px; border-width: 1px; margin-right: 0; opacity: 1; animation: popup-open 420ms var(--spring-soft); }
+.word.new.on.fresh { border-color: var(--primary); background: var(--primary); color: var(--primary-foreground); }
+.board-foot { display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 10px 0 16px; border-top: 1px solid var(--border); font-size: 12px; color: var(--muted-foreground); }
+.heard { display: grid; grid-template-columns: 64px 1fr; align-items: baseline; padding: 13px 16px; font-size: 14px; line-height: 22px; }
+.heard.h { background: var(--raw-surface); color: var(--muted-foreground); }
+.heard.h .k { color: var(--raw); }
+.heard + .heard { border-top: 1px solid var(--border); }
+.heard .k { font-size: 12px; color: var(--muted-foreground); }
+.mark-raw { border-radius: 4px; padding: 1px 4px; background: color-mix(in oklab, var(--raw) 22%, transparent); color: var(--raw); }
+.mark-fix { border-radius: 4px; padding: 1px 4px; background: color-mix(in oklab, var(--foreground) 16%, transparent); font-weight: 500; color: var(--foreground); }
+.strike { position: relative; }
+.strike::after { content: ''; position: absolute; left: 2px; right: 2px; top: 52%; height: 1.5px; background: var(--raw); transform-origin: left; scale: 0 1; transition: scale 380ms var(--out); }
+.strike.on::after { scale: 1 1; }
+
+/* Models and keys */
+.list { border: 1px solid var(--border); border-radius: 14px; background: var(--surface); overflow: hidden; }
+.mrow { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto 22px; align-items: center; gap: 10px; height: 46px; padding: 0 14px; font-size: 13px; transition: background-color 160ms; }
+.mrow + .mrow { border-top: 1px solid var(--border); }
+.mrow.is-hover { background: color-mix(in oklab, var(--foreground) 3%, transparent); }
+.mrow .price { color: var(--muted-foreground); font-size: 12px; font-variant-numeric: tabular-nums; }
+.mrow .radio { width: 16px; height: 16px; border-radius: 50%; border: 1px solid var(--input); display: grid; place-items: center; transition: border-color 160ms, background-color 160ms; }
+.mrow .radio::after { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--primary-foreground); scale: 0; transition: scale 420ms var(--spring); }
+.mrow.on .radio { background: var(--primary); border-color: var(--primary); }
+.mrow.on .radio::after { scale: 1; }
+.mrow .name b { font-weight: 500; }
+.mrow .name small { margin-left: 8px; color: var(--muted-foreground); font-size: 12px; }
+.chosen { display: flex; align-items: center; gap: 14px; padding: 16px; }
+.chosen .big { font-size: 16px; font-weight: 600; letter-spacing: -0.01em; }
+.chosen .sub { font-size: 12px; color: var(--muted-foreground); margin-top: 2px; }
+.saved { margin-left: auto; opacity: 0; transition: opacity 200ms; }
+.saved.on { opacity: 1; animation: popup-open 420ms var(--spring-soft); }
+.dialog { left: 50%; top: 110px; width: 440px; translate: -50% 0; padding: 20px; border-radius: 14px; box-shadow: var(--shadow-dialog); --origin: center; }
+.dialog h3 { margin: 0; font-size: 16px; font-weight: 600; }
+.dialog .dsub { margin: 4px 0 16px; font-size: 13px; color: var(--muted-foreground); }
+.choice { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
+.choice span { height: 52px; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--border); display: grid; align-content: center; font-size: 13px; font-weight: 500; transition: border-color 160ms, background-color 160ms; }
+.choice span small { font-weight: 400; font-size: 11.5px; color: var(--muted-foreground); }
+.choice span.on { border-color: var(--ring); background: var(--selected); }
+.choice span.is-hover:not(.on) { background: color-mix(in oklab, var(--foreground) 3%, transparent); }
+.collapse { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 320ms var(--out), opacity 200ms; opacity: 0; }
+.collapse.open { grid-template-rows: 1fr; opacity: 1; }
+.collapse > div { overflow: hidden; }
+.dfield { margin-bottom: 12px; }
+.dfoot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
+.keyrow { display: flex; align-items: center; gap: 12px; padding: 14px; }
+.keyrow .kname { font-weight: 500; }
+.keyrow .ksub { font-size: 12px; color: var(--muted-foreground); }
+.keyicon { width: 32px; height: 32px; border-radius: 9px; display: grid; place-items: center; background: var(--secondary); }
+.keyicon svg { width: 16px; height: 16px; }
+.appear { opacity: 0; translate: 0 6px; transition: opacity 280ms var(--out), translate 280ms var(--out); }
+.appear.on { opacity: 1; translate: 0 0; }
+
+/* Settings rows */
+.srow { display: flex; align-items: center; gap: 16px; padding: 14px 16px; }
+.srow + .srow { border-top: 1px solid var(--border); }
+.srow .st { flex: 1; min-width: 0; }
+.srow .st b { display: block; font-weight: 500; font-size: 14px; }
+.srow .st span { display: block; font-size: 12.5px; color: var(--muted-foreground); margin-top: 2px; }
+.hotkey { display: inline-flex; align-items: center; gap: 4px; height: 30px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--border); font-size: 13px; transition: border-color 160ms, background-color 160ms, box-shadow 160ms; }
+.hotkey.live { border-color: var(--ring); background: var(--selected); box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 35%, transparent); }
+.switch { width: 32px; height: 18px; border-radius: 99px; background: var(--input); position: relative; transition: background-color 200ms; flex-shrink: 0; }
+.switch::after { content: ''; position: absolute; left: 2px; top: 2px; width: 14px; height: 14px; border-radius: 50%; background: var(--foreground); transition: translate 420ms var(--spring-soft); }
+.switch.on { background: var(--primary); }
+.switch.on::after { translate: 14px 0; background: var(--primary-foreground); }
+.docks { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.dockopt { border: 1px solid var(--border); border-radius: 10px; padding: 8px 8px 7px; display: grid; gap: 6px; font-size: 12px; text-align: center; color: var(--muted-foreground); transition: border-color 160ms, background-color 160ms, color 160ms; }
+.dockopt i { position: relative; display: block; height: 34px; border-radius: 5px; background: color-mix(in oklab, var(--foreground) 5%, transparent); }
+.dockopt i::after { content: ''; position: absolute; bottom: 5px; width: 18px; height: 5px; border-radius: 3px; background: var(--muted-foreground); }
+.dockopt[data-d='left'] i::after { left: 8px; }
+.dockopt[data-d='center'] i::after { left: calc(50% - 9px); }
+.dockopt[data-d='right'] i::after { right: 8px; }
+.dockopt.on { border-color: var(--ring); background: var(--selected); color: var(--foreground); }
+.dockopt.on i::after { background: var(--foreground); }
+.dockopt.is-hover:not(.on) { background: color-mix(in oklab, var(--foreground) 3%, transparent); }
+.pattern { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; height: 32px; padding: 0 10px; border-radius: var(--radius); border: 1px solid var(--input); background: color-mix(in oklab, var(--input) 30%, transparent); font: 13px var(--mono); }
+.tok { border-radius: 4px; padding: 1px 5px; font-family: var(--mono); font-size: 12px; }
+.tok.any { background: var(--secondary); color: var(--muted-foreground); }
+.tok.proj { background: color-mix(in oklab, var(--raw) 20%, transparent); color: var(--raw); }
+.upd-pop { width: 300px; padding: 14px 14px 12px; font-size: 13px; --origin: bottom left; }
+.upd-pop h4 { margin: 0; font-size: 14px; font-weight: 500; }
+.upd-pop .you { color: var(--muted-foreground); margin-top: 2px; }
+.upd-pop .sec { color: var(--muted-foreground); font-size: 12px; margin: 10px 0 4px; }
+.upd-pop ul { margin: 0; padding-left: 16px; display: grid; gap: 3px; }
+.upd-pop .btn { width: 100%; margin-top: 12px; position: relative; overflow: hidden; }
+.upd-pop .btn .fill { position: absolute; left: 0; top: 0; bottom: 0; background: oklch(0 0 0 / 12%); width: 0; }
+.upd-pop .btn span { position: relative; }
+
+@keyframes page-enter { from { opacity: 0; filter: blur(6px); transform: scale(0.985); } }
+@keyframes popup-open { from { opacity: 0; scale: 0.94; } }
+@keyframes rise { from { opacity: 0; translate: 0 6px; } }
+@keyframes crossfade { from { opacity: 0; } }
+@keyframes shimmer { from { background-position: 100% 0; } to { background-position: -50% 0; } }
+@keyframes bounce { from { transform: none; opacity: 0.4; } to { transform: translateY(-3px); opacity: 1; } }
+@keyframes notice-in { from { opacity: 0; transform: translateY(8px) scale(0.9); } }
+@keyframes blink { 50% { opacity: 0; } }
+@keyframes spin { to { rotate: 360deg; } }
+@keyframes icon-grow { from { transform: scaleY(0.05); } }
+.tab-icon.play path { transform-box: fill-box; transform-origin: center bottom; animation: icon-grow 520ms var(--spring) backwards; }
+.tab-icon.play path:nth-child(3) { animation-delay: 70ms; }
+.tab-icon.play path:nth-child(4) { animation-delay: 140ms; }
+
+@media (max-width: 900px) {
+  .cap, .section-head { grid-template-columns: 1fr; gap: 0; }
+  .cap ul { margin-top: 26px; }
+  .shorts { grid-template-columns: 1fr; }
+  .install-card { grid-template-columns: 1fr; padding: 40px 24px; gap: 40px; }
+  .feature { padding-top: 112px; }
+}
+@media (max-width: 640px) {
+  .wrap { padding: 0 16px; }
+  .nav-links a:not(.btn) { display: none; }
+  .hero { padding-top: 16px; }
+  .hero-film, .chapters { min-width: 0; width: 100%; }
+  .chapters { grid-template-columns: 1fr; gap: 10px; }
+  .chapters .play, .chapters .timecode { display: none; }
+  .chapter span { display: none; }
+  .facts { flex-direction: column; gap: 4px; }
+  .facts span + span::before { content: none; }
+  .hero-copy { padding-top: 56px; }
+  .lede { font-size: 16px; }
+  .cmd { width: 100%; }
+  .get .btn.xl { width: 100%; }
+  .film-screen { border-radius: 10px; }
+  .cap h2, .section-head h2 { font-size: 26px; }
+  .film-ui { opacity: 1; right: 8px; bottom: 8px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+  .shimmer, .proc .status-label, .cc-think .lbl { color: var(--muted-foreground) !important; background: none !important; }
+}
+</style>
+</head>
+<body>
+
+<header class="nav" id="nav">
+  <div class="wrap">
+    <a class="brand" href="#top" aria-label="OpenYap home">
+      <svg viewBox="100 100 824 824" aria-hidden="true"><rect x="100" y="100" width="824" height="824" rx="185" fill="var(--brand-ink)"/><g transform="translate(100 100) scale(0.8046875)"><g fill="none" stroke="var(--brand)" stroke-width="40" stroke-linecap="round"><rect x="372" y="180" width="280" height="440" rx="140"/><path d="M292 470v20a220 220 0 0 0 440 0v-20"/><path d="M512 710v100M412 810h200"/></g><g fill="var(--brand)"><rect x="436" y="340" width="32" height="120" rx="16"/><rect x="496" y="290" width="32" height="220" rx="16"/><rect x="556" y="340" width="32" height="120" rx="16"/></g></g></svg>
+      OpenYap
+    </a>
+    <nav class="nav-links" aria-label="Page">
+      <a href="#pill">Features</a>
+      <a href="#analytics">Analytics</a>
+      <a href="https://github.com/cmglezpdev/openyap">GitHub</a>
+      <a class="btn default sm" href="#install">Get OpenYap</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+  <section class="hero">
+    <div class="wrap">
+      <figure class="film hero-film" data-film="hero" aria-label="Film of a dictation session: a terminal opens, Claude Code starts, the user dictates a prompt with the pill, the cleaned text is pasted, then the OpenYap window opens on Analytics from the menu bar."></figure>
+      <div class="chapters" id="chapters">
+        <button class="btn ghost icon-sm play" id="hero-play" aria-label="Pause film"></button>
+        <div class="chapter-list" id="chapter-list"></div>
+        <span class="timecode" id="hero-time">0:00</span>
+      </div>
+      <div class="hero-copy">
+        <span class="eyebrow"><b>0.1.0</b> The first public release</span>
+        <h1 class="display">Speak, and it lands where you type.</h1>
+        <p class="lede">OpenYap records your voice, cleans up the words and pastes them at your cursor, in any app on your Mac.</p>
+        <div class="get">
+          <div class="cmd" data-copy="curl -fsSL https://raw.githubusercontent.com/cmglezpdev/openyap/main/install.sh | sh">
+            <code><b>curl</b> -fsSL https://raw.githubusercontent.com/cmglezpdev/openyap/main/install.sh | <b>sh</b></code>
+            <button class="btn ghost icon-sm copy" aria-label="Copy install command"></button>
+          </div>
+          <a class="btn default xl" href="https://github.com/cmglezpdev/openyap/releases/latest"><span data-icon="download"></span>Download</a>
+        </div>
+        <div class="facts"><span>Free and open source, MIT</span><span>macOS on Apple Silicon</span><span>Bring your own key</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="feature narrow" id="pill">
+    <div class="wrap">
+      <figure class="film" data-film="pill" aria-label="Film of the pill: idle, recording with live bars, transcribing, cleaning up, pasting, and an error notice."></figure>
+      <div class="cap">
+        <div><div class="num">01 · The pill</div><h2>It stays out of the way.</h2></div>
+        <p>A small pill sits at the bottom of the screen. Bars follow your voice while you speak, a shimmer shows the work, and the text lands at your cursor. When a request fails, the pill says what happened and History keeps the audio.</p>
+        <ul><li>Recording<b>live bars</b></li><li>Working<b>Transcribing, Cleaning up</b></li><li>Done<b>Pasting</b></li><li>Failed<b>a notice, audio kept</b></li></ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="feature narrow" id="cleanup">
+    <div class="wrap">
+      <figure class="film" data-film="cleanup" aria-label="Film of cleanup: a raw transcript with filler words is struck through and the clean sentence is pasted."></figure>
+      <div class="cap">
+        <div><div class="num">02 · Cleanup</div><h2>It writes what you meant.</h2></div>
+        <p>A cleanup model removes the ums and the likes, fixes punctuation and capitals, and keeps your words. You write the cleanup prompt, and History keeps the raw transcript beside the clean text.</p>
+        <ul><li>Removes<b>filler words</b></li><li>Fixes<b>punctuation, capitals</b></li><li>Keeps<b>your words, your order</b></li></ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="feature" id="dictionary">
+    <div class="wrap">
+      <figure class="film" data-film="dictionary" aria-label="Film of the Dictionary: the word Supabase is added, then a dictation that heard super base is pasted as Supabase."></figure>
+      <div class="cap">
+        <div><div class="num">03 · Dictionary</div><h2>Your words, spelled right.</h2></div>
+        <p>Add the names you say every day. The speech model hears <strong>super base</strong>, cleanup checks your dictionary, and <strong>Supabase</strong> is what gets pasted.</p>
+        <ul><li>Add a word<b>type it, press Return</b></li><li>Paste a list<b>one word per line</b></li><li>Saves<b>at once</b></li></ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="feature" id="analytics">
+    <div class="wrap">
+      <figure class="film" data-film="analytics" aria-label="Film of Analytics: the bars grow in, tooltips follow the cursor, the metric changes to cost, the range changes to 7 days and all time, then the page scrolls to the activity calendar, the models and the requests."></figure>
+      <div class="cap">
+        <div><div class="num">04 · Analytics</div><h2>Every word, counted.</h2></div>
+        <p>Words, minutes, requests and cost for every dictation on this Mac, by day, week or month. Pick a range, point at a bar, see which model did the work. The numbers in this film are the author's own since July.</p>
+        <ul id="real-stats"></ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="feature" id="history">
+    <div class="wrap">
+      <figure class="film" data-film="history" aria-label="Film of History: a failed dictation is retried, recovered and copied, then the raw transcript is compared with the clean text."></figure>
+      <div class="cap">
+        <div><div class="num">05 · History</div><h2>Nothing gets lost.</h2></div>
+        <p>Every dictation stays on your Mac, newest first. When a request fails, the audio is saved and Retry turns it into text you can copy. Switch any dictation to its raw transcript to see what cleanup changed.</p>
+        <ul><li>Failed request<b>Retry, then copy</b></li><li>Each dictation<b>words, audio, cost, app</b></li><li>Stored<b>on this Mac</b></li></ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="feature" id="keys">
+    <div class="wrap">
+      <figure class="film" data-film="byok" aria-label="Film of bringing your own key: a Vercel AI Gateway key is added, then a speech model and a cleanup model are chosen."></figure>
+      <div class="cap">
+        <div><div class="num">06 · Bring your own key</div><h2>Your key, your models, cents a day.</h2></div>
+        <p>Add a key for Vercel AI Gateway or for any OpenAI-compatible server. Choose the speech model and the cleanup model. You pay the provider directly, with no subscription, and the key stays on this Mac.</p>
+        <ul id="cost-stats"></ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="feature" id="small">
+    <div class="wrap">
+      <div class="section-head">
+        <div><div class="num">07 · And the small things</div><h2>Made for every day.</h2></div>
+        <p>Hotkeys you can reach without looking, a pill that goes where you want it, a project name taken from the window title, and updates from inside the app.</p>
+      </div>
+      <div class="shorts">
+        <div class="short"><figure class="film small" data-film="hotkeys" aria-label="Film of hotkeys: Option D toggles a recording, holding right Option records while held."></figure><h3>Two hotkeys</h3><p>Press <span class="kbd">⌥D</span> to start and again to stop. Or hold right <span class="kbd">⌥</span> and talk, and let go to paste.</p></div>
+        <div class="short"><figure class="film small" data-film="position" aria-label="Film of the pill position: Left, Center and Right, then Hide when idle."></figure><h3>The pill goes where you want</h3><p>Left, Center or Right along the bottom of the screen. Turn on Hide when idle and it shows only while you dictate.</p></div>
+        <div class="short"><figure class="film small" data-film="projects" aria-label="Film of project rules: a window title pattern captures the project name."></figure><h3>Projects from window titles</h3><p>A rule reads the window title of the app you dictate into. History and Analytics then group your dictations by project.</p></div>
+        <div class="short"><figure class="film small" data-film="updates" aria-label="Film of in-app updates: the update button shows a new version, the user installs it and the app restarts."></figure><h3>Updates in the app</h3><p>A dot on the sidebar says a new version is out. Read what changed, press Update and restart, and keep dictating.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="install" id="install">
+    <div class="wrap">
+      <div class="install-card">
+        <div>
+          <svg class="appicon" viewBox="100 100 824 824" aria-hidden="true"><rect x="100" y="100" width="824" height="824" rx="185" fill="var(--brand-ink)"/><g transform="translate(100 100) scale(0.8046875)"><g fill="none" stroke="var(--brand)" stroke-width="40" stroke-linecap="round"><rect x="372" y="180" width="280" height="440" rx="140"/><path d="M292 470v20a220 220 0 0 0 440 0v-20"/><path d="M512 710v100M412 810h200"/></g><g fill="var(--brand)"><rect x="436" y="340" width="32" height="120" rx="16"/><rect x="496" y="290" width="32" height="220" rx="16"/><rect x="556" y="340" width="32" height="120" rx="16"/></g></g></svg>
+          <h2>Get OpenYap 0.1.0</h2>
+          <p class="lead">Free and open source under the MIT license. Bring a key from your provider and start dictating in a minute.</p>
+          <div class="reqs" style="margin-top:22px"><span>macOS</span><span>Apple Silicon</span><span>MIT</span><span>Free</span></div>
+        </div>
+        <div class="steps">
+          <div class="step">
+            <div class="label">Install with one command</div>
+            <div class="cmd" data-copy="curl -fsSL https://raw.githubusercontent.com/cmglezpdev/openyap/main/install.sh | sh">
+              <code><b>curl</b> -fsSL https://raw.githubusercontent.com/cmglezpdev/openyap/main/install.sh | <b>sh</b></code>
+              <button class="btn ghost icon-sm copy" aria-label="Copy install command"></button>
+            </div>
+            <small>OpenYap is self-signed and not notarized. The curl install opens without the Gatekeeper warning that a browser download gets. Run it again to upgrade.</small>
+          </div>
+          <div class="step">
+            <div class="label">Or download it</div>
+            <div class="row">
+              <a class="btn default lg" href="https://github.com/cmglezpdev/openyap/releases/latest"><span data-icon="download"></span>Latest release</a>
+              <a class="btn outline lg" href="https://github.com/cmglezpdev/openyap"><span data-icon="github"></span>cmglezpdev/openyap</a>
+            </div>
+            <small>A downloaded copy is quarantined by macOS. Remove the flag with <code>xattr -dr com.apple.quarantine /Applications/OpenYap.app</code>, or use the command above.</small>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>OpenYap 0.1.0 · MIT</span>
+    <span class="spacer"></span>
+    <a href="https://github.com/cmglezpdev/openyap">GitHub</a>
+    <a href="https://github.com/cmglezpdev/openyap/releases/latest">Releases</a>
+    <a href="https://github.com/cmglezpdev/openyap/blob/main/README.md">README</a>
+  </div>
+</footer>
+
+<script src="data/stats.js"></script>
+<script>
+'use strict';
+/* =====================================================================
+   Motion helpers
+   ===================================================================== */
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const prog = (t, a, b) => clamp((t - a) / (b - a));
+const lerp = (a, b, p) => a + (b - a) * p;
+function bezier(x1, y1, x2, y2) {
+  const A = (a, b) => 1 - 3 * b + 3 * a, B = (a, b) => 3 * b - 6 * a, C = a => 3 * a;
+  const at = (t, a, b) => ((A(a, b) * t + B(a, b)) * t + C(a)) * t;
+  const slope = (t, a, b) => 3 * A(a, b) * t * t + 2 * B(a, b) * t + C(a);
+  return x => {
+    if (x <= 0) return 0; if (x >= 1) return 1;
+    let t = x;
+    for (let i = 0; i < 8; i++) { const s = slope(t, x1, x2); if (Math.abs(s) < 1e-6) break; t -= (at(t, x1, x2) - x) / s; }
+    return at(clamp(t), y1, y2);
+  };
+}
+const OUT = bezier(0.16, 1, 0.3, 1);              /* --out */
+const MOVE = bezier(0.42, 0.04, 0.18, 1);         /* a hand that speeds up, then settles */
+const SPRING_SOFT = (() => {                       /* --spring-soft */
+  const pts = [[0, 0], [0.05, 0.12], [0.12, 0.4], [0.23, 0.78], [0.35, 0.98], [0.46, 1.045], [0.6, 1.025], [0.78, 0.997], [1, 1]];
+  return x => { x = clamp(x); for (let i = 1; i < pts.length; i++) if (x <= pts[i][0]) { const [a, b] = [pts[i - 1], pts[i]]; return lerp(a[1], b[1], (x - a[0]) / (b[0] - a[0])); } return 1; };
+})();
+const int = n => Math.round(n).toLocaleString('en-US');
+const money = n => n >= 1 ? '$' + n.toFixed(2) : n >= 0.1 ? '$' + n.toFixed(2) : n >= 0.01 ? '$' + n.toFixed(3) : '$' + n.toFixed(4);
+const html = (s, ...v) => s.reduce((a, b, i) => a + b + (i < v.length ? (Array.isArray(v[i]) ? v[i].join('') : v[i] ?? '') : ''), '');
+
+/* =====================================================================
+   Icons (lucide, drawn inline)
+   ===================================================================== */
+const ICONS = {
+  history: '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/>',
+  analytics: '<path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/>',
+  dictionary: '<path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20"/><path d="m8 13 4-7 4 7"/><path d="M9.1 11h5.7"/>',
+  speech: '<path d="M2 10v3"/><path d="M6 6v11"/><path d="M10 3v18"/><path d="M14 8v7"/><path d="M18 5v13"/><path d="M22 10v3"/>',
+  cleanup: '<path d="m21.64 3.64-1.28-1.28a1.21 1.21 0 0 0-1.72 0L2.36 18.64a1.21 1.21 0 0 0 0 1.72l1.28 1.28a1.2 1.2 0 0 0 1.72 0L21.64 5.36a1.2 1.2 0 0 0 0-1.72"/><path d="m14 7 3 3"/><path d="M5 6v4"/><path d="M19 14v4"/><path d="M10 2v2"/><path d="M7 8H3"/><path d="M21 16h-4"/><path d="M11 3H9"/>',
+  keys: '<path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z"/><circle cx="16.5" cy="7.5" r=".5" fill="currentColor"/>',
+  settings: '<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>',
+  panel: '<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/>',
+  calendar: '<path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/><path d="M8 14h.01"/><path d="M12 14h.01"/><path d="M16 14h.01"/><path d="M8 18h.01"/><path d="M12 18h.01"/><path d="M16 18h.01"/>',
+  chevron: '<path d="m6 9 6 6 6-6"/>',
+  chevronL: '<path d="m15 18-6-6 6-6"/>',
+  chevronR: '<path d="m9 18 6-6-6-6"/>',
+  filter: '<path d="M3 6h18"/><path d="M7 12h10"/><path d="M10 18h4"/>',
+  words: '<path d="M21 5H3"/><path d="M15 12H3"/><path d="M17 19H3"/>',
+  minutes: '<path d="M2 10v3"/><path d="M6 6v11"/><path d="M10 3v18"/><path d="M14 8v7"/><path d="M18 5v13"/><path d="M22 10v3"/>',
+  requests: '<path d="m21 16-4 4-4-4"/><path d="M17 20V4"/><path d="m3 8 4-4 4 4"/><path d="M7 4v16"/>',
+  cost: '<circle cx="12" cy="12" r="10"/><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"/><path d="M12 18V6"/>',
+  up: '<path d="m5 12 7-7 7 7"/><path d="M12 19V5"/>',
+  down: '<path d="M12 5v14"/><path d="m19 12-7 7-7-7"/>',
+  copy: '<rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>',
+  check: '<path d="M20 6 9 17l-5-5"/>',
+  more: '<circle cx="12" cy="12" r="1"/><circle cx="12" cy="5" r="1"/><circle cx="12" cy="19" r="1"/>',
+  retry: '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>',
+  alert: '<circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/>',
+  plus: '<path d="M5 12h14"/><path d="M12 5v14"/>',
+  enter: '<path d="M20 4v7a4 4 0 0 1-4 4H4"/><path d="m9 10-5 5 5 5"/>',
+  search: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
+  text: '<path d="M15 18H3"/><path d="M17 6H3"/><path d="M21 12H3"/>',
+  window: '<rect x="2" y="4" width="20" height="16" rx="2"/><path d="M10 4v4"/><path d="M2 8h20"/><path d="M6 4v4"/>',
+  download: '<path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/>',
+  github: '<path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"/><path d="M9 18c-4.51 2-5-2-7-2"/>',
+  update: '<path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/>',
+  pause: '<rect x="14" y="4" width="4" height="16" rx="1"/><rect x="6" y="4" width="4" height="16" rx="1"/>',
+  play: '<path d="M6 4.5v15a1 1 0 0 0 1.5.86l12.5-7.5a1 1 0 0 0 0-1.72L7.5 3.64A1 1 0 0 0 6 4.5z"/>',
+  key: '<circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/>',
+  x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+  folder: '<path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/>',
+  book: '<path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20"/><path d="m8 13 4-7 4 7"/><path d="M9.1 11h5.7"/>',
+};
+const ic = (name, cls = '') => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name]}</svg>`;
+document.querySelectorAll('[data-icon]').forEach(el => el.outerHTML = ic(el.dataset.icon));
+
+/* =====================================================================
+   The operator's real numbers (data/stats.js)
+   ===================================================================== */
+const STATS = window.OPENYAP_STATS;
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const DATA = (() => {
+  const totalRequests = STATS.models.reduce((s, m) => s + m.requests, 0);
+  const speech = STATS.models.filter(m => m.kind === 'transcription').reduce((s, m) => s + m.requests, 0);
+  const perDictation = totalRequests / STATS.totals.dictations;
+  const parse = s => new Date(s + 'T12:00:00Z');
+  const key = d => d.toISOString().slice(0, 10);
+  const byDate = new Map();
+  /* The data runs to Dec 3 in local time. The one UTC row after that folds into Dec 3. */
+  for (const row of STATS.daily) {
+    const date = row.date > '2026-12-03' ? '2026-12-03' : row.date;
+    const day = byDate.get(date) ?? { words: 0, seconds: 0, dictations: 0, cost: 0 };
+    day.words += row.words; day.seconds += row.audioSeconds; day.dictations += row.dictations; day.cost += row.costUsd;
+    byDate.set(date, day);
+  }
+  const first = parse(STATS.daily[0].date), last = parse('2026-12-03');
+  const days = [];
+  for (let d = new Date(first); d <= last; d.setUTCDate(d.getUTCDate() + 1)) {
+    const v = byDate.get(key(d)) ?? { words: 0, seconds: 0, dictations: 0, cost: 0 };
+    days.push({ date: new Date(d), words: v.words, minutes: v.seconds / 60, requests: Math.round(v.dictations * perDictation), cost: v.cost, dictations: v.dictations });
+  }
+  const sum = list => list.reduce((a, d) => ({ words: a.words + d.words, minutes: a.minutes + d.minutes, requests: a.requests + d.requests, cost: a.cost + d.cost, dictations: a.dictations + d.dictations }), { words: 0, minutes: 0, requests: 0, cost: 0, dictations: 0 });
+  const dayLabel = d => `${MONTHS[d.getUTCMonth()]} ${d.getUTCDate()}`;
+  const asDays = list => list.map(d => ({ ...d, tick: dayLabel(d.date), label: `${WEEKDAYS[d.date.getUTCDay()]}, ${dayLabel(d.date)}` }));
+  const weeks = [];
+  for (const d of days) {
+    const monday = new Date(d.date); monday.setUTCDate(monday.getUTCDate() - ((monday.getUTCDay() + 6) % 7));
+    let w = weeks.at(-1);
+    if (!w || w.start.getTime() !== monday.getTime()) { w = { start: monday, list: [] }; weeks.push(w); }
+    w.list.push(d);
+  }
+  const asWeeks = weeks.map(w => ({ ...sum(w.list), tick: dayLabel(w.start), label: `Week of ${dayLabel(w.start)}` }));
+  const total = { words: STATS.totals.words, minutes: STATS.totals.audioSeconds / 60, requests: totalRequests, cost: STATS.totals.costUsd, dictations: STATS.totals.dictations };
+  const range = n => ({ buckets: asDays(days.slice(-n)), totals: sum(days.slice(-n)), previous: sum(days.slice(-2 * n, -n)) });
+  return {
+    days, speech, cleanup: totalRequests - speech,
+    ranges: {
+      '7d': { label: 'Last 7 days', unit: 'day', ...range(7) },
+      '30d': { label: 'Last 30 days', unit: 'day', ...range(30) },
+      all: { label: 'All time', unit: 'week', buckets: asWeeks, totals: total, previous: null },
+    },
+  };
+})();
+const METRICS = {
+  words: { label: 'Words', total: v => int(v), text: v => `${int(v)} words`, short: v => int(v), axis: v => v >= 1000 ? `${+(v / 1000).toFixed(1)}K` : `${v}` },
+  minutes: { label: 'Minutes', total: v => int(v), text: v => `${int(v)} min`, short: v => int(v), axis: v => `${v}` },
+  requests: { label: 'Requests', total: v => int(v), text: v => `${int(v)} requests`, short: v => int(v), axis: v => v >= 1000 ? `${+(v / 1000).toFixed(1)}K` : `${v}` },
+  cost: { label: 'Cost', total: v => '$' + v.toFixed(2), text: v => money(v), short: v => money(v), axis: v => '$' + (v < 1 ? v.toFixed(2) : v.toFixed(0)) },
+};
+const clock = s => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
+function note(metric, tot) {
+  if (metric === 'words') return `${int(tot.dictations)} dictations`;
+  if (metric === 'minutes') return `${clock(tot.minutes * 60 / Math.max(1, tot.dictations))} per dictation`;
+  if (metric === 'requests') { const s = Math.round(tot.requests * DATA.speech / (DATA.speech + DATA.cleanup)); return `${int(s)} speech, ${int(tot.requests - s)} cleanup`; }
+  return `${money(tot.cost / Math.max(1, tot.dictations))} per dictation`;
+}
+function niceTicks(max) {
+  if (!max) return [0, 1];
+  const raw = max / 4, mag = 10 ** Math.floor(Math.log10(raw));
+  const step = [1, 2, 2.5, 5, 10].map(m => m * mag).find(s => s >= raw);
+  const ticks = []; for (let v = 0; v < max + step * 0.999; v += step) ticks.push(+v.toFixed(6));
+  return ticks;
+}
+
+/* Real numbers in the captions. */
+document.getElementById('real-stats').innerHTML = html`
+  <li>Dictations<b>${int(STATS.totals.dictations)}</b></li>
+  <li>Words<b>${int(STATS.totals.words)}</b></li>
+  <li>Speaking pace<b>${STATS.totals.wordsPerMinute} words a minute</b></li>
+  <li>Total cost<b>$${STATS.totals.costUsd.toFixed(2)}</b></li>`;
+document.getElementById('cost-stats').innerHTML = html`
+  <li>Author's total since Jul 24<b>$${STATS.totals.costUsd.toFixed(2)}</b></li>
+  <li>Per dictation<b>${money(STATS.totals.costUsd / STATS.totals.dictations)}</b></li>
+  <li>Per day<b>about ${Math.round(STATS.totals.costUsd / DATA.days.length * 100)} cents</b></li>`;
+
+/* =====================================================================
+   Building blocks shared by the films
+   ===================================================================== */
+const CURSOR_SVG = `<svg class="arrow" width="24" height="30" viewBox="0 0 24 30" aria-hidden="true"><path d="M3 2.5 L3 23 L8 18.3 L11.6 26.6 L15.2 25 L11.7 16.9 L18.4 16.9 Z" fill="var(--cursor-fill)" stroke="var(--cursor-edge)" stroke-width="1.6" stroke-linejoin="round"/></svg><svg class="beam" width="10" height="20" viewBox="0 0 10 20" aria-hidden="true"><path d="M2 1.5h2.2c.5 0 .8.3.8.8v15.4c0 .5.3.8.8.8H8M8 1.5H5.8c-.5 0-.8.3-.8.8M2 18.5h2.2c.5 0 .8-.3.8-.8M3 10h4" fill="none" stroke="var(--cursor-fill)" stroke-width="3" stroke-linecap="round"/><path d="M2 1.5h2.2c.5 0 .8.3.8.8v15.4c0 .5.3.8.8.8H8M8 1.5H5.8c-.5 0-.8.3-.8.8M2 18.5h2.2c.5 0 .8-.3.8-.8M3 10h4" fill="none" stroke="var(--cursor-edge)" stroke-width="1.2" stroke-linecap="round"/></svg>`;
+let wallId = 0;
+function wallpaper() {
+  const id = 'w' + (++wallId);
+  return `<div class="wall"><svg viewBox="0 0 1280 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--wall-sky-top)"/><stop offset="1" style="stop-color:var(--wall-sky-bottom)"/></linearGradient><radialGradient id="${id}l" cx="0.72" cy="0.18" r="0.6"><stop offset="0" style="stop-color:var(--wall-light)"/><stop offset="1" style="stop-color:transparent"/></radialGradient></defs><rect width="1280" height="800" fill="url(#${id})"/><rect width="1280" height="800" fill="url(#${id}l)"/><path d="M0 470 C 180 410 340 450 520 400 S 880 330 1280 420 V800 H0Z" style="fill:var(--wall-ridge-3)"/><path d="M0 580 C 230 520 430 590 650 545 S 1030 480 1280 560 V800H0Z" style="fill:var(--wall-ridge-2)"/><path d="M0 680 C 300 640 520 712 800 670 S 1120 630 1280 690 V800H0Z" style="fill:var(--wall-ridge-1)"/></svg></div>`;
+}
+const APP_ICON = `<svg viewBox="100 100 824 824" aria-hidden="true"><rect x="100" y="100" width="824" height="824" rx="185" fill="var(--brand-ink)"/><g transform="translate(100 100) scale(0.8046875)"><g fill="none" stroke="var(--brand)" stroke-width="40" stroke-linecap="round"><rect x="372" y="180" width="280" height="440" rx="140"/><path d="M292 470v20a220 220 0 0 0 440 0v-20"/><path d="M512 710v100M412 810h200"/></g><g fill="var(--brand)"><rect x="436" y="340" width="32" height="120" rx="16"/><rect x="496" y="290" width="32" height="220" rx="16"/><rect x="556" y="340" width="32" height="120" rx="16"/></g></g></svg>`;
+const TRAY_ICON = `<svg viewBox="0 0 16 16" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><rect x="5.5" y="1.5" width="5" height="8" rx="2.5"/><path d="M3 7.5v1a5 5 0 0 0 10 0v-1M8 13.5v1M5.5 14.5h5"/></g></svg>`;
+const LIGHTS = `<div class="lights" data-h><i>${'<svg viewBox="0 0 8 8"><path d="M2 2l4 4M6 2L2 6"/></svg>'}</i><i><svg viewBox="0 0 8 8"><path d="M1.5 4h5"/></svg></i><i><svg viewBox="0 0 8 8"><path d="M2 2h3.2L2 5.2zM6 6H2.8L6 2.8z" fill="currentColor" stroke="none"/></svg></i></div>`;
+
+function pillHTML(id = '') {
+  return `<div class="pill hidden" ${id ? `id="${id}"` : ''}>
+    <div class="pill-notice"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5M12 16.5v.01"/></svg><p></p></div>
+    <div class="capsule">
+      <div class="content idle"><span class="idle-dots">${'<i></i>'.repeat(10)}</span></div>
+      <div class="content rec"><span class="control"><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></span><div class="audio-bars">${'<i class="audio-bar"></i>'.repeat(10)}</div><span class="control"><svg viewBox="0 0 24 24"><path d="m5 12 5 5L20 7"/></svg></span></div>
+      <div class="content proc"><span class="proc-status"><span class="status-label"></span><span class="working"><i></i><i></i><i></i></span></span></div>
+    </div>
+  </div>`;
+}
+const PILL_SIZE = { idle: [104, 30], recording: [128, 36], Transcribing: [122.7, 34], 'Cleaning up': [118.9, 34], Pasting: [91.6, 34] };
+/* Sets the pill to a state: 'hidden', 'idle', 'recording', 'Transcribing', 'Cleaning up', 'Pasting'. */
+function pillState(pill, state, t, notice = '') {
+  const capsule = pill.querySelector('.capsule');
+  pill.classList.toggle('hidden', state === 'hidden');
+  const shown = state === 'hidden' ? 'idle' : state;
+  const kind = shown === 'idle' ? 'idle' : shown === 'recording' ? 'rec' : 'proc';
+  for (const c of capsule.querySelectorAll('.content')) c.classList.toggle('on', c.classList.contains(kind));
+  const [w, h] = PILL_SIZE[shown];
+  capsule.style.width = w + 'px'; capsule.style.height = h + 'px';
+  if (kind === 'proc') {
+    const label = capsule.querySelector('.status-label');
+    if (label.textContent !== shown) { label.textContent = shown; label.classList.remove('xfade'); void label.offsetWidth; label.classList.add('xfade'); }
+  }
+  if (kind === 'rec') {
+    const bars = capsule.querySelectorAll('.audio-bar');
+    bars.forEach((bar, i) => {
+      const voice = 0.55 + 0.45 * Math.sin(t * 2.1 + Math.sin(t * 0.7) * 2);
+      const v = Math.abs(Math.sin(t * 7.3 + i * 1.71) * Math.sin(t * 3.1 + i * 0.93 + 1.3)) * voice;
+      const center = 1 - Math.abs(i - 4.5) / 7;
+      bar.style.transform = `scaleY(${(0.16 + clamp(v * center * 1.25) * 0.84).toFixed(3)})`;
+    });
+  }
+  const n = pill.querySelector('.pill-notice');
+  n.classList.toggle('show', !!notice);
+  if (notice) n.querySelector('p').textContent = notice;
+}
+
+const PAGES = {
+  history: ['History', 'Your dictations, newest first.'],
+  analytics: ['Analytics', 'Words, time and cost of the requests from this Mac.'],
+  dictionary: ['Dictionary', 'Names and words that the cleanup model must spell correctly.'],
+  speech: ['Speech to text', 'The model that turns your voice into text.'],
+  cleanup: ['Cleanup', 'The model and the prompt that edit your dictation.'],
+  keys: ['API keys', 'Named keys for the providers you use. They stay on this Mac.'],
+  settings: ['Settings', 'Appearance, hotkeys, sound and projects.'],
+};
+function sbItem(id, active) {
+  return `<div class="sb-item ${active === id ? 'on' : ''}" data-h data-page="${id}">${ic(id, `tab-icon ${id}`)}<span>${PAGES[id][0]}</span></div>`;
+}
+/* The app window: sidebar plus the card with stacked pages. `pages` maps a page id to { acts, body }. */
+function appHTML({ cls = '', active = 'history', pages = {}, update = false }) {
+  const page = (id) => pages[id] ? `<section class="pg ${id === active ? 'on' : ''}" data-pg="${id}"><header class="pghead"><div><h1>${PAGES[id][0]}</h1><p>${PAGES[id][1]}</p></div><div class="acts">${pages[id].acts ?? ''}</div></header><div class="pgbody">${pages[id].body ?? ''}</div></section>` : '';
+  return `<div class="app ${cls}">
+    ${LIGHTS}
+    <span class="btn ghost icon-sm trigger">${ic('panel')}</span>
+    <nav class="sb"><span class="sb-marker"></span>
+      <div class="sb-group"><div class="sb-label">Workspace</div>${sbItem('history', active)}${sbItem('analytics', active)}${sbItem('dictionary', active)}</div>
+      <div class="sb-group"><div class="sb-label">Models</div>${sbItem('speech', active)}${sbItem('cleanup', active)}${sbItem('keys', active)}</div>
+      <div class="sb-foot">${sbItem('settings', active)}${update ? `<span class="btn ghost icon-sm upd dot" data-h>${ic('update')}</span>` : ''}</div>
+    </nav>
+    <div class="inset">${Object.keys(PAGES).map(page).join('')}</div>
+  </div>`;
+}
+/* Switches the visible page and glides the sidebar marker. Safe to call every frame. */
+function showPage(app, id) {
+  for (const pg of app.querySelectorAll('.pg')) pg.classList.toggle('on', pg.dataset.pg === id);
+  let item = null;
+  for (const it of app.querySelectorAll('.sb-item')) {
+    const on = it.dataset.page === id;
+    if (on) item = it;
+    if (on !== it.classList.contains('on')) {
+      it.classList.toggle('on', on);
+      const svg = it.querySelector('svg');
+      if (on && id === 'analytics') { svg.classList.remove('play'); void svg.getBoundingClientRect(); svg.classList.add('play'); }
+    }
+  }
+  const marker = app.querySelector('.sb-marker');
+  if (item) { marker.style.top = layoutY(item, app.querySelector('.sb')) + 'px'; marker.style.height = item.offsetHeight + 'px'; }
+}
+/* Layout position of an element inside an ancestor, ignoring transforms and adding scroll. */
+function layoutXY(el, root) {
+  let x = 0, y = 0, node = el;
+  while (node && node !== root) {
+    x += node.offsetLeft; y += node.offsetTop;
+    const parent = node.offsetParent;
+    for (let p = node.parentElement; p && p !== parent && p !== root; p = p.parentElement) { x -= p.scrollLeft; y -= p.scrollTop; }
+    if (parent && parent !== root) { x -= parent.scrollLeft; y -= parent.scrollTop; }
+    node = parent;
+  }
+  return { x, y };
+}
+const layoutY = (el, root) => layoutXY(el, root).y;
+
+/* =====================================================================
+   The analytics view (used in the hero and in the Analytics film)
+   ===================================================================== */
+function metricStripHTML() {
+  return `<div class="metrics"><span class="metric-marker"></span>${Object.keys(METRICS).map(k => `<div class="metric" data-h data-metric="${k}"><span class="m-label">${ic(k)}${METRICS[k].label}<span class="delta"></span></span><span class="m-row"><span class="total">0</span><span class="spark"></span></span><span class="m-note">&nbsp;</span></div>`).join('')}</div>`;
+}
+function chartBlockHTML() {
+  return `<div class="chart-block"><div class="chart-top"><div class="card-title chart-title">Words by day</div><div class="seg units"><span class="seg-thumb"></span><span data-u="day" class="on">Day</span><span data-u="week">Week</span></div></div><div class="chart"><div class="tip"></div></div></div>`;
+}
+class AnalyticsView {
+  constructor(root) {
+    this.root = root;
+    this.chart = root.querySelector('.chart');
+    this.tip = this.chart.querySelector('.tip');
+    this.metricsEl = root.querySelector('.metrics');
+    this.key = null; this.from = null; this.since = 0; this.hover = -1;
+  }
+  /* state: { range, metric, shownAt, changedAt, prev: {range, metric} } */
+  render(t, state, hoverX = null) {
+    const r = DATA.ranges[state.range], m = state.metric, key = state.range + m;
+    if (key !== this.key) this.build(state);
+    const age = t - state.changedAt;
+    /* Bars grow from the base line, staggered over 220ms (ChartBar). */
+    const n = this.bars.length;
+    this.bars.forEach((b, i) => {
+      const p = OUT(prog(age, (i / n) * 0.22, (i / n) * 0.22 + 0.52));
+      b.el.style.height = Math.max(3, b.h * p) + 'px';
+    });
+    /* The totals count from the last view to this one. */
+    const cp = OUT(prog(t, state.changedAt, state.changedAt + 0.9));
+    const from = state.prev ? DATA.ranges[state.prev.range].totals : null;
+    for (const el of this.metricsEl.querySelectorAll('.metric')) {
+      const k = el.dataset.metric;
+      const v = lerp(from ? from[k] : 0, r.totals[k], state.prev && state.prev.range === state.range ? 1 : cp);
+      el.querySelector('.total').textContent = k === 'cost' ? '$' + v.toFixed(2) : int(v);
+      el.classList.toggle('on', k === m);
+      const sp = el.querySelector('.spark');
+      [...sp.children].forEach((i, j) => i.style.height = (parseFloat(i.dataset.h) * OUT(prog(age, j * 0.02, j * 0.02 + 0.42))).toFixed(1) + '%');
+    }
+    const on = this.metricsEl.querySelector(`[data-metric="${m}"]`);
+    const mk = this.metricsEl.querySelector('.metric-marker');
+    mk.style.left = on.offsetLeft + 'px'; mk.style.width = on.offsetWidth + 'px';
+    /* The tooltip follows the bar under the cursor, as in TimelineChart. */
+    let idx = -1;
+    if (hoverX && hoverX.inside) idx = clamp(Math.floor((hoverX.x - this.axisW) / this.slot), 0, n - 1);
+    if (age < 0.6) idx = -1;
+    this.chart.classList.toggle('dim', idx >= 0);
+    if (idx !== this.hover) {
+      if (this.hover >= 0 && this.bars[this.hover]) this.bars[this.hover].el.classList.remove('on');
+      this.hover = idx;
+      if (idx >= 0) {
+        const b = this.bars[idx], bk = r.buckets[idx];
+        b.el.classList.add('on');
+        const rows = Object.keys(METRICS).filter(k => k !== m && bk[k]).map(k => `<div><dt>${METRICS[k].label}</dt><dd>${METRICS[k].short(bk[k])}</dd></div>`).join('');
+        this.tip.innerHTML = `<b>${bk[m] ? METRICS[m].text(bk[m]) : 'Nothing recorded'}</b><span class="tl">${bk.label}</span>${rows ? `<dl>${rows}</dl>` : ''}`;
+        const tw = this.tip.offsetWidth, th = this.tip.offsetHeight;
+        const x = clamp(b.x + b.w / 2 - tw / 2, -8, this.width - tw + 8);
+        const y = Math.max(-th - 4, 180 - Math.max(3, b.h) - th - 8);
+        const first = !this.tip.classList.contains('on');
+        if (first) this.tip.style.transition = 'none';
+        this.tip.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
+        if (first) { void this.tip.offsetWidth; this.tip.style.transition = ''; }
+      }
+      this.tip.classList.toggle('on', idx >= 0);
+    }
+  }
+  build(state) {
+    const r = DATA.ranges[state.range], m = state.metric;
+    this.key = state.range + m; this.hover = -1;
+    const values = r.buckets.map(b => b[m]);
+    const ticks = niceTicks(Math.max(...values));
+    const top = ticks.at(-1);
+    const axisW = Math.max(22, ...ticks.map(v => METRICS[m].axis(v).length * 6.3)) + 10;
+    const width = this.chart.offsetWidth, plot = width - axisW, n = values.length, slot = plot / n;
+    const bw = Math.min(22, slot * 0.88);
+    Object.assign(this, { axisW, width, slot });
+    let out = '';
+    ticks.forEach(v => { const y = 180 - (v / top) * 180; out += `<i class="grid-line ${v === 0 ? 'base' : ''}" style="left:${axisW}px;top:${y}px"></i><span class="ylab" style="top:${y}px;width:${axisW - 10}px">${METRICS[m].axis(v)}</span>`; });
+    const every = Math.max(1, Math.ceil(n / Math.max(2, Math.floor(plot / 68))));
+    this.bars = values.map((v, i) => ({ x: axisW + i * slot + (slot - bw) / 2, w: bw, h: (v / top) * 180, empty: !v }));
+    this.bars.forEach((b, i) => {
+      out += `<i class="bar ${b.empty ? 'empty' : ''}" style="left:${b.x}px;width:${b.w}px"></i>`;
+      if ((n - 1 - i) % every === 0) { const cx = clamp(b.x + b.w / 2, axisW + 20, width - 20); out += `<span class="xlab" style="left:${cx}px">${r.buckets[i].tick}</span>`; }
+    });
+    this.chart.innerHTML = out; this.chart.appendChild(this.tip); this.tip.classList.remove('on');
+    const barEls = this.chart.querySelectorAll('.bar');
+    this.bars.forEach((b, i) => b.el = barEls[i]);
+    const title = this.root.querySelector('.chart-title');
+    title.textContent = `${METRICS[m].label} by ${r.unit}`;
+    title.classList.remove('xfade'); void title.offsetWidth; title.classList.add('xfade');
+    const units = this.root.querySelector('.units');
+    units.innerHTML = '<span class="seg-thumb"></span>' + (state.range === 'all' ? ['Day', 'Week', 'Month'] : ['Day', 'Week']).map(u => `<span class="${u.toLowerCase() === r.unit ? 'on' : ''}">${u}</span>`).join('');
+    const onU = units.querySelector('.on'), th = units.querySelector('.seg-thumb');
+    th.style.left = onU.offsetLeft + 'px'; th.style.width = onU.offsetWidth + 'px';
+    /* Deltas, notes and sparklines for the range. */
+    for (const el of this.metricsEl.querySelectorAll('.metric')) {
+      const k = el.dataset.metric;
+      const before = r.previous ? r.previous[k] : null;
+      const d = el.querySelector('.delta');
+      if (before) { const ratio = r.totals[k] / before - 1; d.innerHTML = `${ic(ratio >= 0 ? 'up' : 'down')}${Math.abs(Math.round(ratio * 100))}%`; } else d.innerHTML = '';
+      el.querySelector('.m-note').textContent = note(k, r.totals);
+      const pts = r.buckets.slice(-24).map(b => b[k]);
+      const mx = Math.max(...pts, 1);
+      el.querySelector('.spark').innerHTML = pts.map(v => `<i data-h="${v ? Math.max(8, v / mx * 100) : 7}" style="height:0;${v ? '' : 'opacity:.5'}"></i>`).join('');
+    }
+  }
+}
+function activityHTML() {
+  /* The last 12 months, Monday first, as in ActivityCalendar. */
+  const days = DATA.days;
+  const byKey = new Map(days.map(d => [d.date.toISOString().slice(0, 10), d]));
+  const today = days.at(-1).date;
+  const start = new Date(today); start.setUTCDate(start.getUTCDate() - 364); start.setUTCDate(start.getUTCDate() - ((start.getUTCDay() + 6) % 7));
+  const max = Math.max(...days.map(d => d.words));
+  const level = w => !w ? 0 : Math.min(5, 1 + Math.floor((w / max) ** 0.7 * 5));
+  const cells = [], months = [];
+  let weeks = 0;
+  for (let d = new Date(start); d <= today || d.getUTCDay() !== 1; d.setUTCDate(d.getUTCDate() + 1)) {
+    if (d.getUTCDay() === 1) { const first = new Date(d); first.setUTCDate(first.getUTCDate() + 6); if (first.getUTCDate() <= 7 && weeks > 0) months.push([weeks, MONTHS[first.getUTCMonth()]]); weeks++; }
+    const day = byKey.get(d.toISOString().slice(0, 10));
+    cells.push(`<i class="${d > today ? 'none' : 'l' + level(day ? day.words : 0)}" style="transition-delay:${weeks * 9}ms"></i>`);
+  }
+  let longest = 0, run = 0;
+  for (const d of days) { run = d.dictations ? run + 1 : 0; longest = Math.max(longest, run); }
+  let current = 0; for (let i = days.length - 1; i >= 0 && days[i].dictations; i--) current++;
+  const active = days.filter(d => d.dictations).length;
+  const best = days.reduce((a, d) => d.words > a.words ? d : a);
+  const lat = STATS.daily.filter(d => d.dictations && d.transcribeMs).map(d => d.transcribeMs + d.cleanupMs).sort((a, b) => a - b);
+  const median = lat[Math.floor(lat.length / 2)] / 1000;
+  const stat = (label, value, note) => `<div class="astat"><dt>${label}</dt><dd class="av">${value}</dd><dd class="an">${note}</dd></div>`;
+  return `<div class="card panel activity" style="padding-bottom:0"><div class="panel-head"><div><span class="card-title">Activity</span><span class="note">${int(STATS.totals.words)} words in the last 12 months</span></div><span class="seg"><span class="seg-thumb" style="left:2px;width:52px"></span><span class="on">Words</span><span>Dictations</span></span></div>
+    <div class="panel-body"><div class="cal"><div class="cal-months" style="grid-template-columns:repeat(${weeks},minmax(0,1fr))">${months.map(([w, m]) => `<span style="grid-column:${w + 1} / span 3">${m}</span>`).join('')}</div><div class="cal-days">${['Mon', '', 'Wed', '', 'Fri', '', 'Sun'].map(d => `<span>${d}</span>`).join('')}</div><div class="cal-grid" style="grid-template-columns:repeat(${weeks}, minmax(0,1fr))">${cells.join('')}</div></div>
+    <div style="display:flex;justify-content:flex-end;margin:12px 0 14px"><div class="legend">Less<span>${[0, 1, 2, 3, 4, 5].map(l => `<i class="l${l}"></i>`).join('')}</span>More</div></div></div>
+    <dl class="astats">${stat('Current streak', `${current} days`, 'up to today')}${stat('Longest streak', `${longest} days`, 'all time')}${stat('Active days', `${active} days`, 'last 12 months')}${stat('Best day', `${MONTHS[best.date.getUTCMonth()]} ${best.date.getUTCDate()}`, `${int(best.words)} words`)}${stat('Words per minute', STATS.totals.wordsPerMinute, 'all time')}${stat('Median latency', `${median.toFixed(1)} s`, 'all time')}</dl></div>`;
+}
+function modelsHTML() {
+  const models = [...STATS.models].sort((a, b) => b.words - a.words);
+  const max = models[0].words;
+  const lab = s => s.split('/')[0];
+  return `<div class="card panel models"><div class="panel-head"><div><span class="card-title">Models</span><span class="note">${models.length} models</span></div></div><div class="panel-body"><div class="bl">
+    <div class="bl-head"><span></span><span>Model</span><span>Requests</span><span>Avg. time</span><span>Words</span></div>
+    ${models.map(m => `<div class="bl-row" data-h><span class="lab">${lab(m.model)[0].toUpperCase()}</span><span class="name">${m.model}<small>${m.kind === 'transcription' ? 'speech' : 'cleanup'}</small></span><span class="v">${int(m.requests)}</span><span class="v">${(m.avgMs / 1000).toFixed(1)} s</span><span class="v main">${int(m.words)}</span><span class="bl-track"><i style="--share:${Math.max(0.6, m.words / max * 100)}%"></i></span></div>`).join('')}
+  </div></div></div>`;
+}
+function requestsHTML() {
+  /* Illustrative rows built from the averages in stats.js. The stats hold no single requests. */
+  const rows = [
+    ['9:41 PM', 'google/gemini-2.5-flash-lite', 'Cleanup', 212, '1.4 s', '$0.0002'],
+    ['9:41 PM', 'openai/gpt-4o-mini-transcribe', 'Speech', 214, '5.2 s', '$0.0026'],
+    ['9:36 PM', 'google/gemini-2.5-flash-lite', 'Cleanup', 96, '1.2 s', '$0.0001'],
+    ['9:36 PM', 'openai/gpt-4o-mini-transcribe', 'Speech', 98, '3.9 s', '$0.0012'],
+    ['9:20 PM', 'google/gemini-2.5-flash-lite', 'Cleanup', 341, '1.9 s', '$0.0003'],
+    ['9:20 PM', 'openai/gpt-4o-mini-transcribe', 'Speech', 344, '6.8 s', '$0.0041'],
+    ['8:57 PM', 'google/gemini-2.5-flash-lite', 'Cleanup', 158, '1.3 s', '$0.0002'],
+    ['8:57 PM', 'openai/gpt-4o-mini-transcribe', 'Speech', 160, '4.6 s', '$0.0019'],
+  ];
+  return `<div class="card panel requests"><div class="panel-head"><div><span class="card-title">Requests</span><span class="note">${int(DATA.speech + DATA.cleanup)} requests</span></div><span class="btn outline xs">${ic('filter')}Columns</span></div>
+    <table class="table"><thead><tr><th>Time</th><th>Model</th><th>Kind</th><th class="r">Words</th><th class="r">Latency</th><th class="r">Cost</th></tr></thead><tbody>
+    ${rows.map((r, i) => `<tr data-h style="transition-delay:${i * 24}ms"><td class="m">Dec 3, ${r[0]}</td><td>${r[1]}</td><td class="m">${r[2]}</td><td class="r">${r[3]}</td><td class="r m">${r[4]}</td><td class="r">${r[5]}</td></tr>`).join('')}
+    </tbody></table></div>`;
+}
+function rangeButton(label) { return `<span class="btn value range-btn" data-h>${ic('calendar')}<span class="rl">${label}</span>${ic('chevron')}</span>`; }
+
+/* =====================================================================
+   The film engine. A film is a pure function of time: render(t) sets
+   every element from t alone, so any moment can be sought and frozen.
+   ===================================================================== */
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const films = new Map();
+class Film {
+  constructor(fig, def) {
+    Object.assign(this, { fig, def, id: def.id, t: 0, playing: false, frozen: false, visible: false, manualPause: false });
+    fig.innerHTML = `<div class="film-screen" style="aspect-ratio:${def.w}/${def.h}"><div class="stage" style="width:${def.w}px;height:${def.h}px"></div><div class="veil"></div><div class="film-bar"><b></b></div></div><div class="film-ui"><button class="btn icon-sm toggle" aria-label="Pause film">${ic('pause')}</button></div>`;
+    this.screen = fig.querySelector('.film-screen');
+    this.stage = fig.querySelector('.stage');
+    this.veil = fig.querySelector('.veil');
+    this.bar = fig.querySelector('.film-bar');
+    this.stage.innerHTML = def.html();
+    if (def.cursor) {
+      this.cursor = document.createElement('div'); this.cursor.className = 'cursor'; this.cursor.innerHTML = CURSOR_SVG;
+      this.ripple = document.createElement('div'); this.ripple.className = 'ripple';
+      this.stage.append(this.ripple, this.cursor);
+    }
+    this.refs = def.setup ? def.setup(this) : {};
+    this.hoverables = [...this.stage.querySelectorAll('[data-h]')];
+    this.toggleBtn = fig.querySelector('.toggle');
+    this.toggleBtn.addEventListener('click', () => this.setManualPause(!this.manualPause));
+    new ResizeObserver(() => this.fit()).observe(this.screen);
+    this.fit();
+    films.set(this.id, this);
+  }
+  fit() { this.scale = this.screen.clientWidth / this.def.w; this.stage.style.transform = `scale(${this.scale})`; }
+  q(s) { return this.stage.querySelector(s); }
+  qa(s) { return [...this.stage.querySelectorAll(s)]; }
+  /* A cursor target: [x, y], a selector, or [selector, fx, fy]. */
+  at(target) {
+    if (typeof target[0] === 'number') return { x: target[0], y: target[1] };
+    const [sel, fx = 0.5, fy = 0.5] = typeof target === 'string' ? [target] : target;
+    const el = typeof sel === 'string' ? this.q(sel) : sel;
+    if (!el) return { x: 0, y: 0 };
+    const p = layoutXY(el, this.stage);
+    return { x: p.x + el.offsetWidth * fx, y: p.y + el.offsetHeight * fy };
+  }
+  cursorAt(t) {
+    const c = this.def.cursor;
+    let pos = this.at(c.start);
+    for (let i = 0; i < c.moves.length; i++) {
+      const [t0, t1, target] = c.moves[i];
+      if (t < t0) break;
+      const to = this.at(target);
+      if (t >= t1) { pos = to; continue; }
+      const p = MOVE(prog(t, t0, t1));
+      const dx = to.x - pos.x, dy = to.y - pos.y, len = Math.hypot(dx, dy);
+      const bow = Math.sin(Math.PI * p) * Math.min(60, len * 0.08) * (i % 2 ? 1 : -1);
+      return { x: lerp(pos.x, to.x, p) + (-dy / (len || 1)) * bow, y: lerp(pos.y, to.y, p) + (dx / (len || 1)) * bow };
+    }
+    return pos;
+  }
+  hit(el, p) {
+    if (el.closest('.pg:not(.on), .pop:not(.open), .traymenu:not(.open), .macwin:not(.open)')) return false;
+    const o = layoutXY(el, this.stage);
+    return p.x >= o.x && p.x <= o.x + el.offsetWidth && p.y >= o.y && p.y <= o.y + el.offsetHeight;
+  }
+  render(t) {
+    this.t = t;
+    const d = this.def;
+    let p = null;
+    if (d.cursor) {
+      p = this.cursorAt(t);
+      this.point = p;
+      const hidden = (d.cursor.hidden || []).some(([a, b]) => t >= a && t < b);
+      const click = (d.cursor.clicks || []).filter(c => t >= c && t < c + 0.5).at(-1);
+      const down = click !== undefined && t < click + 0.12;
+      for (const el of this.hoverables) {
+        const over = !hidden && this.hit(el, p);
+        el.classList.toggle('is-hover', over);
+        el.classList.toggle('is-pressed', over && down);
+      }
+      const text = !hidden && this.qa('[data-text]').some(el => this.hit(el, p));
+      this.cursor.style.transform = `translate(${(p.x - 3).toFixed(1)}px, ${(p.y - 3).toFixed(1)}px)`;
+      this.cursor.style.opacity = hidden ? 0 : 1;
+      this.cursor.classList.toggle('down', down);
+      this.cursor.classList.toggle('text', text);
+      if (click !== undefined && !hidden) {
+        const k = prog(t, click, click + 0.45);
+        this.ripple.style.transform = `translate(${p.x}px, ${p.y}px) scale(${0.4 + OUT(k) * 0.9})`;
+        this.ripple.style.opacity = (1 - k) * 0.9;
+      } else this.ripple.style.opacity = 0;
+    }
+    d.render(t, this, p);
+    /* Fade in and out at the loop. */
+    this.veil.style.opacity = Math.max(1 - prog(t, 0, 0.45), prog(t, d.dur - 0.55, d.dur)).toFixed(3);
+    this.bar.style.setProperty('--p', (t / d.dur).toFixed(4));
+    if (d.onTime) d.onTime(t, this);
+  }
+  seek(t, { freeze = false } = {}) {
+    this.fig.classList.add('seeking');
+    this.def.reset?.(this);
+    /* Render the steps before t so state that depends on order (rebuilt charts) is right. */
+    const marks = [0, ...(this.def.marks || []).filter(m => m < t), t];
+    for (const m of marks) this.render(m);
+    void this.stage.offsetWidth;
+    if (freeze) { this.frozen = true; this.playing = false; }
+    requestAnimationFrame(() => requestAnimationFrame(() => this.fig.classList.remove('seeking')));
+  }
+  setManualPause(v) {
+    this.manualPause = v;
+    this.toggleBtn.innerHTML = ic(v ? 'play' : 'pause');
+    this.toggleBtn.setAttribute('aria-label', v ? 'Play film' : 'Pause film');
+    this.sync();
+    this.def.onPause?.(v, this);
+  }
+  sync() { this.playing = this.visible && !this.manualPause && !this.frozen && !reduced; }
+}
+
+/* =====================================================================
+   Film: the hero session on a Mac
+   ===================================================================== */
+const SPOKEN = 'so um can you add a retry to the paste step when the uh the target app is busy and like write a test for it'.split(' ');
+const CLEAN_PROMPT = 'Add a retry to the paste step when the target app is busy, and write a test for it.';
+function analyticsPage(compact) {
+  return {
+    acts: `${rangeButton('Last 30 days')}<span class="btn outline">${ic('filter')}Filter</span>`,
+    body: `<div class="scroller"><div class="stack"><div class="card overview">${metricStripHTML()}${chartBlockHTML()}</div>${activityHTML()}${compact ? '' : modelsHTML() + requestsHTML()}</div></div>`,
+  };
+}
+const HERO = {
+  id: 'hero', w: 1280, h: 800, dur: 34, poster: 31,
+  chapters: [[0, 'Terminal'], [4.6, 'Dictate'], [10.4, 'Transcribe'], [13.8, 'Paste'], [16.6, 'Tray'], [19.0, 'Analytics'], [23.6, 'Close and reopen']],
+  marks: [19.0],
+  html: () => `${wallpaper()}
+    <div class="menubar"><svg class="apple" viewBox="0 0 14 17"><path d="M11.6 9c0-2 1.6-2.9 1.7-3-1-1.4-2.4-1.6-2.9-1.6-1.2-.1-2.4.7-3 .7-.6 0-1.6-.7-2.6-.7C3.400 4.4 2.1 5.200 1.400 6.500c-1.4 2.500-.4 6.200 1 8.200.7 1 1.500 2.100 2.500 2 1-.0 1.400-.7 2.600-.7 1.200 0 1.500.7 2.600.6 1.100 0 1.800-1 2.400-2 .8-1.100 1.100-2.200 1.100-2.300 0 0-2.100-.8-2.100-3.300zM9.600 3.100c.5-.7.900-1.600.8-2.600-.8 0-1.800.5-2.400 1.200-.5.600-1 1.600-.8 2.500.900.100 1.800-.4 2.400-1.100z"/></svg><span class="appname">Finder</span><span>File</span><span>Edit</span><span>View</span><span>Window</span><span>Help</span>
+      <span class="right"><span class="mi tray" data-h>${TRAY_ICON}</span><span class="mi"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M8 12.6l1.6-1.6a2.3 2.3 0 0 0-3.2 0zm-3-3a4.3 4.3 0 0 1 6 0l1-1a5.7 5.7 0 0 0-8 0zm-2-2a7.1 7.1 0 0 1 10 0l1-1a8.5 8.5 0 0 0-12 0z"/></svg></span><span class="mi"><svg viewBox="0 0 26 14" style="width:24px"><rect x="1" y="1.5" width="21" height="11" rx="3" fill="none" stroke="currentColor" opacity=".5"/><rect x="3" y="3.5" width="14" height="7" rx="1.5" fill="currentColor"/><path d="M23.5 5.5v3" stroke="currentColor" opacity=".5" stroke-linecap="round"/></svg></span><span class="mi"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="1.5" y="3" width="13" height="4" rx="2"/><rect x="1.5" y="9" width="13" height="4" rx="2"/><circle cx="4" cy="5" r="1.1" fill="currentColor"/><circle cx="12" cy="11" r="1.1" fill="currentColor"/></svg></span><span class="clock">Thu Dec 3&nbsp;&nbsp;9:41 PM</span></span>
+    </div>
+    <div class="dock">
+      <span class="app-ic running"><svg viewBox="0 0 50 50"><rect width="50" height="50" rx="11" fill="#d8d8d8"/><path d="M25 0h14a11 11 0 0 1 11 11v28a11 11 0 0 1-11 11H25c3-8 3-16 0-25 2-8 2-17 0-25z" fill="#8c8c8c"/><path d="M15 17v5M35 17v5" stroke="#1a1a1a" stroke-width="2.6" stroke-linecap="round"/><path d="M13 32c7 5 17 5 24 0" fill="none" stroke="#1a1a1a" stroke-width="2.4" stroke-linecap="round"/></svg></span>
+      <span class="app-ic"><svg viewBox="0 0 50 50"><rect width="50" height="50" rx="11" fill="#e9e9e9"/><circle cx="25" cy="25" r="17" fill="#cfcfcf"/><path d="M31.5 18.5 27 27l-8.5 4.5L23 23z" fill="#2a2a2a"/><path d="M31.5 18.5 23 23l4 4z" fill="#8a8a8a"/></svg></span>
+      <span class="app-ic"><svg viewBox="0 0 50 50"><rect width="50" height="50" rx="11" fill="#f2f2f2"/><rect y="0" width="50" height="13" rx="0" fill="#bdbdbd"/><path d="M10 22h30M10 29h30M10 36h20" stroke="#c9c9c9" stroke-width="1.6"/></svg></span>
+      <span class="app-ic term-ic" data-h><svg viewBox="0 0 50 50"><rect width="50" height="50" rx="11" fill="#1b1b1b"/><rect x=".5" y=".5" width="49" height="49" rx="10.5" fill="none" stroke="#3a3a3a"/><path d="M12 17l7 6-7 6" fill="none" stroke="#e6e6e6" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M22 31h12" stroke="#e6e6e6" stroke-width="2.6" stroke-linecap="round"/></svg></span>
+      <span class="app-ic oy-ic running">${APP_ICON.replace('<svg ', '<svg style="width:100%;height:100%" ')}</span>
+      <span class="app-ic"><svg viewBox="0 0 50 50"><rect width="50" height="50" rx="11" fill="#9a9a9a"/><circle cx="25" cy="25" r="13" fill="none" stroke="#3a3a3a" stroke-width="6" stroke-dasharray="4 3.2"/><circle cx="25" cy="25" r="7" fill="#d9d9d9"/></svg></span>
+    </div>
+    <div class="macwin term" style="left:250px;top:74px;width:780px;height:470px">
+      <div class="term-bar">openyap — claude — 100×30</div>${LIGHTS}
+      <div class="term-body">
+        <div class="tline"><span class="dim">Last login: Thu Dec  3 21:38:02 on ttys002</span></div>
+        <div class="tline">you@mac openyap % <span class="typed"></span><span class="tcaret pc"></span></div>
+        <div class="cc cc-a"><div class="cc-welcome"><span class="cc-star">✻</span> <b>Welcome to Claude Code!</b><br><br><span class="dim">  /help for help, /status for your current setup</span><br><br><span class="dim">  cwd: /Users/you/dev/openyap</span></div></div>
+        <div class="cc-log">
+          <div class="cc cc-u"><div class="cc-user">&gt; ${CLEAN_PROMPT}</div></div>
+          <div class="cc cc-r"><span class="dim">⏺</span> Read<span class="dim">(src/main/dictation/paste.ts)</span><br><span class="faint">  ⎿  Read 214 lines</span></div>
+          <div class="cc cc-th cc-think"><span class="cc-star">✻</span> <span class="lbl">Thinking…</span> <span class="faint">(esc to interrupt)</span></div>
+        </div>
+        <div class="cc cc-b"><div class="cc-input"><span>&gt;</span><span class="ph">Try "how does &lt;filepath&gt; work?"</span><span class="txt"></span></div><div class="cc-hint">  ? for shortcuts</div></div>
+      </div>
+    </div>
+    <div class="macwin oy" style="left:178px;top:62px;width:924px;height:618px">${appHTML({ cls: 'full compact', active: 'analytics', pages: { analytics: analyticsPage(true) } })}</div>
+    <div class="traymenu">
+      <div class="tm-item" data-h><span>Start Dictation</span><kbd>⌥D</kbd></div><div class="tm-sep"></div>
+      <div class="tm-item tm-analytics" data-h><span>Analytics</span></div>
+      <div class="tm-item" data-h><span>History</span></div>
+      <div class="tm-item" data-h><span>Settings…</span></div><div class="tm-sep"></div>
+      <div class="tm-item tm-open" data-h><span class="tm-open-label">Open OpenYap</span></div>
+      <div class="tm-item" data-h><span>Quit OpenYap</span><kbd>⌘Q</kbd></div>
+    </div>
+    <div class="subs" style="bottom:156px"><span class="q">“</span>${SPOKEN.map(w => `<span class="w">${w}</span>`).join(' ')}<span class="q">”</span></div>
+    ${pillHTML()}
+    <div class="hud" style="left:34px;bottom:96px"><span></span><span></span></div>`,
+  setup(f) {
+    const r = { term: f.q('.term'), oy: f.q('.oy'), app: f.q('.oy .app'), menu: f.q('.traymenu'), tray: f.q('.tray'), pill: f.q('.pill'), hud: f.q('.hud'), subs: f.q('.subs'), words: f.qa('.subs .w'), appname: f.q('.appname'), typed: f.q('.typed'), pcaret: f.q('.pc') };
+    r.pill.style.left = '640px'; r.pill.style.bottom = '84px';
+    const tr = layoutXY(r.tray, f.stage);
+    r.menu.style.left = (tr.x - 4) + 'px';
+    r.view = new AnalyticsView(f.q('.oy .pg[data-pg="analytics"]'));
+    showPage(r.app, 'analytics');
+    return r;
+  },
+  cursor: {
+    start: [930, 520],
+    moves: [
+      [0.4, 1.4, '.term-ic'], [2.3, 3.1, [1060, 600]],
+      [16.6, 17.6, ['.tray', 0.5, 0.55]], [17.95, 18.6, ['.tm-analytics', 0.3, 0.5]],
+      [20.0, 20.9, ['.oy .chart', 0.32, 0.55]], [20.9, 23.0, ['.oy .chart', 0.94, 0.4]],
+      [23.4, 24.3, ['.oy .lights i', 0.5, 0.5]],
+      [24.9, 25.7, ['.tray', 0.5, 0.55]], [26.05, 26.6, ['.tm-open', 0.3, 0.5]],
+      [27.4, 28.6, [1150, 650]],
+    ],
+    clicks: [1.5, 17.7, 18.75, 24.4, 25.8, 26.75],
+    hidden: [[3.1, 16.2]],
+  },
+  render(t, f, p) {
+    const r = f.refs;
+    const between = (a, b) => t >= a && t < b;
+    /* Dock bounce, then the terminal. */
+    const bounce = between(1.5, 2.3) ? Math.abs(Math.sin(prog(t, 1.5, 2.3) * Math.PI * 2)) * (1 - prog(t, 1.5, 2.3)) * 18 : 0;
+    f.q('.term-ic').style.translate = `0 ${-bounce}px`;
+    f.q('.term-ic').classList.toggle('running', t >= 1.6);
+    r.term.classList.toggle('open', t >= 2.0);
+    const typed = 'claude'.slice(0, Math.floor(prog(t, 2.5, 3.1) * 6.01));
+    r.typed.textContent = typed;
+    r.pcaret.style.visibility = t < 3.35 ? 'visible' : 'hidden';
+    f.q('.cc-a').classList.toggle('on', t >= 3.45);
+    f.q('.cc-b').classList.toggle('on', t >= 3.65);
+    /* The hotkey, the pill and what is said. */
+    const hud = [[4.5, 5.3, ['⌥', 'D']], [10.3, 11.1, ['⌥', 'D']], [14.8, 15.4, ['<small>return</small>↩']]].find(([a, b]) => between(a, b));
+    r.hud.classList.toggle('on', !!hud);
+    if (hud) { const keys = hud[2]; const spans = r.hud.querySelectorAll('span'); spans.forEach((s, i) => { s.style.display = keys[i] ? '' : 'none'; if (keys[i] && s.innerHTML !== keys[i]) s.innerHTML = keys[i]; }); }
+    const state = between(4.65, 10.45) ? 'recording' : between(10.45, 12.2) ? 'Transcribing' : between(12.2, 13.35) ? 'Cleaning up' : between(13.35, 14.1) ? 'Pasting' : 'hidden';
+    pillState(r.pill, state, t);
+    r.subs.classList.toggle('on', between(4.9, 10.9));
+    const spoken = Math.floor(prog(t, 5.0, 10.0) * SPOKEN.length + 0.0001);
+    r.words.forEach((w, i) => w.classList.toggle('on', i < spoken));
+    /* The paste, then Enter. */
+    const pasted = t >= 13.8 && t < 15.1;
+    f.q('.cc-input .ph').style.display = t >= 13.8 && t < 15.1 ? 'none' : '';
+    const txt = f.q('.cc-input .txt');
+    txt.textContent = pasted ? CLEAN_PROMPT : '';
+    txt.style.opacity = pasted ? OUT(prog(t, 13.8, 14.1)) : 1;
+    f.q('.cc-u').classList.toggle('on', t >= 15.1);
+    f.q('.cc-th').classList.toggle('on', t >= 15.3 && t < 17.2 || t >= 18.4);
+    f.q('.cc-th').style.display = t >= 15.3 && t < 17.2 || t >= 18.4 ? '' : 'none';
+    f.q('.cc-r').classList.toggle('on', t >= 17.2);
+    f.q('.cc-r').style.display = t >= 17.2 ? '' : 'none';
+    /* The tray menu opens twice. */
+    const menu = between(17.75, 18.8) || between(25.85, 26.8);
+    r.menu.classList.toggle('open', menu);
+    r.tray.classList.toggle('is-open', menu);
+    f.q('.tm-open-label').textContent = 'Open OpenYap';
+    /* The OpenYap window: open, close, open again. */
+    const open = between(18.95, 24.45) || t >= 26.9;
+    r.oy.classList.toggle('open', open);
+    r.appname.textContent = open ? 'OpenYap' : t >= 2.0 ? 'Terminal' : 'Finder';
+    f.q('.oy-ic').classList.toggle('running', true);
+    f.q('.oy .lights').classList.toggle('is-hover', between(24.0, 24.5));
+    const chartPoint = p && t > 20 && t < 23.2 ? (() => { const c = f.at(['.oy .chart', 0, 0]); return { x: p.x - c.x, inside: p.y > c.y - 10 && p.y < c.y + 200 }; })() : null;
+    r.view.render(t, { range: '30d', metric: 'words', changedAt: 19.15, prev: null }, chartPoint);
+    f.q('.oy .activity').classList.toggle('shown', t >= 19.3);
+  },
+  onTime(t, f) { updateChapters(t); },
+};
+
+/* =====================================================================
+   Film: the pill, close up
+   ===================================================================== */
+const PILL_STATES = [['idle', 0, 2.0, 'Idle'], ['recording', 2.0, 6.6, 'Recording'], ['Transcribing', 6.6, 8.4, 'Transcribing'], ['Cleaning up', 8.4, 9.7, 'Cleaning up'], ['Pasting', 9.7, 10.5, 'Pasting'], ['idle', 10.5, 12.0, 'Idle'], ['recording', 12.0, 14.6, 'Recording'], ['Transcribing', 14.6, 16.0, 'Transcribing'], ['idle', 16.0, 22, 'Error']];
+const PILL_FILM = {
+  id: 'pill', w: 1120, h: 560, dur: 22, poster: 18,
+  html: () => `${wallpaper()}<div style="position:absolute;inset:0;background:radial-gradient(60% 70% at 50% 62%, transparent, oklch(0 0 0 / 55%))"></div>
+    <div class="macro" style="position:absolute;left:50%;top:318px;width:0;height:0;scale:2.7">${pillHTML()}</div>
+    <div class="legend-row" style="position:absolute;left:0;right:0;bottom:44px;display:flex;justify-content:center"><div class="seg pstates" style="padding:3px;border-radius:10px"><span class="seg-thumb" style="border-radius:8px;top:3px;bottom:3px"></span>${['Idle', 'Recording', 'Transcribing', 'Cleaning up', 'Pasting', 'Error'].map(s => `<span data-s="${s}" style="height:28px;padding:0 12px;font-size:13px">${s}</span>`).join('')}</div></div>
+    <div class="hud" style="right:40px;top:36px"><span>⌥</span><span>D</span></div>`,
+  setup(f) { const pill = f.q('.pill'); pill.style.left = '0px'; pill.style.bottom = '0px'; return { pill }; },
+  render(t, f) {
+    const s = PILL_STATES.find(([, a, b]) => t >= a && t < b) ?? PILL_STATES.at(-1);
+    pillState(f.refs.pill, s[0], t, s[3] === 'Error' && t < 21 ? 'Could not reach the provider. Audio saved.' : '');
+    f.q('.hud').classList.toggle('on', (t >= 1.85 && t < 2.6) || (t >= 6.45 && t < 7.2) || (t >= 11.85 && t < 12.6) || (t >= 14.45 && t < 15.2));
+    const seg = f.q('.pstates');
+    let on = null;
+    for (const sp of seg.querySelectorAll('[data-s]')) { const v = sp.dataset.s === s[3]; sp.classList.toggle('on', v); if (v) on = sp; }
+    const th = seg.querySelector('.seg-thumb'); th.style.left = on.offsetLeft + 'px'; th.style.width = on.offsetWidth + 'px';
+  },
+};
+
+/* =====================================================================
+   Film: cleanup, raw versus clean
+   ===================================================================== */
+const RAW_WORDS = [['um', 1], ['so', 1], ['I', 0], ['think', 0], ['we', 0], ['should', 0], ['uh', 1], ['ship', 0], ['the', 0], ['landing', 0], ['page', 0], ['on', 0], ['friday', 2, 'Friday'], ['and', 0], ['like', 1], ['ask', 0], ['carlos', 2, 'Carlos'], ['to', 0], ['review', 0], ['it', 2, 'it.']];
+const CLEANUP_FILM = {
+  id: 'cleanup', w: 1120, h: 560, dur: 18, poster: 14,
+  html: () => `${wallpaper()}<div style="position:absolute;inset:0;background:oklch(0 0 0 / 35%)"></div>
+    <div style="position:absolute;left:50%;top:50%;width:640px;translate:-50% -50%;scale:1.45">
+      <div class="card lifted cl-card" style="font-size:14px">
+        <div class="heard h"><span class="k">Heard</span><span class="cl-raw">${RAW_WORDS.map(([w, k], i) => `<span class="rw ${k === 1 ? 'strike filler' : ''}" data-i="${i}">${w}</span>`).join(' ')}</span></div>
+        <div class="heard"><span class="k cl-label">Pasted</span><span class="cl-clean"></span></div>
+      </div>
+      <div style="display:flex;justify-content:center;gap:10px;margin-top:14px;font-size:12px;color:var(--muted-foreground)"><del class="rm">removed</del><ins class="ad">added</ins></div>
+    </div>
+    <div style="position:absolute;left:50%;bottom:58px;width:0;height:0;scale:1.6">${pillHTML()}</div>`,
+  setup(f) { const pill = f.q('.pill'); pill.style.left = '0px'; pill.style.bottom = '0px'; return { pill }; },
+  render(t, f) {
+    const shown = Math.floor(prog(t, 0.6, 5.2) * RAW_WORDS.length + 0.0001);
+    f.qa('.rw').forEach((el, i) => {
+      el.style.opacity = i < shown ? 1 : 0;
+      const [w, kind, fix] = RAW_WORDS[i];
+      const strikeAt = 6.6 + i * 0.07;
+      if (kind === 1) el.classList.toggle('on', t >= strikeAt);
+      if (kind === 2) el.innerHTML = t < strikeAt + 0.2 ? w : fix.startsWith(w) ? `${w}<ins class="ad">${fix.slice(w.length)}</ins>` : `<del class="rm">${w}</del> <ins class="ad">${fix}</ins>`;
+      if (kind === 1) el.style.color = t >= strikeAt ? 'var(--chart-3)' : '';
+    });
+    pillState(f.refs.pill, t >= 0.5 && t < 5.3 ? 'recording' : t < 5.7 && t >= 5.3 ? 'Transcribing' : t >= 5.7 && t < 8.6 ? 'Cleaning up' : t >= 8.6 && t < 9.5 ? 'Pasting' : 'hidden', t);
+    const label = f.q('.cl-label');
+    const working = t >= 5.6 && t < 8.6;
+    label.textContent = working ? 'Cleaning' : 'Pasted';
+    label.classList.toggle('shimmer', working);
+    const clean = f.q('.cl-clean');
+    const text = 'I think we should ship the landing page on Friday and ask Carlos to review it.';
+    const n = Math.floor(prog(t, 8.6, 9.6) * text.length);
+    clean.textContent = t >= 8.6 ? text.slice(0, Math.max(n, 0)) : '';
+    clean.style.opacity = t >= 8.6 ? 1 : 0;
+  },
+};
+
+/* =====================================================================
+   Film: Dictionary
+   ===================================================================== */
+const WORDS = ['Kubernetes', 'OpenYap', 'Vercel', 'Claude Code', 'Tailwind', 'pnpm', 'Electron', 'shadcn', 'Zod', 'Astro', 'Postgres', 'Gemini', 'TypeScript', 'Playwright', 'Linear', 'Drizzle', 'Cloudflare', 'Grafana', 'Vitest', 'Biome', 'Turborepo', 'Hono', 'Neon', 'Expo', 'Sentry', 'Resend', 'tRPC', 'Prisma', 'GraphQL', 'Redis', 'Figma', 'Raycast', 'Codex', 'Cursor', 'Deno', 'Bun', 'Nginx', 'WebSocket', 'OAuth', 'JWT', 'macOS', 'iCloud', 'Xcode', 'SwiftUI', 'Homebrew', 'Kotlin', 'Gatekeeper', 'notarize', 'Carlos', 'Mariela'];
+const DICT_SPOKEN = "let's move the auth to super base this week".split(' ');
+const DICTIONARY_FILM = {
+  id: 'dictionary', w: 1120, h: 700, dur: 24, poster: 17,
+  html: () => `${appHTML({ cls: 'full', active: 'dictionary', pages: { dictionary: { body: `<div class="card" style="height:100%">
+      <div class="board-input" data-text data-h>${ic('plus')}<span class="ph">Add a word, or paste a list</span><span class="bi-typed"></span><span class="caret bi-caret"></span><span class="addon">Add${ic('enter')}</span></div>
+      <div class="board" style="flex:1"><span class="word new">Supabase</span>${WORDS.map(w => `<span class="word">${w}</span>`).join('')}</div>
+      <div class="board-foot"><span class="count">50 words</span><span style="flex:1"></span><span class="seg"><span class="seg-thumb" style="left:2px;width:64px"></span><span class="on">Newest</span><span>A to Z</span></span></div>
+    </div>` } } })}
+    <div class="overlay"></div>
+    <div class="subs" style="bottom:116px"><span class="q">“</span>${DICT_SPOKEN.map(w => `<span class="w">${w}</span>`).join(' ')}<span class="q">”</span></div>
+    <div class="pop dheard" style="left:50%;top:250px;width:560px;margin-left:-280px;background:none;box-shadow:none;--origin:center bottom">
+      <div class="card lifted" style="box-shadow:var(--shadow-dialog)">
+        <div class="heard h"><span class="k">Heard</span><span>let's move the auth to <span class="mark-raw strike sbw">super base</span> this week</span></div>
+        <div class="heard"><span class="k">Pasted</span><span>Let's move the auth to <span class="mark-fix fixed">Supabase</span> this week.</span></div>
+        <div style="display:flex;align-items:center;gap:6px;padding:10px 16px;border-top:1px solid var(--border);font-size:12px;color:var(--muted-foreground)">${ic('book').replace('<svg ', '<svg style="width:14px;height:14px" ')}Spelled from your dictionary</div>
+      </div>
+    </div>
+    ${pillHTML()}
+    <div class="hud" style="left:220px;bottom:40px"><span></span><span></span></div>`,
+  setup(f) { const app = f.q('.app'); showPage(app, 'dictionary'); const pill = f.q('.pill'); pill.style.left = '654px'; pill.style.bottom = '40px'; return { app, pill }; },
+  cursor: { start: [760, 520], moves: [[0.6, 1.6, ['.board-input', 0.42, 0.5]], [4.4, 5.4, [940, 610]]], clicks: [1.75], hidden: [[2.3, 4.2]] },
+  render(t, f) {
+    const focus = t >= 1.8 && t < 4.0;
+    const word = 'Supabase'.slice(0, Math.floor(prog(t, 2.2, 3.2) * 8.01));
+    const typing = t >= 2.2 && t < 3.9;
+    f.q('.bi-typed').textContent = typing ? word : '';
+    f.q('.board-input .ph').style.display = typing ? 'none' : '';
+    f.q('.bi-caret').style.display = focus ? '' : 'none';
+    f.q('.addon').classList.toggle('on', typing && word.length > 0);
+    const hud = [[3.7, 4.3, ['<small>return</small>↩']], [5.6, 6.3, ['⌥', 'D']], [9.2, 9.9, ['⌥', 'D']]].find(([a, b]) => t >= a && t < b);
+    const hudEl = f.q('.hud'); hudEl.classList.toggle('on', !!hud);
+    if (hud) hudEl.querySelectorAll('span').forEach((s, i) => { s.style.display = hud[2][i] ? '' : 'none'; if (hud[2][i] && s.innerHTML !== hud[2][i]) s.innerHTML = hud[2][i]; });
+    const nw = f.q('.word.new');
+    nw.classList.toggle('on', t >= 3.9);
+    nw.classList.toggle('fresh', t >= 3.9 && t < 5.2);
+    f.q('.count').textContent = t >= 3.9 ? '51 words' : '50 words';
+    /* The dictation that uses it. */
+    const state = t >= 5.7 && t < 9.3 ? 'recording' : t >= 9.3 && t < 10.5 ? 'Transcribing' : t >= 10.5 && t < 11.6 ? 'Cleaning up' : t >= 11.6 && t < 12.2 ? 'Pasting' : 'hidden';
+    pillState(f.refs.pill, state, t);
+    f.q('.subs').classList.toggle('on', t >= 5.9 && t < 9.6);
+    const n = Math.floor(prog(t, 6.1, 8.9) * DICT_SPOKEN.length + 0.0001);
+    f.qa('.subs .w').forEach((w, i) => w.classList.toggle('on', i < n));
+    const card = t >= 11.7 && t < 22.6;
+    f.q('.dheard').classList.toggle('open', card);
+    f.q('.overlay').classList.toggle('open', card);
+    f.q('.dheard .sbw').classList.toggle('on', t >= 12.6);
+    const fixed = f.q('.fixed'); fixed.style.opacity = t >= 13.0 ? 1 : 0; fixed.style.transition = 'opacity 300ms var(--out)';
+  },
+};
+
+/* =====================================================================
+   Film: Analytics, the long one
+   ===================================================================== */
+const A_EVENTS = [[1.95, { page: 'analytics' }], [9.55, { metric: 'cost' }], [15.05, { range: '7d' }], [19.45, { range: 'all' }], [21.15, { metric: 'words' }]];
+function analyticsStateAt(t) {
+  let s = { page: 'history', range: '30d', metric: 'words', changedAt: 1.95, prev: null };
+  for (const [at, ev] of A_EVENTS) {
+    if (t < at) break;
+    const prev = { range: s.range, metric: s.metric };
+    s = { ...s, ...ev, changedAt: at, prev: ev.page ? null : prev };
+  }
+  return s;
+}
+const ANALYTICS_FILM = {
+  id: 'analytics', w: 1120, h: 760, dur: 44, poster: 22.8,
+  marks: A_EVENTS.map(e => e[0]),
+  html: () => `${appHTML({ cls: 'full', active: 'history', pages: { history: historyPage(false), analytics: analyticsPage(false) } })}
+    <div class="pop range-pop" style="right:32px;top:62px">
+      <div class="presets">${[['7d', 'Last 7 days'], ['30d', 'Last 30 days'], ['90d', 'Last 90 days'], ['month', 'This month'], ['all', 'All time'], ['custom', 'Custom']].map(([k, l]) => `<div class="opt" data-h data-r="${k}">${l}${ic('check')}</div>`).join('')}</div>
+      <div><div class="mini-cal"><div class="mh">${ic('chevronL')}<span>November 2026</span>${ic('chevronR')}</div><div class="dg">${['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'].map(d => `<span class="w">${d}</span>`).join('')}${(() => { let o = ''; for (let i = -5; i <= 29; i++) { const d = i < 1 ? 31 + i : i; o += `<span class="d ${i < 1 ? 'out' : ''}" data-d="${i}">${d}</span>`; } return o; })()}</div></div>
+      <div class="range-foot"><span class="rf-days">30 days</span><span class="btn default sm">Apply${ic('enter')}</span></div></div>
+    </div>`,
+  setup(f) {
+    const app = f.q('.app');
+    showPage(app, 'history');
+    return { app, view: new AnalyticsView(f.q('.pg[data-pg="analytics"]')), scroller: f.q('.pg[data-pg="analytics"] .scroller'), pop: f.q('.range-pop') };
+  },
+  reset(f) { f.refs.view.key = null; },
+  cursor: {
+    start: [620, 470],
+    moves: [
+      [0.7, 1.75, '.sb-item[data-page="analytics"]'],
+      [3.2, 4.2, ['.pg[data-pg="analytics"] .chart', 0.08, 0.55]],
+      [4.2, 8.2, ['.pg[data-pg="analytics"] .chart', 0.96, 0.35]],
+      [8.5, 9.35, ['.pg[data-pg="analytics"] .metric[data-metric="cost"]', 0.4, 0.45]],
+      [10.0, 10.8, ['.pg[data-pg="analytics"] .chart', 0.5, 0.6]], [10.8, 12.4, ['.pg[data-pg="analytics"] .chart', 0.8, 0.5]],
+      [12.7, 13.5, ['.pg[data-pg="analytics"] .range-btn', 0.5, 0.5]],
+      [13.9, 14.85, ['.opt[data-r="7d"]', 0.4, 0.5]],
+      [15.6, 16.2, ['.pg[data-pg="analytics"] .chart', 0.12, 0.6]], [16.2, 17.3, ['.pg[data-pg="analytics"] .chart', 0.95, 0.55]],
+      [17.6, 18.2, ['.pg[data-pg="analytics"] .range-btn', 0.5, 0.5]],
+      [18.6, 19.3, ['.opt[data-r="all"]', 0.4, 0.5]],
+      [20.0, 20.95, ['.pg[data-pg="analytics"] .metric[data-metric="words"]', 0.4, 0.45]],
+      [21.8, 22.5, ['.pg[data-pg="analytics"] .chart', 0.2, 0.6]], [22.5, 23.6, ['.pg[data-pg="analytics"] .chart', 0.92, 0.5]],
+      [24.0, 25.0, [1060, 560]],
+      [27.6, 28.4, ['.bl-row:nth-child(2)', 0.5, 0.4]], [28.4, 29.6, ['.bl-row:nth-child(3)', 0.55, 0.4]],
+      [32.6, 33.4, ['.table tbody tr:nth-child(2)', 0.5, 0.5]], [33.4, 36.4, ['.table tbody tr:nth-child(6)', 0.55, 0.5]],
+      [37.0, 38.0, [1070, 690]],
+    ],
+    clicks: [1.85, 9.45, 13.6, 14.95, 18.3, 19.4, 21.05],
+  },
+  render(t, f, p) {
+    const r = f.refs, s = analyticsStateAt(t);
+    showPage(r.app, s.page);
+    const popOpen = (t >= 13.65 && t < 15.0) || (t >= 18.35 && t < 19.4);
+    r.pop.classList.toggle('open', popOpen);
+    f.q('.pg[data-pg="analytics"] .range-btn').classList.toggle('is-open', popOpen);
+    const sel = t < 15.0 ? '30d' : t < 19.4 ? '7d' : 'all';
+    f.qa('.opt').forEach(o => o.classList.toggle('on', o.dataset.r === sel));
+    const span = { '30d': [4, 29], '7d': [27, 29], all: [-5, 29] }[sel];
+    f.qa('.mini-cal .d').forEach(d => { const i = +d.dataset.d; d.classList.toggle('in', i > span[0] && i < span[1]); d.classList.toggle('edge', i === span[0] || i === span[1]); });
+    f.q('.rf-days').textContent = { '30d': '30 days', '7d': '7 days', all: `${DATA.days.length} days` }[sel];
+    const rl = f.q('.pg[data-pg="analytics"] .rl');
+    const label = DATA.ranges[s.range].label;
+    if (rl.textContent !== label) { rl.textContent = label; rl.classList.remove('xfade'); void rl.offsetWidth; rl.classList.add('xfade'); }
+    /* Scroll down to the activity, the models and the requests, then back up. */
+    const max = r.scroller.scrollHeight - r.scroller.clientHeight;
+    const y = lerp(0, 330, MOVE(prog(t, 24.0, 25.6))) + (max - 330) * MOVE(prog(t, 29.8, 31.6)) - max * MOVE(prog(t, 38.4, 40.6));
+    r.scroller.scrollTop = Math.round(clamp(y, 0, max));
+    f.q('.activity').classList.toggle('shown', t >= 1.95);
+    f.q('.models').classList.toggle('shown', t >= 25.0);
+    f.q('.requests').classList.toggle('shown', t >= 30.6);
+    f.q('.bl').classList.toggle('has-hover', f.qa('.bl-row').some(e => e.classList.contains('is-hover')));
+    let hx = null;
+    if (p && s.page === 'analytics' && t < 24) { const c = f.at(['.pg[data-pg="analytics"] .chart', 0, 0]); hx = { x: p.x - c.x, inside: p.y > c.y - 6 && p.y < c.y + 184 && p.x > c.x }; }
+    if (s.page === 'analytics') r.view.render(t, s, popOpen ? null : hx);
+  },
+};
+
+/* =====================================================================
+   Film: History
+   ===================================================================== */
+function historyPage(withFilm = true) {
+  return {
+    acts: '',
+    body: `<div class="toolbar"><span class="input">${ic('search')}<span class="ph">Search dictations</span><span class="kbd">⌘F</span></span><span class="btn outline">${ic('filter')}Filter</span><span class="btn outline">${ic('folder')}12 MB</span></div>
+    <div class="daylabel">Today</div>
+    <div class="card hcard ha"><div class="hc-main"><div class="hc-top"><span>just now</span><span class="st ha-st"></span><span class="exact">Dec 3, 9:44 PM</span></div>
+      <div class="hc-acts"><span class="btn ghost icon-sm">${ic('copy')}</span><span class="btn ghost icon-sm">${ic('more')}</span></div>
+      <div class="hc-text ha-text"></div></div>
+      <div class="hc-foot"><span class="meta">${ic('text')}16 words</span><span class="meta">${ic('speech')}0:07</span><span class="meta">${ic('cost')}$0.003</span><span class="meta">${ic('window')}Slack</span><span class="seg ha-seg"><span class="seg-thumb"></span><span data-h data-v="clean">Clean</span><span data-h data-v="raw" class="rawtone">Raw transcript</span></span></div></div>
+    <div class="card hcard hb"><div class="hc-main"><div class="hc-top"><span>2 min ago</span><span class="st hb-st"></span><span class="exact">Dec 3, 9:42 PM</span></div>
+      <div class="hc-acts"><span class="btn ghost icon-sm hb-copy" data-h>${ic('copy')}</span><span class="btn ghost icon-sm">${ic('more')}</span></div>
+      <div class="hc-text hb-text"></div>
+      <div class="hc-row hb-row"><span class="alert">${ic('alert')}Could not reach the provider. The audio is saved.</span><span class="btn outline sm hb-retry" data-h>${ic('retry')}Retry</span></div></div>
+      <div class="hc-foot"><span class="meta">${ic('speech')}0:05</span><span class="meta">${ic('window')}Cursor · openyap</span></div></div>
+    <div class="card hcard hc"><div class="hc-main"><div class="hc-top"><span>18 min ago</span></div>
+      <div class="hc-text">${CLEAN_PROMPT}</div></div>
+      <div class="hc-foot"><span class="meta">${ic('text')}20 words</span><span class="meta">${ic('speech')}0:09</span><span class="meta">${ic('cost')}$0.003</span><span class="meta">${ic('window')}Terminal · openyap</span></div></div>`,
+  };
+}
+const HA_CLEAN = 'I think we should ship the landing page on Friday and ask Carlos to review it.';
+const HA_RAW = '<del class="rm">um so</del> I think we should <del class="rm">uh</del> ship the landing page on <del class="rm">friday</del> <ins class="ad">Friday</ins> and <del class="rm">like</del> ask <del class="rm">carlos</del> <ins class="ad">Carlos</ins> to review it<ins class="ad">.</ins>';
+const HISTORY_FILM = {
+  id: 'history', w: 1120, h: 700, dur: 22, poster: 14.5,
+  html: () => appHTML({ cls: 'full', active: 'history', pages: { history: historyPage() } }),
+  setup(f) { showPage(f.q('.app'), 'history'); return {}; },
+  cursor: {
+    start: [900, 600],
+    moves: [[4.2, 5.4, '.hb-retry'], [8.2, 9.2, '.hb-copy'], [11.6, 12.7, ['.ha-seg [data-v="raw"]', 0.5, 0.5]], [15.4, 16.2, ['.ha-seg [data-v="clean"]', 0.5, 0.5]], [17.0, 18.0, [980, 640]]],
+    clicks: [5.55, 9.35, 12.85, 16.35],
+  },
+  render(t, f, p) {
+    const busyA = t < 3.3, st = f.q('.ha-st');
+    st.textContent = t < 2.3 ? 'Transcribing' : t < 3.3 ? 'Cleaning up' : '';
+    st.classList.toggle('shimmer', busyA);
+    const raw = t >= 12.9 && t < 16.4;
+    const at = f.q('.ha-text');
+    const want = busyA ? '' : raw ? 'raw' : 'clean';
+    if (at.dataset.v !== want) { at.dataset.v = want; at.innerHTML = want === 'raw' ? HA_RAW : want === 'clean' ? HA_CLEAN : ''; at.classList.remove('xfade'); void at.offsetWidth; at.classList.add('xfade'); }
+    f.q('.ha').classList.toggle('raw', raw);
+    const seg = f.q('.ha-seg');
+    seg.querySelectorAll('[data-v]').forEach(sp => sp.classList.toggle('on', sp.dataset.v === (raw ? 'raw' : 'clean')));
+    const on = seg.querySelector('.on'), th = seg.querySelector('.seg-thumb'); th.style.left = on.offsetLeft + 'px'; th.style.width = on.offsetWidth + 'px';
+    /* The failed one: Retry, then copy. */
+    const retrying = t >= 5.6 && t < 7.7;
+    const recovered = t >= 7.7;
+    const hb = f.q('.hb-st');
+    hb.textContent = retrying ? 'Transcribing' : recovered ? (t >= 9.4 && t < 10.9 ? 'Copied' : 'Ready to copy') : '';
+    hb.classList.toggle('shimmer', retrying);
+    f.q('.hb-row').style.display = t < 5.6 ? '' : 'none';
+    const bt = f.q('.hb-text');
+    if ((bt.dataset.v === 'y') !== recovered) { bt.dataset.v = recovered ? 'y' : ''; bt.textContent = recovered ? "Move the auth to Supabase this week and keep the old tables until Monday." : ''; bt.classList.remove('xfade'); void bt.offsetWidth; bt.classList.add('xfade'); }
+    const hovB = p && f.hit(f.q('.hb'), p) && t > 8;
+    f.q('.hb').classList.toggle('lift', !!hovB);
+    f.q('.ha').classList.toggle('lift', !!(p && f.hit(f.q('.ha'), p)) && t > 11);
+    const copied = t >= 9.4 && t < 10.9;
+    const cb = f.q('.hb-copy'); const want2 = copied ? 'check' : 'copy';
+    if (cb.dataset.i !== want2) { cb.dataset.i = want2; cb.innerHTML = ic(want2); }
+  },
+};
+
+/* =====================================================================
+   Film: bring your own key
+   ===================================================================== */
+const SPEECH_MODELS = [['openai/gpt-4o-mini-transcribe', 'OpenAI', '$0.003 per minute'], ['openai/gpt-4o-transcribe', 'OpenAI', '$0.006 per minute'], ['openai/whisper-1', 'OpenAI', '$0.006 per minute'], ['assemblyai/universal-2', 'AssemblyAI', '$0.0025 per minute'], ['fish-audio/transcribe-2-pro', 'Fish Audio', 'Not listed']];
+const CLEANUP_MODELS = [['google/gemini-2.5-flash-lite', 'Google', '$0.10 in, $0.40 out per 1M tokens'], ['openai/gpt-5-nano', 'OpenAI', '$0.05 in, $0.40 out per 1M tokens'], ['openai/gpt-4o-mini', 'OpenAI', '$0.15 in, $0.60 out per 1M tokens'], ['anthropic/claude-haiku-4.5', 'Anthropic', '$1 in, $5 out per 1M tokens']];
+function modelPage(id, list, chosen) {
+  return {
+    acts: `<span class="btn value">${ic('key')}Gateway${ic('chevron')}</span>`,
+    body: `<div class="card" style="margin-bottom:14px"><div class="chosen"><span class="lab" style="width:32px;height:32px;border-radius:9px;font-size:13px">${chosen[0][0].toUpperCase()}</span><div><div class="big ${id}-big">No model yet</div><div class="sub ${id}-sub">Choose one below. It saves at once.</div></div><span class="badge done saved ${id}-saved">${ic('check')}Saved</span></div></div>
+      <div style="display:flex;gap:8px;margin-bottom:10px"><span class="input" style="flex:1">${ic('search')}<span class="ph">Search models</span></span><span class="btn outline">${ic('filter')}By lab</span></div>
+      <div class="list">${list.map(([m, lab, price]) => `<div class="mrow" data-h data-m="${m}"><span class="lab">${lab[0]}</span><span class="name"><b>${m}</b><small>${lab}</small></span><span class="price">${price}</span><span class="radio"></span></div>`).join('')}</div>`,
+  };
+}
+const BYOK_FILM = {
+  id: 'byok', w: 1120, h: 700, dur: 26, poster: 21,
+  html: () => `${appHTML({
+    cls: 'full', active: 'keys', pages: {
+      keys: { acts: `<span class="btn default add-key" data-h>${ic('plus')}Add key</span>`, body: `<div class="list keylist" style="position:relative"><div class="keyempty" style="position:absolute;inset:0;display:grid;place-items:center;font-size:13px;color:var(--muted-foreground);transition:opacity 200ms">No keys yet. Add one to start dictating.</div><div class="keyrow appear kr"><span class="keyicon">${ic('key')}</span><div style="flex:1"><div class="kname">Gateway</div><div class="ksub">Vercel AI Gateway · vck_••••3f9a · Added just now</div></div><span class="badge done">${ic('check')}Works</span></div></div>
+        <p style="margin:14px 2px 0;font-size:12.5px;color:var(--muted-foreground)">One key from Vercel AI Gateway is enough for speech to text and cleanup.</p>` },
+      speech: modelPage('speech', SPEECH_MODELS, SPEECH_MODELS[0]),
+      cleanup: modelPage('cleanup', CLEANUP_MODELS, CLEANUP_MODELS[0]),
+    },
+  })}
+    <div class="overlay"></div>
+    <div class="pop dialog">
+      <h3>Add key</h3><p class="dsub">The key stays on this Mac.</p>
+      <div class="choice"><span class="ch-v" data-h>Vercel AI Gateway<small>Hundreds of models, one key</small></span><span class="ch-o" data-h>OpenAI-compatible<small>Any server with that API</small></span></div>
+      <div class="collapse url"><div><div class="dfield"><div class="field-label">Server URL</div><span class="input"><span class="ph">http://localhost:8000/v1</span></span></div></div></div>
+      <div class="dfield"><div class="field-label">Name</div><span class="input name-in" data-text data-h><span class="ph">Gateway</span><span class="tv"></span><span class="caret"></span></span></div>
+      <div class="dfield"><div class="field-label">Key</div><span class="input key-in" data-text data-h><span class="ph">vck_…</span><span class="tv"></span><span class="caret"></span></span></div>
+      <div class="dfoot"><span class="btn outline">Cancel</span><span class="btn default add-go" data-h><span class="add-lbl">Add key</span></span></div>
+    </div>`,
+  setup(f) { const app = f.q('.app'); showPage(app, 'keys'); return { app }; },
+  cursor: {
+    start: [700, 500],
+    moves: [[0.6, 1.5, '.add-key'], [2.0, 2.8, '.ch-o'], [3.6, 4.1, '.ch-v'], [4.4, 4.9, ['.name-in', 0.3, 0.5]], [5.5, 5.95, ['.key-in', 0.3, 0.5]], [6.9, 7.5, '.add-go'],
+      [9.0, 9.9, '.sb-item[data-page="speech"]'], [10.6, 11.5, ['.pg[data-pg="speech"] .mrow:nth-child(1)', 0.35, 0.5]],
+      [12.6, 13.4, '.sb-item[data-page="cleanup"]'], [14.1, 15.0, ['.pg[data-pg="cleanup"] .mrow:nth-child(1)', 0.35, 0.5]], [16.0, 17.0, [1040, 640]]],
+    clicks: [1.6, 2.9, 4.2, 5.0, 6.05, 7.6, 10.0, 11.6, 13.5, 15.1],
+  },
+  render(t, f) {
+    const page = t < 10.05 ? 'keys' : t < 13.55 ? 'speech' : 'cleanup';
+    showPage(f.refs.app, page);
+    const dlg = t >= 1.65 && t < 8.7;
+    f.q('.dialog').classList.toggle('open', dlg);
+    f.q('.overlay').classList.toggle('open', dlg);
+    const compat = t >= 2.95 && t < 4.25;
+    f.q('.ch-v').classList.toggle('on', !compat);
+    f.q('.ch-o').classList.toggle('on', compat);
+    f.q('.url').classList.toggle('open', compat);
+    const fill = (sel, text, t0, t1, focusFrom, focusTo) => {
+      const el = f.q(sel); const n = Math.floor(prog(t, t0, t1) * text.length + 0.0001);
+      el.querySelector('.tv').textContent = text.slice(0, n);
+      el.querySelector('.ph').style.display = n ? 'none' : '';
+      const focus = t >= focusFrom && t < focusTo;
+      el.classList.toggle('focus', focus); el.querySelector('.caret').style.display = focus ? '' : 'none';
+    };
+    fill('.name-in', 'Gateway', 5.05, 5.45, 5.05, 6.05);
+    fill('.key-in', 'vck_••••••••••••••••••••3f9a', 6.1, 6.8, 6.1, 7.6);
+    const checking = t >= 7.65 && t < 8.6;
+    const lbl = f.q('.add-lbl'); lbl.textContent = checking ? 'Checking key…' : 'Add key';
+    f.q('.kr').classList.toggle('on', t >= 8.7);
+    f.q('.keyempty').style.opacity = t >= 8.7 ? 0 : 1;
+    const pick = (id, at, list) => {
+      const chosen = t >= at;
+      f.qa(`.pg[data-pg="${id}"] .mrow`).forEach((row, i) => row.classList.toggle('on', chosen && i === 0));
+      f.q(`.${id}-big`).textContent = chosen ? list[0][0] : 'No model yet';
+      f.q(`.${id}-sub`).textContent = chosen ? `${list[0][1]} · ${list[0][2]}` : 'Choose one below. It saves at once.';
+      f.q(`.${id}-saved`).classList.toggle('on', chosen && t < at + 2.2);
+    };
+    pick('speech', 11.65, SPEECH_MODELS);
+    pick('cleanup', 15.15, CLEANUP_MODELS);
+  },
+};
+
+/* =====================================================================
+   The small films
+   ===================================================================== */
+function settingsCard(title, rows) { return `<div style="font-size:13px;font-weight:500;color:var(--muted-foreground);margin:0 0 8px 2px">${title}</div><div class="card">${rows}</div>`; }
+const HOTKEYS_FILM = {
+  id: 'hotkeys', w: 640, h: 400, dur: 14, poster: 8,
+  html: () => `<div class="app full" style="background:var(--card)"><div style="padding:34px 30px">${settingsCard('Hotkeys', `
+      <div class="srow"><div class="st"><b>Toggle</b><span>Press once to start recording and again to stop.</span></div><span class="hotkey hk-t"><span class="kbd">⌥</span><span class="kbd">D</span></span></div>
+      <div class="srow"><div class="st"><b>Hold</b><span>Record while you hold it. A tap shorter than 200 ms is ignored.</span></div><span class="hotkey hk-h"><span class="kbd">Right ⌥</span></span></div>`)}</div></div>
+    <div class="hud" style="left:30px;bottom:28px"><span></span><span></span></div>
+    ${pillHTML()}`,
+  setup(f) { const pill = f.q('.pill'); pill.style.left = '420px'; pill.style.bottom = '36px'; pill.style.scale = '1.5'; return { pill }; },
+  render(t, f) {
+    const toggleKey = (t >= 1.0 && t < 1.6) || (t >= 4.4 && t < 5.0);
+    const hold = t >= 8.0 && t < 10.6;
+    const hud = f.q('.hud'); hud.classList.toggle('on', toggleKey || hold);
+    const keys = hold ? ['<small>right</small>⌥'] : ['⌥', 'D'];
+    hud.querySelectorAll('span').forEach((s, i) => { s.style.display = keys[i] ? '' : 'none'; if (keys[i] && s.innerHTML !== keys[i]) s.innerHTML = keys[i]; });
+    f.q('.hk-t').classList.toggle('live', t >= 1.0 && t < 5.0);
+    f.q('.hk-h').classList.toggle('live', hold);
+    const state = (t >= 1.1 && t < 4.5) || (t >= 8.05 && t < 10.6) ? 'recording' : (t >= 4.5 && t < 5.6) || (t >= 10.6 && t < 11.7) ? 'Transcribing' : (t >= 5.6 && t < 6.2) || (t >= 11.7 && t < 12.3) ? 'Pasting' : 'idle';
+    pillState(f.refs.pill, state, t);
+  },
+};
+const POSITION_FILM = {
+  id: 'position', w: 640, h: 400, dur: 16, poster: 3.2,
+  html: () => `<div class="app full" style="background:var(--card)"><div style="padding:26px 30px">
+      <div class="screen" style="position:relative;height:118px;border-radius:12px;overflow:hidden;box-shadow:0 0 0 1px var(--border)">${wallpaper()}${pillHTML()}</div>
+      <div class="card" style="margin-top:16px"><div class="srow" style="align-items:flex-start;flex-direction:column;gap:10px"><div class="st"><b>Position</b><span>Place the pill along the bottom of your main screen.</span></div><div class="docks" style="width:100%">${['left', 'center', 'right'].map(d => `<span class="dockopt" data-h data-d="${d}"><i></i>${d[0].toUpperCase() + d.slice(1)}</span>`).join('')}</div></div>
+      <div class="srow"><div class="st"><b>Hide when idle</b><span>Show the pill only while you dictate.</span></div><span class="switch" data-h></span></div></div>
+    </div></div>`,
+  setup(f) { const pill = f.q('.pill'); pill.style.bottom = '14px'; pill.style.transition = 'opacity 160ms ease-out, transform 520ms var(--spring), left 520ms var(--spring-soft)'; return { pill }; },
+  cursor: { start: [500, 380], moves: [[0.6, 1.4, '.dockopt[data-d="left"]'], [2.6, 3.4, '.dockopt[data-d="right"]'], [4.6, 5.3, '.dockopt[data-d="center"]'], [6.4, 7.2, '.switch'], [8.0, 8.8, [560, 380]]], clicks: [1.5, 3.5, 5.4, 7.3] },
+  render(t, f) {
+    const dock = t < 1.55 ? 'center' : t < 3.55 ? 'left' : t < 5.45 ? 'right' : 'center';
+    f.qa('.dockopt').forEach(o => o.classList.toggle('on', o.dataset.d === dock));
+    f.refs.pill.style.left = { left: '86px', center: '50%', right: 'calc(100% - 86px)' }[dock];
+    const hide = t >= 7.35;
+    f.q('.switch').classList.toggle('on', hide);
+    const rec = t >= 9.6 && t < 12.2, tr = t >= 12.2 && t < 13.3, pa = t >= 13.3 && t < 13.9;
+    pillState(f.refs.pill, rec ? 'recording' : tr ? 'Transcribing' : pa ? 'Pasting' : hide ? 'hidden' : 'idle', t);
+  },
+};
+const PROJECTS_FILM = {
+  id: 'projects', w: 640, h: 400, dur: 13, poster: 9,
+  html: () => `<div class="app full" style="background:var(--card)"><div style="padding:30px">${settingsCard('Projects', `
+      <div class="srow" style="flex-direction:column;align-items:stretch;gap:10px">
+        <div style="display:grid;grid-template-columns:150px 1fr;gap:8px"><span class="input"><span class="lab" style="width:16px;height:16px;font-size:9px">C</span>Cursor</span><span class="pattern"><span class="tok any">*</span> — <span class="tok proj">{project}</span> — Cursor</span></div>
+        <span class="input try" data-text data-h>${ic('window')}<span class="ph">Paste a window title</span><span class="tv"></span><span class="caret"></span></span>
+        <div class="result appear" style="font-size:13px;color:var(--muted-foreground)">Project <span class="tok proj" style="font-size:13px">openyap</span></div>
+      </div>`)}
+      <div class="card hcard appear hres" style="margin-top:14px"><div class="hc-main" style="padding:12px 14px"><div class="hc-top"><span>just now</span></div><div class="hc-text" style="font-size:13.5px">Rename the paste helper and keep the old export for one release.</div></div><div class="hc-foot" style="min-height:38px"><span class="meta">${ic('window')}Cursor · openyap</span></div></div>
+    </div></div>`,
+  cursor: { start: [520, 340], moves: [[0.6, 1.4, ['.try', 0.3, 0.5]]], clicks: [1.5], hidden: [[2.0, 13]] },
+  render(t, f) {
+    const text = 'paste.ts — openyap — Cursor';
+    const n = Math.floor(prog(t, 2.0, 4.6) * text.length + 0.0001);
+    const el = f.q('.try');
+    el.querySelector('.tv').textContent = text.slice(0, n);
+    el.querySelector('.ph').style.display = n ? 'none' : '';
+    el.classList.toggle('focus', t >= 1.5);
+    el.querySelector('.caret').style.display = t >= 1.5 ? '' : 'none';
+    f.q('.result').classList.toggle('on', t >= 4.8);
+    f.q('.hres').classList.toggle('on', t >= 6.4);
+  },
+};
+const UPDATES_FILM = {
+  id: 'updates', w: 640, h: 400, dur: 14, poster: 4.2,
+  html: () => `<div class="app full upd-app">${LIGHTS}<span class="btn ghost icon-sm trigger">${ic('panel')}</span>
+      <nav class="sb" style="top:64px"><span class="sb-marker"></span><div class="sb-group"><div class="sb-label">Workspace</div>${sbItem('history', 'history')}${sbItem('analytics', 'history')}${sbItem('dictionary', 'history')}</div><div class="sb-foot">${sbItem('settings', 'history')}<span class="btn ghost icon-sm upd dot" data-h>${ic('update')}</span></div></nav>
+      <div class="inset"><div class="pg on" data-pg="history"><header class="pghead"><div><h1>History</h1><p>Your dictations, newest first.</p></div></header><div class="pgbody"><div class="card hcard"><div class="hc-main"><div class="hc-top"><span>just now</span></div><div class="hc-text">Ship the landing page on Friday.</div></div></div><div class="card hcard"><div class="hc-main"><div class="hc-top"><span>1 hour ago</span></div><div class="hc-text">Add a retry to the paste step.</div></div></div></div></div></div>
+      <div class="pop upd-pop" style="left:178px;bottom:14px"><h4 class="uv">OpenYap 0.1.1 is available</h4><div class="you">You have 0.1.0</div><div class="sec">Features</div><ul><li>Check for updates from the sidebar</li></ul><div class="sec">Bug fixes</div><ul><li>Paste long dictations in one piece</li></ul><span class="btn default go" data-h><i class="fill"></i><span class="gl">Update and restart</span></span></div>
+    </div>`,
+  setup(f) { showPage(f.q('.app'), 'history'); return {}; },
+  cursor: { start: [420, 300], moves: [[0.6, 1.5, '.upd'], [2.4, 3.4, '.go']], clicks: [1.6, 3.5] },
+  render(t, f) {
+    f.q('.upd-pop').classList.toggle('open', t >= 1.65 && t < 7.4);
+    const dl = prog(t, 3.6, 6.2);
+    f.q('.go .fill').style.width = (t >= 3.6 ? dl * 100 : 0) + '%';
+    f.q('.gl').textContent = t < 3.55 ? 'Update and restart' : t < 6.2 ? `Downloading ${Math.round(dl * 100)}%` : 'Restarting…';
+    f.q('.upd').classList.toggle('dot', t < 8.6);
+    const app = f.q('.upd-app');
+    const gone = t >= 7.4 && t < 8.6;
+    app.style.transition = 'opacity 260ms var(--out), scale 480ms var(--spring-soft), filter 260ms var(--out)';
+    app.style.opacity = gone ? 0 : 1; app.style.scale = gone ? 0.97 : 1; app.style.filter = gone ? 'blur(6px)' : 'none';
+    f.q('.uv').textContent = 'OpenYap 0.1.1 is available';
+  },
+};
+
+/* =====================================================================
+   Wiring: build, observe, play
+   ===================================================================== */
+const DEFS = [HERO, PILL_FILM, CLEANUP_FILM, DICTIONARY_FILM, ANALYTICS_FILM, HISTORY_FILM, BYOK_FILM, HOTKEYS_FILM, POSITION_FILM, PROJECTS_FILM, UPDATES_FILM];
+for (const def of DEFS) new Film(document.querySelector(`[data-film="${def.id}"]`), def);
+
+/* The hero chapter strip. */
+const hero = films.get('hero');
+const chapterList = document.getElementById('chapter-list');
+const heroTime = document.getElementById('hero-time');
+const heroPlay = document.getElementById('hero-play');
+HERO.chapters.forEach(([at, label], i) => {
+  const end = HERO.chapters[i + 1]?.[0] ?? HERO.dur;
+  const b = document.createElement('button');
+  b.className = 'chapter'; b.style.setProperty('--len', (end - at).toFixed(1));
+  b.innerHTML = `<i><b></b></i><span>${label}</span>`;
+  b.setAttribute('aria-label', `Jump to ${label}`);
+  b.addEventListener('click', () => { hero.frozen = false; hero.seek(at + 0.01); hero.sync(); });
+  chapterList.appendChild(b);
+});
+const chapterEls = [...chapterList.children];
+function updateChapters(t) {
+  HERO.chapters.forEach(([at], i) => {
+    const end = HERO.chapters[i + 1]?.[0] ?? HERO.dur;
+    chapterEls[i].style.setProperty('--p', prog(t, at, end).toFixed(4));
+    chapterEls[i].setAttribute('aria-current', t >= at && t < end);
+  });
+  const s = Math.floor(t);
+  heroTime.textContent = `0:${String(s).padStart(2, '0')} / 0:${HERO.dur}`;
+}
+const setHeroPlayIcon = () => { heroPlay.innerHTML = ic(hero.manualPause ? 'play' : 'pause'); heroPlay.setAttribute('aria-label', hero.manualPause ? 'Play film' : 'Pause film'); };
+HERO.onPause = setHeroPlayIcon;
+heroPlay.addEventListener('click', () => hero.setManualPause(!hero.manualPause));
+setHeroPlayIcon();
+
+/* A film plays while it is on screen and pauses when it leaves. */
+const io = new IntersectionObserver(entries => {
+  for (const e of entries) { const f = [...films.values()].find(x => x.fig === e.target); f.visible = e.isIntersecting; f.sync(); }
+}, { threshold: 0.3 });
+/* Each film waits on its opening frame, past the fade, until it scrolls into view. */
+for (const f of films.values()) { f.seek(reduced ? f.def.poster : 0.5); io.observe(f.fig); }
+
+/* #film=<id>&t=<seconds> or ?t= freezes one film at a moment. */
+const params = new URLSearchParams(location.hash.slice(1) || location.search.slice(1));
+if (params.has('t')) {
+  const f = films.get(params.get('film') || 'hero');
+  if (f) { f.seek(parseFloat(params.get('t')), { freeze: true }); if (f.id !== 'hero') requestAnimationFrame(() => f.fig.scrollIntoView({ block: 'center' })); }
+}
+window.openyapFilms = { films, seek: (id, t) => films.get(id).seek(t, { freeze: true }) };
+
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(0.1, (now - last) / 1000); last = now;
+  for (const f of films.values()) {
+    if (!f.playing) continue;
+    let t = f.t + dt;
+    if (t >= f.def.dur) { t = 0; f.seek(0); }
+    f.render(t);
+  }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+/* Copy buttons and the nav border. */
+for (const box of document.querySelectorAll('[data-copy]')) {
+  const btn = box.querySelector('.copy');
+  btn.innerHTML = ic('copy');
+  btn.addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(box.dataset.copy); } catch { const ta = document.createElement('textarea'); ta.value = box.dataset.copy; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); }
+    btn.innerHTML = ic('check'); btn.setAttribute('aria-label', 'Copied');
+    setTimeout(() => { btn.innerHTML = ic('copy'); btn.setAttribute('aria-label', 'Copy install command'); }, 1500);
+  });
+}
+const nav = document.getElementById('nav');
+addEventListener('scroll', () => nav.classList.toggle('scrolled', scrollY > 8), { passive: true });
+</script>
+</body>
+</html>

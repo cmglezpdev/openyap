@@ -12,7 +12,9 @@
     "build/**",
     "coverage/**",
     "test-results/**",
-    "playwright-report/**"
+    "playwright-report/**",
+    "site/.astro/**",
+    "site/dist/**"
   ],
   "rules": {
     "@stylistic/padding-line-between-statements": [

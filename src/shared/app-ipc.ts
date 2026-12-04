@@ -21,6 +21,7 @@ import {
 import { maxAudioBytes } from './ipc'
 import { modelInfo } from './providers'
 import { updateStateSchema } from './update'
+import { telemetryBatch } from './telemetry'
 
 export const keyView = z
   .object({
@@ -40,6 +41,7 @@ export const settingsView = z
     recordingSound,
     pauseMedia: z.boolean(),
     openAtLogin: z.boolean(),
+    telemetry: z.boolean(),
     pillPosition: z.union([pillDock, z.literal('custom')]),
     hideIdlePill: z.boolean(),
     theme: settingsSchema.shape.theme.removeDefault(),
@@ -155,6 +157,8 @@ export const requests = {
   saveRecordingSound: { input: z.object({ recordingSound }).strict(), output: settingsView },
   savePauseMedia: { input: z.object({ pauseMedia: z.boolean() }).strict(), output: settingsView },
   saveOpenAtLogin: { input: z.object({ openAtLogin: z.boolean() }).strict(), output: settingsView },
+  saveTelemetry: { input: z.object({ enabled: z.boolean() }).strict(), output: settingsView },
+  getTelemetryPreview: { input: z.undefined(), output: telemetryBatch },
   savePillPosition: {
     input: z.object({ pillPosition: pillDock }).strict(),
     output: settingsView,

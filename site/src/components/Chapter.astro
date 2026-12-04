@@ -1,0 +1,29 @@
+---
+interface Props {
+  film: string
+  number: string
+  title: string
+  long?: boolean
+}
+
+const { film, number, title, long = false } = Astro.props
+---
+
+<article
+  class:list={[
+    'chap flex flex-col justify-center py-10 narrow:!min-h-0 narrow:pt-14 narrow:pb-2',
+    long ? 'long min-h-[130vh]' : 'min-h-[88vh]',
+  ]}
+  data-film={film}
+>
+  <div class="num text-[12.5px] text-dim tabular-nums">{number}</div>
+  <h3 class="mt-[10px] mb-3 text-[30px] leading-[1.12] font-semibold tracking-[-0.03em] [text-wrap:balance]">
+    {title}
+  </h3>
+  <slot />
+  <ol class="beats"></ol>
+  <div class="prog">
+    <i></i>
+  </div>
+  <div class="inline"></div>
+</article>

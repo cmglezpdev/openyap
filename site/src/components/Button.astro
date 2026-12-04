@@ -1,0 +1,19 @@
+---
+import Icon from './Icon.astro'
+import type { HTMLAttributes } from 'astro/types'
+
+interface Props extends Omit<HTMLAttributes<'a'>, 'type'> {
+  variant?: 'default' | 'secondary' | 'outline' | 'ghost'
+  size?: 'sm' | 'lg' | 'icon-sm'
+  icon?: string
+  copy?: string
+}
+
+const { href, variant = 'default', size, icon, copy, class: className, ...rest } = Astro.props
+const Tag = href ? 'a' : 'button'
+---
+
+<Tag href={href} class:list={['btn', variant, size, 'press', className]} data-copy={copy} {...rest}>
+  {icon && <Icon name={icon} />}
+  <slot />
+</Tag>

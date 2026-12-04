@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OpenYap landing prototypes</title>
+<style>
+  :root { --bg: #0b0b0c; --fg: #ededed; --muted: #8a8a8f; --line: #232326; --chip: #18181b; --on: #ededed; --on-fg: #0b0b0c; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); font: 13px/1.4 -apple-system, BlinkMacSystemFont, system-ui, sans-serif; }
+  body { display: grid; grid-template-rows: auto 1fr; }
+  header { display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+  header b { font-weight: 600; }
+  .seg { display: inline-flex; gap: 2px; padding: 2px; background: var(--chip); border-radius: 8px; }
+  .seg button { all: unset; cursor: pointer; padding: 5px 10px; border-radius: 6px; color: var(--muted); }
+  .seg button[aria-pressed="true"] { background: var(--on); color: var(--on-fg); }
+  .note { color: var(--muted); flex: 1; min-width: 200px; }
+  a { color: var(--muted); }
+  main { display: grid; place-items: center; padding: 0; overflow: hidden; }
+  iframe { border: 0; width: 100%; height: 100%; background: var(--bg); transition: width .3s; }
+</style>
+</head>
+<body>
+<header>
+  <b>Landing</b>
+  <div class="seg" id="variant" role="group" aria-label="Variant">
+    <button data-v="a">A · The film</button>
+    <button data-v="b">B · The stage</button>
+    <button data-v="c">C · The pill narrates</button>
+    <button data-v="d">D · Ours</button>
+  </div>
+  <div class="seg" id="size" role="group" aria-label="Width">
+    <button data-s="100%">Desktop</button>
+    <button data-s="390px">Phone</button>
+  </div>
+  <span class="note" id="note"></span>
+  <a id="open" target="_blank">Open alone ↗</a>
+</header>
+<main><iframe id="frame" title="Prototype"></iframe></main>
+<script>
+  const notes = {
+    a: 'A cinematic hero film of a whole session on a Mac, then one film per feature as you scroll.',
+    b: 'One sticky app window that changes as you scroll through the features beside it.',
+    c: 'The page itself is dictated. A live pill narrates the page and each feature is a captioned clip.',
+    d: 'The chosen direction: B as the base, the dictated headline from C, then the film, and three install steps beside the card.',
+  };
+  const frame = document.getElementById('frame');
+  const params = new URLSearchParams(location.hash.slice(1));
+  let v = params.get('v') || 'a', s = params.get('s') || '100%';
+  function render() {
+    frame.src = v + '.html';
+    frame.style.width = s;
+    document.getElementById('open').href = v + '.html';
+    document.getElementById('note').textContent = notes[v];
+    for (const b of document.querySelectorAll('#variant button')) b.setAttribute('aria-pressed', b.dataset.v === v);
+    for (const b of document.querySelectorAll('#size button')) b.setAttribute('aria-pressed', b.dataset.s === s);
+    history.replaceState(null, '', '#v=' + v + '&s=' + s);
+  }
+  document.getElementById('variant').onclick = e => { if (e.target.dataset.v) { v = e.target.dataset.v; render(); } };
+  document.getElementById('size').onclick = e => { if (e.target.dataset.s) { s = e.target.dataset.s; render(); } };
+  addEventListener('keydown', e => { if ('abcd'.includes(e.key) && e.key) { v = e.key; render(); } });
+  render();
+</script>
+</body>
+</html>
