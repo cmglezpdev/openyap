@@ -52,7 +52,8 @@ function ChartBar({
   height,
   index,
   count,
-}: BarShapeProps & { count: number }) {
+  active = false,
+}: BarShapeProps & { count: number; active?: boolean }) {
   const base = y + height
   const empty = height === 0
   const size = empty ? 2 : Math.max(2, height)
@@ -61,6 +62,7 @@ function ChartBar({
     <rect
       data-slot="chart-bar"
       data-index={index}
+      data-on={active ? '' : undefined}
       x={x}
       width={width}
       rx={empty ? 1 : 3}
