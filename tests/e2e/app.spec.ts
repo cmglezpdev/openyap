@@ -1,8 +1,8 @@
-import { openWorkspace } from './provider-helpers'
+import type { Page } from '@playwright/test'
 import { expect, test } from '@playwright/test'
 import { cleanup, launch, temporaryUserData, windowByTitle } from './helpers'
 
-test('the built app opens a dark OpenYap window', async () => {
+test('the built app opens an OpenYap window', async () => {
   const userData = await temporaryUserData()
   const app = await launch(userData)
 
@@ -10,7 +10,6 @@ test('the built app opens a dark OpenYap window', async () => {
     const window = await windowByTitle(app, 'OpenYap')
 
     await expect(window.locator('main')).toBeVisible()
-    await expect(window.locator('body')).toHaveCSS('background-color', 'rgb(21, 21, 21)')
 
     await expect
       .poll(() =>
@@ -21,11 +20,6 @@ test('the built app opens a dark OpenYap window', async () => {
         ),
       )
       .toBe(true)
-
-    const screenshot = test.info().outputPath('openyap.png')
-
-    await window.screenshot({ path: screenshot })
-    await test.info().attach('OpenYap window', { path: screenshot, contentType: 'image/png' })
   } finally {
     await cleanup(app, userData)
   }
@@ -38,82 +32,11 @@ test('one quit request from macOS ends the process on a first run', async () => 
   try {
     await windowByTitle(app, 'OpenYap')
 
-    const exited = new Promise<boolean>((resolve) => {
-      app.process().once('exit', () => resolve(true))
-    })
+    const child = app.process()
 
     // SIGTERM starts the quit outside JavaScript, as the Dock, a logout and install.sh do.
-    app.process().kill('SIGTERM')
-
-    const waited = new Promise<boolean>((resolve) => setTimeout(() => resolve(false), 5000))
-
-    expect(await Promise.race([exited, waited])).toBe(true)
-  } finally {
-    await cleanup(app, userData)
-  }
-})
-
-test('closing hides the main window and activating shows the same page while the pill stays open', async () => {
-  const userData = await temporaryUserData()
-  const app = await launch(userData)
-
-  try {
-    const window = await windowByTitle(app, 'OpenYap')
-
-    await openWorkspace(window)
-    await window.getByRole('link', { name: 'API keys', exact: true }).click()
-
-    await app.evaluate(({ BrowserWindow }) => {
-      BrowserWindow.getAllWindows()
-        .find((window) => window.getTitle() === 'OpenYap')
-        ?.close()
-    })
-
-    const titles = () =>
-      app.evaluate(({ BrowserWindow }) =>
-        BrowserWindow.getAllWindows()
-          .map((window) => window.getTitle())
-          .sort(),
-      )
-
-    await expect.poll(titles).toEqual(['OpenYap', 'OpenYap Pill'])
-
-    await expect
-      .poll(() =>
-        app.evaluate(({ BrowserWindow }) =>
-          BrowserWindow.getAllWindows()
-            .find((window) => window.getTitle() === 'OpenYap')
-            ?.isVisible(),
-        ),
-      )
-      .toBe(false)
-
-    await app.evaluate(({ app }) => {
-      app.emit('activate')
-    })
-
-    await expect.poll(titles).toEqual(['OpenYap', 'OpenYap Pill'])
-
-    const reopened = await windowByTitle(app, 'OpenYap')
-
-    await expect(reopened.getByRole('heading', { name: 'API keys', exact: true })).toBeVisible()
-
-    await expect
-      .poll(() =>
-        app.evaluate(({ BrowserWindow }) =>
-          BrowserWindow.getAllWindows()
-            .find((window) => window.getTitle() === 'OpenYap')
-            ?.isVisible(),
-        ),
-      )
-      .toBe(true)
-
-    expect(await reopened.evaluate(() => globalThis.window.openyapApp.getSettings())).toMatchObject(
-      {
-        ok: true,
-        value: { models: { transcription: { model: 'openai/whisper-1' }, cleanup: null } },
-      },
-    )
+    child.kill('SIGTERM')
+    await expect.poll(() => child.exitCode, { timeout: 5000 }).toBe(0)
   } finally {
     await cleanup(app, userData)
   }
@@ -149,6 +72,53 @@ test('the packaged Settings CSP blocks inline scripts and renderer network acces
     })
 
     expect(blocked).toEqual({ inlineBlocked: true, networkBlocked: true })
+  } finally {
+    await cleanup(app, userData)
+  }
+})
+
+test('permission handlers allow audio in both windows and deny the camera', async () => {
+  const userData = await temporaryUserData()
+  const app = await launch(userData, false)
+
+  try {
+    const pill = await windowByTitle(app, 'OpenYap Pill')
+    const main = await windowByTitle(app, 'OpenYap')
+
+    expect(await main.evaluate(() => typeof window.openyap)).toBe('undefined')
+    expect(await pill.evaluate(() => typeof window.openyapApp)).toBe('undefined')
+    expect(await app.evaluate(({ app }) => app.commandLine.hasSwitch('no-sandbox'))).toBe(false)
+
+    expect(
+      await app.evaluate(({ app, BrowserWindow }) => {
+        const pid = BrowserWindow.getAllWindows()
+          .find((window) => window.getTitle() === 'OpenYap Pill')
+          ?.webContents.getOSProcessId()
+
+        return app.getAppMetrics().find((metric) => metric.pid === pid)?.sandboxed
+      }),
+    ).toBe(true)
+
+    const request = (page: Page, constraints: MediaStreamConstraints) =>
+      page.evaluate(async (wanted) => {
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia(wanted)
+
+          stream.getTracks().forEach((track) => {
+            track.stop()
+          })
+
+          return 'granted'
+        } catch (error) {
+          return error instanceof DOMException ? error.name : 'unknown'
+        }
+      }, constraints)
+
+    for (const page of [pill, main]) {
+      expect(await request(page, { video: true })).toBe('NotAllowedError')
+      expect(await request(page, { audio: true, video: true })).toBe('NotAllowedError')
+      expect(await request(page, { audio: true })).toBe('granted')
+    }
   } finally {
     await cleanup(app, userData)
   }

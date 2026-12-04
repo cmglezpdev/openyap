@@ -41,5 +41,5 @@ Preconditions: Build, `$C launch`, and `$C doctor`. No models are needed.
 - `Copy` writes the word to the system clipboard. Check it with `$C clipboard --equals`, and do not run it next to a dictation delivery.
 - The `Remove <word>` button shows only while the chip is hovered or focused. Hover first.
 - Duplicate matching ignores case. A word over 100 characters or a 1001st word is refused with a message in the same alert.
-- Pasting a list with the system clipboard is not driven here. Fill the field with the same separators and press Enter. `tests/e2e/dictionary.spec.ts` covers paste, the 1000-word limit, sorting with `Newest` and `A to Z` (shown from 8 words), rollback after a failed save, and the words reaching the cleanup request. `$C requests` shows byte counts, not bodies.
+- Pasting a list with the system clipboard is not driven here. Fill the field with the same separators and press Enter. `src/renderer/app/dictionary/words.test.ts` covers parsing a pasted list, the 1000-word limit, sorting and rollback after a failed save, and `src/main/pipeline.test.ts` covers the words reaching the cleanup request. `$C requests` shows byte counts, not bodies.
 - The field text survives sidebar navigation, but not `$C reload`. The order choice is kept in the page's local storage.

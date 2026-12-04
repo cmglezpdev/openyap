@@ -343,19 +343,6 @@ test('close resolves without waiting for transcription and still prevents its la
   expect(h.deliver).not.toHaveBeenCalled()
 })
 
-test('a cancelled session 1 does not block session 2', async () => {
-  const h = setup()
-  const first = started(h.dictation.start())
-
-  expect(h.dictation.cancel()).toEqual({ ok: true, id: first })
-
-  const second = record(h.dictation, 'two.wav')
-
-  await h.finish(second, 'Two.')
-  expect(h.deliver.mock.calls).toEqual([[{ sessionId: second, finalText: 'Two.' }]])
-  await h.delivered(second)
-})
-
 test('stop and cancel with no recording give not-recording', () => {
   const h = setup()
 

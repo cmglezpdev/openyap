@@ -61,8 +61,8 @@ describe('word diff', () => {
       ['go go now', 'go now now'],
       ['你好 世界 um', '你好 世界'],
       ['hello world', 'Hello world.'],
-    ]) {
-      if (raw !== undefined && clean !== undefined) reconstruct(raw, clean)
+    ] satisfies [string, string][]) {
+      reconstruct(raw, clean)
     }
   })
 

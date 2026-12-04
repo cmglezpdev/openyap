@@ -852,15 +852,44 @@ async function daemon(name, options) {
       return {}
     },
     async 'set-update'(a) {
-      const [{ updateStateSchema }, { fakeUpdater, publishUpdate }] = await Promise.all([
-        import('../../../../src/shared/update.ts'),
-        import('../../../../tests/e2e/update-helpers.ts'),
-      ])
-
+      const { updateStateSchema } = await import('../../../../src/shared/update.ts')
       const state = updateStateSchema.parse(JSON.parse(await readFile(a.file, 'utf8')))
 
-      await fakeUpdater(app, state)
-      await publishUpdate(app, state)
+      // Stands in for the updater: the window shows this state, and its buttons move it on.
+      await app.evaluate(({ BrowserWindow, ipcMain }, initial) => {
+        let state = initial
+
+        const send = (next) => {
+          state = next
+
+          BrowserWindow.getAllWindows()
+            .find((window) => window.getTitle() === 'OpenYap')
+            ?.webContents.send('openyap:app:update', next)
+        }
+
+        for (const name of ['getUpdate', 'checkForUpdate', 'installUpdate'])
+          ipcMain.removeHandler(`openyap:app:${name}`)
+
+        ipcMain.handle('openyap:app:getUpdate', () => ({
+          ok: true,
+          value: { state, version: '0.1.0' },
+        }))
+
+        ipcMain.handle('openyap:app:checkForUpdate', () => {
+          send({ kind: 'checking' })
+
+          return { ok: true, value: undefined }
+        })
+
+        ipcMain.handle('openyap:app:installUpdate', () => {
+          if ('release' in state)
+            send({ kind: 'downloading', release: state.release, received: 0, total: 0 })
+
+          return { ok: true, value: undefined }
+        })
+
+        send(initial)
+      }, state)
 
       return { state }
     },

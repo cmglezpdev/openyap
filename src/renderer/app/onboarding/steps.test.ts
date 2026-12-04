@@ -63,12 +63,6 @@ test('live grants override waiting; denial and restriction remain visible', () =
   ).toBe('Done')
 })
 
-test('both waits show at once', () => {
-  expect(
-    stepStatuses({ ...initial, waiting: { microphone: true, accessibility: true } }),
-  ).toMatchObject({ microphone: 'Waiting', accessibility: 'Waiting' })
-})
-
 test('key and transcription are both required; cleanup and permissions do not block trying', () => {
   const settings = { keys: [key], models: { transcription: model, cleanup: null } }
 

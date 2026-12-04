@@ -39,5 +39,5 @@ Preconditions: Build, `$C launch`, and `$C doctor`. For `projects-apps`, also `$
 - A name filter on the row button needs `--loose`: its name is the app followed by the pattern. The row button is named by the bundle ID until the app appears in history.
 - Suggestions load when the picker opens. In this instance the only delivery target is `test.clipboard` (`Clipboard test`).
 - {project} captures a trimmed project name; * matches any text. Other characters are literal, and the pattern covers the entire title.
-- The grip `Reorder rule <n>. Use Up and Down arrows` shows only when two rules share an app. Order matters only inside one app. `tests/e2e/projects.spec.ts` covers the keyboard and drag reorder.
+- The grip `Reorder rule <n>. Use Up and Down arrows` shows only when two rules share an app. Order matters only inside one app. No automated test covers the keyboard and drag reorder.
 - User rules are tried in order before built-in app rules. Clipboard-only delivery does not capture real app titles, so it cannot prove matching in a user's app.

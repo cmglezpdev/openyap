@@ -8,14 +8,7 @@ export async function temporaryUserData(): Promise<string> {
   return realpath(await mkdtemp(join(tmpdir(), 'openyap-e2e-')))
 }
 
-export async function launch(
-  userData: string,
-  fakeMicrophone = true,
-  fakeUi = true,
-  extraArgs: string[] = [],
-  platformEnv: Record<string, string> = {},
-  openMain = true,
-): Promise<ElectronApplication> {
+export async function launch(userData: string, fakeUi = true): Promise<ElectronApplication> {
   const env: Record<string, string> = {}
 
   for (const [key, value] of Object.entries(process.env)) if (value !== undefined) env[key] = value
@@ -26,7 +19,6 @@ export async function launch(
   env.OPENYAP_PLATFORM = 'clipboard-only'
   env.OPENYAP_ACCESSIBILITY = 'granted'
   env.OPENYAP_MICROPHONE = 'granted'
-  Object.assign(env, platformEnv)
   if (process.env.OPENYAP_E2E_VISIBLE === '1') delete env.OPENYAP_BACKGROUND
   else env.OPENYAP_BACKGROUND = '1'
 
@@ -35,16 +27,15 @@ export async function launch(
       '.',
       `--user-data-dir=${userData}`,
       '--mute-audio',
-      ...(fakeMicrophone ? ['--use-fake-device-for-media-stream'] : []),
+      '--use-fake-device-for-media-stream',
       ...(fakeUi ? ['--use-fake-ui-for-media-stream'] : []),
-      ...extraArgs,
     ],
     env,
   })
 
   try {
     expect(await app.evaluate(({ app }) => app.getPath('userData'))).toBe(userData)
-    if (openMain) await openMainWindow(app)
+    await openMainWindow(app)
   } catch (error) {
     await app.close()
     throw error
@@ -91,46 +82,16 @@ export async function cleanup(
   await rm(userData, { recursive: true, force: true })
 }
 
-export async function observe(pill: Page): Promise<void> {
-  await pill.evaluate(() => {
-    const observations: { id: string; state: string; at: number }[] = []
-    const clicks: number[] = []
-
-    Object.assign(window, { observations, clicks })
-
-    window.addEventListener(
-      'pointerup',
-      () => {
-        clicks.push(performance.now())
-      },
-      true,
-    )
-
-    window.openyap.onSessions((sessions) => {
-      for (const session of sessions)
-        observations.push({ id: session.id, state: session.state, at: performance.now() })
-    })
-  })
-}
-
-async function recordingMarked(pill: Page, mark: 'media-start' | 'audio-signal'): Promise<void> {
+export async function audioAudible(pill: Page): Promise<void> {
   await expect
     .poll(() =>
-      pill.evaluate((mark) => {
+      pill.evaluate(() => {
         const id = document
           .querySelector('[data-session-id][data-state="recording"]')
           ?.getAttribute('data-session-id')
 
-        return Boolean(id && performance.getEntriesByName(`openyap:${mark}:${id}`).length)
-      }, mark),
+        return Boolean(id && performance.getEntriesByName(`openyap:audio-signal:${id}`).length)
+      }),
     )
     .toBe(true)
-}
-
-export async function audioStarted(pill: Page): Promise<void> {
-  await recordingMarked(pill, 'media-start')
-}
-
-export async function audioAudible(pill: Page): Promise<void> {
-  await recordingMarked(pill, 'audio-signal')
 }

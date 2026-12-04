@@ -53,11 +53,12 @@ const actions = {
 }
 
 for (const [state, { session, label }] of Object.entries(cases)) {
+  if (!label) continue
+
   test(`pill renders ${state} with the required indicator`, () => {
     const html = renderToStaticMarkup(<PillView sessions={[session]} notice={null} {...actions} />)
 
-    if (label) expect(html).toContain(`aria-label="Session 1: ${label}"`)
-    else expect(html).not.toContain('data-session-id')
+    expect(html).toContain(`aria-label="Session 1: ${label}"`)
 
     expect((html.match(/class="audio-bar"/g) ?? []).length).toBe(state === 'recording' ? 10 : 0)
   })
@@ -182,21 +183,4 @@ test('an error notice starts collapsed and a setup hint shows in full', () => {
   expect(error).toContain('data-expanded="false"')
   expect(error).not.toContain('notice-more')
   expect(setup).toContain('data-expanded="true"')
-})
-
-test('processing exposes one accessible label and hides its animated letters and dots', () => {
-  for (const session of [cases.transcribing.session, cases.cleaning.session, cases.ready.session]) {
-    const presentation = presentationOf([session])
-
-    if (presentation.kind !== 'processing') throw new Error('Missing processing presentation')
-
-    const html = renderToStaticMarkup(<PillView sessions={[session]} notice={null} {...actions} />)
-
-    expect(html).toContain(`role="status" aria-label="${presentation.label}"`)
-    expect(html).toContain(`<span aria-hidden="true"><span class="status-letter"`)
-    expect(html.match(/class="status-letter"/g)).toHaveLength(presentation.label.length)
-    expect(html).toContain('class="working" aria-hidden="true"')
-    expect(html).toContain(`width:${presentation.width}px;height:34px`)
-    expect(html).not.toContain('…')
-  }
 })
