@@ -20,7 +20,7 @@ export function SettingsPage() {
       <Hotkeys hotkeys={settings.hotkeys} />
       <Sound sound={settings.recordingSound} pauseMedia={settings.pauseMedia} />
       <Projects rules={settings.projectRules} />
-      <About />
+      <About telemetry={settings.telemetry} />
     </div>
   )
 }
