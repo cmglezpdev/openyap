@@ -25,7 +25,11 @@ export const telemetryEvent = z
   .strict()
 
 export const telemetryBatch = z
-  .object({ api_key: z.string(), batch: z.array(telemetryEvent) })
+  .object({
+    api_key: z.string(),
+    historical_migration: z.literal(true).optional(),
+    batch: z.array(telemetryEvent),
+  })
   .strict()
 
 export type TelemetryBatch = z.infer<typeof telemetryBatch>

@@ -16,7 +16,7 @@ const usageGroup = telemetryEvent.shape.properties
     audio_seconds: true,
     cost_usd: true,
   })
-  .extend({ maxId: z.number().int().positive() })
+  .extend({ day: z.iso.date(), maxId: z.number().int().positive() })
 
 export type Telemetry = ReturnType<typeof createTelemetry>
 
@@ -47,18 +47,6 @@ export function createTelemetry({
       .parse(db.prepare('SELECT COALESCE(MAX(id), 0) AS id FROM usage').get()).id
   }
 
-  async function initialize(): Promise<void> {
-    const { telemetry } = settings.get()
-
-    if (!telemetry.enabled || telemetry.sentUsageId !== null) return
-
-    await settings.update(({ telemetry }) =>
-      telemetry.enabled && telemetry.sentUsageId === null
-        ? { telemetry: { ...telemetry, sentUsageId: maxUsageId() } }
-        : {},
-    )
-  }
-
   async function setEnabled(value: boolean): Promise<void> {
     await settings.update(({ telemetry }) => {
       if (telemetry.enabled === value) return {}
@@ -72,8 +60,6 @@ export function createTelemetry({
   }
 
   async function pending() {
-    await initialize()
-
     if (!settings.get().telemetry.enabled) return null
     if (settings.get().telemetry.installId === null)
       await settings.update(({ telemetry }) =>
@@ -90,23 +76,24 @@ export function createTelemetry({
     const groups = z.array(usageGroup).parse(
       db
         .prepare(
-          `SELECT kind, provider, model, COUNT(*) AS requests,
+          `SELECT substr(created_at, 1, 10) AS day, kind, provider, model, COUNT(*) AS requests,
         COALESCE(SUM(words), 0) AS words, COALESCE(SUM(audio_seconds), 0) AS audio_seconds,
         SUM(cost_usd) AS cost_usd, MAX(id) AS maxId
-        FROM usage WHERE id > ? GROUP BY kind, provider, model`,
+        FROM usage WHERE id > ? GROUP BY substr(created_at, 1, 10), kind, provider, model`,
         )
         .all(telemetry.sentUsageId),
     )
 
-    const timestamp = new Date().toISOString()
+    const today = new Date().toISOString().slice(0, 10)
     const installId = telemetry.installId
 
     const body = telemetryBatch.parse({
       api_key: POSTHOG_KEY,
-      batch: groups.map(({ maxId: _maxId, ...group }) => ({
+      ...(groups.some(({ day }) => day < today) ? { historical_migration: true } : {}),
+      batch: groups.map(({ day, maxId: _maxId, ...group }) => ({
         event: 'openyap_usage',
         distinct_id: installId,
-        timestamp,
+        timestamp: `${day}T12:00:00.000Z`,
         properties: { app: 'openyap', version, theme, ...group, $process_person_profile: false },
       })),
     })
@@ -119,7 +106,6 @@ export function createTelemetry({
   }
 
   return {
-    initialize,
     setEnabled,
     async preview(): Promise<TelemetryBatch | null> {
       return (await pending())?.body ?? null
@@ -130,12 +116,6 @@ export function createTelemetry({
       sending = true
 
       try {
-        if (settings.get().telemetry.sentUsageId === null) {
-          await initialize()
-
-          return
-        }
-
         const batch = await pending()
 
         if (!batch || batch.body.batch.length === 0) return

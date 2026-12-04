@@ -48,10 +48,6 @@ void app.whenReady().then(async () => {
     enabled: app.isPackaged,
   })
 
-  await telemetry.initialize().catch((error) => {
-    console.error('Initializing anonymous usage failed', error)
-  })
-
   let telemetryTimer: ReturnType<typeof setTimeout> | undefined
 
   if (app.isPackaged) {

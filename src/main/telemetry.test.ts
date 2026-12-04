@@ -31,6 +31,8 @@ const row: NewUsageRecord = {
 }
 
 beforeEach(async () => {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date('2026-12-03T01:00:00.000Z'))
   directory = await mkdtemp(join(tmpdir(), 'openyap-telemetry-'))
   settings = await createSettingsStore(directory)
   db = new DatabaseSync(':memory:')
@@ -50,6 +52,7 @@ afterEach(async () => {
   db.close()
   await rm(directory, { recursive: true, force: true })
   vi.restoreAllMocks()
+  vi.useRealTimers()
 })
 
 function setup({
@@ -62,26 +65,55 @@ function setup({
   }
 }
 
-test('first run skips existing usage, then sends only usage recorded afterwards', async () => {
+test('first run sends all earlier usage, grouped by day', async () => {
+  usage.record({ ...row, createdAt: '2026-06-01T23:59:59.000Z' })
+  usage.record({ ...row, createdAt: '2026-06-01T00:00:00.000Z', words: 7 })
+  usage.record({ ...row, createdAt: '2026-12-02T00:00:00.000Z', words: 9 })
+
   const { telemetry, send } = setup()
 
-  usage.record(row)
-  await telemetry.flush()
-  expect(send).not.toHaveBeenCalled()
-  expect(settings.get().telemetry.sentUsageId).toBe(1)
-  usage.record({ ...row, words: 7 })
+  expect(settings.get().telemetry.sentUsageId).toBe(0)
   await telemetry.flush()
   expect(send).toHaveBeenCalledTimes(1)
-  expect(send.mock.calls[0]?.[0].batch[0]?.properties.words).toBe(7)
-  expect(settings.get().telemetry.sentUsageId).toBe(2)
+
+  expect(send.mock.calls[0]?.[0].batch).toEqual([
+    expect.objectContaining({
+      timestamp: '2026-06-01T12:00:00.000Z',
+      properties: expect.objectContaining({ requests: 2, words: 27 }),
+    }),
+    expect.objectContaining({
+      timestamp: '2026-12-02T12:00:00.000Z',
+      properties: expect.objectContaining({ requests: 1, words: 9 }),
+    }),
+  ])
+
+  expect(settings.get().telemetry.sentUsageId).toBe(3)
   await telemetry.flush()
   expect(send).toHaveBeenCalledTimes(1)
+})
+
+test.each([
+  { days: ['2026-12-02'], historical: true },
+  { days: ['2026-12-02', '2026-12-03'], historical: true },
+  { days: ['2026-12-03'], historical: false },
+])('historical migration is $historical for usage on $days', async ({ days, historical }) => {
+  const { telemetry, send } = setup()
+
+  for (const day of days) usage.record({ ...row, createdAt: `${day}T00:30:00.000Z` })
+
+  const preview = await telemetry.preview()
+
+  await telemetry.flush()
+  expect(send).toHaveBeenCalledTimes(1)
+  expect(send.mock.calls[0]?.[0]).toEqual(preview)
+
+  if (historical) expect(preview).toHaveProperty('historical_migration', true)
+  else expect(preview).not.toHaveProperty('historical_migration')
 })
 
 test('preview and send contain strict grouped totals and no private data', async () => {
   const { telemetry, send } = setup()
 
-  await telemetry.initialize()
   usage.record(row)
   usage.record({ ...row, audioSeconds: null, words: null })
   usage.record({ ...row, provider: 'gateway', costUsd: 0.03 })
@@ -141,9 +173,7 @@ test('preview and send contain strict grouped totals and no private data', async
 
   expect(telemetryBatch.safeParse(body).success).toBe(true)
 
-  expect(body?.batch.map(({ timestamp: _timestamp, ...event }) => event)).toEqual(
-    preview?.batch.map(({ timestamp: _timestamp, ...event }) => event),
-  )
+  expect(body).toEqual(preview)
 
   const json = JSON.stringify(body)
 
@@ -173,6 +203,7 @@ test('preview and send contain strict grouped totals and no private data', async
   }
 
   expect(telemetryBatch.safeParse({ ...body, extra: true }).success).toBe(false)
+  expect(telemetryBatch.safeParse({ ...body, historical_migration: false }).success).toBe(false)
 
   expect(
     telemetryBatch.safeParse({ ...body, batch: [{ ...body?.batch[0], text: 'secret' }] }).success,
@@ -185,7 +216,6 @@ test.each(['http', 'network'])(
     const { telemetry, send } = setup()
 
     vi.spyOn(console, 'error').mockImplementation(() => {})
-    await telemetry.initialize()
     usage.record(row)
 
     if (failure === 'http') send.mockResolvedValueOnce({ ok: false, status: 503 })
@@ -205,7 +235,6 @@ test.each(['http', 'network'])(
 test('disabled usage stays local and re-enabling rotates the ID and skips the off period', async () => {
   const { telemetry, send } = setup()
 
-  await telemetry.initialize()
   usage.record(row)
   await telemetry.flush()
 
@@ -240,7 +269,6 @@ test('turning off mid-flight cannot advance the cursor and only one send runs at
 
   const { telemetry } = setup({ send })
 
-  await telemetry.initialize()
   usage.record(row)
 
   const flight = telemetry.flush()
@@ -266,7 +294,6 @@ test('an old response cannot overwrite the cursor of a newly enabled identity', 
 
   const { telemetry } = setup({ send })
 
-  await telemetry.initialize()
   usage.record(row)
 
   const flight = telemetry.flush()
@@ -283,7 +310,6 @@ test('an old response cannot overwrite the cursor of a newly enabled identity', 
 test('unpackaged runs never send but can preview usage', async () => {
   const { telemetry, send } = setup({ enabled: false })
 
-  await telemetry.initialize()
   expect((await telemetry.preview())?.batch).toEqual([])
   usage.record(row)
   await telemetry.flush()
@@ -304,7 +330,6 @@ test('usage recorded during a send remains pending after that batch succeeds', a
 
   const { telemetry } = setup({ send })
 
-  await telemetry.initialize()
   usage.record(row)
 
   const flight = telemetry.flush()

@@ -98,7 +98,7 @@ export const settingsSchema = z
         sentUsageId: z.number().int().nonnegative().nullable(),
       })
       .strict()
-      .default({ enabled: true, installId: null, sentUsageId: null }),
+      .default({ enabled: true, installId: null, sentUsageId: 0 }),
     theme: theme.default('gradient'),
     sidebarOpen: z.boolean().default(true),
   })

@@ -138,7 +138,7 @@ test('legacy settings gain anonymous usage defaults without losing preferences',
   expect(parseSettings('{"dictionary":["OpenYap"],"theme":"noise"}')).toMatchObject({
     dictionary: ['OpenYap'],
     theme: 'noise',
-    telemetry: { enabled: true, installId: null, sentUsageId: null },
+    telemetry: { enabled: true, installId: null, sentUsageId: 0 },
   })
 
   const telemetry = { enabled: false, installId: null, sentUsageId: null }
