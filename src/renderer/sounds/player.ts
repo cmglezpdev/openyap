@@ -76,7 +76,6 @@ export function createSoundPlayer() {
 
       source.start()
       sources.add(source)
-      performance.mark(`openyap:sound:${cue}:${sound}`)
       await ended
     },
   }

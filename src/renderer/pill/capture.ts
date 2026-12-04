@@ -153,8 +153,6 @@ export function createCapture(
           return
         }
 
-        performance.mark(`openyap:audio-peak:${id}`, { detail: recording.peak })
-
         if (recording.peak !== null && !hasAudibleSignal(recording.peak)) {
           api.captureFailed({ id, error: 'No audio detected' })
 

@@ -152,6 +152,6 @@ These need the real platform, take over keyboard focus, and need Accessibility p
 
 - Real paste into TextEdit or Cursor: `node scripts/live-paste.mjs textedit`.
 - Global hotkeys through the Swift helper's event tap: `node scripts/live-hotkey.mjs` and `node scripts/live-helper-hotkeys.mjs`.
-- A real provider: `OPENYAP_GATEWAY_KEY=<key> pnpm test:e2e` runs the Gateway test in `tests/e2e/providers.spec.ts`.
+- A real provider: `OPENYAP_GATEWAY_KEY=<key> pnpm perf:dictation` runs dictations against the Gateway.
 
 The scripted suite is `pnpm test:e2e` (build first). It proves regressions. This skill proves a specific behavior with captured evidence.

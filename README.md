@@ -56,9 +56,11 @@ pnpm perf:main-window
 - The linter requires a blank line after the imports, after declarations and `if` statements, before `return`, and around functions, multi-line blocks, multi-line expression statements and exports. Consecutive one-line declarations, and consecutive `if` guards, may stay together.
 - `components/ui` and Markdown files are outside Prettier and the blank-line rules.
 
-`pnpm test:e2e` runs the app in the background: no Dock icon, no focus change, and both windows invisible and click-through. Set `OPENYAP_E2E_VISIBLE=1` to watch the windows. CI sets it, so the focus check runs there.
+`pnpm test:e2e` runs the app in the background: no Dock icon, no focus change, and both windows invisible and click-through. Set `OPENYAP_E2E_VISIBLE=1` to watch the windows. CI runs it in the background too.
 
-The Electron test saves a screenshot under `test-results/`. It uses the installed Electron binary and needs no separate Playwright browser download.
+The Electron suite holds only what the running app alone can prove: it starts, its Content Security Policy and permission handlers hold, a first run reaches a delivered dictation, two overlapping dictations both arrive, a failed dictation survives a restart, and the native helper speaks its protocol. Test everything else with `pnpm test`, without launching the app.
+
+The Electron suite uses the installed Electron binary and needs no separate Playwright browser download.
 
 The startup script measures wall time from process spawn to the first window's `ready-to-show` event. It runs 10 times by default. Use `pnpm perf:cold-start 20` for 20 runs. Any failed run or a median above 1500 ms fails the command. Each run starts a new process with normal OS caches.
 
