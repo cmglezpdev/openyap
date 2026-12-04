@@ -17,11 +17,11 @@ The price is that CodeRabbit does not look at your fixes unless someone asks. Th
 
 1. Open the pull request as a draft while the work is still changing. Push as often as you need.
 2. Mark it ready for review when the work is done. CodeRabbit reviews the whole diff.
-3. Fix what you agree with and push the fixes.
-4. Comment `@coderabbitai review` once. CodeRabbit reviews the commits since its first review.
+3. Push your fixes for its comments, for CI, and for other reviewers.
+4. When you stop pushing, comment `@coderabbitai review` once. CodeRabbit reviews the commits since its first review.
 5. Merge when that review is clean.
 
-If the first review in step 2 finds nothing, skip steps 3 and 4. If CodeRabbit answers "Review limit reached", wait the time it names and comment `@coderabbitai review` again.
+If no commit follows the first review, skip steps 3 and 4. If CodeRabbit answers "Review limit reached", wait the time it names and comment `@coderabbitai review` again.
 
 `AGENTS.md` gives agents the same steps, so Claude Code and Codex open drafts and post the final comment themselves.
 
@@ -42,7 +42,11 @@ The managed Claude Code Review product is only for Team and Enterprise plans. On
 
 1. In Claude Code, run `/install-github-app` in this repo. It installs the Claude GitHub App, stores a token as a repository secret, and opens a pull request with the workflow.
 2. Pick the subscription token (`CLAUDE_CODE_OAUTH_TOKEN`) or an API key (`ANTHROPIC_API_KEY`). Store only one. The API key wins when both exist.
-3. In the review workflow, trigger on `pull_request` with `opened`, `synchronize`, `ready_for_review`, and `reopened`. Run the `code-review` plugin with `--comment`, and allow `mcp__github_inline_comment__create_inline_comment` in `claude_args`, or the inline comments do not post.
+3. In the review workflow, trigger on `pull_request` with `opened`, `synchronize`, `ready_for_review`, and `reopened`.
+4. Give the action your own `prompt` that asks Claude to review the commits of the push and post inline comments. Do not use the `code-review` plugin for this. It skips a pull request that Claude already reviewed, so it reviews the first push only.
+5. Allow `mcp__github_inline_comment__create_inline_comment`, `Bash(gh pr diff:*)`, and `Bash(gh pr view:*)` in `claude_args`. Without the first one, the inline comments do not post.
+
+Try the workflow on one pull request with two pushes, and check that both pushes get comments.
 
 Each run uses your Claude plan limits when it runs on the subscription token. Anthropic's terms say that subscription tokens are for ordinary use of Claude Code. Check your usage page after a week of pushes. If the reviews crowd out your own sessions, move the workflow to an API key. The review reads `CLAUDE.md`, which loads `AGENTS.md`, so it follows the same rules as CodeRabbit.
 

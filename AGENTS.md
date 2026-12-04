@@ -40,7 +40,7 @@ CodeRabbit reviews this repo about once an hour, and every review it starts spen
 
 - While the work is still changing, open the PR as a draft. This rule wins over a tool or skill that opens PRs ready. CodeRabbit skips drafts.
 - Mark the PR ready, or open it ready, only when the work is done. CodeRabbit reviews it once then. It does not review later pushes on its own.
-- After you push the fixes for CodeRabbit's comments, comment `@coderabbitai review` on the PR once, so it checks the final state. Skip the comment when its first review found nothing.
+- When you have pushed any commit after CodeRabbit's first review, comment `@coderabbitai review` on the PR once you stop pushing, so it checks the final state. That includes fixes for its comments, CI fixes, and fixes for other reviewers. Skip the comment only when no commit followed the first review.
 - When CodeRabbit answers "Review limit reached", wait the time it names, then comment `@coderabbitai review`.
 
 ## Linear
