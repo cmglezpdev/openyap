@@ -76,6 +76,7 @@ let mediaSend: MediaSend? = mediaFramework.flatMap { handle in
 }
 let mediaQueue = DispatchQueue(label: "openyap.media")
 let requestsQueue = DispatchQueue(label: "openyap.requests")
+let hotkeysQueue = DispatchQueue(label: "openyap.hotkeys")
 nonisolated(unsafe) var lastMediaCommand = Date.distantPast
 
 func finish() {
@@ -97,6 +98,16 @@ func dispatchMedia(_ request: Request) {
     lastMediaCommand = Date()
     guard ok else { return reply(failure(request.id, "media-failed", "MediaRemote rejected the command")) }
     reply(["id": request.id, "ok": true])
+}
+
+func dispatchHotkeys(_ request: Request) {
+    var bindings: [Binding]?
+    if let config = request.hotkeys {
+        guard let parsed = config.bindings() else { return send(failure(request.id, "bad-request", "Invalid hotkeys")) }
+        bindings = parsed
+    }
+    tap.configure(bindings)
+    send(["id": request.id, "ok": true])
 }
 
 @MainActor func dispatch(_ request: Request, reply: @escaping ([String: Any]) -> Void) {
@@ -153,14 +164,6 @@ func dispatchMedia(_ request: Request) {
         }
         lazy.onRead = { finish(read: true) }
         DispatchQueue.main.asyncAfter(deadline: .now() + readCap) { finish(read: false) }
-    case "hotkeys":
-        var bindings: [Binding]?
-        if let config = request.hotkeys {
-            guard let parsed = config.bindings() else { return reply(failure(request.id, "bad-request", "Invalid hotkeys")) }
-            bindings = parsed
-        }
-        tap.configure(bindings)
-        reply(["id": request.id, "ok": true])
     default:
         reply(failure(request.id, "unknown-command", "Unknown command: \(request.command)"))
     }
@@ -181,7 +184,8 @@ let terminate = DispatchSource.makeSignalSource(signal: SIGTERM, queue: mediaQue
 terminate.setEventHandler { @Sendable in finish() }
 terminate.resume()
 
-// Media requests never wait for the others, which run one at a time on the main thread.
+// Media and hotkeys requests never wait for the others, which run one at a time on the main thread. A paste or a
+// settle can hold that queue for seconds, and Cancel must arm as soon as a recording starts.
 // Its run loop also serves pasteboard reads, including reads after a reply.
 // Closing stdin means the parent is gone. Exiting drops the tap, so no key stays swallowed.
 Thread.detachNewThread {
@@ -192,6 +196,8 @@ Thread.detachNewThread {
         }
         if request.command == "media" {
             mediaQueue.async { dispatchMedia(request) }
+        } else if request.command == "hotkeys" {
+            hotkeysQueue.async { dispatchHotkeys(request) }
         } else {
             requestsQueue.async {
                 let done = DispatchSemaphore(value: 0)
@@ -202,6 +208,6 @@ Thread.detachNewThread {
             }
         }
     }
-    requestsQueue.async { mediaQueue.async { finish() } }
+    requestsQueue.async { hotkeysQueue.async { mediaQueue.async { finish() } } }
 }
 RunLoop.main.run()
