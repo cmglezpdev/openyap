@@ -477,3 +477,5 @@ These have defaults. The work proceeds on the default unless you change it. Both
 | Default hold shortcut | Right Option held alone. Control+D ends input in every terminal, and Command+D is the bookmark shortcut in browsers. A global shortcut on either key breaks those apps. |
 | Keep audio files after delivery | Keep until the user deletes the recording or its history row. No automatic expiry. |
 | Store transcript text in history | Yes, on this machine only. |
+
+Probe line. This branch is never merged.
