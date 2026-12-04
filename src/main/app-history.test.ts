@@ -78,7 +78,13 @@ async function harness(
   let openAtLogin = false
 
   const handlers = createAppHandlers({
-    telemetry: createTelemetry({ db: database, settings, version: '0.0.1', enabled: false }),
+    telemetry: createTelemetry({
+      db: database,
+      settings,
+      version: '0.0.1',
+      key: 'phc_test',
+      enabled: false,
+    }),
     loginItem: {
       get: () => openAtLogin,
       set(value) {

@@ -6,7 +6,7 @@ Date: 2026-12-03. Status: decided.
 
 Send anonymous usage totals to PostHog so the owner can see whether other people use OpenYap and publish totals such as hours of audio processed. Sharing is on by default. Settings > General has a switch and a preview of the exact pending JSON batch. Onboarding discloses the counts and the switch.
 
-Only packaged releases send. Development and the built, unpackaged end-to-end app never contact PostHog. The preview works in both.
+Only packaged builds that carry a PostHog key send. The key is not in the source: the release workflow reads the repository variable `POSTHOG_KEY` and passes it to the build as `MAIN_VITE_POSTHOG_KEY`. Changing the key in GitHub changes it for the next release without a code change. Development, local `pnpm dist` without the variable, and the built, unpackaged end-to-end app never contact PostHog. The preview works in all of them.
 
 ## What leaves the Mac
 

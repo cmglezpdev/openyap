@@ -41,16 +41,20 @@ void app.whenReady().then(async () => {
   const history = createHistory(database)
   const usage = createUsage(database)
 
+  const posthogKey = import.meta.env.MAIN_VITE_POSTHOG_KEY ?? ''
+  const sendsUsage = app.isPackaged && posthogKey !== ''
+
   const telemetry = createTelemetry({
     db: database,
     settings,
     version: app.getVersion(),
-    enabled: app.isPackaged,
+    key: posthogKey,
+    enabled: sendsUsage,
   })
 
   let telemetryTimer: ReturnType<typeof setTimeout> | undefined
 
-  if (app.isPackaged) {
+  if (sendsUsage) {
     const sendUsage = (): void => {
       void telemetry.flush()
       telemetryTimer = setTimeout(sendUsage, 60 * 60 * 1000)

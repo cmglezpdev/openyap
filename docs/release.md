@@ -15,7 +15,9 @@ The repository needs two Actions secrets, both from the same certificate used fo
 - `OPENYAP_SIGNING_CERTIFICATE`: the base64 contents of `certificate.p12`.
 - `OPENYAP_SIGNING_PASSWORD`: the contents of `password`.
 
-The workflow restores them with private file permissions into `$RUNNER_TEMP/openyap-signing` and passes that folder as `OPENYAP_SIGNING_DIR`. It removes the files after the build. Keep the originals in a password manager.
+It also reads the Actions variable `POSTHOG_KEY`, the PostHog project key for anonymous usage (see [the telemetry decision](decisions/s6-telemetry.md)). A release built without it never sends usage.
+
+The workflow restores the secrets with private file permissions into `$RUNNER_TEMP/openyap-signing` and passes that folder as `OPENYAP_SIGNING_DIR`. It removes the files after the build. Keep the originals in a password manager.
 
 If a build fails, rerun it at the same tag:
 

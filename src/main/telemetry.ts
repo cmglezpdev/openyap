@@ -4,8 +4,6 @@ import { telemetryBatch, telemetryEvent } from '@shared/telemetry'
 import type { TelemetryBatch } from '@shared/telemetry'
 import type { SettingsStore } from './storage/settings'
 
-const POSTHOG_KEY = 'phc_YztSLms5xPtTY0IrAEncqKOHMm69SB4R50vDVcySyK6'
-
 const usageGroup = telemetryEvent.shape.properties
   .pick({
     kind: true,
@@ -24,6 +22,7 @@ export function createTelemetry({
   db,
   settings,
   version,
+  key,
   enabled,
   send = (body) =>
     fetch('https://us.i.posthog.com/batch/', {
@@ -36,6 +35,7 @@ export function createTelemetry({
   db: DatabaseSync
   settings: Pick<SettingsStore, 'get' | 'update'>
   version: string
+  key: string
   enabled: boolean
   send?: (body: TelemetryBatch) => Promise<Pick<Response, 'ok' | 'status'>>
 }) {
@@ -112,7 +112,7 @@ export function createTelemetry({
     const installId = telemetry.installId
 
     const body = telemetryBatch.parse({
-      api_key: POSTHOG_KEY,
+      api_key: key,
       ...(groups.some(({ day }) => day < today) ? { historical_migration: true } : {}),
       batch: groups.map(({ day, maxId: _maxId, ...group }) => ({
         event: 'openyap_usage',

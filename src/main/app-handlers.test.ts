@@ -100,6 +100,7 @@ function createAppHandlers(
       db: database,
       settings: deps.settings,
       version: '0.0.1',
+      key: 'phc_test',
       enabled: false,
     }),
     actions,

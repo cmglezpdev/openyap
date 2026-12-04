@@ -60,7 +60,7 @@ function setup({
   send = vi.fn(async (_body: TelemetryBatch) => ({ ok: true, status: 200 })),
 } = {}) {
   return {
-    telemetry: createTelemetry({ db, settings, version: '0.2.0', enabled, send }),
+    telemetry: createTelemetry({ db, settings, version: '0.2.0', key: 'phc_test', enabled, send }),
     send,
   }
 }
