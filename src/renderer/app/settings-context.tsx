@@ -50,6 +50,25 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     [],
   )
 
+  // Login Items can change in System Settings while OpenYap runs, so read them again on focus.
+  useEffect(() => {
+    const refresh = (): void => {
+      void window.openyapApp
+        .getSettings()
+        .then((reply) => {
+          if (reply.ok)
+            setSettings(
+              (current) => current && { ...current, openAtLogin: reply.value.openAtLogin },
+            )
+        })
+        .catch(() => {})
+    }
+
+    window.addEventListener('focus', refresh)
+
+    return () => window.removeEventListener('focus', refresh)
+  }, [])
+
   const save = useCallback<SettingsContextValue['save']>(async (request, failure) => {
     try {
       const reply = await request()

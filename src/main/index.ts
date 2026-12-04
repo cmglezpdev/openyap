@@ -20,6 +20,7 @@ import { createMainWindow } from './windows/main'
 import { installPermissions } from './permissions'
 import { createTray } from './windows/tray'
 import { createUpdater } from './updater'
+import { createLoginItem } from './login-item'
 
 app.dock?.hide()
 
@@ -30,6 +31,7 @@ void app.whenReady().then(async () => {
 
   const userData = app.getPath('userData')
   const settings = await createSettingsStore(userData)
+  const loginItem = createLoginItem()
   const platform = createPlatform(() => settings.get().projectRules)
 
   app.once('will-quit', platform.dispose)
@@ -99,6 +101,7 @@ void app.whenReady().then(async () => {
     main.get,
     createAppHandlers({
       settings,
+      loginItem,
       secrets,
       providers,
       microphone: { get: getMicrophone, request: requestMicrophone },
@@ -137,7 +140,8 @@ void app.whenReady().then(async () => {
   history.subscribe(historyChanged)
   actions.subscribe(historyChanged)
 
-  main.open()
+  if (loginItem.openedAtLogin()) updater.checkForUpdate()
+  else main.open()
 
   app.on('activate', () => {
     main.open()

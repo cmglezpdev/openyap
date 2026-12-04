@@ -39,6 +39,7 @@ export const settingsView = z
     hotkeys: hotkeysSchema,
     recordingSound,
     pauseMedia: z.boolean(),
+    openAtLogin: z.boolean(),
     pillPosition: z.union([pillDock, z.literal('custom')]),
     hideIdlePill: z.boolean(),
     theme: settingsSchema.shape.theme.removeDefault(),
@@ -153,6 +154,7 @@ export const requests = {
   saveHotkeys: { input: z.object({ hotkeys: hotkeysSchema }).strict(), output: settingsView },
   saveRecordingSound: { input: z.object({ recordingSound }).strict(), output: settingsView },
   savePauseMedia: { input: z.object({ pauseMedia: z.boolean() }).strict(), output: settingsView },
+  saveOpenAtLogin: { input: z.object({ openAtLogin: z.boolean() }).strict(), output: settingsView },
   savePillPosition: {
     input: z.object({ pillPosition: pillDock }).strict(),
     output: settingsView,
