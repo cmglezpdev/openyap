@@ -53,8 +53,20 @@ The workflow uses `anthropics/claude-code-action`, which works on a personal pla
 
 Until the secret exists, both jobs pass without reviewing. After you add it, push to a ready pull request and open the log of each job. The `anthropics/claude-code-action` step must run, not the step that says the token is not set. A review that finds nothing new posts no comment, so a missing comment does not mean the review failed.
 
+The token lasts a year. When it expires, run `claude setup-token` again and set the secret again.
+
+## Ask Claude in a comment
+
+`.github/workflows/claude.yml` answers a comment that mentions `@claude` on a pull request or an issue. It also answers an inline review comment and a submitted review that mention it. Write what you want in the same comment, such as `@claude review this`, `@claude why does CI fail?` or `@claude rename this function`.
+
+Claude replies in a comment that it updates as it works. When the comment asks for a change, it pushes a commit to the pull request branch. It can read the diff, the history, and the CI logs, but it cannot run `pnpm` commands, so it does not prove its change with lint or tests. CI does that on its push.
+
+- Only the owner, members, and collaborators can call it. A comment from anyone else starts no run.
+- It uses the same `CLAUDE_CODE_OAUTH_TOKEN` secret as the reviews. Without the secret, the run fails and says so, because someone asked and got no answer.
+- GitHub runs comment workflows from the default branch. A change to `claude.yml` works only after it reaches `main`, and testing it on its own pull request does nothing.
+
 ### What it costs
 
-Each run uses your Claude plan limits, because it runs on the subscription token. Every push to a ready pull request starts two runs. Push to a draft while the work is still changing. Anthropic's terms say that subscription tokens are for ordinary use of Claude Code, so check your usage page after a week of pushes. If the reviews crowd out your own sessions, store an `ANTHROPIC_API_KEY` secret and make three changes in `.github/workflows/claude-review.yml`: point `HAS_TOKEN` at `secrets.ANTHROPIC_API_KEY`, change the `claude_code_oauth_token` input to `anthropic_api_key`, and name the new secret in the not-set message. Both reviews share that one job, so these changes cover both. If you change only the input, `HAS_TOKEN` still checks the old secret and both reviews stop running without failing.
+Each run uses your Claude plan limits, because it runs on the subscription token. Every push to a ready pull request starts two runs, and every `@claude` comment starts one. Push to a draft while the work is still changing. Anthropic's terms say that subscription tokens are for ordinary use of Claude Code, so check your usage page after a week of pushes. If the reviews crowd out your own sessions, store an `ANTHROPIC_API_KEY` secret and make three changes in `.github/workflows/claude-review.yml`: point `HAS_TOKEN` at `secrets.ANTHROPIC_API_KEY`, change the `claude_code_oauth_token` input to `anthropic_api_key`, and name the new secret in the not-set message. Both reviews share that one job, so these changes cover both. Make the same three changes in `.github/workflows/claude.yml` for the `@claude` comments. If you change only the input, `HAS_TOKEN` still checks the old secret and both reviews stop running without failing.
 
 Sources: [Claude Code GitHub Actions](https://code.claude.com/docs/en/github-actions), [claude-code-action](https://github.com/anthropics/claude-code-action), [CodeRabbit rate limits](https://docs.coderabbit.ai/management/rate-limits), [CodeRabbit review triggers](https://docs.coderabbit.ai/pr-reviews/when-reviews-run).
