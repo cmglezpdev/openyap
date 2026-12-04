@@ -14,13 +14,13 @@ export function SettingsPage() {
 
   return (
     <div className="mt-2.5 grid gap-10">
-      <General openAtLogin={settings.openAtLogin} telemetry={settings.telemetry} />
+      <General openAtLogin={settings.openAtLogin} />
       <Appearance value={settings.theme} />
       <Pill position={settings.pillPosition} hideIdle={settings.hideIdlePill} />
       <Hotkeys hotkeys={settings.hotkeys} />
       <Sound sound={settings.recordingSound} pauseMedia={settings.pauseMedia} />
       <Projects rules={settings.projectRules} />
-      <About />
+      <About telemetry={settings.telemetry} />
     </div>
   )
 }
