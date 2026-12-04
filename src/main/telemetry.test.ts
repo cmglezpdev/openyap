@@ -232,7 +232,7 @@ test.each(['http', 'network'])(
   },
 )
 
-test('disabled usage stays local and re-enabling rotates the ID and skips the off period', async () => {
+test('disabled usage stays local and re-enabling keeps the ID and skips the off period', async () => {
   const { telemetry, send } = setup()
 
   usage.record(row)
@@ -241,20 +241,26 @@ test('disabled usage stays local and re-enabling rotates the ID and skips the of
   const firstId = settings.get().telemetry.installId
 
   await telemetry.setEnabled(false)
-  expect(settings.get().telemetry).toEqual({ enabled: false, installId: null, sentUsageId: null })
+
+  expect(settings.get().telemetry).toEqual({
+    enabled: false,
+    installId: firstId,
+    sentUsageId: null,
+  })
+
   usage.record(row)
   await telemetry.flush()
   expect(await telemetry.preview()).toBeNull()
   expect(send).toHaveBeenCalledTimes(1)
   await telemetry.setEnabled(true)
-  expect(settings.get().telemetry.installId).not.toBe(firstId)
+  expect(settings.get().telemetry.installId).toBe(firstId)
   expect(settings.get().telemetry.sentUsageId).toBe(2)
   await telemetry.flush()
   expect(send).toHaveBeenCalledTimes(1)
   usage.record(row)
   await telemetry.flush()
   expect(send.mock.calls[1]?.[0].batch[0]?.properties.requests).toBe(1)
-  expect(send.mock.calls[1]?.[0].batch[0]?.distinct_id).not.toBe(firstId)
+  expect(send.mock.calls[1]?.[0].batch[0]?.distinct_id).toBe(firstId)
 })
 
 test('turning off mid-flight cannot advance the cursor and only one send runs at a time', async () => {
@@ -279,10 +285,10 @@ test('turning off mid-flight cannot advance the cursor and only one send runs at
   await telemetry.setEnabled(false)
   response.resolve({ ok: true, status: 200 })
   await flight
-  expect(settings.get().telemetry).toEqual({ enabled: false, installId: null, sentUsageId: null })
+  expect(settings.get().telemetry).toMatchObject({ enabled: false, sentUsageId: null })
 })
 
-test('an old response cannot overwrite the cursor of a newly enabled identity', async () => {
+test('a response that lands after off and on cannot move the cursor back', async () => {
   const response = Promise.withResolvers<{ ok: boolean; status: number }>()
   const started = Promise.withResolvers<void>()
 

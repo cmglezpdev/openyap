@@ -53,8 +53,12 @@ export function createTelemetry({
 
       return {
         telemetry: value
-          ? { enabled: true, installId: crypto.randomUUID(), sentUsageId: maxUsageId() }
-          : { enabled: false, installId: null, sentUsageId: null },
+          ? {
+              enabled: true,
+              installId: telemetry.installId ?? crypto.randomUUID(),
+              sentUsageId: maxUsageId(),
+            }
+          : { ...telemetry, enabled: false, sentUsageId: null },
       }
     })
   }
@@ -100,7 +104,6 @@ export function createTelemetry({
 
     return {
       body,
-      installId,
       maxId: Math.max(telemetry.sentUsageId, ...groups.map((group) => group.maxId)),
     }
   }
@@ -125,8 +128,13 @@ export function createTelemetry({
         if (!response.ok) throw new Error(`PostHog returned ${response.status}`)
 
         await settings.update(({ telemetry }) =>
-          telemetry.enabled && telemetry.installId === batch.installId
-            ? { telemetry: { ...telemetry, sentUsageId: batch.maxId } }
+          telemetry.enabled && telemetry.sentUsageId !== null
+            ? {
+                telemetry: {
+                  ...telemetry,
+                  sentUsageId: Math.max(telemetry.sentUsageId, batch.maxId),
+                },
+              }
             : {},
         )
       } catch (error) {

@@ -15,7 +15,7 @@ The batch envelope contains the public PostHog project key in `api_key` and an a
 | Field | Value |
 | --- | --- |
 | `event` | `openyap_usage` |
-| `distinct_id` | Random installation UUID, rotated when sharing is enabled again |
+| `distinct_id` | Random installation UUID, kept when sharing is turned off and on |
 | `timestamp` | Usage day at noon UTC, in ISO format, never the exact dictation time |
 | `properties.app` | `openyap` |
 | `properties.version` | App version |
