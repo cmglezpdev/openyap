@@ -34,6 +34,15 @@ CI must stay under 3 minutes, so each check lives in the cheapest place that can
 - What a user does in the app is checked by driving it with the `verify-openyap` skill, which has one recipe per feature in `.agents/skills/verify-openyap/features/`. A new or changed feature gets its recipe added or updated there, not a new e2e test.
 - CI runs only the jobs a change can affect. The `changes` job in `.github/workflows/ci.yml` lists the paths a job never reads: a change to Markdown, `docs/`, a skill, a script or a unit test skips `e2e`, and a change to Markdown alone also skips `check`. A change inside `site/` (the landing page) runs only the `site` job, and an app change skips it. Anything not listed runs every job. When a job starts to read a listed path, take the path off that list.
 
+## Pull requests and CodeRabbit
+
+CodeRabbit reviews this repo about once an hour, and every review it starts spends that quota. `docs/code-review.md` explains the setup.
+
+- While the work is still changing, open the PR as a draft. This rule wins over a tool or skill that opens PRs ready. CodeRabbit skips drafts.
+- Mark the PR ready, or open it ready, only when the work is done. CodeRabbit reviews it once then. It does not review later pushes on its own.
+- When you have pushed any commit after CodeRabbit's first review, comment `@coderabbitai review` on the PR once you stop pushing, so it checks the final state. That includes fixes for its comments, CI fixes, and fixes for other reviewers. Skip the comment only when no commit followed the first review.
+- When CodeRabbit answers "Review limit reached", wait the time it names, then comment `@coderabbitai review`.
+
 ## Linear
 
 When a PR finishes a Linear issue, add `Closes CMG-XX` on its own line in the PR description, one line per issue. For partial work, write `Refs CMG-XX`, the form the commit history already uses, in the PR description and in commit bodies. Linear links the PR without moving the issue when it merges.
