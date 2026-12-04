@@ -190,7 +190,8 @@ const columnDefs = columnIds.map((id): ColumnDef<typeof features, UsageRow> => (
   sortUndefined: 'last',
 }))
 
-// The details stay in the table until they are closed.
+// The details stay in the table until they are closed. The root renders no element, because a
+// table body holds only rows, and DetailContent renders the details only while the panel is mounted.
 function DetailRow({
   open,
   colSpan,
