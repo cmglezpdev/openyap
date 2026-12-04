@@ -75,7 +75,7 @@ $C attr --group Toggle --testid toggle-shortcut --attr aria-label
 $C click --window pill --role button --name "Start recording"
 ```
 
-`style --prop <CSS property>`, `rect`, and `animations` accept the same targets. They read computed styles, bounding/client/scroll dimensions and viewport size, or Web Animations timing and keyframes for every matching element. These commands never change the page.
+`style --prop <CSS property>`, `rect`, and `animations` accept the same targets. They read computed styles, bounding/client/scroll dimensions and viewport size, or Web Animations timing and keyframes for every matching element. These commands never change the page. `measure --samples <n> --path <file.json>` samples rects, attributes, computed transform/opacity, and animation timing every 16 ms. It keeps references to the sampled elements so `connected: false` proves unmounting. `click --observe-css <selector> --samples <n> --path <file.json>` performs the normal user click and immediately samples those elements. `media --motion reduce|no-preference` emulates the system motion preference in the selected window.
 
 `scroll --dx <px> --dy <px>` sends a mouse wheel at the pointer in the selected window. Hover a control in the scroll container first.
 

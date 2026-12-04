@@ -353,7 +353,19 @@ async function daemon(name, options) {
         button: a.button ?? 'left',
       })
 
-      return {}
+      return a['observe-css']
+        ? commands.measure({
+            ...a,
+            css: a['observe-css'],
+            role: undefined,
+            name: undefined,
+            section: undefined,
+            group: undefined,
+            label: undefined,
+            testid: undefined,
+            text: undefined,
+          })
+        : {}
     },
     async hover(a) {
       await locate(await page(a.window), a).hover({ timeout: timeout(a), force: Boolean(a.force) })
@@ -405,6 +417,64 @@ async function daemon(name, options) {
       return {
         value: await locate(await page(a.window), a).getAttribute(a.attr, { timeout: timeout(a) }),
       }
+    },
+    async media(a) {
+      if (!['reduce', 'no-preference'].includes(a.motion))
+        throw new Error('Use --motion reduce or no-preference')
+
+      await (await page(a.window)).emulateMedia({ reducedMotion: a.motion })
+
+      return { motion: a.motion }
+    },
+    async measure(a) {
+      const samples = Number(a.samples ?? 30)
+
+      if (!Number.isInteger(samples) || samples < 1 || samples > 120)
+        throw new Error('Use --samples between 1 and 120')
+
+      const frames = await locate(await page(a.window), a).evaluateAll(
+        async (elements, samples) => {
+          const frames = []
+          const started = performance.now()
+
+          for (let index = 0; index < samples; index++) {
+            frames.push({
+              ms: performance.now() - started,
+              elements: elements.map((element) => ({
+                connected: element.isConnected,
+                rect: element.getBoundingClientRect().toJSON(),
+                attributes: Object.fromEntries(
+                  [...element.attributes].map(({ name, value }) => [name, value]),
+                ),
+                transform: getComputedStyle(element).transform,
+                opacity: getComputedStyle(element).opacity,
+                animations: element.getAnimations().map((animation) => ({
+                  name:
+                    animation instanceof CSSAnimation
+                      ? animation.animationName
+                      : animation.constructor.name,
+                  state: animation.playState,
+                  currentTime: animation.currentTime,
+                  timing: animation.effect?.getTiming(),
+                  keyframes: animation.effect?.getKeyframes(),
+                })),
+              })),
+            })
+
+            if (index + 1 < samples) await new Promise((done) => setTimeout(done, 16))
+          }
+
+          return frames
+        },
+        samples,
+      )
+
+      if (a.path) {
+        await mkdir(dirname(out(a.path)), { recursive: true })
+        await writeFile(out(a.path), `${JSON.stringify(frames, null, 2)}\n`)
+      }
+
+      return { frames, path: a.path ? out(a.path) : null }
     },
     async style(a) {
       if (!a.prop) throw new Error('Give --prop <CSS property>')
@@ -1174,12 +1244,14 @@ const usage = `control-openyap <command> [--instance default] [flags]
 
   Target flags: --window main|settings|pill (default settings), --section <aria-label>, --group <name>,
                 then one of --role <role> [--name <name>] | --label <label> | --testid <id> | --text <text> | --css <selector>
-  click | hover   [--force]   click also takes [--button left|right]
+  click | hover   [--force]   click also takes [--button left|right] [--observe-css selector --samples n --path file.json]
   scroll          --dx px --dy px   wheel at the pointer in the selected window
   fill            --value <text>
   select          --value <option value> | --option-label <label>
   press | keydown | keyup   --key <Playwright key>, sent to --window
   text | count | value | attr --attr <name>
+  measure [target] [--samples n --path file.json]   sample read-only geometry and animations every 16 ms
+  media --motion reduce|no-preference   emulate the system reduced-motion preference
   style --prop <CSS property> | rect | animations   read computed styles, bounds or animations
   wait            [--state visible|hidden] [--count n] [--has-text t] [--text-is t] [--value-is t] [--attr-is name=value] [--style-is property=value] [--enabled] [--disabled] [--in-viewport] [--timeout ms]
   wait-audio      the pill recorder has an audible fake-microphone signal
