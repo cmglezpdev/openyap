@@ -7,7 +7,8 @@
     "build": "astro build",
     "preview": "astro preview",
     "check": "astro check",
-    "stats": "node scripts/export-stats.ts"
+    "stats": "node scripts/export-stats.ts",
+    "og": "astro build && node scripts/og.ts"
   },
   "dependencies": {
     "@astrojs/check": "0.9.12",

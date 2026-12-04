@@ -5,6 +5,89 @@ import '../styles/app-mock.css'
 import '../styles/pill.css'
 import '../styles/films.css'
 import '../styles/page-motion.css'
+import { links, version } from '../site'
+
+const title = 'OpenYap · Dictation for macOS'
+
+const description =
+  'Free, open source dictation for macOS. Press a hotkey, talk, and clean text lands at your cursor.'
+
+const site = Astro.site ?? Astro.url
+const url = new URL(Astro.url.pathname, site).href
+const image = new URL('/og.png', site).href
+const imageAlt = 'OpenYap: Stop typing. Talk into any app. The app window shows its Analytics page.'
+
+const keywords = [
+  'OpenYap',
+  'dictation app for Mac',
+  'macOS dictation',
+  'speech to text',
+  'voice to text',
+  'voice typing',
+  'AI dictation',
+  'open source dictation',
+  'transcription',
+  'push to talk',
+  'Apple Silicon',
+]
+
+// Structured data for search engines: the site, the app it offers, and the app's source code.
+const author = { '@type': 'Person', name: 'cmglezpdev', url: links.author }
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'WebSite',
+      '@id': `${url}#website`,
+      url,
+      name: 'OpenYap',
+      description,
+      inLanguage: 'en',
+      publisher: author,
+    },
+    {
+      '@type': 'SoftwareApplication',
+      '@id': `${url}#app`,
+      name: 'OpenYap',
+      url,
+      description,
+      applicationCategory: 'UtilitiesApplication',
+      applicationSubCategory: 'Dictation',
+      operatingSystem: 'macOS',
+      processorRequirements: 'Apple Silicon (arm64)',
+      softwareVersion: version,
+      downloadUrl: links.releases,
+      installUrl: `${url}#install`,
+      license: links.license,
+      isAccessibleForFree: true,
+      offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+      image,
+      screenshot: image,
+      featureList: [
+        'Press a hotkey, talk, and the text is pasted into the app you are in',
+        'Cleanup of the transcript with your own instructions',
+        'A dictionary of names and words it must spell correctly',
+        'History that keeps the recording when a request fails',
+        'Analytics of words, audio, requests and cost',
+        'Bring your own API key and choose the models',
+      ],
+      author,
+      sameAs: [links.source],
+    },
+    {
+      '@type': 'SoftwareSourceCode',
+      '@id': `${url}#source`,
+      name: 'OpenYap',
+      codeRepository: links.source,
+      programmingLanguage: ['TypeScript', 'Swift'],
+      runtimePlatform: 'Electron',
+      license: links.license,
+      author,
+      targetProduct: { '@id': `${url}#app` },
+    },
+  ],
+}
 ---
 
 <!doctype html>
@@ -22,11 +105,34 @@ import '../styles/page-motion.css'
         )
       }
     />
-    <title>OpenYap · Dictation for macOS</title>
-    <meta
-      name="description"
-      content="Free, open source dictation for macOS. Press a hotkey, talk, and clean text lands at your cursor."
-    />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta name="keywords" content={keywords.join(', ')} />
+    <meta name="author" content="cmglezpdev" />
+    <meta name="theme-color" content="#151515" />
+    <link rel="canonical" href={url} />
+    <link rel="sitemap" href="/sitemap.xml" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="OpenYap" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:url" content={url} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:image" content={image} />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={imageAlt} />
+
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={image} />
+    <meta name="twitter:image:alt" content={imageAlt} />
+
+    <script is:inline type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
     <script is:inline>
       // pre hides the page until main.ts starts the intro. Module scripts run before
       // DOMContentLoaded, so if main.ts failed to load or threw, show the page anyway.

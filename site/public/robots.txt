@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://openyap.cmglezp.dev/sitemap.xml
