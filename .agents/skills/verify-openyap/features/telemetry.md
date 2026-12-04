@@ -7,7 +7,8 @@ Settings → About has a "Share anonymous usage" switch, on by default, and a "S
 - `preview`: the dialog shows the pending events after a dictation, with noon UTC timestamps.
 - `ping`: the daily `openyap_active` ping carries the install ID, the version and the sharing state, and no theme or counts.
 - `private`: the preview never contains the dictated text, the target app, the project, or the base URL.
-- `opt-out`: turning the switch off is saved, and the preview shows only the pending daily ping.
+- `confirm`: turning the switch off first asks "Turn off anonymous usage?". "Keep sharing" and Escape leave it on.
+- `opt-out`: confirming with "Turn off" is saved, and the preview shows only the pending daily ping.
 - `opt-in`: turning it on again keeps the install ID and skips the usage recorded while it was off.
 - `notice`: the onboarding intro says OpenYap sends anonymous usage counts.
 
@@ -25,7 +26,8 @@ Preconditions: a fresh `$C launch`. The instance runs unpackaged, so it never se
 - Preview: `$C click --role link --name Settings`, `$C click --role button --name "See what is sent"`, `$C wait --role dialog --name "Anonymous usage preview" --has-text openyap_usage`. `$C snapshot --path telemetry/preview.aria.txt` shows three events (the active ping, transcription and cleanup) with a timestamp ending `T12:00:00.000Z` and no `historical_migration`.
 - Ping: `$C snapshot --path telemetry/ping.aria.txt` shows `openyap_active` first, with only `app`, `version`, `sharing: true` and `$process_person_profile: false` in its properties. Its `distinct_id` equals the usage events' install ID and `installId` in `$C settings`, which still shows `pingedDay: null` because this unpackaged instance never sends.
 - Private: `grep` the snapshot for the delivered `finalText` from `$C sessions` and for the provider URL. Neither appears.
-- Opt-out: `$C press --key Escape`, `$C click --role switch --name "Share anonymous usage"`, `$C wait --role switch --name "Share anonymous usage" --attr-is aria-checked=false`. `$C settings` shows `telemetry.enabled: false`, `sentUsageId: null` and the same `installId`. Open "See what is sent" again. The preview shows one `openyap_active` event with `sharing: false`, no `openyap_usage` events and no theme, and the same install ID as before. Capture `$C screenshot --path telemetry/opt-out.png` and `$C snapshot --path telemetry/opt-out.aria.txt`.
+- Confirm: `$C press --key Escape`, `$C click --role switch --name "Share anonymous usage"`, `$C wait --role alertdialog --name "Turn off anonymous usage?"`, `$C screenshot --path telemetry/confirm.png`, `$C click --role button --name "Keep sharing"`. The switch keeps `aria-checked=true` and `$C settings` still shows `telemetry.enabled: true`.
+- Opt-out: `$C click --role switch --name "Share anonymous usage"`, `$C click --role button --name "Turn off"`, `$C wait --role switch --name "Share anonymous usage" --attr-is aria-checked=false`. `$C settings` shows `telemetry.enabled: false`, `sentUsageId: null` and the same `installId`. Open "See what is sent" again. The preview shows one `openyap_active` event with `sharing: false`, no `openyap_usage` events and no theme, and the same install ID as before. Capture `$C screenshot --path telemetry/opt-out.png` and `$C snapshot --path telemetry/opt-out.aria.txt`.
 - Opt-in: close the dialog with `$C press --key Escape`, dictate once more, then turn the switch back on and wait for `aria-checked=true`. `$C settings` shows the same `installId` and `sentUsageId` equal to the number of usage rows. Open the preview again. It contains one `openyap_active` event with `sharing: true` and no usage events, since the off-period usage was skipped. Capture `$C screenshot --path telemetry/opt-in.png` and `$C snapshot --path telemetry/opt-in.aria.txt`.
 
 ## Gotchas
