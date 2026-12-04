@@ -1,5 +1,15 @@
 import { useState } from 'react'
 import { toast } from 'sonner'
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -20,6 +30,7 @@ export function About({ telemetry }: { telemetry: boolean }) {
   const settings = useSettings()
   const telemetrySaved = useSaved()
   const [pendingTelemetry, setPendingTelemetry] = useState<boolean | null>(null)
+  const [confirmOff, setConfirmOff] = useState(false)
   const [previewOpen, setPreviewOpen] = useState(false)
   const [preview, setPreview] = useState('Loading...')
   const { snapshot, check } = useUpdate()
@@ -99,7 +110,8 @@ export function About({ telemetry }: { telemetry: boolean }) {
               checked={pendingTelemetry ?? telemetry}
               disabled={pendingTelemetry !== null}
               onCheckedChange={(value) => {
-                void saveTelemetry(value)
+                if (value) void saveTelemetry(true)
+                else setConfirmOff(true)
               }}
             />
           }
@@ -115,6 +127,30 @@ export function About({ telemetry }: { telemetry: boolean }) {
           </Button>
         </SettingsRow>
       </ItemGroup>
+      <AlertDialog open={confirmOff} onOpenChange={setConfirmOff}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Turn off anonymous usage?</AlertDialogTitle>
+            <AlertDialogDescription>
+              OpenYap only counts words, audio time, requests and cost per day. Never your text,
+              your apps or anything that says who you are. These numbers help more people find
+              OpenYap, and OpenYap stays free :)
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogAction
+              variant="outline"
+              onClick={() => {
+                setConfirmOff(false)
+                void saveTelemetry(false)
+              }}
+            >
+              Turn off
+            </AlertDialogAction>
+            <AlertDialogCancel variant="default">Keep sharing</AlertDialogCancel>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
       <Dialog open={previewOpen} onOpenChange={setPreviewOpen}>
         <DialogContent size="lg">
           <DialogHeader>
