@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import type { ComponentProps } from 'react'
+import { useSaved } from '@/settings/use-saved'
 import { CopyButton } from '@/components/ui/copy-button'
 
 export function CopyText({
@@ -11,15 +11,7 @@ export function CopyText({
   text: string
   label: string
 }) {
-  const [copied, setCopied] = useState(false)
-
-  useEffect(() => {
-    if (!copied) return
-
-    const timer = setTimeout(() => setCopied(false), 1500)
-
-    return () => clearTimeout(timer)
-  }, [copied])
+  const { visible: copied, ping } = useSaved(1500)
 
   return (
     <CopyButton
@@ -29,7 +21,7 @@ export function CopyText({
       aria-label={copied ? 'Copied' : label}
       onClick={() => {
         navigator.clipboard.writeText(text).then(
-          () => setCopied(true),
+          () => ping(),
           () => toast.error('Could not copy'),
         )
       }}

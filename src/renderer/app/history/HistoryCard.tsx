@@ -19,13 +19,13 @@ import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { HistoryCardFrame, HistoryMetadata } from './CardParts'
 import { exactDate, timeLabel } from './format'
 import { Added, RawDiff, Removed } from './RawDiff'
+import { useSaved } from '@/settings/use-saved'
 import { historyAction } from './use-history'
 
 type CardMode = { kind: 'clean'; expanded: boolean } | { kind: 'raw'; expanded: boolean }
 
 type CardAction =
   | { kind: 'idle' }
-  | { kind: 'copied' }
   | { kind: 'running'; action: HistoryEntry['actions'][number] }
   | { kind: 'deleting' }
 
@@ -53,6 +53,7 @@ export function HistoryCard({
 }) {
   const [mode, setMode] = useState<CardMode>({ kind: 'clean', expanded: false })
   const [action, setAction] = useState<CardAction>({ kind: 'idle' })
+  const copied = useSaved(1500)
   const text = useRef<HTMLDivElement>(null)
   const [clamped, setClamped] = useState(false)
   const busy = entry.busy || action.kind === 'running' || !settled.has(entry.state)
@@ -77,14 +78,6 @@ export function HistoryCard({
         : ''
 
   useEffect(() => {
-    if (action.kind !== 'copied') return
-
-    const timer = setTimeout(() => setAction({ kind: 'idle' }), 1500)
-
-    return () => clearTimeout(timer)
-  }, [action])
-
-  useEffect(() => {
     const element = text.current
 
     if (!element) return
@@ -99,6 +92,7 @@ export function HistoryCard({
   }, [entry.text, raw, mode.expanded])
 
   async function run(value: HistoryEntry['actions'][number]) {
+    copied.reset()
     setAction({ kind: 'running', action: value })
     await historyAction(() => window.openyapApp.runHistoryAction({ id: entry.id, action: value }))
     setAction({ kind: 'idle' })
@@ -106,10 +100,11 @@ export function HistoryCard({
 
   async function copy() {
     if (await historyAction(() => window.openyapApp.copyHistoryText({ id: entry.id })))
-      setAction({ kind: 'copied' })
+      copied.ping()
   }
 
   async function remove() {
+    copied.reset()
     setAction({ kind: 'deleting' })
     if (!matchMedia('(prefers-reduced-motion: reduce)').matches)
       await new Promise((resolve) => setTimeout(resolve, 220))
@@ -166,7 +161,7 @@ export function HistoryCard({
                     )
               }
             >
-              {action.kind === 'copied' ? 'Copied' : label}
+              {copied.visible ? 'Copied' : label}
             </span>
             <span
               className={`truncate tabular-nums before:mr-1.5 before:content-['·'] ${revealed} -translate-x-2 transition-[opacity,translate] duration-420 ease-smooth group-focus-within/card-item:translate-x-0 group-hover/card-item:translate-x-0 group-has-data-popup-open/card-item:translate-x-0`}
@@ -180,7 +175,7 @@ export function HistoryCard({
             className={`absolute top-2 right-2 flex gap-0.5 rounded-md transition-opacity has-data-[copied=true]:opacity-100 [@media(hover:none)]:opacity-100 ${revealed} ${raw ? 'bg-raw-surface' : 'bg-surface'} ${busy ? 'invisible' : ''}`}
           >
             <CopyButton
-              copied={action.kind === 'copied'}
+              copied={copied.visible}
               disabled={busy || entry.text === null}
               onClick={() => {
                 void copy()
