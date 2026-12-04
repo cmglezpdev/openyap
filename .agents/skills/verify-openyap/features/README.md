@@ -55,7 +55,7 @@ Keep implementation details out of the map. Name only user paths, stable handles
 - [Tray](./tray.md) covers menu status, dictation toggle, page navigation, and hidden-window reopening.
 - [Recording sound and media](./sound.md) covers the sound choice, its preview, and the pause-media setting.
 - [Analytics](./analytics.md) covers totals, cost coverage, the requests table, filters, custom dates, and the activity calendar.
-- [Anonymous usage sharing](./telemetry.md) covers the preview, what it never contains, turning sharing off and on, and the onboarding notice.
+- [Anonymous usage sharing](./telemetry.md) covers the daily active ping, the preview, what it never contains, turning sharing off and on, and the onboarding notice.
 - [Updates](./updates.md) covers the check, the changelog, install progress, both waits, restart, retries, and reaching the changelog while the sidebar peeks.
 - [Real paste, global hotkeys and media](./live.md) covers paste into TextEdit and Cursor, shortcuts pressed in another app, and Music pausing. It runs outside the isolated instance and takes keyboard focus, so ask the user first.
 
@@ -67,6 +67,6 @@ Only recipes run end to end through `control-openyap` are listed here. Add a lin
 - `dictation`: `Record` through `Proof`, on commit `9049e55`.
 - `analytics`, and the recording and processing drag, hide-idle, and long-error bullets of `pill`: on commit `9dd0d7f`, run `analytics-20261204-031217`. Reported costs and the blocked-microphone notice were not driven. See each file's Gotchas.
 - `updates`, and the Cancel, outside-click, and three-row reset bullets of `hotkeys`: on commit `9dd0d7f`, run `updates-20261204-031242`. Updates ran against the updater stand-in of `set-update`. The real updater was not run.
-- `telemetry`: every bullet, on commit `9edd7f0`, run `telemetry-20261204-161551`, built without a PostHog key. The real send and a multi-day backfill were not driven. See its Gotchas.
+- `telemetry`: the recipe changed after commit `9edd7f0` and has not been re-run yet. The earlier recipe ran every bullet on that commit, run `telemetry-20261204-161551`, built without a PostHog key. The real send and a multi-day backfill were not driven. See its Gotchas.
 - `history`: Configure through Proof, run `default-20261130-031023`; one failed row became Ready to copy, clipboard fingerprint unchanged, no new session. That historical run removed audio; the current contract retains it.
 - `shell`: all three themes pinned, hidden, and peeking; keyboard peek, Escape, persistence after reload, retained Prompt draft, chart hover, Advanced filters, and request dialog. Verified on `4ed72e2`, run `shell-smoke-20261201-033430`. The pure chrome test checked the Windows and Linux caption options. No native Windows or Linux window was opened.
