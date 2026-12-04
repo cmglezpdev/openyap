@@ -8,17 +8,18 @@ The tray toggles recording, shows recording or processing status, opens pages, a
 - `tray-status` shows a disabled line under the toggle: `Recording…` while recording, otherwise the processing step, such as `Transcribing…`. There is no status line when idle. The tray keeps its literal ellipsis; the pill uses three bouncing dots beside the same words.
 - `tray-pages` opens Analytics, History, Settings, or the last main-window page. Start Dictation with no Transcription model opens Speech to text instead.
 - `tray-close` reopens a hidden window while the pill stays available.
+- `tray-groups` separates the menu into three groups: dictation (toggle and status), pages (Analytics, History, Settings…), and the app (Open or Hide OpenYap, Quit OpenYap).
 
 ## How to get to it (user POV)
 
-- Click the OpenYap icon in the macOS menu bar. The menu lists Start Dictation or Stop Dictation, Analytics, History, Settings…, Open OpenYap, and Quit OpenYap.
+- Click the OpenYap icon in the macOS menu bar. The menu lists Start Dictation or Stop Dictation, a separator, Analytics, History, Settings…, a separator, Open OpenYap, and Quit OpenYap.
 - Close the main window and reopen it through the tray or Dock icon.
 
 ## Driving it with control-openyap
 
 Preconditions: Build, `$C launch`, `$C doctor`, and `$C configure-models`.
 
-- **Prime capture.** Start recording from the pill, then `$C tray`. It lists `toggle` as Stop Dictation, a disabled `status` item Recording…, then `analytics`, `history`, `settings`, `open`, and `quit`. The driver captures menu rebuilds at Electron's boundary.
+- **Prime capture.** Start recording from the pill, then `$C tray`. It lists `toggle` as Stop Dictation, a disabled `status` item Recording…, a `separator`, then `analytics`, `history`, `settings`, a `separator`, `open`, and `quit`. Each item reports its `type`, `normal` or `separator`. The driver captures menu rebuilds at Electron's boundary.
 - **Cancel.** Run `$C click --window pill --role button --name "Cancel recording"` and `$C tray`. Toggle becomes Start Dictation and the status item is gone.
 - **Navigate.** Run `$C tray --id analytics` and `$C wait --role heading --name Analytics`, `$C tray --id history` and `$C wait --role heading --name History`. Then `$C tray --id settings` and `$C wait --role heading --name Settings`.
 - **Reopen.** Run `$C close-window`, `$C windows`, `$C tray --id open`, and `$C windows`. The main window goes from `visible: false` to `visible: true`, and `$C attr --role link --name Settings --attr aria-current` returns `page`: the page is the same.
