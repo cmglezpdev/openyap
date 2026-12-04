@@ -1,6 +1,6 @@
-import { readFile, rename } from 'node:fs/promises'
+import { copyFile, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { parseSettings, settingsSchema } from '@shared/settings'
+import { salvageSettings, settingsSchema } from '@shared/settings'
 import type { Settings } from '@shared/settings'
 import { atomicWrite } from './atomic-write'
 
@@ -8,28 +8,34 @@ export type SettingsStore = Awaited<ReturnType<typeof createSettingsStore>>
 
 export async function createSettingsStore(directory: string) {
   const contents = await readFile(join(directory, 'settings.json'), 'utf8').catch(() => null)
-  let current = parseSettings(contents ?? '')
-  let loadedFromFile = false
+  let recovered = salvageSettings({})
 
-  try {
-    loadedFromFile = contents !== null && settingsSchema.safeParse(JSON.parse(contents)).success
-  } catch {
-    loadedFromFile = false
+  if (contents !== null) {
+    let value: unknown
+
+    try {
+      value = JSON.parse(contents)
+    } catch {
+      value = null
+    }
+
+    recovered = salvageSettings(value)
+
+    if (recovered.dropped.length > 0) {
+      const backup = `settings.invalid-${Date.now()}-${crypto.randomUUID()}.json`
+
+      await copyFile(join(directory, 'settings.json'), join(directory, backup))
+      await atomicWrite(directory, 'settings.json', JSON.stringify(recovered.settings))
+      console.warn('Recovered settings; dropped paths:', recovered.dropped, 'Backup:', backup)
+    }
   }
 
-  if (contents !== null && !loadedFromFile) {
-    await rename(
-      join(directory, 'settings.json'),
-      join(directory, `settings.invalid-${Date.now()}-${crypto.randomUUID()}.json`),
-    )
-  }
-
+  let current = recovered.settings
   let writes = Promise.resolve()
   const listeners = new Set<(settings: Settings) => void>()
 
   return {
     get: (): Settings => structuredClone(current),
-    loadedFromFile: (): boolean => loadedFromFile,
     update(patch: Partial<Settings> | ((current: Settings) => Partial<Settings>)): Promise<void> {
       writes = writes
         .catch(() => {})

@@ -7,6 +7,103 @@ import { createSettingsStore } from './settings'
 
 const defaults = settingsSchema.parse({})
 
+const customSettings = settingsSchema.parse({
+  pillPosition: 'right',
+  hideIdlePill: true,
+  models: {
+    transcription: {
+      provider: 'gateway',
+      baseUrl: null,
+      keyRef: crypto.randomUUID(),
+      model: 'openai/whisper-1',
+    },
+    cleanup: {
+      provider: 'gateway',
+      baseUrl: null,
+      keyRef: crypto.randomUUID(),
+      model: 'openai/gpt-4.1-mini',
+    },
+  },
+  cleanupPrompt: 'Keep my wording.',
+  dictionary: ['OpenYap', 'CMG'],
+  hotkeys: {
+    toggle: { kind: 'chord', keyCode: 0, modifiers: ['command'] },
+    hold: { kind: 'modifier', keyCode: 60 },
+    cancel: null,
+  },
+  recordingSound: 'chime',
+  pauseMedia: false,
+  theme: 'noise',
+  sidebarOpen: false,
+})
+
+test.each([
+  {
+    name: 'a newer version with unknown nested and top-level keys',
+    contents: JSON.stringify({
+      ...customSettings,
+      hotkeys: { ...customSettings.hotkeys, future: true },
+      future: { enabled: true },
+    }),
+    expected: customSettings,
+  },
+  {
+    name: 'one invalid recording sound',
+    contents: JSON.stringify({ ...customSettings, recordingSound: 'nope' }),
+    expected: { ...customSettings, recordingSound: defaults.recordingSound },
+  },
+  {
+    name: 'an invalid required toggle shortcut',
+    contents: JSON.stringify({
+      ...customSettings,
+      hotkeys: { ...customSettings.hotkeys, toggle: 'invalid' },
+    }),
+    expected: { ...customSettings, hotkeys: defaults.hotkeys },
+  },
+  {
+    name: 'unparsable JSON',
+    contents: '{broken json',
+    expected: defaults,
+  },
+])('salvages $name and backs up the original only once', async ({ contents, expected }) => {
+  const directory = await mkdtemp(join(tmpdir(), 'openyap-settings-'))
+
+  try {
+    await writeFile(join(directory, 'settings.json'), contents)
+
+    const store = await createSettingsStore(directory)
+
+    expect(store.get()).toEqual(expected)
+
+    const files = (await readdir(directory)).sort()
+
+    expect(files).toHaveLength(2)
+    expect(files).toContain('settings.json')
+
+    for (const backup of files.filter((name) => name !== 'settings.json')) {
+      expect(backup).toMatch(/^settings\.invalid-\d+-[\da-f-]+\.json$/)
+      expect(await readFile(join(directory, backup))).toEqual(Buffer.from(contents))
+    }
+
+    expect(JSON.parse(await readFile(join(directory, 'settings.json'), 'utf8'))).toEqual(expected)
+    expect((await createSettingsStore(directory)).get()).toEqual(expected)
+    expect((await readdir(directory)).sort()).toEqual(files)
+  } finally {
+    await rm(directory, { recursive: true, force: true })
+  }
+})
+
+test('missing settings use defaults without creating a file or backup', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'openyap-settings-'))
+
+  try {
+    expect((await createSettingsStore(directory)).get()).toEqual(defaults)
+    expect(await readdir(directory)).toEqual([])
+  } finally {
+    await rm(directory, { recursive: true, force: true })
+  }
+})
+
 test('existing settings with only pillPosition keep their position and receive new defaults', () => {
   expect(parseSettings('{"pillPosition":{"x":-900,"y":120}}')).toEqual({
     ...defaults,
@@ -168,8 +265,6 @@ test.each([{}, { pillPosition: null }, { pillPosition: { x: -900, y: 120 } }])(
       )
 
       const store = await createSettingsStore(directory)
-
-      expect(store.loadedFromFile()).toBe(true)
 
       expect(store.get()).toMatchObject({
         pillPosition: legacy.pillPosition ?? 'center',

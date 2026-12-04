@@ -101,9 +101,64 @@ export type ModelRole = z.infer<typeof modelRole>
 export type ModelConfig = z.infer<typeof modelConfig>
 export type Settings = z.infer<typeof settingsSchema>
 
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    (Object.getPrototypeOf(value) === Object.prototype || Object.getPrototypeOf(value) === null)
+  )
+}
+
+function salvageObject(
+  value: Record<string, unknown>,
+  schema: z.ZodObject<Record<string, z.ZodType>>,
+  path: string,
+  dropped: string[],
+): Record<string, unknown> {
+  const result: Record<string, unknown> = {}
+
+  for (const [key, original] of Object.entries(value)) {
+    const fieldPath = path ? `${path}.${key}` : key
+    const field = schema.shape[key]
+
+    if (!Object.hasOwn(schema.shape, key) || field === undefined) {
+      dropped.push(fieldPath)
+      continue
+    }
+
+    let inner: unknown = field
+
+    while (inner instanceof z.ZodDefault) inner = inner.unwrap()
+
+    const candidate =
+      inner instanceof z.ZodObject && isPlainObject(original)
+        ? salvageObject(original, inner, fieldPath, dropped)
+        : original
+
+    if (field.safeParse(candidate).success) {
+      result[key] = candidate
+    } else {
+      dropped.push(fieldPath)
+    }
+  }
+
+  return result
+}
+
+export function salvageSettings(value: unknown): { settings: Settings; dropped: string[] } {
+  if (!isPlainObject(value)) {
+    return { settings: settingsSchema.parse({}), dropped: ['(file)'] }
+  }
+
+  const dropped: string[] = []
+  const result = salvageObject(value, settingsSchema, '', dropped)
+
+  return { settings: settingsSchema.parse(result), dropped }
+}
+
 export function parseSettings(contents: string): Settings {
   try {
-    return settingsSchema.parse(JSON.parse(contents))
+    return salvageSettings(JSON.parse(contents)).settings
   } catch {
     return settingsSchema.parse({})
   }

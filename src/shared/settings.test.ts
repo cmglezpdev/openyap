@@ -1,6 +1,65 @@
 import { expect, test } from 'vitest'
-import { baseUrl, parseSettings, settingsSchema } from './settings'
+import { baseUrl, parseSettings, salvageSettings, settingsSchema } from './settings'
 import { requests } from './app-ipc'
+
+test('salvage reports unknown nested keys and resets only invalid leaves', () => {
+  const defaults = settingsSchema.parse({})
+  const hotkeys = { ...defaults.hotkeys, toggle: null, cancel: 'invalid', future: true }
+
+  const recovered = salvageSettings({
+    models: { transcription: { provider: 'future' }, cleanup: null, future: true },
+    hotkeys,
+    recordingSound: 'nope',
+    dictionary: ['keep me'],
+    future: true,
+  })
+
+  expect(recovered).toEqual({
+    settings: {
+      ...defaults,
+      hotkeys: { ...defaults.hotkeys, toggle: null },
+      dictionary: ['keep me'],
+    },
+    dropped: [
+      'models.transcription',
+      'models.future',
+      'hotkeys.cancel',
+      'hotkeys.future',
+      'recordingSound',
+      'future',
+    ],
+  })
+})
+
+test('salvage reports a whole nested object when a required leaf cannot be recovered', () => {
+  const defaults = settingsSchema.parse({})
+
+  expect(
+    salvageSettings({
+      hotkeys: { ...defaults.hotkeys, toggle: 'invalid', hold: null },
+      recordingSound: 'chime',
+    }),
+  ).toEqual({
+    settings: { ...defaults, recordingSound: 'chime' },
+    dropped: ['hotkeys.toggle', 'hotkeys'],
+  })
+})
+
+test.each([null, [], 'settings', 42, false])('salvage resets a non-object file: %j', (value) => {
+  expect(salvageSettings(value)).toEqual({
+    settings: settingsSchema.parse({}),
+    dropped: ['(file)'],
+  })
+})
+
+test('salvage validates preprocessed positions as a whole and keeps valid siblings', () => {
+  expect(salvageSettings({ pillPosition: { x: 3 }, hideIdlePill: true })).toEqual({
+    settings: { ...settingsSchema.parse({}), hideIdlePill: true },
+    dropped: ['pillPosition'],
+  })
+
+  expect(salvageSettings({ pillPosition: null }).dropped).toEqual([])
+})
 
 test('new and legacy settings default to Felt while saved sound choices survive parsing', () => {
   expect(settingsSchema.parse({}).recordingSound).toBe('felt')
