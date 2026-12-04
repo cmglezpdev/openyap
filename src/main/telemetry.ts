@@ -4,7 +4,7 @@ import { telemetryBatch, telemetryEvent } from '@shared/telemetry'
 import type { TelemetryBatch } from '@shared/telemetry'
 import type { SettingsStore } from './storage/settings'
 
-const POSTHOG_KEY = 'phc_REPLACE_ME'
+const POSTHOG_KEY = 'phc_YztSLms5xPtTY0IrAEncqKOHMm69SB4R50vDVcySyK6'
 
 const usageGroup = telemetryEvent.shape.properties
   .pick({
