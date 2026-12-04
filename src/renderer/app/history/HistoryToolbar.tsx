@@ -3,6 +3,7 @@ import { HardDrive, ListFilter, Search, Trash2, X } from 'lucide-react'
 import { toast } from 'sonner'
 import type { HistoryQuery } from '@shared/history'
 import type { RequestOutput } from '@shared/app-ipc'
+import { CountUp } from '@/components/motion'
 import { StickyBar } from '@/components/page'
 import { Badge } from '@/components/ui/badge'
 import { Chip } from '@/components/ui/chip'
@@ -63,28 +64,6 @@ type Props = {
 function Storage({ storage, loaded, refresh }: Pick<Props, 'storage' | 'loaded' | 'refresh'>) {
   const [open, setOpen] = useState(false)
   const [confirm, setConfirm] = useState(false)
-  const [shownBytes, setShownBytes] = useState(storage.bytes)
-  const shown = useRef(shownBytes)
-
-  useEffect(() => {
-    const from = shown.current
-    const start = performance.now()
-    let frame = 0
-
-    function animate(now: number) {
-      const t = matchMedia('(prefers-reduced-motion: reduce)').matches
-        ? 1
-        : Math.min(1, (now - start) / 500)
-
-      shown.current = from + (storage.bytes - from) * (1 - (1 - t) ** 3)
-      setShownBytes(shown.current)
-      if (t < 1) frame = requestAnimationFrame(animate)
-    }
-
-    frame = requestAnimationFrame(animate)
-
-    return () => cancelAnimationFrame(frame)
-  }, [storage.bytes])
 
   async function remove() {
     if (await historyAction(() => window.openyapApp.deleteHistoryAudio())) {
@@ -102,15 +81,19 @@ function Storage({ storage, loaded, refresh }: Pick<Props, 'storage' | 'loaded' 
           }
         >
           <HardDrive />
-          {loaded ? (
-            <span className="tabular-nums">{formatBytes(shownBytes)}</span>
-          ) : (
-            <Skeleton className="h-3 w-12" />
-          )}
+          <CountUp
+            value={storage.bytes}
+            format={formatBytes}
+            duration={500}
+            fromZero={false}
+            className={loaded ? undefined : 'hidden'}
+          />
+          {!loaded && <Skeleton className="h-3 w-12" />}
         </PopoverTrigger>
         <PopoverContent align="end" aria-label="Audio storage">
           <PopoverTitle className="flex justify-between">
-            Audio files <span className="tabular-nums">{formatBytes(shownBytes)}</span>
+            Audio files{' '}
+            <CountUp value={storage.bytes} format={formatBytes} duration={500} fromZero={false} />
           </PopoverTitle>
           <PopoverDescription>
             {storage.files
