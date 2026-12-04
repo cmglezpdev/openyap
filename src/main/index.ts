@@ -140,7 +140,8 @@ void app.whenReady().then(async () => {
   history.subscribe(historyChanged)
   actions.subscribe(historyChanged)
 
-  if (!loginItem.openedAtLogin()) main.open()
+  if (loginItem.openedAtLogin()) updater.checkForUpdate()
+  else main.open()
 
   app.on('activate', () => {
     main.open()
