@@ -80,3 +80,34 @@ test('failed settings saves show a toast and retain the saved theme, sound and m
     await cleanup(app, userData)
   }
 })
+
+test('open at login starts off, saves outside settings.json, and rereads macOS on focus', async () => {
+  const userData = await temporaryUserData()
+  const app = await launch(userData)
+
+  try {
+    const page = await windowByTitle(app, 'OpenYap')
+
+    await navigate(page, 'Settings')
+
+    const openAtLogin = page.getByRole('switch', { name: 'Open at login' })
+
+    await expect(openAtLogin).not.toBeChecked()
+    await openAtLogin.click()
+    await expect(openAtLogin).toBeChecked()
+    await page.reload()
+    await expect(openAtLogin).toBeChecked()
+
+    // The user turns OpenYap off in System Settings while the window shows the switch on.
+    await page.evaluate(() => window.openyapApp.saveOpenAtLogin({ openAtLogin: false }))
+    await expect(openAtLogin).toBeChecked()
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+    await expect(openAtLogin).not.toBeChecked()
+
+    expect(JSON.parse(await readFile(join(userData, 'settings.json'), 'utf8'))).not.toHaveProperty(
+      'openAtLogin',
+    )
+  } finally {
+    await cleanup(app, userData)
+  }
+})
