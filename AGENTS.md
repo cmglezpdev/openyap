@@ -25,6 +25,14 @@ Project skills live in `.agents/skills/<name>/`, where Codex reads them. `.claud
 
 Run `pnpm lint`, `pnpm typecheck` and `pnpm test` before you commit. To prove a UI change in the running app, use the `verify-openyap` skill.
 
+## Where a test goes
+
+CI must stay under 3 minutes, so each check lives in the cheapest place that can prove it.
+
+- Logic goes in vitest (`pnpm test`): reducers, storage, parsing, provider calls, IPC handlers. Prefer a test that joins several modules, such as `src/main/pipeline.test.ts`, over one per function. Not every function needs a test.
+- `tests/e2e` launches the built app and holds only what nothing else can prove: the app starts and quits, its Content Security Policy and permission handlers hold, a first run reaches a delivered dictation, overlapping dictations arrive in order, a failed dictation survives a restart, and the Swift helper speaks its protocol. Do not add a test there for a page, a setting, how something is drawn, focus, or the clipboard.
+- What a user does in the app is checked by driving it with the `verify-openyap` skill, which has one recipe per feature in `.agents/skills/verify-openyap/features/`. A new or changed feature gets its recipe added or updated there, not a new e2e test.
+
 ## Linear
 
 When a PR finishes a Linear issue, add `Closes CMG-XX` on its own line in the PR description, one line per issue. For partial work, write `Refs CMG-XX`, the form the commit history already uses, in the PR description and in commit bodies. Linear links the PR without moving the issue when it merges.
