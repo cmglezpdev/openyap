@@ -1,0 +1,209 @@
+@layer theme, base, components, utilities;
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/utilities.css' layer(utilities);
+/* ---------- App tokens, copied from src/renderer/app/globals.css (dark, gradient theme) ---------- */
+:root {
+  --success: oklch(0.8 0.15 158);
+  --raw: oklch(0.79 0.13 75);
+  --raw-surface: color-mix(in oklab, var(--raw) 6%, var(--surface));
+  --surface: color-mix(in oklab, var(--foreground) 4%, var(--card));
+  color-scheme: dark;
+  --radius: 0.625rem;
+  --foreground: oklch(0.985 0 0);
+  --card-foreground: oklch(0.985 0 0);
+  --popover-foreground: oklch(0.985 0 0);
+  --primary: oklch(0.922 0 0);
+  --primary-foreground: oklch(0.205 0 0);
+  --secondary: oklch(0.269 0 0);
+  --secondary-foreground: oklch(0.985 0 0);
+  --muted: oklch(0.269 0 0);
+  --muted-foreground: oklch(0.708 0 0);
+  --accent: oklch(0.269 0 0);
+  --accent-foreground: oklch(0.985 0 0);
+  --destructive: oklch(0.704 0.191 22.216);
+  --update: #0a84ff;
+  --border: oklch(1 0 0 / 10%);
+  --input: oklch(1 0 0 / 15%);
+  --ring: oklch(0.556 0 0);
+  --chart-1: oklch(0.87 0 0);
+  --chart-2: oklch(0.708 0 0);
+  --chart-3: oklch(0.556 0 0);
+  --chart-4: oklch(0.439 0 0);
+  --chart-5: oklch(0.371 0 0);
+  --sidebar-foreground: oklch(0.985 0 0);
+  --sidebar-ring: oklch(0.556 0 0);
+  /* [data-theme='gradient'] */
+  --background: #151515;
+  --window-background: radial-gradient(85% 95% at 0% 0%, #292929 0%, #191919 42%, #0c0c0c 100%);
+  --card: #161616;
+  --popover: #202020;
+  --sidebar-accent: oklch(1 0 0 / 5%);
+  --selected: oklch(1 0 0 / 9%);
+  --edge-hint: oklch(1 0 0 / 28%);
+  --shell-shadow: oklch(0 0 0 / 25%);
+  --floating-shadow: oklch(0 0 0 / 60%);
+  --out: cubic-bezier(0.16, 1, 0.3, 1);
+  --spring-soft: linear(
+    0,
+    0.12 5%,
+    0.4 12%,
+    0.78 23%,
+    0.98 35%,
+    1.045 46%,
+    1.025 60%,
+    0.997 78%,
+    1
+  );
+  --spring: linear(
+    0,
+    0.009,
+    0.035 2.1%,
+    0.141 4.4%,
+    0.723 12.9%,
+    0.938 16.7%,
+    1.017,
+    1.077,
+    1.121,
+    1.149 24.3%,
+    1.159,
+    1.163,
+    1.161,
+    1.154 29.9%,
+    1.129 32.8%,
+    1.051 39.6%,
+    1.017 43.1%,
+    0.991,
+    0.977 51%,
+    0.974 53.8%,
+    0.975 57.1%,
+    0.997 69.8%,
+    1.003 76.9%,
+    1.004 83.8%,
+    1
+  );
+  --shadow-window: 0 0 0 1px var(--border), 0 8px 24px var(--shell-shadow);
+  --shadow-floating: 0 0 0 1px var(--border), 0 18px 44px var(--floating-shadow);
+  --shadow-tooltip: 0 0 0 1px var(--border), 0 4px 12px var(--shell-shadow);
+  --shadow-lift: 0 10px 22px -12px var(--floating-shadow);
+  --shadow-popover:
+    0 0 0 1px color-mix(in oklab, var(--foreground) 10%, transparent),
+    0 4px 6px -1px rgb(0 0 0 / 10%), 0 14px 32px -8px var(--floating-shadow);
+  --shadow-dialog:
+    0 0 0 1px color-mix(in oklab, var(--foreground) 10%, transparent),
+    0 24px 60px var(--floating-shadow);
+  --shadow-scrolled: 0 1px var(--border), 0 10px 18px -12px var(--floating-shadow);
+
+  /* ---------- Website tokens, built on the app tokens ---------- */
+  --page: #0a0a0a;
+  --page-raised: #101010;
+  --rule: oklch(1 0 0 / 7%);
+  --dim: oklch(0.56 0 0);
+  --brand: #c6f432; /* the mark in resources/icon.svg, used only for the logo */
+  --claude: #d97757;
+  --desktop: radial-gradient(120% 90% at 18% 0%, #2a2a2a 0%, #151515 45%, #080808 100%);
+  --mono: ui-monospace, 'SF Mono', SFMono-Regular, Menlo, monospace;
+  --sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+html {
+  background: var(--page);
+  color: var(--foreground);
+  scroll-behavior: smooth;
+}
+body {
+  margin: 0;
+  font: 15px/1.55 var(--sans);
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+  background: var(--page);
+}
+@layer base {
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
+}
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+svg.i {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex-shrink: 0;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+:root {
+  --card-glow: radial-gradient(120% 140% at 0% 0%, #1b1b1b 0%, #111 45%, #0b0b0b 100%);
+}
+
+@theme inline {
+  --color-success: var(--success);
+  --color-raw: var(--raw);
+  --color-raw-surface: var(--raw-surface);
+  --color-surface: var(--surface);
+  --color-foreground: var(--foreground);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-update: var(--update);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-background: var(--background);
+  --color-card: var(--card);
+  --color-popover: var(--popover);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-selected: var(--selected);
+  --color-edge-hint: var(--edge-hint);
+  --color-shell-shadow: var(--shell-shadow);
+  --color-floating-shadow: var(--floating-shadow);
+  --color-page: var(--page);
+  --color-page-raised: var(--page-raised);
+  --color-rule: var(--rule);
+  --color-dim: var(--dim);
+  --color-brand: var(--brand);
+  --color-claude: var(--claude);
+  --font-sans: var(--sans);
+  --font-mono: var(--mono);
+}
+
+@source not inline("outline hidden inline");
+
+@custom-variant compact (@media (max-width: 1180px));
+@custom-variant narrow (@media (max-width: 900px));

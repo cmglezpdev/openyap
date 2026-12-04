@@ -1,0 +1,213 @@
+/* ---------- The pill (src/renderer/pill/pill.css) ---------- */
+.pill {
+  position: absolute;
+  bottom: 18px;
+  left: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  translate: -50% 0;
+  transform-origin: 50% 100%;
+  transition:
+    left 520ms var(--spring),
+    opacity 160ms ease-out,
+    transform 520ms var(--spring);
+}
+.pill.hidden {
+  opacity: 0;
+  transform: translateY(6px) scale(0.94);
+  transition:
+    left 520ms var(--spring),
+    opacity 160ms ease-out,
+    transform 160ms ease-out;
+}
+.capsule {
+  position: relative;
+  flex-shrink: 0;
+  width: 104px;
+  height: 30px;
+  overflow: hidden;
+  border: 1px solid #ffffff24;
+  border-radius: 40px;
+  background: #0b0b0b;
+  color: #ededed;
+  box-shadow:
+    0 2px 8px #00000066,
+    inset 0 1px 0 #ffffff12;
+  font: 500 13px var(--sans);
+  transition:
+    width 520ms var(--spring),
+    height 520ms var(--spring),
+    transform 160ms var(--out),
+    border-color 200ms;
+}
+.cc {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 0 4px;
+  opacity: 0;
+  visibility: hidden;
+  transform: scale(0.82);
+  transition:
+    opacity 110ms ease,
+    transform 110ms ease,
+    visibility 0s linear 110ms;
+}
+.cc.on {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  transition:
+    opacity 160ms ease 90ms,
+    transform 480ms var(--spring) 90ms,
+    visibility 0s;
+}
+.cc.idle {
+  justify-content: center;
+}
+.idle-dots {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}
+.idle-dots i {
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: #6f6f6f;
+}
+.ctl {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 5px;
+  border-radius: 50%;
+  background: #2a2a2a;
+  color: #ededed;
+  flex-shrink: 0;
+  transform: scale(0.3);
+  transition: transform 200ms ease;
+}
+.cc.on .ctl {
+  transform: none;
+  transition: transform 520ms var(--spring) 140ms;
+}
+.cc.on .ctl:last-child {
+  transition: transform 520ms var(--spring) 200ms;
+}
+.ctl svg {
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.abars {
+  height: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+}
+.abars i {
+  display: block;
+  width: 3px;
+  height: 18px;
+  border-radius: 3px;
+  background: #f2f2f2;
+  transform: scaleY(0.16);
+}
+.cc.proc {
+  justify-content: center;
+  padding: 0 13px;
+}
+.pstat {
+  width: 100%;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 2.5px;
+}
+.plabel {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  color: transparent;
+  background: linear-gradient(90deg, #7d7d7d 0%, #7d7d7d 35%, #fff 50%, #7d7d7d 65%, #7d7d7d 100%) 0
+    0 / 250% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  animation: shimmer 1.6s linear infinite;
+}
+.plabel span {
+  animation: letter-in 100ms var(--out) both;
+  animation-delay: calc(var(--i) * 25ms);
+}
+.working {
+  display: flex;
+  gap: 3px;
+  flex-shrink: 0;
+}
+.working i {
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: #a8a8a8;
+  animation: bounce 900ms var(--out) infinite alternate;
+}
+.working i:nth-child(2) {
+  animation-delay: 120ms;
+}
+.working i:nth-child(3) {
+  animation-delay: 240ms;
+}
+.pnotice {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  width: 320px;
+  padding: 8px 12px 8px 10px;
+  border: 1px solid #ffffff24;
+  border-radius: 14px;
+  background: #0b0b0b;
+  color: #e6e6e6;
+  box-shadow: 0 2px 8px #00000066;
+  font: 500 12px/16px var(--sans);
+  transform-origin: 50% 100%;
+}
+.pnotice[hidden] {
+  display: none;
+}
+.pnotice.in {
+  animation: notice-in 520ms var(--spring);
+}
+.pnotice svg {
+  flex-shrink: 0;
+  width: 14px;
+  height: 14px;
+  margin-top: 1px;
+  fill: none;
+  stroke: #d0d0d0;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+}
+.pnotice p {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pnotice .more {
+  flex-shrink: 0;
+  color: #8a8a8a;
+  font-size: 11px;
+}

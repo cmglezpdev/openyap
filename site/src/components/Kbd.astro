@@ -1,0 +1,21 @@
+---
+interface Props {
+  variant?: 'flat' | 'raised' | 'shortcut'
+  class?: string
+}
+
+const { variant = 'shortcut', class: className } = Astro.props
+---
+
+<span
+  class:list={[
+    variant === 'raised'
+      ? 'keycap'
+      : variant === 'flat'
+        ? 'kbd'
+        : 'inline-flex items-center justify-center h-[22px] min-w-5 px-1 rounded-[6px] bg-secondary text-foreground [font:500_13px_var(--sans)] align-[1px]',
+    className,
+  ]}
+>
+  <slot />
+</span>

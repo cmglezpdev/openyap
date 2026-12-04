@@ -1,0 +1,75 @@
+---
+import Chapter from './Chapter.astro'
+import { copy } from '../data/stats'
+import Kicker from './Kicker.astro'
+---
+
+<section id="inside" aria-label="Inside the app">
+  <div class="wrap section-h [&>*]:max-w-[640px] max-w-[1360px] mx-auto px-10 narrow:px-4 pt-[120px] pb-2 narrow:pt-[72px]">
+    <Kicker>Inside the app</Kicker>
+    <h2 class="mt-[10px] mb-3 text-[38px] leading-[1.08] font-semibold tracking-[-0.035em] narrow:text-[30px]">
+      One window for everything you said.
+    </h2>
+  </div>
+  <div class="wrap story max-w-[1360px] mx-auto px-10 narrow:px-4 grid grid-cols-[minmax(0,380px)_minmax(0,1fr)] gap-14 compact:grid-cols-[minmax(0,330px)_minmax(0,1fr)] compact:gap-10 narrow:grid-cols-[minmax(0,1fr)]">
+    <div class="chapters" id="chapters">
+      <Chapter film="pill" number="01 · The pill" title="Press ⌥D, talk, and it pastes.">
+        <p class="mt-0 mb-[22px] text-[15.5px] leading-[1.6] text-muted-foreground [text-wrap:pretty]">
+          A small pill sits at the bottom of your screen. It records, transcribes, cleans up and
+          pastes at your cursor. Every dictation lands in History, with the raw transcript one click
+          away.
+        </p>
+      </Chapter>
+      <Chapter
+        film="analytics"
+        number="02 · Analytics"
+        title="See how much you talk, and what it costs."
+        long
+      >
+        <p class="mt-0 mb-[22px] text-[15.5px] leading-[1.6] text-muted-foreground [text-wrap:pretty]">
+          Words, audio, requests and cost for every day, read from the requests on your Mac.{' '}
+          {copy.analyticsSince}
+        </p>
+      </Chapter>
+      <Chapter film="dictionary" number="03 · Dictionary" title="Teach it your words once.">
+        <p class="mt-0 mb-[22px] text-[15.5px] leading-[1.6] text-muted-foreground [text-wrap:pretty]">
+          Add the names and products you say. Cleanup spells them your way every time, so “super
+          base” pastes as Supabase.
+        </p>
+      </Chapter>
+      <Chapter
+        film="history"
+        number="04 · History"
+        title="A failed request doesn't lose what you said."
+      >
+        <p class="mt-0 mb-[22px] text-[15.5px] leading-[1.6] text-muted-foreground [text-wrap:pretty]">
+          OpenYap keeps the audio. When the provider fails, retry from History and copy the text. It
+          never pastes on its own later.
+        </p>
+      </Chapter>
+      <Chapter
+        film="models"
+        number="05 · Your key, your models"
+        title="Pay the provider, not a subscription."
+      >
+        <p class="mt-0 mb-[22px] text-[15.5px] leading-[1.6] text-muted-foreground [text-wrap:pretty]">
+          Add a Vercel AI Gateway key or any OpenAI-compatible server. Pick the speech model and the
+          cleanup model. The author pays about <b id="per-day">{copy.centsPerDay}</b> a day.
+        </p>
+      </Chapter>
+      <Chapter film="settings" number="06 · Settings" title="Make it fit how you work.">
+        <p class="mt-0 mb-[22px] text-[15.5px] leading-[1.6] text-muted-foreground [text-wrap:pretty]">
+          Toggle with ⌥D or hold the right Option key. Put the pill left, center or right, or hide
+          it until you talk. Window titles name your projects, and updates install from the app.
+        </p>
+      </Chapter>
+    </div>
+    <div class="stage-col" aria-hidden="true">
+      <div class="stage-sticky">
+        <div class="stage-box">
+          <div class="fit" data-w="1024" data-h="736" id="stage-fit"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>

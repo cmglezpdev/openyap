@@ -22,6 +22,7 @@ jobs:
     outputs:
       check: ${{ steps.scope.outputs.check }}
       e2e: ${{ steps.scope.outputs.e2e }}
+      site: ${{ steps.scope.outputs.site }}
     steps:
       - uses: actions/checkout@v7.0.1
         with:
@@ -40,23 +41,30 @@ jobs:
           files=$(git -c core.quotePath=false diff --name-only --no-renames "$base" HEAD)
           check=false
           e2e=false
-          # Only list a path here when the job it skips never reads it. Anything unlisted runs both.
+          site=false
+          # Only list a path here when the jobs it skips never read it. Anything unlisted runs every job.
           while IFS= read -r file; do
             case "$file" in
               '' | *.md | LICENSE | docs/evidence/* | docs/prototypes/*) ;;
               native/*) e2e=true ;;
-              .github/workflows/ci.yml | scripts/build-helper.mjs) check=true e2e=true ;;
-              src/*.test.ts | src/*.test.tsx | vitest.config.ts) check=true ;;
+              .github/workflows/ci.yml) check=true e2e=true site=true ;;
+              scripts/build-helper.mjs) check=true e2e=true ;;
+              site/*) site=true ;;
+              vitest.config.ts) check=true site=true ;;
+              src/*.test.ts | src/*.test.tsx) check=true ;;
               .agents/* | .claude/* | .github/* | docs/* | scripts/*) check=true ;;
-              .oxlintrc.json | .prettierrc.json | .prettierignore | .coderabbit.yaml) check=true ;;
+              .oxlintrc.json | .prettierrc.json | .prettierignore) check=true site=true ;;
+              .coderabbit.yaml) check=true ;;
+              src/* | tests/*) check=true e2e=true ;;
               install.sh | electron-builder.yml | release-please-config.json | .release-please-manifest.json) check=true ;;
-              *) check=true e2e=true ;;
+              *) check=true e2e=true site=true ;;
             esac
           done <<< "$files"
           printf '%s\n' "$files"
-          echo "check=$check e2e=$e2e"
+          echo "check=$check e2e=$e2e site=$site"
           echo "check=$check" >> "$GITHUB_OUTPUT"
           echo "e2e=$e2e" >> "$GITHUB_OUTPUT"
+          echo "site=$site" >> "$GITHUB_OUTPUT"
 
   check:
     needs: changes
@@ -76,6 +84,27 @@ jobs:
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm test
+
+  # The landing page in site/. A change there alone runs only this job, not the app's checks.
+  site:
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.site != 'false' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version-file: .node-version
+      - uses: pnpm/action-setup@v6.1.1
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec oxlint site
+      - run: pnpm exec prettier --check site
+      - run: pnpm exec vitest run site
+      - run: pnpm --filter @openyap/site check
+      - run: pnpm --filter @openyap/site build
 
   e2e:
     needs: changes
