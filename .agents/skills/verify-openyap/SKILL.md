@@ -44,6 +44,7 @@ Launch flags:
 - `--raw-text <t>` and `--final-text <t>` set what the fake provider returns for transcription and cleanup. Defaults are `hello open yap` and `Hello OpenYap.`.
 - `--transcription-error <msg>` and `--cleanup-error <msg>` make that provider call fail with HTTP 400.
 - `--provider-delay <ms>` delays every provider POST, which keeps the pill in `Transcribing` long enough to act.
+- `--model-count <n>` returns 2–1000 models from the local provider, for scrolling a model list. The default is 2.
 - `--visible` shows the windows and lets them take focus. Use it only when the user asks to watch.
 - `--instance <name>` names the instance (default `default`). Pass the same flag to every later command.
 
@@ -74,9 +75,11 @@ $C attr --group Toggle --testid toggle-shortcut --attr aria-label
 $C click --window pill --role button --name "Start recording"
 ```
 
+`style --prop <CSS property>`, `rect`, and `animations` accept the same targets. They read computed styles, bounding/client/scroll dimensions and viewport size, or Web Animations timing and keyframes for every matching element. These commands never change the page.
+
 `scroll --dx <px> --dy <px>` sends a mouse wheel at the pointer in the selected window. Hover a control in the scroll container first.
 
-`wait` accepts `--state visible|hidden`, `--count`, `--has-text`, `--text-is`, `--value-is`, `--attr-is name=value`, `--enabled`, `--disabled`, `--in-viewport` (at least 99% inside the window, so a smooth scroll has ended; sub-pixel layout keeps a fully shown element just under 100%), and `--timeout <ms>` (default 10000). Use it instead of sleeping.
+`wait` accepts `--state visible|hidden`, `--count`, `--has-text`, `--text-is`, `--value-is`, `--attr-is name=value`, `--style-is property=value`, `--enabled`, `--disabled`, `--in-viewport` (at least 99% inside the window, so a smooth scroll has ended; sub-pixel layout keeps a fully shown element just under 100%), and `--timeout <ms>` (default 10000). Use it instead of sleeping.
 
 Stable handles in this app:
 

@@ -406,6 +406,48 @@ async function daemon(name, options) {
         value: await locate(await page(a.window), a).getAttribute(a.attr, { timeout: timeout(a) }),
       }
     },
+    async style(a) {
+      if (!a.prop) throw new Error('Give --prop <CSS property>')
+
+      return {
+        values: await locate(await page(a.window), a).evaluateAll(
+          (elements, property) =>
+            elements.map((element) => getComputedStyle(element).getPropertyValue(property)),
+          a.prop,
+        ),
+      }
+    },
+    async rect(a) {
+      return {
+        rects: await locate(await page(a.window), a).evaluateAll((elements) =>
+          elements.map((element) => ({
+            ...element.getBoundingClientRect().toJSON(),
+            clientHeight: element.clientHeight,
+            scrollTop: element.scrollTop,
+            scrollHeight: element.scrollHeight,
+            viewport: { width: innerWidth, height: innerHeight },
+          })),
+        ),
+      }
+    },
+    async animations(a) {
+      return {
+        elements: await locate(await page(a.window), a).evaluateAll((elements) =>
+          elements.map((element) => ({
+            animations: element.getAnimations().map((animation) => ({
+              name:
+                animation instanceof CSSAnimation
+                  ? animation.animationName
+                  : animation.constructor.name,
+              state: animation.playState,
+              currentTime: animation.currentTime,
+              timing: animation.effect?.getTiming(),
+              keyframes: animation.effect?.getKeyframes(),
+            })),
+          })),
+        ),
+      }
+    },
     async count(a) {
       return { count: await locate(await page(a.window), a).count() }
     },
@@ -435,6 +477,22 @@ async function daemon(name, options) {
 
         await expect(target).toHaveAttribute(attribute, rest.join('='), options)
         checked.push(`attr ${attribute}`)
+      }
+      if (a['style-is'] !== undefined) {
+        const [property, ...rest] = a['style-is'].split('=')
+
+        await expect
+          .poll(
+            () =>
+              target.evaluate(
+                (element, property) => getComputedStyle(element).getPropertyValue(property),
+                property,
+              ),
+            options,
+          )
+          .toBe(rest.join('='))
+
+        checked.push(`style ${property}`)
       }
       if (a.enabled) {
         await expect(target).toBeEnabled(options)
@@ -1122,7 +1180,8 @@ const usage = `control-openyap <command> [--instance default] [flags]
   select          --value <option value> | --option-label <label>
   press | keydown | keyup   --key <Playwright key>, sent to --window
   text | count | value | attr --attr <name>
-  wait            [--state visible|hidden] [--count n] [--has-text t] [--text-is t] [--value-is t] [--attr-is name=value] [--enabled] [--disabled] [--in-viewport] [--timeout ms]
+  style --prop <CSS property> | rect | animations   read computed styles, bounds or animations
+  wait            [--state visible|hidden] [--count n] [--has-text t] [--text-is t] [--value-is t] [--attr-is name=value] [--style-is property=value] [--enabled] [--disabled] [--in-viewport] [--timeout ms]
   wait-audio      the pill recorder has an audible fake-microphone signal
   drag            --dx <px> --dy <px>   drag the pill capsule
   shell                              inspect shell bounds, theme, sidebar and chart hover
@@ -1184,6 +1243,19 @@ async function launch(name, args) {
       : '')
 
   const provider = {}
+
+  if (args['model-count']) {
+    const count = Number(args['model-count'])
+
+    if (!Number.isInteger(count) || count < 2 || count > 1000)
+      throw new Error('Use --model-count between 2 and 1000')
+
+    provider.models = [
+      { id: 'whisper-1' },
+      { id: 'cleanup-model', name: 'Cleanup' },
+      ...Array.from({ length: count - 2 }, (_, index) => ({ id: `whisper-fixture-${index}` })),
+    ]
+  }
 
   if (args['provider-delay']) provider.delay = Number(args['provider-delay'])
 
