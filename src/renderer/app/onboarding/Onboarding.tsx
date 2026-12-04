@@ -273,9 +273,7 @@ export function Onboarding({
               </TabsTrigger>
             ))}
           </TabsList>
-          <SetupText>
-            OpenYap sends anonymous usage counts, never text. Turn this off in Settings.
-          </SetupText>
+          <SetupText>OpenYap sends anonymous usage counts, never text.</SetupText>
         </Tabs>
       ) : (
         <div key={step} className="mx-auto max-w-4xl space-y-3 animate-swap">
