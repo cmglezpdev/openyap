@@ -9,7 +9,7 @@ import { keyMatches, restoreClipboard, saveClipboard } from './provider-helpers'
 test('a new user adds an encrypted key, chooses models and keeps their first dictation after reload', async () => {
   const userData = await temporaryUserData()
   const key = 'onboarding-fixture-1234'
-  const server = await providerServer('openai-compatible')
+  const server = await providerServer('openai-compatible', { acceptedKey: key })
   const app = await launch(userData)
   const clipboard = await saveClipboard(app)
   let closed = false
@@ -43,10 +43,20 @@ test('a new user adds an encrypted key, chooses models and keeps their first dic
     await page.getByRole('radio', { name: 'Cleanup, Other, No price listed', exact: true }).click()
     await page.getByRole('button', { name: 'Continue', exact: true }).click()
     await expect(page.getByLabel('Your first dictation')).toBeVisible()
-    await page.getByRole('button', { name: 'Start / stop dictation', exact: true }).click()
 
     const pill = await windowByTitle(app, 'OpenYap Pill')
 
+    const delivered = await pill.evaluateHandle(() => {
+      const ids = new Set<string>()
+
+      window.openyap.onSessions((sessions) => {
+        for (const session of sessions) if (session.state === 'delivered') ids.add(session.id)
+      })
+
+      return ids
+    })
+
+    await page.getByRole('button', { name: 'Start / stop dictation', exact: true }).click()
     await audioAudible(pill)
     await page.getByRole('button', { name: 'Start / stop dictation', exact: true }).click()
 
@@ -55,6 +65,7 @@ test('a new user adds an encrypted key, chooses models and keeps their first dic
         .poll(() => server.requests.filter((request) => request.path === path))
         .toHaveLength(1)
 
+    await expect.poll(() => delivered.evaluate((ids) => ids.size)).toBe(1)
     await expect(pill.locator('[data-session-id]')).toHaveCount(0)
     await page.getByRole('button', { name: 'Skip for now', exact: true }).click()
     await expect(page.getByRole('heading', { name: 'History', exact: true })).toBeVisible()
@@ -86,9 +97,11 @@ test('a new user adds an encrypted key, chooses models and keeps their first dic
     closed = true
     expect(await keyMatches(userData, key)).toEqual([])
   } finally {
-    if (!closed) await restoreClipboard(app, clipboard)
-
-    await cleanup(closed ? undefined : app, userData)
-    await server.close()
+    try {
+      if (!closed) await restoreClipboard(app, clipboard)
+    } finally {
+      await cleanup(closed ? undefined : app, userData)
+      await server.close()
+    }
   }
 })

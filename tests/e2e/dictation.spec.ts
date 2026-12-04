@@ -6,7 +6,7 @@ import { providerServer } from '@main/providers/test-server'
 import { audioAudible, cleanup, launch, temporaryUserData, windowByTitle } from './helpers'
 import { configureCompatible, restoreClipboard, saveClipboard } from './provider-helpers'
 
-test('saving models enables the pill and overlapping dictations keep their audio and text in order', async () => {
+test('saving models enables the pill, and a dictation that finishes first still waits for the one spoken before it', async () => {
   const userData = await temporaryUserData()
 
   const options = {
@@ -36,6 +36,7 @@ test('saving models enables the pill and overlapping dictations keep their audio
       },
     )
 
+    upstream.on('error', () => outgoing.destroy())
     incoming.pipe(upstream)
   })
 
@@ -57,14 +58,20 @@ test('saving models enables the pill and overlapping dictations keep their audio
     await configureCompatible(page, `http://127.0.0.1:${address.port}`, 'dictation-fixture-1234')
     await expect(capsule).toHaveAttribute('aria-disabled', 'false')
 
-    const delivered = await pill.evaluateHandle(() => {
-      const ids = new Set<string>()
+    const seen = await pill.evaluateHandle(() => {
+      const spoken: string[] = []
+      const ready: string[] = []
+      const delivered: string[] = []
 
       window.openyap.onSessions((sessions) => {
-        for (const session of sessions) if (session.state === 'delivered') ids.add(session.id)
+        for (const { id, state } of sessions) {
+          if (!spoken.includes(id)) spoken.push(id)
+          if (state === 'ready' && !ready.includes(id)) ready.push(id)
+          if (state === 'delivered' && !delivered.includes(id)) delivered.push(id)
+        }
       })
 
-      return ids
+      return { spoken, ready, delivered }
     })
 
     const start = pill.getByRole('button', { name: 'Start recording', exact: true })
@@ -82,12 +89,20 @@ test('saving models enables the pill and overlapping dictations keep their audio
     await expect(pill.locator('[data-state="recording"]')).toHaveCount(1)
     await expect(pill.locator('[data-state="transcribing"]')).toHaveCount(1)
     await audioAudible(pill)
-    firstTranscription.resolve()
-    await expect.poll(() => delivered.evaluate((ids) => ids.size)).toBe(1)
-
     options.finalText = 'Second dictation.'
     await confirm.click()
-    await expect.poll(() => delivered.evaluate((ids) => ids.size)).toBe(2)
+
+    // The second dictation is ready while the first still waits for its transcription.
+    await expect.poll(async () => (await seen.jsonValue()).ready).toHaveLength(1)
+
+    const { spoken, ready } = await seen.jsonValue()
+
+    expect(ready).toEqual([spoken[1]])
+    expect((await seen.jsonValue()).delivered).toEqual([])
+    options.finalText = 'First dictation.'
+    firstTranscription.resolve()
+    await expect.poll(async () => (await seen.jsonValue()).delivered).toEqual(spoken)
+    expect(spoken).toHaveLength(2)
 
     for (const path of ['/audio/transcriptions', '/chat/completions'])
       expect(server.requests.filter((request) => request.path === path)).toHaveLength(2)
@@ -107,13 +122,17 @@ test('saving models enables the pill and overlapping dictations keep their audio
     ])
   } finally {
     firstTranscription.resolve()
-    await restoreClipboard(app, clipboard)
-    await cleanup(app, userData)
 
-    await new Promise<void>((resolve, reject) => {
-      proxy.close((error) => (error ? reject(error) : resolve()))
-    })
+    try {
+      await restoreClipboard(app, clipboard)
+    } finally {
+      await cleanup(app, userData)
 
-    await server.close()
+      await new Promise<void>((resolve, reject) => {
+        proxy.close((error) => (error ? reject(error) : resolve()))
+      })
+
+      await server.close()
+    }
   }
 })
