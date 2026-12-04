@@ -1,4 +1,6 @@
 import { useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
+import { reducedMotion } from '@/lib/motion'
 import type { RequestOutput } from '@shared/app-ipc'
 import { defaultCleanupPrompt } from '@shared/settings'
 import type { KeyRef } from '@shared/settings'
@@ -36,6 +38,7 @@ export function useBench({
   const [shownId, setShownId] = useState<number | null>(null)
   const [againstId, setAgainstId] = useState<number | null>(null)
   const [running, setRunning] = useState<Inputs | null>(null)
+  const result = useRef<HTMLDivElement>(null)
   const next = useRef(1)
   const busy = useRef(false)
   const shown = runs.find((run) => run.id === shownId) ?? null
@@ -61,12 +64,21 @@ export function useBench({
       .catch(() => ({ ok: false as const, error: 'Could not run the test' }))
 
     busy.current = false
-    setRunning(null)
-    setRuns((now) => [{ ...inputs, ...reply }, ...now].slice(0, 5))
-    setShownId(inputs.id)
+
+    flushSync(() => {
+      setRunning(null)
+      setRuns((now) => [{ ...inputs, ...reply }, ...now].slice(0, 5))
+      setShownId(inputs.id)
+    })
+
+    result.current?.scrollIntoView({
+      block: 'nearest',
+      behavior: reducedMotion() ? 'auto' : 'smooth',
+    })
   }
 
   return {
+    result,
     text,
     setText,
     runs,

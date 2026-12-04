@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useMemo, useRef } from 'react'
+import { Fragment, useMemo } from 'react'
 import type { ReactNode } from 'react'
 import { ChevronDown, CircleAlert, History, WandSparkles } from 'lucide-react'
 import { Alert, AlertAction, AlertDescription } from '@/components/ui/alert'
@@ -16,7 +16,6 @@ import {
 import { Empty, EmptyDescription, EmptyMedia } from '@/components/ui/empty'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
-import { reducedMotion } from '@/lib/motion'
 import { cn } from '@/lib/utils'
 import { CopyText } from '@/components/copy-text'
 import { diffWords } from './diff'
@@ -191,22 +190,10 @@ function Finished({ run, bench }: { run: Run; bench: Bench }) {
 /** The result of the shown run, as changes from its text or from another run. */
 export function TestResult({ bench }: { bench: Bench }) {
   const { running, shown } = bench
-  const box = useRef<HTMLDivElement>(null)
-  const wasRunning = useRef(false)
-
-  useEffect(() => {
-    if (wasRunning.current && !running)
-      box.current?.scrollIntoView({
-        block: 'nearest',
-        behavior: reducedMotion() ? 'auto' : 'smooth',
-      })
-
-    wasRunning.current = running !== null
-  }, [running])
 
   return (
     <Card
-      ref={box}
+      ref={bench.result}
       size="flush"
       pane
       role="region"
