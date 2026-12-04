@@ -4,7 +4,7 @@ Date: 2026-12-03. Status: decided.
 
 ## Decision
 
-Send anonymous usage totals to PostHog so the owner can see whether other people use OpenYap and publish totals such as hours of audio processed. Sharing is on by default. Settings → About has a switch and a preview of the exact pending JSON batch. Onboarding discloses the counts and the switch.
+Send anonymous usage totals to PostHog so the owner can see whether other people use OpenYap and publish totals such as hours of audio processed. Sharing is on by default. Settings → About has a switch and a preview of the exact pending JSON batch. Onboarding discloses the counts.
 
 Only packaged builds that carry a PostHog key send. The key is not in the source: the release workflow reads the repository variable `POSTHOG_KEY` and passes it to the build as `MAIN_VITE_POSTHOG_KEY`. Changing the key in GitHub changes it for the next release without a code change. Development, local `pnpm dist` without the variable, and the built, unpackaged end-to-end app never contact PostHog. The preview works in all of them.
 
@@ -17,19 +17,19 @@ Every active install sends an `openyap_active` ping once per UTC day, including 
 | Field | Value |
 | --- | --- |
 | `event` | `openyap_active` |
-| `distinct_id` | Fresh random UUID for each ping, never stored or reused as the installation ID |
+| `distinct_id` | The random installation UUID, the same one usage events use |
 | `timestamp` | Current UTC day at noon, `<today>T12:00:00.000Z` |
 | `properties.app` | `openyap` |
 | `properties.version` | App version |
 | `properties.sharing` | Whether anonymous usage sharing is on |
 | `properties.$process_person_profile` | `false` |
 
-The ping contains no theme, installation ID, or usage totals. Its UUID cannot link pings across days or to usage events. When usage sharing is on, each `openyap_usage` event contains these fields:
+The ping contains no theme or usage totals. It reuses the installation ID so that unique installs can be counted over a week or a month, including opted-out ones. That ID is random and says nothing about the person or the Mac. When usage sharing is on, each `openyap_usage` event contains these fields:
 
 | Field | Value |
 | --- | --- |
 | `event` | `openyap_usage` |
-| `distinct_id` | Random installation UUID, kept when sharing is turned off and on |
+| `distinct_id` | Random installation UUID, created on the first preview or send and kept when sharing is turned off and on |
 | `timestamp` | Usage day at noon UTC, in ISO format, never the exact dictation time |
 | `properties.app` | `openyap` |
 | `properties.version` | App version |
@@ -53,7 +53,7 @@ Check for pending telemetry about one minute after startup, then hourly while th
 
 One event represents each distinct `(UTC day, kind, provider, model)` group. The timestamp is `<day>T12:00:00.000Z`, so late sends and backfills count toward the day the usage happened without exposing the exact dictation time. This keeps totals queryable by day, role and model without a separate event for every request. Cleanup and transcription word counts remain separate, so a words-dictated total must filter to `kind = transcription`. Audio totals sum `audio_seconds`.
 
-To read daily active installs in PostHog, count `openyap_active` events per day, with breakdowns by `version` and `sharing`. These counts include opted-out installs and installs that did not dictate that day. Weekly and monthly unique install counts are not possible for opted-out installs because each ping has a fresh UUID, with no stored identifier.
+To read active installs in PostHog, count unique `distinct_id` values of `openyap_active` per day, week or month, with breakdowns by `version` and `sharing`. These counts include opted-out installs and installs that were open but did not dictate. Deleting the app's data folder creates a new ID, so a reinstall from scratch counts as a new install.
 
 For usage totals, the version is the app version sending the batch, including when it backfills earlier usage.
 
@@ -65,7 +65,7 @@ The local `usage.id` only grows. Telemetry stores the last successfully sent ID 
 
 - On the first run after upgrade, the cursor starts at zero. The first send backfills all earlier usage, including usage from before the setting was available.
 - Turning sharing off keeps the installation ID and clears the cursor. The daily ping still sends, with `sharing: false`, and the preview shows it when pending.
-- Turning sharing on keeps the installation ID, creating one only if none exists, and starts the cursor at the current maximum ID. Usage recorded while sharing was off stays local.
+- Turning sharing on keeps the installation ID, and starts the cursor at the current maximum ID. Usage recorded while sharing was off stays local.
 - A successful HTTP response advances the cursor only when the batch included usage and sharing is still enabled with a non-null cursor. `Math.max` keeps a late response from moving the cursor back after an off/on cycle.
 - Settings store `pingedDay`, initially null. Include the ping only when this value differs from the current UTC day. After success, save the ping's day and any cursor advance in one settings update. Turning sharing off or on preserves `pingedDay`.
 - An error or non-2xx response logs a failure and keeps both the cursor and `pingedDay` for the next attempt. Only one send runs at a time.
