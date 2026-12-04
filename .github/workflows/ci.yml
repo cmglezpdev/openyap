@@ -14,7 +14,53 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # Decides which jobs this change can affect. A job skipped by its `if` still counts as passed
+  # for the required `check`, which a `paths` filter on the workflow would leave pending forever.
+  changes:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    outputs:
+      check: ${{ steps.scope.outputs.check }}
+      e2e: ${{ steps.scope.outputs.e2e }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          # A pull request checks out its merge commit, whose first parent is the base branch.
+          fetch-depth: 2
+      - id: scope
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          base=HEAD^
+          if [ "$GITHUB_EVENT_NAME" = push ]; then
+            git fetch --quiet --depth=1 origin "$BEFORE"
+            base=$BEFORE
+          fi
+          files=$(git -c core.quotePath=false diff --name-only --no-renames "$base" HEAD)
+          check=false
+          e2e=false
+          # Only list a path here when the job it skips never reads it. Anything unlisted runs both.
+          while IFS= read -r file; do
+            case "$file" in
+              '' | *.md | LICENSE | docs/evidence/* | docs/prototypes/*) ;;
+              native/*) e2e=true ;;
+              .github/workflows/ci.yml | scripts/build-helper.mjs) check=true e2e=true ;;
+              src/*.test.ts | src/*.test.tsx | vitest.config.ts) check=true ;;
+              .agents/* | .claude/* | .github/* | docs/* | scripts/*) check=true ;;
+              .oxlintrc.json | .prettierrc.json | .prettierignore | .coderabbit.yaml) check=true ;;
+              install.sh | electron-builder.yml | release-please-config.json | .release-please-manifest.json) check=true ;;
+              *) check=true e2e=true ;;
+            esac
+          done <<< "$files"
+          printf '%s\n' "$files"
+          echo "check=$check e2e=$e2e"
+          echo "check=$check" >> "$GITHUB_OUTPUT"
+          echo "e2e=$e2e" >> "$GITHUB_OUTPUT"
+
   check:
+    needs: changes
+    # Runs when `changes` failed too, so a broken filter never skips the tests.
+    if: ${{ !cancelled() && needs.changes.outputs.check != 'false' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     env:
@@ -31,6 +77,8 @@ jobs:
       - run: pnpm test
 
   e2e:
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.e2e != 'false' }}
     runs-on: macos-26
     timeout-minutes: 15
     steps:
