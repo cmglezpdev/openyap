@@ -15,6 +15,8 @@ const platform = process.platform
 
 afterEach(() => {
   Object.defineProperty(process, 'platform', { value: platform })
+  vi.mocked(systemPreferences.getMediaAccessStatus).mockReset().mockReturnValue('unknown')
+  vi.clearAllMocks()
 })
 
 test('an unknown microphone status asks macOS for access', async () => {

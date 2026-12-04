@@ -38,4 +38,4 @@ Preconditions: build, then `$C launch --accessibility denied --microphone not-de
 - Both finish paths require a key and speech model. Finish setup also requires text in the textarea. Use Skip for now in this hidden instance.
 - Models scroll at the minimum size; the setup footer stays visible.
 - The button names of checklist rows include their derived status, for example Microphone Done. Wait for that name after a simulated grant.
-- Proven with screenshots and action logs under docs/evidence/onboarding. The e2e onboarding spec also checks that the meter's tracks end when leaving Microphone.
+- Proven with screenshots and action logs under docs/evidence/onboarding.

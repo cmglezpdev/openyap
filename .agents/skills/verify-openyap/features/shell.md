@@ -35,7 +35,7 @@ Preconditions: Build, `$C launch`, `$C doctor`, and `$C configure-models`. Set R
 - Groups, Command+, , theme radios, pin, pointer and keyboard peek, a retained Prompt draft, and chart hover re-run on `2677182`.
 - Proven on `4ed72e2` with run `shell-smoke-20261201-033430`: the theme/sidebar matrix, keyboard peek, Escape, reload persistence, retained Prompt draft, Analytics hover, and request dialog. All PNGs were inspected.
 
-- The isolated app is invisible and does not draw native traffic lights into renderer screenshots. Native macOS placement and Windows/Linux caption colors are checked by the pure mainWindowChrome tests. This does not prove native caption controls on Windows or Linux.
+- The isolated app is invisible and does not draw native traffic lights into renderer screenshots. No test covers native macOS traffic-light placement or the Windows and Linux caption colors. Check them in a visible window.
 - The launch replaces paste with clipboard-only delivery, the microphone with a fake tone, providers with local fake HTTP, and the Accessibility grant with a simulated state.
 - A screenshot disables animation, but the edge peek starts after a short delay. Always wait for data-peek=true first.
 - Appearance is a radiogroup `Theme` with three radios. Pick the named radio; ArrowRight on a focused radio moves the selection and saves.

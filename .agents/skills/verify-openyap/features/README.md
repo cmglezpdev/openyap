@@ -45,15 +45,18 @@ Keep implementation details out of the map. Name only user paths, stable handles
 
 - [Dictation](./dictation.md) covers record, confirm, transcription, cleanup, delivery, cancel, and overlapping recordings.
 - [Models and API keys](./model-settings.md) covers named keys, the key of a role, the model list, choosing, typing and removing a model.
-- [Hotkeys](./hotkeys.md) covers recording, rejecting, clearing, and persisting the Toggle and Hold shortcuts.
+- [Hotkeys](./hotkeys.md) covers recording, rejecting, clearing, and persisting the Toggle, Hold, and Cancel shortcuts, and cancelling the recorder with a click outside.
 - [Setup checklist](./onboarding.md) covers the intro, live permissions, required provider setup, a first dictation, and the banner after a revoke.
-- [Pill states and position](./pill.md) covers the disabled pill, setup and error notices, and dragging the pill.
+- [Pill states and position](./pill.md) covers the disabled pill, setup and error notices, a long error, hiding while idle, and dragging the pill.
 - [History](./history.md) covers failed dictation retry, redo, copy, expand, live updates, and audio retention.
 - [Dictionary](./dictionary.md) covers add, duplicate rejection, immediate save, and remove.
 - [Prompt and test](./prompt.md) covers draft retention, save, reset, prompt tests and the test dictation.
 - [Projects](./projects.md) covers title templates, validation, edits, and removals.
 - [Tray](./tray.md) covers menu status, dictation toggle, page navigation, and hidden-window reopening.
 - [Recording sound and media](./sound.md) covers the sound choice, its preview, and the pause-media setting.
+- [Analytics](./analytics.md) covers totals, cost coverage, the requests table, filters, custom dates, and the activity calendar.
+- [Updates](./updates.md) covers the check, the changelog, install progress, both waits, restart, retries, and reaching the changelog while the sidebar peeks.
+- [Real paste, global hotkeys and media](./live.md) covers paste into TextEdit and Cursor, shortcuts pressed in another app, and Music pausing. It runs outside the isolated instance and takes keyboard focus, so ask the user first.
 
 ## Proven recipes
 
@@ -61,5 +64,7 @@ Only recipes run end to end through `control-openyap` are listed here. Add a lin
 
 - `sound`, `hotkeys`, `projects`, `dictionary`, `pill`, `tray`, `onboarding`, and the `shell` navigation, theme, and peek bullets: re-run after the Settings, Dictionary, and sidebar redesign on commit `2677182`, runs `r1-20261201-161518`, `r1-20261201-161713`. Before that, all eleven features on commit `eecb84a`, run `default-20261130-041118`. Each file's first Gotcha names what was not run: `Show more` in History, Quit OpenYap in the tray, and the History handoff in onboarding.
 - `dictation`: `Record` through `Proof`, on commit `9049e55`.
+- `analytics`, and the recording and processing drag, hide-idle, and long-error bullets of `pill`: on commit `9dd0d7f`, run `analytics-20261204-031217`. Reported costs and the blocked-microphone notice were not driven. See each file's Gotchas.
+- `updates`, and the Cancel, outside-click, and three-row reset bullets of `hotkeys`: on commit `9dd0d7f`, run `updates-20261204-031242`. Updates ran against the updater stand-in of `set-update`. The real updater was not run.
 - `history`: Configure through Proof, run `default-20261130-031023`; one failed row became Ready to copy, clipboard fingerprint unchanged, no new session. That historical run removed audio; the current contract retains it.
 - `shell`: all three themes pinned, hidden, and peeking; keyboard peek, Escape, persistence after reload, retained Prompt draft, chart hover, Advanced filters, and request dialog. Verified on `4ed72e2`, run `shell-smoke-20261201-033430`. The pure chrome test checked the Windows and Linux caption options. No native Windows or Linux window was opened.

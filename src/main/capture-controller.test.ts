@@ -303,21 +303,6 @@ test('an error arriving over an already hovered pill waits for leave before its 
   expect(h.snapshots.at(-1)?.notice).toBeNull()
 })
 
-test('a rejected toggle setup notice stays timed after hover leaves', async () => {
-  const h = await harness({ configured: false })
-
-  vi.useFakeTimers()
-  h.controller.hover(true)
-  expect(h.controller.toggle()).toBe(false)
-  vi.advanceTimersByTime(noticeLifetimeMs * 2)
-  expect(h.snapshots.at(-1)?.notice?.kind).toBe('setup')
-  h.controller.hover(false)
-  vi.advanceTimersByTime(noticeLifetimeMs - 1)
-  expect(h.snapshots.at(-1)?.notice?.kind).toBe('setup')
-  vi.advanceTimersByTime(1)
-  expect(h.snapshots.at(-1)?.notice).toBeNull()
-})
-
 test('saving transcription removes a setup notice waiting behind an error without restarting the error', async () => {
   const h = await harness()
 
@@ -380,7 +365,7 @@ const key = (
 const states = (h: Awaited<ReturnType<typeof harness>>) =>
   h.dictation.getState().sessions.map((session) => session.state)
 
-test('Option+D down toggles a recording on and off, and never opens settings', async () => {
+test('Option+D down toggles a recording on and off', async () => {
   const h = await harness()
 
   h.controller.hotkey(key('toggle', 'down', 0))

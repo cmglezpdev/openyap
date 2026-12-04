@@ -239,3 +239,55 @@ test('a recording that is gone is reported without its path', async () => {
     await rm(directory, { recursive: true, force: true })
   }
 })
+
+test('a saved custom cleanup prompt reaches the provider request', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'openyap-pipeline-'))
+  const server = await providerServer('openai-compatible')
+  const prompt = "Keep every sentence in Spanish and preserve the speaker's tone."
+
+  try {
+    const settings = await createSettingsStore(directory)
+    const secrets = createSecretStore({ directory, cipher: testCipher() })
+
+    const keyRef = await secrets.add('cleanup-key-1234', {
+      provider: 'openai-compatible',
+      origin: new URL(server.url).origin,
+    })
+
+    await settings.update({
+      cleanupPrompt: prompt,
+      models: {
+        transcription: null,
+        cleanup: {
+          provider: 'openai-compatible',
+          baseUrl: server.url,
+          keyRef,
+          model: 'cleanup-model',
+        },
+      },
+    })
+
+    const pipeline = createPipeline({
+      settings: await createSettingsStore(directory),
+      secrets,
+      readFile,
+      providers,
+      recordUsage() {},
+    })
+
+    await expect(
+      pipeline.clean({ sessionId: sessionId.parse(crypto.randomUUID()), rawText: 'hola mundo' }),
+    ).resolves.toBe('Hello OpenYap.')
+
+    expect(server.requests).toHaveLength(1)
+    expect(server.requests[0]?.path).toBe('/chat/completions')
+
+    expect(JSON.parse(server.requests[0]?.body ?? '').messages).toContainEqual({
+      role: 'system',
+      content: expect.stringContaining(prompt),
+    })
+  } finally {
+    await server.close()
+    await rm(directory, { recursive: true, force: true })
+  }
+})

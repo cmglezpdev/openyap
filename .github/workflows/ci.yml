@@ -51,8 +51,6 @@ jobs:
         run: node scripts/build-helper.mjs
       - run: pnpm exec electron-vite build
       - run: pnpm test:e2e
-        env:
-          OPENYAP_E2E_VISIBLE: '1'
       - uses: actions/upload-artifact@v7.0.2
         if: failure()
         with:

@@ -27,8 +27,6 @@ export async function providerServer(
     acceptedKey?: string
     /** Answers the model listing as OpenAI does for a restricted key that may not list models. */
     modelListing?: 'missing-scope'
-    /** Each model listing waits for this before it answers. */
-    beforeModels?: () => Promise<void>
   } = {},
 ) {
   const requests: ProviderRequest[] = []
@@ -52,7 +50,6 @@ export async function providerServer(
       body: Buffer.concat(chunks).toString('utf8'),
     })
 
-    if (path.endsWith('/models')) await options.beforeModels?.()
     if (transcription) await new Promise((resolve) => setTimeout(resolve, transcription.delayMs))
     if (options.delay && request.method === 'POST')
       await new Promise((resolve) => setTimeout(resolve, options.delay))

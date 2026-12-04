@@ -148,10 +148,11 @@ Run `stop` after a failed drive too. Afterwards `$C doctor` must report `No read
 
 ## Not covered by this instance
 
-These need the real platform, take over keyboard focus, and need Accessibility permission for the terminal. Run them only when the user asks:
+These need the real platform, take over keyboard focus, and need Accessibility permission for the terminal. Run them only when the user agrees:
 
-- Real paste into TextEdit or Cursor: `node scripts/live-paste.mjs textedit`.
-- Global hotkeys through the Swift helper's event tap: `node scripts/live-hotkey.mjs` and `node scripts/live-helper-hotkeys.mjs`.
-- A real provider: `OPENYAP_GATEWAY_KEY=<key> pnpm test:e2e` runs the Gateway test in `tests/e2e/providers.spec.ts`.
+- Real paste, global hotkeys through the Swift helper's event tap, and Music pausing: follow [features/live.md](features/live.md).
+- A real provider: `OPENYAP_GATEWAY_KEY=<key> pnpm perf:dictation` runs dictations against the Gateway.
 
-The scripted suite is `pnpm test:e2e` (build first). It proves regressions. This skill proves a specific behavior with captured evidence.
+## Where this skill sits
+
+`pnpm test` proves the logic. `pnpm test:e2e` (build first) is ten tests that prove the built app starts, stays locked down, and completes a dictation. Everything else a user does is proven here, by driving the app as they would. When a change touches a feature, run that feature's recipe, and update the recipe when the behavior changes.
