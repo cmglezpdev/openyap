@@ -23,12 +23,24 @@ export function usePage(): PageContextValue {
   return value
 }
 
-export function Page({ active, children }: { active: boolean; children: ReactNode }) {
+export function Page({
+  active,
+  sizeContainer = false,
+  children,
+}: {
+  active: boolean
+  sizeContainer?: boolean
+  children: ReactNode
+}) {
   const scroller = useRef<HTMLDivElement>(null)
 
   return (
     <PageContext value={{ active, scroller }}>
-      <div ref={scroller} hidden={!active} className="page-enter shell-page">
+      <div
+        ref={scroller}
+        hidden={!active}
+        className={cn('page-enter shell-page', sizeContainer && '[container-type:size]')}
+      >
         <div className="px-(--gutter) pt-1 pb-8">
           <main className="@container/page min-w-0">{children}</main>
         </div>
