@@ -42,5 +42,5 @@ Preconditions:
 - In background mode the main window never takes focus. Assert `visible` in `$C windows`, not `focused`. Focus is only meaningful with `launch --visible`.
 - The pill window grows to fit a notice. Take the notice screenshot after the `wait` passes, or the popup is cut off. Take it right away: the error popup goes away after about 6 seconds.
 - A drag shorter than 5 px counts as a click and starts a recording.
-- The position restoring after a restart is not reachable here: `stop` deletes the user-data directory. Prove the saved value with `$C settings`, and report the restart as not driven. `tests/e2e/pill.spec.ts` covers it.
-- The microphone-blocked and silent-capture notices need changes inside the app process that this driver does not offer. They are covered by `tests/e2e/pill.spec.ts` and `tests/e2e/notices.spec.ts`.
+- The position restoring after a restart is not reachable here: `stop` deletes the user-data directory. Prove the saved value with `$C settings`, and report the restart as not driven. `src/main/windows/position.test.ts` and `src/main/storage/settings.test.ts` cover it.
+- The microphone-blocked and silent-capture notices need changes inside the app process that this driver does not offer. They are covered by `src/main/capture-controller.test.ts` and `src/renderer/pill/capture.test.ts`.
