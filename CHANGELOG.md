@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.0](https://github.com/cmglezpdev/openyap/compare/v0.2.1...v0.3.0) (2026-12-04)
+
+
+### Features
+
+* **tray:** group the menu with separators ([#58](https://github.com/cmglezpdev/openyap/issues/58)) ([093c9ea](https://github.com/cmglezpdev/openyap/commit/093c9eaa29653da7ef56cc4a8807da8741f1f4c4))
+
 ## [0.2.1](https://github.com/cmglezpdev/openyap/compare/v0.2.0...v0.2.1) (2026-12-04)
 
 
