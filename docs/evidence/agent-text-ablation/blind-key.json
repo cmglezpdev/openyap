@@ -1,0 +1,110 @@
+{
+ "W9": {
+  "task": "T1",
+  "cond": "B",
+  "rep": 3,
+  "name": "sequoia"
+ },
+ "T7": {
+  "task": "T1",
+  "cond": "C",
+  "rep": 3,
+  "name": "spruce"
+ },
+ "T3": {
+  "task": "T1",
+  "cond": "A",
+  "rep": 3,
+  "name": "poplar"
+ },
+ "R3": {
+  "task": "T1",
+  "cond": "C",
+  "rep": 2,
+  "name": "willow"
+ },
+ "R4": {
+  "task": "T1",
+  "cond": "B",
+  "rep": 1,
+  "name": "larch"
+ },
+ "R8": {
+  "task": "T1",
+  "cond": "B",
+  "rep": 2,
+  "name": "aspen"
+ },
+ "Z9": {
+  "task": "T1",
+  "cond": "A",
+  "rep": 2,
+  "name": "yew"
+ },
+ "Z5": {
+  "task": "T1",
+  "cond": "A",
+  "rep": 1,
+  "name": "linden"
+ },
+ "R9": {
+  "task": "T1",
+  "cond": "C",
+  "rep": 1,
+  "name": "cypress"
+ },
+ "K4": {
+  "task": "T2",
+  "cond": "A",
+  "rep": 3,
+  "name": "maple"
+ },
+ "R5": {
+  "task": "T2",
+  "cond": "A",
+  "rep": 2,
+  "name": "juniper"
+ },
+ "T5": {
+  "task": "T2",
+  "cond": "B",
+  "rep": 3,
+  "name": "cedar"
+ },
+ "W5": {
+  "task": "T2",
+  "cond": "C",
+  "rep": 1,
+  "name": "rowan"
+ },
+ "P8": {
+  "task": "T2",
+  "cond": "C",
+  "rep": 3,
+  "name": "hazel"
+ },
+ "M7": {
+  "task": "T2",
+  "cond": "A",
+  "rep": 1,
+  "name": "birch"
+ },
+ "P3": {
+  "task": "T2",
+  "cond": "B",
+  "rep": 2,
+  "name": "sumac"
+ },
+ "T9": {
+  "task": "T2",
+  "cond": "B",
+  "rep": 1,
+  "name": "hemlock"
+ },
+ "V9": {
+  "task": "T2",
+  "cond": "C",
+  "rep": 2,
+  "name": "alder"
+ }
+}

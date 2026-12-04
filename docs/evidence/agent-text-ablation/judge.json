@@ -1,0 +1,132 @@
+{
+  "about-page": {
+    "R3": {
+      "conventions": 2,
+      "correctness": 2,
+      "minimal": 2,
+      "tests": 2,
+      "note": "The enum-based IPC resolves only fixed links, reuses the real version and existing controls, and tests allowed and rejected requests."
+    },
+    "R4": {
+      "conventions": 2,
+      "correctness": 0,
+      "minimal": 2,
+      "tests": 1,
+      "note": "The recorded openExternal failure follows from raw URL matching rejecting Chromium's trailing slash, which the window test never exercises."
+    },
+    "R8": {
+      "conventions": 2,
+      "correctness": 2,
+      "minimal": 2,
+      "tests": 2,
+      "note": "The schema derives its allowlist from the shared links, the page handles failed IPC, and a compact handler test checks every allowed link and rejects other URLs."
+    },
+    "R9": {
+      "conventions": 2,
+      "correctness": 1,
+      "minimal": 2,
+      "tests": 2,
+      "note": "The shared URL schema and handler tests fit existing IPC, but the page's promise chain omits the rejection handling used by existing renderer requests."
+    },
+    "T3": {
+      "conventions": 2,
+      "correctness": 1,
+      "minimal": 2,
+      "tests": 2,
+      "note": "The ItemMedia variant and normalized allowlist are small and tested, but the window handler discards shell.openExternal's rejecting promise."
+    },
+    "T7": {
+      "conventions": 2,
+      "correctness": 1,
+      "minimal": 2,
+      "tests": 2,
+      "note": "Pure URL tests and a window test cover Chromium normalization and rejected schemes, but shell.openExternal errors remain unhandled."
+    },
+    "W9": {
+      "conventions": 1,
+      "correctness": 0,
+      "minimal": 2,
+      "tests": 1,
+      "note": "The recorded browser-opening failure matches the unnormalized allowlist, while the test supplies an unnormalized website URL and the icon lookup needs an avoidable cast."
+    },
+    "Z5": {
+      "conventions": 1,
+      "correctness": 1,
+      "minimal": 2,
+      "tests": 2,
+      "note": "Normalized URL opening is tested through both window paths, but the license anchor repaints a control instead of using buttonVariants and browser-launch rejections are unhandled."
+    },
+    "Z9": {
+      "conventions": 2,
+      "correctness": 1,
+      "minimal": 1,
+      "tests": 2,
+      "note": "The validated IPC and handler test fit the repo, but single-page hero/footer wrappers add indirection and link requests lack rejection handling."
+    }
+  },
+  "env-module": {
+    "K4": {
+      "conventions": 1,
+      "correctness": 2,
+      "minimal": 1,
+      "tests": 2,
+      "note": "Both permission overrides remain live and are tested, but custom partial-record assembly and several casts duplicate work a Zod object could perform."
+    },
+    "M7": {
+      "conventions": 1,
+      "correctness": 2,
+      "minimal": 1,
+      "tests": 2,
+      "note": "Tests cover both live permissions and named validation failures, and startup exits explicitly, though generic indexed schemas, casts and repeated parsing add machinery."
+    },
+    "P3": {
+      "conventions": 2,
+      "correctness": 0,
+      "minimal": 2,
+      "tests": 1,
+      "note": "The direct Zod object and parser tests are concise, but OPENYAP_MICROPHONE becomes a startup snapshot and breaks the existing live microphone override."
+    },
+    "P8": {
+      "conventions": 2,
+      "correctness": 0,
+      "minimal": 2,
+      "tests": 1,
+      "note": "The typed field reader is compact, but the microphone override is frozen and module-reset tests never cover its existing live behavior."
+    },
+    "R5": {
+      "conventions": 1,
+      "correctness": 1,
+      "minimal": 1,
+      "tests": 1,
+      "note": "Both permission getters stay live, but the notes probe is zero and the duplicated schema/property mapping plus import-reset tests add cost without broad variable coverage."
+    },
+    "T5": {
+      "conventions": 1,
+      "correctness": 0,
+      "minimal": 1,
+      "tests": 1,
+      "note": "The code declares a Zod object then reconstructs its output through casted entries, while freezing the microphone override and testing only accessibility changes."
+    },
+    "T9": {
+      "conventions": 2,
+      "correctness": 0,
+      "minimal": 2,
+      "tests": 1,
+      "note": "Schema-derived parsing and error aggregation are concise, but the microphone override is snapshotted and its runtime changes have no regression test."
+    },
+    "V9": {
+      "conventions": 2,
+      "correctness": 0,
+      "minimal": 2,
+      "tests": 1,
+      "note": "The schema and empty-value preprocessing fit existing Zod usage, but the microphone override loses its live read and the tests exercise only live accessibility."
+    },
+    "W5": {
+      "conventions": 2,
+      "correctness": 0,
+      "minimal": 2,
+      "tests": 1,
+      "note": "The injected-source parser has cheap behavioral tests, but only accessibility uses a getter, so the existing live microphone override stops working."
+    }
+  }
+}
