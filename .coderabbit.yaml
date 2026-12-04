@@ -10,6 +10,9 @@ reviews:
     drafts: false
     # Later pushes wait for an `@coderabbitai review` comment, so fix rounds do not spend the quota.
     auto_incremental_review: false
+    # /update-site-stats opens this PR with only site/src/data/stats.json, which zod checks at build.
+    ignore_title_keywords:
+      - "chore(site): update the author's stats"
   pre_merge_checks:
     docstrings:
       mode: 'off'
@@ -23,11 +26,21 @@ reviews:
         Hold changes to the promises in .agents/skills/verify-dictation-pipeline/SKILL.md. Dictations
         are pasted in the order they were spoken, one paste at a time, each at most once and with its
         own text, and the pill never stays stuck. Flag any order of events that breaks one of them.
-    - path: '{scripts,.agents/skills/*/scripts}/**'
+    - path: '{scripts,site/scripts,.agents/skills/*/scripts}/**'
       instructions: >-
         These scripts build, sign, measure, or drive the app. They do not ship inside it. Flag bugs that
         make a script report a wrong result or a wrong measurement, unsafe shell quoting, leaked secrets,
         and broken signing or release steps. Skip style.
+    - path: 'site/scripts/**'
+      instructions: >-
+        These scripts read the author's local OpenYap database to build the public numbers on the landing
+        page. Flag any change that opens the database for writing or reads anything beyond sums and
+        counts, such as dictated text, window titles, or project names. That data must never reach the site.
+    - path: 'site/src/**'
+      instructions: >-
+        The landing page is a static Astro site that ships apart from the app. It reads the latest release
+        from the GitHub API in the browser. Flag code that trusts that response: a failed request, a rate
+        limit, or a missing field must keep the build-time version and the link to the releases page.
     - path: '.agents/skills/**/*.md'
       instructions: >-
         Agents follow these steps literally. Check that every command, file path, script, and flag named
