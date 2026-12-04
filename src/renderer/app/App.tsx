@@ -21,14 +21,13 @@ import { SettingsPage } from './settings/SettingsPage'
 
 type AppPage = AppEventPayload<'navigate'>
 
-const pages: Record<AppPage, ComponentType> = {
+const pages: Record<Exclude<AppPage, 'settings'>, ComponentType> = {
   history: HistoryPage,
   analytics: AnalyticsPage,
   dictionary: DictionaryPage,
   speech: SpeechPage,
   cleanup: CleanupPage,
   keys: KeysPage,
-  settings: SettingsPage,
 }
 
 const hashPage = () => appPage.safeParse(location.hash.slice(1)).data ?? null
@@ -40,9 +39,10 @@ export function App() {
   // The first answer stays, so clearing the model later does not bring onboarding back.
   const [configured, setConfigured] = useState<boolean | null>(null)
   const [finished, setFinished] = useState(false)
-  const [page, setPage] = useState(hashPage)
+  const [requestedPage, setPage] = useState(hashPage)
   const [visited, setVisited] = useState<Set<AppPage>>(new Set())
   const showPages = finished || configured
+  const page = requestedPage ?? (showPages ? 'history' : null)
 
   if (configured === null && (settings || settingsError))
     setConfigured(settings ? settings.models.transcription !== null : false)
@@ -69,10 +69,6 @@ export function App() {
       window.removeEventListener('hashchange', refresh)
     }
   }, [])
-
-  useEffect(() => {
-    if (configured && !hashPage()) location.hash = 'history'
-  }, [configured])
 
   const problem = error || settingsError
 
@@ -104,12 +100,12 @@ export function App() {
         </div>
       )}
       {appPage.options.map((name) => {
-        const Content = pages[name]
+        const Content = name === 'settings' ? null : pages[name]
 
         return (
           visited.has(name) && (
             <Page key={name} active={page === name}>
-              <Content />
+              {Content ? <Content /> : <SettingsPage accessibility={accessibility} />}
             </Page>
           )
         )

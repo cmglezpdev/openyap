@@ -14,7 +14,7 @@ import { FieldError } from '@/components/ui/field'
 import { ItemGroup } from '@/components/ui/item'
 import { Alert, AlertDescription, AlertAction } from '@/components/ui/alert'
 import { Collapse } from '@/components/motion'
-import { usePage } from '@/components/page'
+import type { Permissions } from '@/onboarding/use-permissions'
 import {
   KeyCap,
   Saved,
@@ -50,16 +50,17 @@ async function suspend(suspended: boolean) {
   }
 }
 
-export function Hotkeys({ hotkeys }: { hotkeys: HotkeyValues }) {
+export function Hotkeys({
+  hotkeys,
+  accessibility,
+}: { hotkeys: HotkeyValues } & Pick<Permissions, 'accessibility'>) {
   const settings = useSettings()
-  const { active: pageActive } = usePage()
   const [recording, setRecording] = useState<HotkeyAction | null>(null)
   const [layout, setLayout] = useState<LayoutMap>(new Map())
   const [held, setHeld] = useState<string[]>([])
   const [message, setMessage] = useState<{ action: HotkeyAction; text: string } | null>(null)
   const [busy, setBusy] = useState(false)
   const [clash, setClash] = useState<{ action: HotkeyAction; shortcut: Shortcut } | null>(null)
-  const [denied, setDenied] = useState(false)
   const saved = useSaved()
   const [savedAction, setSavedAction] = useState<HotkeyAction | 'all'>('all')
 
@@ -69,32 +70,6 @@ export function Hotkeys({ hotkeys }: { hotkeys: HotkeyValues }) {
       .then(setLayout)
       .catch(() => {})
   }, [])
-
-  useEffect(() => {
-    if (!pageActive) return
-
-    let active = true
-
-    const refresh = () => {
-      void window.openyapApp
-        .getAccessibility()
-        .then((reply) => {
-          if (active && reply.ok) setDenied(reply.value === 'denied')
-        })
-        .catch(() => {})
-    }
-
-    refresh()
-    window.addEventListener('focus', refresh)
-
-    const timer = setInterval(refresh, 500)
-
-    return () => {
-      active = false
-      window.removeEventListener('focus', refresh)
-      clearInterval(timer)
-    }
-  }, [pageActive])
 
   async function write(next: HotkeyValues, action: HotkeyAction | 'all') {
     setBusy(true)
@@ -218,7 +193,7 @@ export function Hotkeys({ hotkeys }: { hotkeys: HotkeyValues }) {
 
   return (
     <SettingsSection title="Hotkeys">
-      {denied && (
+      {accessibility === 'denied' && (
         <Alert>
           <AlertDescription>Hotkeys and pasting need Accessibility permission.</AlertDescription>
           <AlertAction>
