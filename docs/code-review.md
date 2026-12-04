@@ -41,7 +41,7 @@ It reads `AGENTS.md`, `CLAUDE.md`, and every `SKILL.md` as review rules without 
 - The `code` job looks for bugs the change introduces and for broken `AGENTS.md` rules.
 - The `security` job looks for holes an attacker could use. It checks IPC, the preload, the Content Security Policy, permission handlers, shell calls, file paths, and secrets.
 
-On a push, each job reviews only the new commits and skips findings already posted. It skips drafts, bot pull requests such as release-please, and pull requests from forks.
+Each run reviews the whole pull request and skips findings already posted. A newer push cancels a running review, so reviewing only the new commits would leave the cancelled push unreviewed. It skips drafts, bot pull requests such as release-please, and pull requests from forks.
 
 The workflow uses `anthropics/claude-code-action`, which works on a personal plan. The managed Claude Code Review product is only for Team and Enterprise plans. The `anthropics/claude-code-security-review` action takes only an API key, so the `security` job uses `claude-code-action` with its own prompt instead.
 

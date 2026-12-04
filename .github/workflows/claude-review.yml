@@ -59,17 +59,15 @@ jobs:
           prompt: |
             REPO: ${{ github.repository }}
             PR NUMBER: ${{ github.event.pull_request.number }}
-            EVENT: ${{ github.event.action }}
             BASE: ${{ github.event.pull_request.base.sha }}
-            BEFORE: ${{ github.event.before }}
             HEAD: ${{ github.event.pull_request.head.sha }}
 
             You are the ${{ matrix.kind }} reviewer for this pull request. The PR branch is checked out.
 
             ${{ matrix.focus }}
 
-            When EVENT is "synchronize", review only `git diff BEFORE HEAD`, and read the rest of the PR
-            for context. Otherwise review `git diff BASE...HEAD`. Skip docs/prototypes/ and docs/evidence/.
+            Review the whole pull request, `git diff BASE...HEAD`, because a newer push cancels a running
+            review and its commits would otherwise go unreviewed. Skip docs/prototypes/ and docs/evidence/.
 
             Read the existing comments with `gh pr view` and `gh api repos/REPO/pulls/PR NUMBER/comments`.
             Do not post a finding that is already there.
