@@ -27,8 +27,6 @@ jobs:
         with:
           # A pull request checks out its merge commit, whose first parent is the base branch.
           fetch-depth: 2
-          # The file names come from the commits, so skip downloading the files themselves.
-          sparse-checkout: .github
       - name: Find the jobs this change can affect
         id: scope
         env:
