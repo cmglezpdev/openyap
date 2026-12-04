@@ -28,8 +28,14 @@ import '../styles/page-motion.css'
       content="Free, open source dictation for macOS. Press a hotkey, talk, and clean text lands at your cursor."
     />
     <script is:inline>
-      if (!matchMedia('(prefers-reduced-motion: reduce)').matches)
-        document.documentElement.classList.add('pre')
+      // pre hides the page until main.ts starts the intro. Module scripts run before
+      // DOMContentLoaded, so if main.ts failed to load or threw, show the page anyway.
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        const html = document.documentElement
+
+        html.classList.add('pre')
+        addEventListener('DOMContentLoaded', () => html.classList.remove('pre'))
+      }
     </script>
   </head>
   <body>

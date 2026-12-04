@@ -70,8 +70,10 @@ export function heroFilm(root: HTMLElement) {
   }
 
   const menuSet = (on: boolean) => {
+    const wasOn = menu.classList.contains('on')
+
     menu.classList.toggle('on', on)
-    menu.classList.toggle('off', !on && menu.classList.contains('on'))
+    menu.classList.toggle('off', !on && wasOn)
     tray.classList.toggle('on', on)
   }
 

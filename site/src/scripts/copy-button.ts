@@ -7,7 +7,20 @@ for (const button of $$('.copy')) {
   let timer: ReturnType<typeof setTimeout>
 
   button.addEventListener('click', async () => {
-    await navigator.clipboard.writeText(button.dataset.copy ?? '')
+    try {
+      await navigator.clipboard.writeText(button.dataset.copy ?? '')
+    } catch {
+      // The browser refused the clipboard: select the command so ⌘C copies it.
+      const code = button.closest('[data-copy-box]')?.querySelector('code')
+
+      if (code) getSelection()?.selectAllChildren(code)
+
+      button.title = 'Press ⌘C to copy the selected command'
+
+      return
+    }
+
+    button.removeAttribute('title')
     button.setAttribute('data-copied', '')
     clearTimeout(timer)
     timer = setTimeout(() => button.removeAttribute('data-copied'), 1500)

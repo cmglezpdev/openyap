@@ -107,11 +107,15 @@ export function placeIntro() {
 
   const { clean, marked } = say.widths()
 
+  // Measure without the headline's transform transition, or a resize mid-intro reads a moving box.
+  heroEl.classList.add('instant')
   headEl.style.transform = 'none'
 
   const r = headEl.getBoundingClientRect()
 
   headEl.style.transform = ''
+  void headEl.offsetWidth
+  heroEl.classList.remove('instant')
 
   const H = headEl.offsetHeight,
     top = 58,
