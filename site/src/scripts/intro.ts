@@ -176,13 +176,14 @@ intro.at(intro.filmAt, releaseHero)
 intro.at(3.15, () => say.set('done'))
 intro.ready()
 
-// The intro plays on the first visit only. A return within a week opens on the final frame. #intro replays it.
+// A visit within SKIP_INTRO_FOR of the last intro opens on the final frame. #intro always replays it.
+// 0 plays it on every visit. Set it to 7 * 864e5 to skip it for a week.
 export const SEEN = 'openyap.landing.introSeen',
-  WEEK = 7 * 864e5
+  SKIP_INTRO_FOR = 0
 
 export const seenIntro = () => {
   try {
-    return Date.now() - Number(localStorage.getItem(SEEN) || 0) < WEEK
+    return Date.now() - Number(localStorage.getItem(SEEN) || 0) < SKIP_INTRO_FOR
   } catch {
     return false
   }
