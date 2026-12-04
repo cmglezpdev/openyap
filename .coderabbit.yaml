@@ -1,6 +1,53 @@
 # yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+# The free OSS plan gives this repo about one review per hour, and every push to a reviewed
+# pull request spends one. docs/code-review.md explains how the settings below spend it.
 reviews:
+  high_level_summary: false
+  poem: false
+  auto_review:
+    enabled: true
+    # A draft is still changing. Marking it ready for review starts the first review.
+    drafts: false
+    # Later pushes wait for an `@coderabbitai review` comment, so fix rounds do not spend the quota.
+    auto_incremental_review: false
+  pre_merge_checks:
+    docstrings:
+      mode: 'off'
   # Prototypes are throwaway mockups that only need to look right, and evidence is captured output.
   path_filters:
     - '!docs/prototypes/**'
     - '!docs/evidence/**'
+  path_instructions:
+    - path: 'src/main/dictation/**'
+      instructions: >-
+        Hold changes to the promises in .agents/skills/verify-dictation-pipeline/SKILL.md. Dictations
+        are pasted in the order they were spoken, one paste at a time, each at most once and with its
+        own text, and the pill never stays stuck. Flag any order of events that breaks one of them.
+    - path: '{scripts,.agents/skills/*/scripts}/**'
+      instructions: >-
+        These scripts build, sign, measure, or drive the app. They do not ship inside it. Flag bugs that
+        make a script report a wrong result or a wrong measurement, unsafe shell quoting, leaked secrets,
+        and broken signing or release steps. Skip style.
+    - path: '.agents/skills/**/*.md'
+      instructions: >-
+        Agents follow these steps literally. Check that every command, file path, script, and flag named
+        exists in the repository and does what the text says. Skip wording and tone.
+    - path: 'tests/e2e/**'
+      instructions: >-
+        Hold changes to the "Where a test goes" section of AGENTS.md. Flag a new e2e test for a page, a
+        setting, drawing, focus, or the clipboard, and name the cheaper place that could prove it.
+knowledge_base:
+  code_guidelines:
+    # AGENTS.md, CLAUDE.md and every SKILL.md are read by default. These map each decision record
+    # to the code it governs.
+    filePatterns:
+      - files: 'docs/decisions/s1-pill-window-and-paste.md'
+        applyTo: 'src/main/windows/pill.ts,src/main/platform/deliverer.ts,src/main/platform/macos.ts,src/renderer/pill/**'
+      - files: 'docs/decisions/s2-key-down-key-up.md'
+        applyTo: 'native/macos-helper/**,src/main/platform/helper-process.ts,src/main/hotkey-*.ts'
+      - files: 'docs/decisions/s3-media-pause-resume.md'
+        applyTo: 'native/macos-helper/**,src/main/media-control.ts,src/main/platform/media-playing.ts'
+      - files: 'docs/decisions/s4-notch-placement.md'
+        applyTo: 'src/main/windows/pill.ts,src/main/windows/position.ts'
+      - files: 'docs/decisions/s5-updater.md'
+        applyTo: 'src/main/updater.ts,src/main/update-reducer.ts,scripts/sign-mac.mjs,scripts/create-signing-cert.sh,electron-builder.yml,.github/workflows/release.yml'
