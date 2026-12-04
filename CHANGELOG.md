@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.3.0](https://github.com/cmglezpdev/openyap/compare/v0.2.1...v0.3.0) (2026-12-04)
+
+
+### Features
+
+* **site:** add social preview, structured data and search metadata ([#56](https://github.com/cmglezpdev/openyap/issues/56)) ([49dbe73](https://github.com/cmglezpdev/openyap/commit/49dbe7332cfcd0601421f2862d5a4aea59b10b2c))
+* **site:** add the Astro landing page with GitHub release versions ([#52](https://github.com/cmglezpdev/openyap/issues/52)) ([7063a28](https://github.com/cmglezpdev/openyap/commit/7063a2842626126c40d1350e3815410d33692625))
+
 ## [0.2.1](https://github.com/cmglezpdev/openyap/compare/v0.2.0...v0.2.1) (2026-12-04)
 
 
