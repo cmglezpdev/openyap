@@ -13,6 +13,9 @@ import { cleanupHTML } from './cleanup'
 import { keysHTML, DIALOG } from './keys'
 import { sc, settingsHTML } from './settings'
 
+// The update popover offers the next patch release, so it always reads as an upgrade.
+const nextVersion = version.replace(/\d+$/, (patch) => String(Number(patch) + 1))
+
 export function appHTML() {
   return `<div class="app">
     <div class="lights"><i></i><i></i><i></i></div>
@@ -51,7 +54,7 @@ export function appHTML() {
       </div>
     </div>
     ${DIALOG}
-    <div class="popover upd-pop" hidden><b>OpenYap 0.1.1 is available</b><p>You have ${version}</p><h4>Features</h4><ul><li>Check for updates from the sidebar</li><li>Show the app version in Settings</li></ul><h4>Bug fixes</h4><ul><li>Keep the pill above full-screen apps</li><li>Paste long dictations in one piece</li></ul><button class="btn default press">Update and restart</button></div>
+    <div class="popover upd-pop" hidden><b>OpenYap ${nextVersion} is available</b><p>You have ${version}</p><h4>Features</h4><ul><li>Check for updates from the sidebar</li><li>Show the app version in Settings</li></ul><h4>Bug fixes</h4><ul><li>Keep the pill above full-screen apps</li><li>Paste long dictations in one piece</li></ul><button class="btn default press">Update and restart</button></div>
     <div class="toast"></div>
   </div>`
 }

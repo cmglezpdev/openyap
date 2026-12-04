@@ -23,6 +23,8 @@ export function filmRoot(box: HTMLElement, cls: string) {
   const el = document.createElement('div')
 
   el.className = 'film ' + cls
+  // The films are pictures of the app: their buttons must not take focus or reach screen readers.
+  el.inert = true
   el.style.width = box.dataset.w + 'px'
   el.style.height = box.dataset.h + 'px'
   box.appendChild(el)
@@ -90,19 +92,20 @@ new IntersectionObserver(
   { threshold: 0.25 },
 ).observe($('#hero-fit'))
 
-// Chapters
-export const narrow = matchMedia('(max-width: 900px)').matches
-export const chaps = $$('.chap')
-export const frozenChap = () => !!frozen && chaps.some((ch) => ch.dataset.film === frozen)
-export let active = -1
-export const chapterFilms: Film[] = []
+// Chapters. Wide windows share one sticky stage; narrow ones give each chapter its own film.
+// Each layout mounts the first time the window matches it, so resizing across 900px keeps working.
+const narrowQuery = matchMedia('(max-width: 900px)')
+const chaps = $$('.chap')
+const frozenChap = () => !!frozen && chaps.some((ch) => ch.dataset.film === frozen)
 
-if (!narrow) {
+function mountStage() {
   const box = $('#stage-fit')
 
   box.dataset.maxh = '110'
 
   const S = makeStage(filmRoot(box, 'stage'))
+  const chapterFilms: Film[] = []
+  let active = -1
 
   chaps.forEach((ch) => {
     const f = chapterFilm(ch.dataset.film ?? '', S)
@@ -113,6 +116,7 @@ if (!narrow) {
   })
 
   let stageVisible = false
+  const playing = () => stageVisible && !narrowQuery.matches
 
   const activate = (i: number) => {
     if (i === active) return
@@ -130,7 +134,7 @@ if (!narrow) {
     }
 
     f.seek(0, false)
-    if (stageVisible) f.play()
+    if (playing()) f.play()
   }
 
   chapterFilms[0].seek(reduced ? chapterFilms[0].dur - 0.01 : 0)
@@ -140,7 +144,7 @@ if (!narrow) {
 
   const pick = () => {
     queued = false
-    if (frozenChap()) return
+    if (frozenChap() || narrowQuery.matches) return
 
     const mid = innerHeight / 2
 
@@ -162,6 +166,14 @@ if (!narrow) {
     activate(best)
   }
 
+  const sync = () => {
+    const f = chapterFilms[active]
+
+    if (!f || frozenChap() || reduced) return
+    if (playing()) f.play()
+    else f.pause()
+  }
+
   addEventListener(
     'scroll',
     () => {
@@ -174,15 +186,11 @@ if (!narrow) {
   )
 
   addEventListener('resize', pick)
+  narrowQuery.addEventListener('change', sync)
 
   new IntersectionObserver(([e]) => {
     stageVisible = e.isIntersecting
-
-    const f = chapterFilms[active]
-
-    if (!f || frozenChap()) return
-    if (stageVisible) f.play()
-    else f.pause()
+    sync()
   }).observe($('#chapters'))
 
   pick()
@@ -198,7 +206,10 @@ if (!narrow) {
       chapterFilms[i].seek(frozenT)
     }
   }
-} else {
+}
+
+// On wide windows an inline film sits in a display:none box, so its observer keeps it paused.
+function mountInline() {
   chaps.forEach((ch) => {
     const box = document.createElement('div')
 
@@ -227,6 +238,21 @@ if (!narrow) {
       ).observe(box)
   })
 }
+
+const mounted = new Set<'wide' | 'narrow'>()
+
+function mountLayout() {
+  const layout = narrowQuery.matches ? 'narrow' : 'wide'
+
+  if (mounted.has(layout)) return
+
+  mounted.add(layout)
+  if (layout === 'wide') mountStage()
+  else mountInline()
+}
+
+mountLayout()
+narrowQuery.addEventListener('change', mountLayout)
 
 export function setHeroGate(on: boolean) {
   heroGate = on
