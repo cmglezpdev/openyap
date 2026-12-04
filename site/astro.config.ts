@@ -1,4 +1,8 @@
 import { defineConfig } from 'astro/config'
 import tailwindcss from '@tailwindcss/vite'
 
-export default defineConfig({ output: 'static', vite: { plugins: [tailwindcss()] } })
+export default defineConfig({
+  site: 'https://openyap.cmglezp.dev',
+  output: 'static',
+  vite: { plugins: [tailwindcss()] },
+})
