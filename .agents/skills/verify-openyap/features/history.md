@@ -21,7 +21,7 @@ History groups dictations by day in separate cards, with searchable text, app an
 
 ## Driving it with control-openyap
 
-Preconditions: Build, then `$C launch --instance history --provider-delay 1200 --raw-text "um send the update today" --final-text "Send the update today."` and `$C doctor --instance history`. Add `--instance history` to every command below. Select sound Off before recording with `$C click --role link --name Settings` and `$C click --section Sound --role radio --name Off`.
+Preconditions: Build, then `$C launch --instance history --provider-delay 1200 --raw-text "um send the update today" --final-text "Send the update today."` and `$C doctor --instance history`. Add `--instance history` to every command below.
 
 - **Configure and empty.** Run `$C configure-models`, `$C click --role link --name History`, and `$C screenshot --path history/empty.png`. The page says No dictations yet.
 - **Record.** Run `$C click --window pill --role button --name "Start recording"`, `$C wait-audio`, and `$C click --window pill --role button --name "Confirm recording"`. Keep the returned id. Run `$C sessions --wait-state delivered --count 1`, `$C files`, and `$C screenshot --path history/default.png`. The row has text and a retained recording.
@@ -39,8 +39,6 @@ Preconditions: Build, then `$C launch --instance history --provider-delay 1200 -
 
 ## Gotchas
 
-- Verified through the isolated driver in `tarjetas`, `tarjetas2`, and `tarjetas-final` runs: varied dictations, errors, retry, raw, filtering, search, delete/Undo, storage confirmation, clear, themes, minimum width, and loading. PNGs and action logs live in each run's `verify-artifacts` folder.
-- The driver uses a fake microphone tone, local fake provider, and clipboard-only paste. It does not prove real provider behavior, real paste, or global hotkeys. Sound Off is required before dictations.
 - The stock driver creates a fresh temporary database at launch and deletes it at stop. It cannot stop and relaunch the same data directory, so older SQLite fixtures were not inserted. Pure date tests cover older dates. `src/main/storage/history.test.ts` covers the 50-row page boundary and `src/main/app-history.test.ts` covers search over the full history.
 - Rows share button names. Narrow Copy, Retry, Clean again, Raw transcript, and Dictation actions with the row's data-history-id. Icon Copy has an aria-label and no visible text.
 - Re-transcribe failures appear as a toast. Existing transcription and cleanup errors stay on the card until recovery succeeds. Settled delivered cards have no Delivered label.

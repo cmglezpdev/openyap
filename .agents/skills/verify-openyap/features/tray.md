@@ -12,14 +12,14 @@ The tray toggles recording, shows recording or processing status, opens pages, a
 
 ## How to get to it (user POV)
 
-- Click the OpenYap icon in the macOS menu bar. The menu lists Start Dictation or Stop Dictation, a separator, Analytics, History, Settings…, a separator, Open OpenYap, and Quit OpenYap.
+- Click the OpenYap icon in the macOS menu bar. The menu lists Start Dictation or Stop Dictation, a separator, Analytics, History, Settings…, a separator, Hide OpenYap (Open OpenYap while the main window is hidden), and Quit OpenYap.
 - Close the main window and reopen it through the tray or Dock icon.
 
 ## Driving it with control-openyap
 
 Preconditions: Build, `$C launch`, `$C doctor`, and `$C configure-models`.
 
-- **Prime capture.** Start recording from the pill, then `$C tray`. It lists `toggle` as Stop Dictation, a disabled `status` item Recording…, a `separator`, then `analytics`, `history`, `settings`, a `separator`, `open`, and `quit`. Each item reports its `type`, `normal` or `separator`. The driver captures menu rebuilds at Electron's boundary.
+- **Prime capture.** Start recording from the pill, then `$C tray`. It lists `toggle` as Stop Dictation, a disabled `status` item Recording…, a `separator`, then `analytics`, `history`, `settings`, a `separator`, `hide`, and `quit`. The main window is visible after launch, so the menu has `hide`, not `open`. Each item reports its `type`, `normal` or `separator`.
 - **Cancel.** Run `$C click --window pill --role button --name "Cancel recording"` and `$C tray`. Toggle becomes Start Dictation and the status item is gone.
 - **Navigate.** Run `$C tray --id analytics` and `$C wait --role heading --name Analytics`, `$C tray --id history` and `$C wait --role heading --name History`. Then `$C tray --id settings` and `$C wait --role heading --name Settings`.
 - **Reopen.** Run `$C close-window`, `$C windows`, `$C tray --id open`, and `$C windows`. The main window goes from `visible: false` to `visible: true`, and `$C attr --role link --name Settings --attr aria-current` returns `page`: the page is the same.
@@ -30,9 +30,7 @@ Preconditions: Build, `$C launch`, `$C doctor`, and `$C configure-models`.
 
 ## Gotchas
 
-- Proven through `control-openyap` on commit `2677182`: every bullet above, and a `Transcribing…` status item during processing. Quit OpenYap has not been run through this driver.
-- Background runs use an empty tray image. They draw nothing in the user's menu bar, and clicking menu items is simulated through their stable IDs.
-- Capture must see a rebuild first. Start a pill recording if tray reports that no menu was captured.
+- Quit OpenYap and Hide OpenYap are not driven.
 - The processing status lasts only as long as the provider takes. Launch with `--provider-delay 1500` to read it with `$C tray`.
 - Stopping through the tray delivers to the clipboard like any dictation. Do not run it while another delivery is in progress.
 - Quit OpenYap runs normal shutdown and ends the driver app. Use `$C stop` afterward to retain artifacts and clean up.

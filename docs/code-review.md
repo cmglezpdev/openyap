@@ -31,8 +31,8 @@ CodeRabbit skips `docs/prototypes/` and `docs/evidence/`. It also skips images a
 
 It reads `AGENTS.md`, `CLAUDE.md`, and every `SKILL.md` as review rules without any setting. `.coderabbit.yaml` adds two kinds of focus:
 
-- `path_instructions` tell it what matters in a folder. Scripts get checked for wrong results and unsafe shell, not style. `site/scripts/` gets checked so that only sums and counts leave the database. Skill steps get checked for commands and paths that do not exist. `src/main/dictation/` gets held to the dictation promises in `verify-dictation-pipeline`. `tests/e2e/` gets held to the "Where a test goes" section of `AGENTS.md`.
-- `knowledge_base.code_guidelines` maps each file in `docs/decisions/` to the code it governs. When you add a decision record, add its entry there.
+- `path_instructions` tell it what matters in a folder. Scripts get checked for wrong results and unsafe shell, not style. `site/scripts/` gets checked so that only sums and counts leave the database. Skill steps get checked for commands and paths that do not exist. `src/main/dictation/` gets held to the dictation promises that `src/main/dictation/model.test.ts` checks. `tests/e2e/` gets held to the list of proofs in `scripts/repo.test.ts`.
+- `knowledge_base.code_guidelines` maps each file in `docs/decisions/` to the code it governs. `scripts/repo.test.ts` fails when a decision record has no entry.
 
 ## Claude reviews every push
 

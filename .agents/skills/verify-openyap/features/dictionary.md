@@ -37,7 +37,6 @@ Preconditions: Build, `$C launch`, and `$C doctor`. No models are needed.
 
 ## Gotchas
 
-- Proven through `control-openyap` on commit `2677182`: every bullet above.
 - Menu item names carry their shortcut (`Edit ↵`, `Delete ⌫`), so name them with `--loose`.
 - `Copy` writes the word to the system clipboard. Check it with `$C clipboard --equals`, and do not run it next to a dictation delivery.
 - The `Remove <word>` button shows only while the chip is hovered or focused. Hover first.

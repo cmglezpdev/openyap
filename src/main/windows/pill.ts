@@ -21,6 +21,7 @@ export function createPill(settings: Settings): BrowserWindow {
     ...pillSize,
     ...position,
     title: 'OpenYap Pill',
+    // panel never activates the app and joins full-screen Spaces; focusable: false keeps the caret in the target app. A plain window needs skipTransformProcessType: false, which hides the Dock icon.
     type: 'panel',
     focusable: false,
     frame: false,

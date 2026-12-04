@@ -57,6 +57,7 @@ final class HotkeyTap: @unchecked Sendable {
     private func createTap() {
         let mask = (1 << CGEventType.keyDown.rawValue) | (1 << CGEventType.keyUp.rawValue) | (1 << CGEventType.flagsChanged.rawValue)
         guard let created = CGEvent.tapCreate(
+            // .defaultTap: a listen-only tap cannot swallow the key. macOS hides keys from every tap while secure input is on.
             tap: .cgSessionEventTap, place: .headInsertEventTap, options: .defaultTap, eventsOfInterest: CGEventMask(mask),
             callback: tapCallback, userInfo: Unmanaged.passUnretained(self).toOpaque()
         ) else { return }

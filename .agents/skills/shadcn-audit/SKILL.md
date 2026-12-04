@@ -29,27 +29,13 @@ With `all`, audit every file from `git ls-files 'src/renderer/app/*.tsx' 'src/re
 
 ## 2. Script
 
-Run it from the repo root. Leave out `--base` when the base is `none`.
+`pnpm lint` runs `scripts/check-ui.mjs` on every app window file, so its findings block a commit. Run it once more:
 
 ```sh
-node .agents/skills/shadcn-audit/check.mjs --base "$base" <every file in scope>
+node scripts/check-ui.mjs
 ```
 
-It prints one line per finding and marks it `new` (this branch wrote the line) or `already-there`:
-
-| Kind             | What it found                                                                                                                                                                                                                             |
-| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `raw-control`    | An HTML control (`<label>`, `<fieldset>`, `<table>`, ...) that has a shadcn component.                                                                                                                                                    |
-| `hand-made-role` | An ARIA widget on a plain element (`role="alert"`, `aria-pressed`, ...).                                                                                                                                                                  |
-| `title-hint`     | A `title` attribute instead of Tooltip.                                                                                                                                                                                                   |
-| `colour`         | A colour literal in `className`, in `style`, or in CSS outside a token block (`:root`, `[data-theme='...']`).                                                                                                                             |
-| `control-css`    | A CSS rule whose subject is a shadcn component: its `data-slot`, a class that the app puts on it, or an icon inside it.                                                                                                                   |
-| `app-wide-css`   | A CSS rule on every instance of a component (`[data-slot='x']` alone) that sets more than motion. Motion, such as the press and popup springs, is allowed there. A look belongs to a token or to a variant.                               |
-| `call-site-look` | A class on a component, where it is used, that sets colour, text, border, radius, shadow, padding, control height, or anything inside the component. Position, margin, width and grid are layout and allowed. |
-
-A `raw-control` `<label>` around one shadcn control, with no state of its own, still counts: FieldLabel or Label does that job.
-
-Drop the lines that `accepted.md` lists. Report the rest as they are, grouped by component (step 6). Reviewers do not report what the script reports.
+Report each line it prints as a finding, grouped by component (step 6). Its message names the kind and the fix. `scripts/check-ui.allow.json` lists the findings the user kept, and the script skips them. Reviewers do not report what the script reports.
 
 ## 3. Blocks
 
@@ -77,7 +63,7 @@ Model: Claude Sonnet at high effort.
 Each reviewer returns finding lines (format in `reviewer.md`). Two findings from the two reviewers of a block match when they name the same file, the same kind and the same component, and their line ranges overlap or lie within 3 lines of each other.
 
 - Both reviewers report it: confirmed. If they suggest different fixes, read the cited lines and keep the fix whose evidence holds.
-- One reviewer reports it: check it yourself. Read the cited lines of the audited file, of `globals.css` and of `components/ui`, and apply the rules in `reviewer.md`, including its list of what is not a finding and `accepted.md`. Keep it only if the evidence holds exactly as written. Otherwise drop it.
+- One reviewer reports it: check it yourself. Read the cited lines of the audited file, of `globals.css` and of `components/ui`, and apply the rules in `reviewer.md`, including its list of what is not a finding. Keep it only if the evidence holds exactly as written. Otherwise drop it.
 - Neither reports it: it does not exist. Do not look for more.
 
 ## 6. Report
@@ -91,7 +77,7 @@ src/renderer/app/Example.tsx
 
 Order: script findings, findings confirmed by both reviewers, then findings that one reviewer reported and you verified (mark these `(verified)`). Put `already-there` findings in one short list at the end. Then the counts: script findings, confirmed findings, single-reviewer findings kept and dropped, files clean. List clean files.
 
-Finish with: "Reply `apply` to migrate these findings, or name the ones to leave as they are." When the user keeps a finding as a design choice, add it to `accepted.md` in the same change, so no later audit reports it again.
+Finish with: "Reply `apply` to migrate these findings, or name the ones to leave as they are." When the user keeps a reviewer finding as a design choice, add it to the not-findings list in `reviewer.md` in the same change. When the user keeps a script finding, add it to `scripts/check-ui.allow.json` with the reason.
 
 ## Applying
 

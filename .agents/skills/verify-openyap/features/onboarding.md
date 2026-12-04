@@ -19,7 +19,7 @@ A first launch teaches dictation, then guides Microphone, Accessibility, API key
 
 ## Driving it with control-openyap
 
-Preconditions: build, then `$C launch --accessibility denied --microphone not-determined`, and `$C doctor`. Keep the returned provider URL as `$URL`. The instance stays hidden and muted.
+Preconditions: build, then `$C launch --accessibility denied --microphone not-determined`, and `$C doctor`. Keep the returned provider URL as `$URL`.
 
 - **Intro.** Run `$C windows` immediately to record that OpenYap opened at launch. Capture `$C screenshot --path onboarding/intro.png`. Click each of the four tabs by role and name, then `$C click --role button --name "Set up OpenYap"` from Your own key.
 - **Microphone.** Capture Not asked. Run `$C click --role button --name "Allow microphone"`, `$C set-microphone --value denied`, and `$C wait --role button --name "Microphone Denied"`. Capture the denial. Click Open Microphone settings, run `$C set-microphone --value granted`, and wait for the progressbar Microphone level. Capture the moving meter, then click Continue.
@@ -34,8 +34,7 @@ Preconditions: build, then `$C launch --accessibility denied --microphone not-de
 ## Gotchas
 
 - The native grants are simulated. This verifies the UI and live polling, not the real macOS dialogs or System Settings round trip. Do not change the user's real permissions.
-- The microphone is Chromium's fake tone, the provider is local, and paste is clipboard-only. This run cannot prove global hotkeys firing or real paste into the textarea or another app. Do not insert canned text into the textarea and describe it as a paste proof.
+- Do not insert canned text into the textarea and describe it as a paste proof.
 - Both finish paths require a key and speech model. Finish setup also requires text in the textarea. Use Skip for now in this hidden instance.
 - Models scroll at the minimum size; the setup footer stays visible.
 - The button names of checklist rows include their derived status, for example Microphone Done. Wait for that name after a simulated grant.
-- Proven with screenshots and action logs under docs/evidence/onboarding.

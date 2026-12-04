@@ -225,4 +225,4 @@ function RangeCalendar({
   )
 }
 
-export { RangeCalendar, type DateRange }
+export { RangeCalendar }

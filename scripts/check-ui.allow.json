@@ -1,0 +1,8 @@
+[
+  {
+    "file": "src/renderer/app/dictionary/DictionaryPage.tsx",
+    "kind": "hand-made-role",
+    "snippet": "role=\"listbox\"",
+    "why": "The board selects multiple wrapping words. Select opens a menu and holds one value."
+  }
+]

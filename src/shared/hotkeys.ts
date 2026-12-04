@@ -191,6 +191,7 @@ export const shortcutSchema = z.discriminatedUnion('kind', [
     .strict(),
 ]) satisfies z.ZodType<Shortcut>
 
+// Not Control+D (ends terminal input) or Command+D (browser bookmark): a global shortcut there breaks those apps.
 export const defaultHotkeys: Hotkeys = {
   toggle: { kind: 'chord', keyCode: 2, modifiers: ['option'] },
   hold: { kind: 'modifier', keyCode: 61 },

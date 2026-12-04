@@ -12,7 +12,7 @@ Projects matches an app's window title against ordered templates to record a pro
 
 ## How to get to it (user POV)
 
-- Choose Settings in the sidebar and find the Projects section at the bottom.
+- Choose Settings in the sidebar and find the Projects section above About.
 
 ## Driving it with control-openyap
 
@@ -34,7 +34,7 @@ Preconditions: Build, `$C launch`, and `$C doctor`. For `projects-apps`, also `$
 
 ## Gotchas
 
-- Proven through `control-openyap` on commit `2677182`: every bullet above except `projects-order`.
+- `projects-order` is not driven.
 - Alerts carry no rule number: `Enter a bundle ID` and `Include {project} exactly once`. A rule that is not valid never reaches `settings.json`, so a failed edit leaves the old value stored.
 - `Delete rule` and `Done` are disabled while a save is pending. Wait for the `Saved` status first.
 - The `App: none` picker and its options open in a popup outside the section. Do not scope those commands with `--section`.

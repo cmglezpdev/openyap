@@ -94,6 +94,7 @@ func dispatchMedia(_ request: Request) {
     guard let send = mediaSend else {
         return reply(failure(request.id, "media-unavailable", "MediaRemote is unavailable"))
     }
+    // Commands 1 and 0 are discrete pause and play. The play key is a toggle, and the CoreAudio flag stays on 5-10 s after a pause, so together they restart media the user paused.
     let ok = send(action == "pause" ? 1 : 0, nil)
     lastMediaCommand = Date()
     guard ok else { return reply(failure(request.id, "media-failed", "MediaRemote rejected the command")) }
@@ -148,6 +149,7 @@ func dispatchHotkeys(_ request: Request) {
         let (down, up) = pasteEvents()
         down.flags = .maskCommand
         up.flags = .maskCommand
+        // Posted at the HID tap: one try at the session tap did not paste.
         down.post(tap: .cghidEventTap)
         Thread.sleep(forTimeInterval: 0.020)
         up.post(tap: .cghidEventTap)

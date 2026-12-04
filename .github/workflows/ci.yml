@@ -45,7 +45,8 @@ jobs:
           # Only list a path here when the jobs it skips never read it. Anything unlisted runs every job.
           while IFS= read -r file; do
             case "$file" in
-              '' | *.md | LICENSE | docs/evidence/* | docs/prototypes/*) ;;
+              '' | LICENSE | docs/evidence/* | docs/prototypes/*) ;;
+              *.md) check=true ;;
               native/*) e2e=true ;;
               .github/workflows/ci.yml) check=true e2e=true site=true ;;
               scripts/build-helper.mjs) check=true e2e=true ;;

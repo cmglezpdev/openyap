@@ -3,7 +3,6 @@
   "plugins": ["typescript", "react"],
   "jsPlugins": ["@stylistic/eslint-plugin"],
   "ignorePatterns": [
-    "spikes/**",
     "docs/prototypes/**",
     ".claude/**",
     "node_modules/**",
@@ -139,7 +138,7 @@
       }
     },
     {
-      "files": ["src/preload/**/*.ts", "src/shared/**/*.ts"],
+      "files": ["src/preload/**/*.ts"],
       "rules": {
         "no-restricted-imports": [
           "error",
@@ -176,6 +175,82 @@
               {
                 "regex": "^@renderer/app/",
                 "message": "Import the app window through @/."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/main/dictation/**/*.ts"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^\\.\\./",
+                "message": "Import through @main/ or @shared/ instead of a parent-relative path."
+              },
+              {
+                "regex": "^@(renderer)?/",
+                "message": "Only the renderer imports @/ and @renderer/. Share code through @shared/."
+              },
+              {
+                "regex": "^(electron$|node:)",
+                "message": "Keep dictation and shared code independent of Electron and Node. Inject platform operations from main instead."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/shared/**/*.ts"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^\\.\\./",
+                "message": "Import through @shared/ instead of a parent-relative path."
+              },
+              {
+                "regex": "^@(renderer|main)?/",
+                "message": "Preload and shared code import only @shared/."
+              },
+              {
+                "regex": "^(electron$|node:)",
+                "message": "Keep dictation and shared code independent of Electron and Node. Inject platform operations from main instead."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/renderer/pill/**/*.{ts,tsx}"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^\\.\\./",
+                "message": "Import through @/ (the app window), @renderer/ (pill and sounds) or @shared/ instead of a parent-relative path."
+              },
+              {
+                "regex": "^@main/",
+                "message": "Only main and the tests import @main/. Share code through @shared/."
+              },
+              {
+                "regex": "^@renderer/app/",
+                "message": "Import the app window through @/."
+              },
+              {
+                "regex": "^@/",
+                "message": "The pill is a separate window. Import shared renderer code through @renderer/ or data through @shared/."
               }
             ]
           }

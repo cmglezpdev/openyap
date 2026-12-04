@@ -33,7 +33,6 @@ Preconditions: Build, `$C launch --raw-text "dictated into the box" --final-text
 
 ## Gotchas
 
-- Proven through `control-openyap` on branch `t3/pages-models`: every bullet above, in one run.
 - Reset changes the draft. It still needs Save.
 - On a first launch the saved prompt is the default, so `Reset to default` is disabled and a click on it times out. Run Reset after a saved change, as above.
 - Empty or whitespace-only prompts cannot be saved. Closing the main window hides it and preserves drafts; quitting does not.

@@ -42,6 +42,7 @@ export function createMainWindow(
     quitting = true
   })
 
+  // Electron's autoUpdater, not electron-updater's: only it emits this, and without it hide-on-close keeps the app alive and ShipIt waits.
   autoUpdater.on('before-quit-for-update', () => {
     quitting = true
   })
