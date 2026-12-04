@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { localDate, nextDay } from '@/analytics/domain/dates'
 import { prepare } from '@/analytics/domain/rows'
 import { on, rowsOf } from '@/analytics/domain/rows.fixture'
@@ -11,6 +11,8 @@ import {
   unitsFor,
 } from '@/analytics/domain/timeline'
 import { proxyUsageRow } from '@shared/usage.fixture'
+
+afterEach(() => vi.unstubAllEnvs())
 
 describe('timeline', () => {
   it('fills empty calendar periods but retains null for periods with only unknown values', () => {
@@ -62,6 +64,10 @@ describe('timeline', () => {
   })
 
   it('steps through calendar days around daylight-saving changes', () => {
+    vi.stubEnv('TZ', 'America/New_York')
+    expect(new Date(2026, 2, 8).getTimezoneOffset()).toBe(300)
+    expect(new Date(2026, 2, 9).getTimezoneOffset()).toBe(240)
+
     expect(
       timeline([], { from: '2026-03-07', to: '2026-03-09' }, 'day').map((bucket) => bucket.from),
     ).toEqual(['2026-03-07', '2026-03-08', '2026-03-09'])
@@ -108,6 +114,10 @@ describe('timeline', () => {
   })
 
   it('groups the hours of DST transition dates without losing or duplicating requests', () => {
+    vi.stubEnv('TZ', 'America/New_York')
+    expect(new Date(2026, 2, 8).getTimezoneOffset()).toBe(300)
+    expect(new Date(2026, 2, 9).getTimezoneOffset()).toBe(240)
+
     for (const date of ['2026-03-08', '2026-11-01']) {
       const start = localDate(date)
       const end = nextDay(start)
@@ -118,6 +128,7 @@ describe('timeline', () => {
 
       const buckets = timeline(rows, { from: date, to: date }, 'hour', new Date(2026, 11, 1))
 
+      expect(buckets).toHaveLength(date === '2026-03-08' ? 23 : 25)
       expect(buckets).toHaveLength(rows.length)
       expect(buckets.every((bucket) => bucket.totals.requests === 1)).toBe(true)
     }

@@ -164,9 +164,13 @@ test('only the main app page may write the clipboard, and no page may read it', 
   ).toBe(false)
 })
 
-test.runIf(process.platform === 'darwin')(
-  'macOS permission denial or error reaches the renderer as denied',
-  async () => {
+test('macOS microphone requests ask for media access and return refusals and errors as denied', async () => {
+  const platform = process.platform
+
+  Object.defineProperty(process, 'platform', { value: 'darwin' })
+  vi.mocked(systemPreferences.askForMediaAccess).mockClear()
+
+  try {
     const { first, request } = setup()
 
     const details = {
@@ -179,10 +183,13 @@ test.runIf(process.platform === 'darwin')(
 
     vi.mocked(systemPreferences.askForMediaAccess).mockResolvedValueOnce(false)
     request(first.webContents, 'media', callback, details)
-    await vi.waitFor(() => expect(callback).toHaveBeenCalledWith(false))
+    expect(systemPreferences.askForMediaAccess).toHaveBeenCalledExactlyOnceWith('microphone')
+    await vi.waitFor(() => expect(callback).toHaveBeenCalledExactlyOnceWith(false))
     callback.mockClear()
     vi.mocked(systemPreferences.askForMediaAccess).mockRejectedValueOnce(new Error('Denied'))
     request(first.webContents, 'media', callback, details)
-    await vi.waitFor(() => expect(callback).toHaveBeenCalledWith(false))
-  },
-)
+    await vi.waitFor(() => expect(callback).toHaveBeenCalledExactlyOnceWith(false))
+  } finally {
+    Object.defineProperty(process, 'platform', { value: platform })
+  }
+})

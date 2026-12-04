@@ -74,7 +74,7 @@ test('unavailable encryption refuses to add a key with no plaintext fallback', a
   }
 })
 
-test('listing new keys never decrypts and legacy unreadable keys do not hide healthy keys', async () => {
+test('listing migrates legacy keys once and cached metadata keeps unreadable keys visible after restart', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'openyap-secrets-'))
   const cipher = testCipher()
   const first = keyRef.parse(crypto.randomUUID())

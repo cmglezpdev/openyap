@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   activityStreaks,
   calendarSummary,
@@ -8,6 +8,8 @@ import {
 } from '@/analytics/domain/activity'
 import { addDay } from '@/analytics/domain/dates'
 import { on, rowsOf, session } from '@/analytics/domain/rows.fixture'
+
+afterEach(() => vi.unstubAllEnvs())
 
 describe('all-history streaks', () => {
   it('deduplicates local transcription days and ignores cleanup-only days', () => {
@@ -26,6 +28,10 @@ describe('all-history streaks', () => {
   })
 
   it('requires a streak ending today across DST calendar boundaries', () => {
+    vi.stubEnv('TZ', 'America/New_York')
+    expect(new Date(2026, 2, 8).getTimezoneOffset()).toBe(300)
+    expect(new Date(2026, 2, 9).getTimezoneOffset()).toBe(240)
+
     const rows = rowsOf(...['2026-03-07', '2026-03-08', '2026-03-09'].map(on))
 
     expect(activityStreaks(rows, '2026-03-09')).toEqual({ current: 3, longest: 3 })

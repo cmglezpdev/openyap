@@ -98,7 +98,7 @@ test('a hold cancelled inside the tap window never plays a cue', () => {
 function recordingHarness() {
   const finished = vi.fn()
   const failed = vi.fn()
-  let started = false
+  const recorders: FakeRecorder[] = []
   let message: ((event: { data: unknown }) => void) | null = null
 
   class FakeRecorder {
@@ -108,7 +108,7 @@ function recordingHarness() {
     onstop: (() => void) | null = null
     onstart: (() => void) | null = null
     start() {
-      started = true
+      recorders.push(this)
       this.state = 'recording'
       this.onstart?.()
     }
@@ -172,7 +172,8 @@ function recordingHarness() {
     finished,
     failed,
     report: (peak: number) => message?.({ data: peak }),
-    ready: () => started,
+    ready: () => recorders.length > 0,
+    recorders,
   }
 }
 
@@ -195,4 +196,34 @@ test('a recording with a measured silent peak is rejected', async () => {
   h.capture.command({ type: 'stop', id })
   expect(h.failed).toHaveBeenCalledExactlyOnceWith({ id, error: 'No audio detected' })
   expect(h.finished).not.toHaveBeenCalled()
+})
+
+test('a recorder stopping on its own reports a disconnected microphone and permits a new recording', async () => {
+  const h = recordingHarness()
+
+  try {
+    h.capture.command({ type: 'start', id, cue: 'now' })
+    await vi.waitFor(() => expect(h.recorders).toHaveLength(1))
+    h.recorders[0]?.stop()
+
+    expect(h.failed).toHaveBeenCalledExactlyOnceWith({ id, error: 'Microphone disconnected' })
+    expect(h.finished).not.toHaveBeenCalled()
+
+    h.capture.command({ type: 'start', id: otherId, cue: 'now' })
+    await vi.waitFor(() => expect(h.recorders).toHaveLength(2))
+    h.report(0.5)
+    h.capture.command({ type: 'stop', id: otherId })
+
+    await vi.waitFor(() =>
+      expect(h.finished).toHaveBeenCalledExactlyOnceWith({
+        id: otherId,
+        audio: new Uint8Array(Buffer.from('recorded')),
+        mimeType: 'audio/webm;codecs=opus',
+      }),
+    )
+
+    expect(h.failed).toHaveBeenCalledOnce()
+  } finally {
+    h.capture.dispose()
+  }
 })

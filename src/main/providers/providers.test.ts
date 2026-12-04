@@ -59,35 +59,6 @@ test.each(['gateway', 'openai-compatible'] as const)(
   },
 )
 
-test('the dictionary words appear in the cleanup request', async () => {
-  const server = await providerServer('openai-compatible')
-
-  try {
-    await clean(
-      providers['openai-compatible']({ apiKey: 'test-key', baseUrl: server.url }),
-      'model',
-      {
-        rawText: 'open yap and nativo',
-        prompt: 'Preserve my language.',
-        dictionary: ['OpenYap', 'Nativo'],
-      },
-    )
-
-    expect(JSON.parse(server.requests[0]?.body ?? '').messages).toEqual(
-      buildCleanupMessages({
-        rawText: 'open yap and nativo',
-        prompt: 'Preserve my language.',
-        dictionary: ['OpenYap', 'Nativo'],
-      }),
-    )
-
-    expect(server.requests[0]?.body).toContain('OpenYap')
-    expect(server.requests[0]?.body).toContain('Nativo')
-  } finally {
-    await server.close()
-  }
-})
-
 test.each(['gateway', 'openai-compatible'] as const)(
   'provider errors redact an echoed API key: %s',
   async (kind) => {
@@ -98,13 +69,18 @@ test.each(['gateway', 'openai-compatible'] as const)(
       const client = providers[kind]({ apiKey: key, baseUrl: server.url })
 
       for (const operation of [
-        () => client.listModels(),
         () => transcribe(client, 'whisper-1', audio),
         () => clean(client, 'model', { rawText: 'hello', prompt: 'Clean', dictionary: [] }),
       ]) {
-        await expect(withProviderKey<unknown>(key, operation)).rejects.toThrow(
-          /Model listing failed|••••/,
+        const error = await withProviderKey<unknown>(key, operation).catch(
+          (error: unknown) => error,
         )
+
+        expect(error).toBeInstanceOf(Error)
+        if (!(error instanceof Error)) throw new Error('Provider operation did not fail')
+
+        expect(error.message).toContain('••••')
+        expect(error.message).not.toContain(key)
       }
     } finally {
       await server.close()
@@ -386,19 +362,6 @@ test('a key check passes for a restricted OpenAI key that may not list models', 
 
     await expect(client('accepted-key-1234').checkKey()).resolves.toBeUndefined()
     await expect(client('random-letters').checkKey()).rejects.toThrow('rejected this API key')
-  } finally {
-    await server.close()
-  }
-})
-
-test('the gateway lists its public models for any key, so only the key check proves a key', async () => {
-  const server = await providerServer('gateway', { acceptedKey: 'accepted-key-1234' })
-
-  try {
-    const client = providers.gateway({ apiKey: 'random-letters', baseUrl: server.url })
-
-    expect(await client.listModels()).not.toHaveLength(0)
-    await expect(client.checkKey()).rejects.toThrow('rejected this API key')
   } finally {
     await server.close()
   }

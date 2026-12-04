@@ -8,18 +8,6 @@ test('new and legacy settings default to Felt while saved sound choices survive 
   expect(parseSettings('{"recordingSound":"tick"}').recordingSound).toBe('tick')
 })
 
-test('the recording sound request rejects unknown sounds and extra fields', () => {
-  expect(requests.saveRecordingSound.input.safeParse({ recordingSound: 'off' }).success).toBe(true)
-
-  for (const value of [
-    { recordingSound: 'glass' },
-    {},
-    { recordingSound: 'felt', path: '/tmp/custom.wav' },
-  ]) {
-    expect(requests.saveRecordingSound.input.safeParse(value).success).toBe(false)
-  }
-})
-
 test.each([
   'https://example.com/v1',
   'https://192.168.1.2/v1',

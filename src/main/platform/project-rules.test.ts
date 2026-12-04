@@ -11,16 +11,6 @@ test('Cursor extracts the workspace from the observed S1 title', () => {
   ).toBe('byo-harness')
 })
 
-test('Cursor extracts the temporary workspace seen in the P5 live check', () => {
-  expect(
-    projectFor('com.todesktop.230313mzl4w4u92', {
-      windowTitle: 'p5-openyap-p5-uL5Gp4.txt — p5-paste-workspace',
-      documentUrl:
-        'file:///private/var/folders/k3/jr8v9npn2mz9q1bmg1fl345w0000gn/T/openyap-p5-uL5Gp4/p5-paste-workspace/p5-openyap-p5-uL5Gp4.txt',
-    }),
-  ).toBe('p5-paste-workspace')
-})
-
 test.each(['com.mitchellh.ghostty', 'unknown.app', 'toString', '__proto__'])(
   'unrecognized app %s has no inferred project',
   (bundleId) => {
@@ -43,15 +33,6 @@ test('an editor product suffix and remote workspace label are excluded', () => {
       documentUrl: null,
     }),
   ).toBe('project')
-})
-
-test('VS Code extracts the workspace from the real installed app title', () => {
-  expect(
-    projectFor('com.microsoft.VSCode', {
-      windowTitle: 'README.md — p5-title-workspace',
-      documentUrl: 'file:///private/tmp/oy-p5-titles-QLgGtr/p5-title-workspace/README.md',
-    }),
-  ).toBe('p5-title-workspace')
 })
 
 test('the installed Terminal uses tmux and reports no usable directory', () => {

@@ -127,23 +127,34 @@ test('development, a missing bundle and translocation cannot check or install', 
   electron.app.isPackaged = false
   expect(updateSupport()).toEqual({ kind: 'unsupported', reason: 'development' })
 
-  const { updater } = harness()
+  const cannotUpdate = () => {
+    const { updater } = harness()
 
-  updater.checkForUpdate()
-  updater.installUpdate()
-  expect(electron.updater.checkForUpdates).not.toHaveBeenCalled()
+    updater.checkForUpdate()
+    updater.installUpdate()
+    expect(electron.updater.checkForUpdates).not.toHaveBeenCalled()
+    expect(electron.updater.downloadUpdate).not.toHaveBeenCalled()
+    expect(electron.updater.quitAndInstall).not.toHaveBeenCalled()
+    expect(electron.app.quit).not.toHaveBeenCalled()
+  }
+
+  cannotUpdate()
   electron.app.isPackaged = true
   chmodSync(directory, 0o500)
   expect(updateSupport()).toEqual({ kind: 'unsupported', reason: 'read-only-location' })
+  cannotUpdate()
   chmodSync(directory, 0o700)
   electron.app.getPath.mockReturnValue('/missing/OpenYap.app/Contents/MacOS/OpenYap')
   expect(updateSupport()).toEqual({ kind: 'unsupported', reason: 'read-only-location' })
+
+  cannotUpdate()
 
   electron.app.getPath.mockReturnValue(
     '/private/var/AppTranslocation/x/d/OpenYap.app/Contents/MacOS/OpenYap',
   )
 
   expect(updateSupport()).toEqual({ kind: 'unsupported', reason: 'read-only-location' })
+  cannotUpdate()
 })
 
 test('feed override and updater options disable automatic and differential downloads', () => {
