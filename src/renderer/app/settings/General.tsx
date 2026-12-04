@@ -60,11 +60,7 @@ export function General({ openAtLogin, telemetry }: { openAtLogin: boolean; tele
       if (!reply.ok) throw new Error(reply.error)
 
       setPreview(
-        reply.value === null
-          ? 'Sharing is off, so nothing is sent.'
-          : reply.value.batch.length
-            ? JSON.stringify(reply.value, null, 2)
-            : 'Nothing to send yet.',
+        reply.value.batch.length ? JSON.stringify(reply.value, null, 2) : 'Nothing to send yet.',
       )
     } catch {
       setPreview('Could not load the usage preview.')

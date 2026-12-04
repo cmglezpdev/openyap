@@ -65,6 +65,19 @@ function setup({
   }
 }
 
+function usageEvents(body: TelemetryBatch | undefined) {
+  return body?.batch.filter((event) => event.event === 'openyap_usage') ?? []
+}
+
+function withAnyPingId(body: TelemetryBatch) {
+  return {
+    ...body,
+    batch: body.batch.map((event) =>
+      event.event === 'openyap_active' ? { ...event, distinct_id: expect.any(String) } : event,
+    ),
+  }
+}
+
 test('first run sends all earlier usage, grouped by day', async () => {
   usage.record({ ...row, createdAt: '2026-06-01T23:59:59.000Z' })
   usage.record({ ...row, createdAt: '2026-06-01T00:00:00.000Z', words: 7 })
@@ -76,7 +89,7 @@ test('first run sends all earlier usage, grouped by day', async () => {
   await telemetry.flush()
   expect(send).toHaveBeenCalledTimes(1)
 
-  expect(send.mock.calls[0]?.[0].batch).toEqual([
+  expect(usageEvents(send.mock.calls[0]?.[0])).toEqual([
     expect.objectContaining({
       timestamp: '2026-06-01T12:00:00.000Z',
       properties: expect.objectContaining({ requests: 2, words: 27 }),
@@ -105,7 +118,7 @@ test.each([
 
   await telemetry.flush()
   expect(send).toHaveBeenCalledTimes(1)
-  expect(send.mock.calls[0]?.[0]).toEqual(preview)
+  expect(send.mock.calls[0]?.[0]).toEqual(withAnyPingId(preview))
 
   if (historical) expect(preview).toHaveProperty('historical_migration', true)
   else expect(preview).not.toHaveProperty('historical_migration')
@@ -127,7 +140,7 @@ test('preview and send contain strict grouped totals and no private data', async
 
   const preview = await telemetry.preview()
 
-  expect(preview?.batch.map((event) => event.properties)).toEqual([
+  expect(usageEvents(preview).map((event) => event.properties)).toEqual([
     expect.objectContaining({
       kind: 'cleanup',
       provider: 'openai-compatible',
@@ -173,7 +186,7 @@ test('preview and send contain strict grouped totals and no private data', async
 
   expect(telemetryBatch.safeParse(body).success).toBe(true)
 
-  expect(body).toEqual(preview)
+  expect(body).toEqual(withAnyPingId(preview))
 
   const json = JSON.stringify(body)
 
@@ -191,7 +204,7 @@ test('preview and send contain strict grouped totals and no private data', async
   ])
     expect(json).not.toContain(privateValue)
 
-  for (const event of body?.batch ?? []) {
+  for (const event of usageEvents(body)) {
     expect(event.properties).toMatchObject({
       app: 'openyap',
       version: '0.2.0',
@@ -225,7 +238,7 @@ test.each(['http', 'network'])(
     expect(settings.get().telemetry.sentUsageId).toBe(0)
     await telemetry.flush()
     expect(send).toHaveBeenCalledTimes(2)
-    expect(send.mock.calls[1]?.[0].batch[0]?.properties.requests).toBe(1)
+    expect(usageEvents(send.mock.calls[1]?.[0])[0]?.properties.requests).toBe(1)
     expect(settings.get().telemetry.sentUsageId).toBe(1)
     await telemetry.flush()
     expect(send).toHaveBeenCalledTimes(2)
@@ -246,11 +259,12 @@ test('disabled usage stays local and re-enabling keeps the ID and skips the off 
     enabled: false,
     installId: firstId,
     sentUsageId: null,
+    pingedDay: '2026-12-03',
   })
 
   usage.record(row)
   await telemetry.flush()
-  expect(await telemetry.preview()).toBeNull()
+  expect((await telemetry.preview()).batch).toEqual([])
   expect(send).toHaveBeenCalledTimes(1)
   await telemetry.setEnabled(true)
   expect(settings.get().telemetry.installId).toBe(firstId)
@@ -259,8 +273,8 @@ test('disabled usage stays local and re-enabling keeps the ID and skips the off 
   expect(send).toHaveBeenCalledTimes(1)
   usage.record(row)
   await telemetry.flush()
-  expect(send.mock.calls[1]?.[0].batch[0]?.properties.requests).toBe(1)
-  expect(send.mock.calls[1]?.[0].batch[0]?.distinct_id).toBe(firstId)
+  expect(usageEvents(send.mock.calls[1]?.[0])[0]?.properties.requests).toBe(1)
+  expect(usageEvents(send.mock.calls[1]?.[0])[0]?.distinct_id).toBe(firstId)
 })
 
 test('turning off mid-flight cannot advance the cursor and only one send runs at a time', async () => {
@@ -316,11 +330,14 @@ test('a response that lands after off and on cannot move the cursor back', async
 test('unpackaged runs never send but can preview usage', async () => {
   const { telemetry, send } = setup({ enabled: false })
 
-  expect((await telemetry.preview())?.batch).toEqual([])
+  expect((await telemetry.preview()).batch).toEqual([
+    expect.objectContaining({ event: 'openyap_active' }),
+  ])
+
   usage.record(row)
   await telemetry.flush()
   expect(send).not.toHaveBeenCalled()
-  expect((await telemetry.preview())?.batch[0]?.properties.requests).toBe(1)
+  expect(usageEvents(await telemetry.preview())[0]?.properties.requests).toBe(1)
 })
 
 test('usage recorded during a send remains pending after that batch succeeds', async () => {
@@ -347,7 +364,11 @@ test('usage recorded during a send remains pending after that batch succeeds', a
   expect(settings.get().telemetry.sentUsageId).toBe(1)
   await telemetry.flush()
   expect(send).toHaveBeenCalledTimes(2)
-  expect(send.mock.calls[1]?.[0].batch[0]?.properties).toMatchObject({ requests: 1, words: 9 })
+
+  expect(usageEvents(send.mock.calls[1]?.[0])[0]?.properties).toMatchObject({
+    requests: 1,
+    words: 9,
+  })
 })
 
 test('a replaced database with fewer rows than the cursor still sends its new usage', async () => {
@@ -361,6 +382,161 @@ test('a replaced database with fewer rows than the cursor still sends its new us
 
   await telemetry.flush()
   expect(send).toHaveBeenCalledTimes(1)
-  expect(send.mock.calls[0]?.[0].batch[0]?.properties.requests).toBe(1)
+  expect(usageEvents(send.mock.calls[0]?.[0])[0]?.properties.requests).toBe(1)
   expect(settings.get().telemetry.sentUsageId).toBe(1)
+})
+
+test.each([true, false])('one active ping per UTC day with sharing %s', async (sharing) => {
+  const { telemetry, send } = setup()
+
+  if (!sharing) await telemetry.setEnabled(false)
+
+  usage.record(row)
+
+  const before = settings.get().telemetry
+  const preview = await telemetry.preview()
+
+  expect(preview.batch[0]).toMatchObject({ event: 'openyap_active', properties: { sharing } })
+  expect(settings.get().telemetry.pingedDay).toBeNull()
+  await telemetry.flush()
+
+  const firstPing = send.mock.calls[0]?.[0].batch[0]
+
+  expect(firstPing).toEqual({
+    event: 'openyap_active',
+    distinct_id: expect.any(String),
+    timestamp: '2026-12-03T12:00:00.000Z',
+    properties: { app: 'openyap', version: '0.2.0', sharing, $process_person_profile: false },
+  })
+
+  expect(firstPing?.distinct_id).not.toBe(settings.get().telemetry.installId)
+  expect(settings.get().telemetry.pingedDay).toBe('2026-12-03')
+
+  if (!sharing) {
+    expect(send.mock.calls[0]?.[0].batch).toEqual([firstPing])
+    expect(settings.get().telemetry.installId).toBe(before.installId)
+    expect(settings.get().telemetry.sentUsageId).toBe(before.sentUsageId)
+  }
+
+  vi.setSystemTime(new Date('2026-12-03T23:59:59.999Z'))
+  await telemetry.flush()
+  expect(send).toHaveBeenCalledTimes(1)
+  expect((await telemetry.preview()).batch).toEqual([])
+
+  vi.setSystemTime(new Date('2026-12-04T00:00:00.000Z'))
+  await telemetry.flush()
+  expect(send).toHaveBeenCalledTimes(2)
+
+  const secondPing = send.mock.calls[1]?.[0].batch[0]
+
+  expect(send.mock.calls[1]?.[0].batch).toEqual([
+    { ...firstPing, distinct_id: expect.any(String), timestamp: '2026-12-04T12:00:00.000Z' },
+  ])
+
+  expect(secondPing?.distinct_id).not.toBe(firstPing?.distinct_id)
+  expect(secondPing?.distinct_id).not.toBe(settings.get().telemetry.installId)
+  expect(settings.get().telemetry.pingedDay).toBe('2026-12-04')
+})
+
+test.each(['http', 'network'])('a failed %s ping retries while sharing is off', async (failure) => {
+  const { telemetry, send } = setup()
+
+  vi.spyOn(console, 'error').mockImplementation(() => {})
+  await telemetry.setEnabled(false)
+  if (failure === 'http') send.mockResolvedValueOnce({ ok: false, status: 503 })
+  else send.mockRejectedValueOnce(new Error('offline'))
+
+  await telemetry.flush()
+  expect(settings.get().telemetry.pingedDay).toBeNull()
+  await telemetry.flush()
+  expect(send).toHaveBeenCalledTimes(2)
+
+  expect(send.mock.calls[1]?.[0].batch).toEqual([
+    expect.objectContaining({
+      event: 'openyap_active',
+      properties: expect.objectContaining({ sharing: false }),
+    }),
+  ])
+
+  expect(settings.get().telemetry).toMatchObject({
+    pingedDay: '2026-12-03',
+    sentUsageId: null,
+    installId: null,
+  })
+
+  await telemetry.flush()
+  expect(send).toHaveBeenCalledTimes(2)
+})
+
+test('a successful ping stays recorded across a restart and off/on changes', async () => {
+  const { telemetry } = setup()
+
+  await telemetry.setEnabled(false)
+  await telemetry.flush()
+  settings = await createSettingsStore(directory)
+
+  const restarted = setup()
+
+  await restarted.telemetry.setEnabled(true)
+  expect(settings.get().telemetry.pingedDay).toBe('2026-12-03')
+  await restarted.telemetry.flush()
+  expect(restarted.send).not.toHaveBeenCalled()
+  await restarted.telemetry.setEnabled(false)
+  await restarted.telemetry.flush()
+  expect(restarted.send).not.toHaveBeenCalled()
+})
+
+test('a ping response after midnight records the day sent and leaves today pending', async () => {
+  const response = Promise.withResolvers<{ ok: boolean; status: number }>()
+  const started = Promise.withResolvers<void>()
+
+  const send = vi.fn(async (_body: TelemetryBatch) => {
+    started.resolve()
+
+    return response.promise
+  })
+
+  const { telemetry } = setup({ send })
+
+  await telemetry.setEnabled(false)
+
+  const flight = telemetry.flush()
+
+  await started.promise
+  vi.setSystemTime(new Date('2026-12-04T00:00:00.000Z'))
+  response.resolve({ ok: true, status: 200 })
+  await flight
+  expect(settings.get().telemetry.pingedDay).toBe('2026-12-03')
+
+  expect((await telemetry.preview()).batch).toEqual([
+    expect.objectContaining({ event: 'openyap_active', timestamp: '2026-12-04T12:00:00.000Z' }),
+  ])
+})
+
+test('the ping schema rejects any extra event or property fields', async () => {
+  const { telemetry } = setup()
+
+  await telemetry.setEnabled(false)
+
+  const body = await telemetry.preview()
+  const ping = body.batch[0]
+
+  expect(telemetryBatch.safeParse(body).success).toBe(true)
+
+  for (const extra of [
+    { theme: 'gradient' },
+    { installId: crypto.randomUUID() },
+    { text: 'secret' },
+  ]) {
+    expect(telemetryBatch.safeParse({ ...body, batch: [{ ...ping, ...extra }] }).success).toBe(
+      false,
+    )
+
+    expect(
+      telemetryBatch.safeParse({
+        ...body,
+        batch: [{ ...ping, properties: { ...ping?.properties, ...extra } }],
+      }).success,
+    ).toBe(false)
+  }
 })

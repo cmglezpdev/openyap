@@ -158,7 +158,7 @@ export const requests = {
   savePauseMedia: { input: z.object({ pauseMedia: z.boolean() }).strict(), output: settingsView },
   saveOpenAtLogin: { input: z.object({ openAtLogin: z.boolean() }).strict(), output: settingsView },
   saveTelemetry: { input: z.object({ enabled: z.boolean() }).strict(), output: settingsView },
-  getTelemetryPreview: { input: z.undefined(), output: telemetryBatch.nullable() },
+  getTelemetryPreview: { input: z.undefined(), output: telemetryBatch },
   savePillPosition: {
     input: z.object({ pillPosition: pillDock }).strict(),
     output: settingsView,
