@@ -133,3 +133,23 @@ test('pill settings preserve legacy positions and default to center and a visibl
 
   expect(settingsSchema.safeParse({ pillPosition: null, extra: true }).success).toBe(false)
 })
+
+test('legacy settings gain anonymous usage defaults without losing preferences', () => {
+  expect(parseSettings('{"dictionary":["OpenYap"],"theme":"noise"}')).toMatchObject({
+    dictionary: ['OpenYap'],
+    theme: 'noise',
+    telemetry: { enabled: true, installId: null, sentUsageId: null },
+  })
+
+  const telemetry = { enabled: false, installId: null, sentUsageId: null }
+
+  expect(settingsSchema.parse({ telemetry }).telemetry).toEqual(telemetry)
+
+  for (const invalid of [
+    { ...telemetry, extra: true },
+    { ...telemetry, installId: 'not-a-uuid' },
+    { ...telemetry, sentUsageId: -1 },
+    { ...telemetry, sentUsageId: 1.5 },
+  ])
+    expect(settingsSchema.safeParse({ telemetry: invalid }).success).toBe(false)
+})

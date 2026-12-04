@@ -1,0 +1,320 @@
+import { DatabaseSync } from 'node:sqlite'
+import { mkdtemp, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { telemetryBatch } from '@shared/telemetry'
+import type { TelemetryBatch } from '@shared/telemetry'
+import type { NewUsageRecord } from '@shared/usage'
+import { createSettingsStore } from './storage/settings'
+import { createUsage } from './storage/usage'
+import { createTelemetry } from './telemetry'
+
+let db: DatabaseSync
+let directory: string
+let settings: Awaited<ReturnType<typeof createSettingsStore>>
+let usage: ReturnType<typeof createUsage>
+
+const row: NewUsageRecord = {
+  sessionId: null,
+  kind: 'transcription',
+  createdAt: '2026-12-01T12:00:00Z',
+  provider: 'openai-compatible',
+  model: 'whisper-1',
+  text: 'private-dictation',
+  elapsedMs: 100,
+  audioSeconds: 10,
+  inputTokens: null,
+  outputTokens: null,
+  costUsd: null,
+  words: 20,
+}
+
+beforeEach(async () => {
+  directory = await mkdtemp(join(tmpdir(), 'openyap-telemetry-'))
+  settings = await createSettingsStore(directory)
+  db = new DatabaseSync(':memory:')
+
+  db.exec(`CREATE TABLE usage (
+    id INTEGER PRIMARY KEY, session_id TEXT, kind TEXT NOT NULL, created_at TEXT NOT NULL,
+    provider TEXT NOT NULL, model TEXT NOT NULL, text TEXT NOT NULL, elapsed_ms REAL,
+    audio_seconds REAL, input_tokens INTEGER, output_tokens INTEGER, cost_usd REAL, words INTEGER,
+    bundle_id TEXT, app_name TEXT, project TEXT
+  )`)
+
+  usage = createUsage(db)
+})
+
+afterEach(async () => {
+  await settings.flush()
+  db.close()
+  await rm(directory, { recursive: true, force: true })
+  vi.restoreAllMocks()
+})
+
+function setup({
+  enabled = true,
+  send = vi.fn(async (_body: TelemetryBatch) => ({ ok: true, status: 200 })),
+} = {}) {
+  return {
+    telemetry: createTelemetry({ db, settings, version: '0.2.0', enabled, send }),
+    send,
+  }
+}
+
+test('first run skips existing usage, then sends only usage recorded afterwards', async () => {
+  const { telemetry, send } = setup()
+
+  usage.record(row)
+  await telemetry.flush()
+  expect(send).not.toHaveBeenCalled()
+  expect(settings.get().telemetry.sentUsageId).toBe(1)
+  usage.record({ ...row, words: 7 })
+  await telemetry.flush()
+  expect(send).toHaveBeenCalledTimes(1)
+  expect(send.mock.calls[0]?.[0].batch[0]?.properties.words).toBe(7)
+  expect(settings.get().telemetry.sentUsageId).toBe(2)
+  await telemetry.flush()
+  expect(send).toHaveBeenCalledTimes(1)
+})
+
+test('preview and send contain strict grouped totals and no private data', async () => {
+  const { telemetry, send } = setup()
+
+  await telemetry.initialize()
+  usage.record(row)
+  usage.record({ ...row, audioSeconds: null, words: null })
+  usage.record({ ...row, provider: 'gateway', costUsd: 0.03 })
+  usage.record({ ...row, provider: 'gateway', costUsd: null })
+  usage.record({ ...row, provider: 'gateway', model: 'other', costUsd: 0 })
+  usage.record({ ...row, kind: 'cleanup', audioSeconds: null, costUsd: 0.02 })
+
+  db.exec(
+    "UPDATE usage SET bundle_id = 'private.bundle', app_name = 'private-app', project = 'private-project'",
+  )
+
+  const preview = await telemetry.preview()
+
+  expect(preview?.batch.map((event) => event.properties)).toEqual([
+    expect.objectContaining({
+      kind: 'cleanup',
+      provider: 'openai-compatible',
+      model: 'whisper-1',
+      requests: 1,
+      words: 20,
+      audio_seconds: 0,
+      cost_usd: 0.02,
+    }),
+    expect.objectContaining({
+      kind: 'transcription',
+      provider: 'gateway',
+      model: 'other',
+      requests: 1,
+      words: 20,
+      audio_seconds: 10,
+      cost_usd: 0,
+    }),
+    expect.objectContaining({
+      kind: 'transcription',
+      provider: 'gateway',
+      model: 'whisper-1',
+      requests: 2,
+      words: 40,
+      audio_seconds: 20,
+      cost_usd: 0.03,
+    }),
+    expect.objectContaining({
+      kind: 'transcription',
+      provider: 'openai-compatible',
+      model: 'whisper-1',
+      requests: 2,
+      words: 20,
+      audio_seconds: 10,
+      cost_usd: null,
+    }),
+  ])
+
+  expect(settings.get().telemetry.sentUsageId).toBe(0)
+  await telemetry.flush()
+
+  const body = send.mock.calls[0]?.[0]
+
+  expect(telemetryBatch.safeParse(body).success).toBe(true)
+
+  expect(body?.batch.map(({ timestamp: _timestamp, ...event }) => event)).toEqual(
+    preview?.batch.map(({ timestamp: _timestamp, ...event }) => event),
+  )
+
+  const json = JSON.stringify(body)
+
+  for (const privateValue of [
+    'private-',
+    'bundle_id',
+    'app_name',
+    'project',
+    'baseUrl',
+    'base_url',
+    'text',
+    'hotkeys',
+    'history',
+    'keyRef',
+  ])
+    expect(json).not.toContain(privateValue)
+
+  for (const event of body?.batch ?? []) {
+    expect(event.properties).toMatchObject({
+      app: 'openyap',
+      version: '0.2.0',
+      theme: 'gradient',
+      $process_person_profile: false,
+    })
+
+    expect(event.distinct_id).toBe(settings.get().telemetry.installId)
+  }
+
+  expect(telemetryBatch.safeParse({ ...body, extra: true }).success).toBe(false)
+
+  expect(
+    telemetryBatch.safeParse({ ...body, batch: [{ ...body?.batch[0], text: 'secret' }] }).success,
+  ).toBe(false)
+})
+
+test.each(['http', 'network'])(
+  'a failed %s send leaves usage pending for one successful retry',
+  async (failure) => {
+    const { telemetry, send } = setup()
+
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    await telemetry.initialize()
+    usage.record(row)
+
+    if (failure === 'http') send.mockResolvedValueOnce({ ok: false, status: 503 })
+    else send.mockRejectedValueOnce(new Error('offline'))
+
+    await telemetry.flush()
+    expect(settings.get().telemetry.sentUsageId).toBe(0)
+    await telemetry.flush()
+    expect(send).toHaveBeenCalledTimes(2)
+    expect(send.mock.calls[1]?.[0].batch[0]?.properties.requests).toBe(1)
+    expect(settings.get().telemetry.sentUsageId).toBe(1)
+    await telemetry.flush()
+    expect(send).toHaveBeenCalledTimes(2)
+  },
+)
+
+test('disabled usage stays local and re-enabling rotates the ID and skips the off period', async () => {
+  const { telemetry, send } = setup()
+
+  await telemetry.initialize()
+  usage.record(row)
+  await telemetry.flush()
+
+  const firstId = settings.get().telemetry.installId
+
+  await telemetry.setEnabled(false)
+  expect(settings.get().telemetry).toEqual({ enabled: false, installId: null, sentUsageId: null })
+  usage.record(row)
+  await telemetry.flush()
+  expect(await telemetry.preview()).toBeNull()
+  expect(send).toHaveBeenCalledTimes(1)
+  await telemetry.setEnabled(true)
+  expect(settings.get().telemetry.installId).not.toBe(firstId)
+  expect(settings.get().telemetry.sentUsageId).toBe(2)
+  await telemetry.flush()
+  expect(send).toHaveBeenCalledTimes(1)
+  usage.record(row)
+  await telemetry.flush()
+  expect(send.mock.calls[1]?.[0].batch[0]?.properties.requests).toBe(1)
+  expect(send.mock.calls[1]?.[0].batch[0]?.distinct_id).not.toBe(firstId)
+})
+
+test('turning off mid-flight cannot advance the cursor and only one send runs at a time', async () => {
+  const response = Promise.withResolvers<{ ok: boolean; status: number }>()
+  const started = Promise.withResolvers<void>()
+
+  const send = vi.fn(async (_body: TelemetryBatch) => {
+    started.resolve()
+
+    return response.promise
+  })
+
+  const { telemetry } = setup({ send })
+
+  await telemetry.initialize()
+  usage.record(row)
+
+  const flight = telemetry.flush()
+
+  await started.promise
+  await telemetry.flush()
+  expect(send).toHaveBeenCalledTimes(1)
+  await telemetry.setEnabled(false)
+  response.resolve({ ok: true, status: 200 })
+  await flight
+  expect(settings.get().telemetry).toEqual({ enabled: false, installId: null, sentUsageId: null })
+})
+
+test('an old response cannot overwrite the cursor of a newly enabled identity', async () => {
+  const response = Promise.withResolvers<{ ok: boolean; status: number }>()
+  const started = Promise.withResolvers<void>()
+
+  const send = vi.fn(async (_body: TelemetryBatch) => {
+    started.resolve()
+
+    return response.promise
+  })
+
+  const { telemetry } = setup({ send })
+
+  await telemetry.initialize()
+  usage.record(row)
+
+  const flight = telemetry.flush()
+
+  await started.promise
+  await telemetry.setEnabled(false)
+  usage.record(row)
+  await telemetry.setEnabled(true)
+  response.resolve({ ok: true, status: 200 })
+  await flight
+  expect(settings.get().telemetry.sentUsageId).toBe(2)
+})
+
+test('unpackaged runs never send but can preview usage', async () => {
+  const { telemetry, send } = setup({ enabled: false })
+
+  await telemetry.initialize()
+  expect((await telemetry.preview())?.batch).toEqual([])
+  usage.record(row)
+  await telemetry.flush()
+  expect(send).not.toHaveBeenCalled()
+  expect((await telemetry.preview())?.batch[0]?.properties.requests).toBe(1)
+})
+
+test('usage recorded during a send remains pending after that batch succeeds', async () => {
+  const response = Promise.withResolvers<{ ok: boolean; status: number }>()
+  const started = Promise.withResolvers<void>()
+  const send = vi.fn(async (_body: TelemetryBatch) => ({ ok: true, status: 200 }))
+
+  send.mockImplementationOnce(async () => {
+    started.resolve()
+
+    return response.promise
+  })
+
+  const { telemetry } = setup({ send })
+
+  await telemetry.initialize()
+  usage.record(row)
+
+  const flight = telemetry.flush()
+
+  await started.promise
+  usage.record({ ...row, words: 9 })
+  response.resolve({ ok: true, status: 200 })
+  await flight
+  expect(settings.get().telemetry.sentUsageId).toBe(1)
+  await telemetry.flush()
+  expect(send).toHaveBeenCalledTimes(2)
+  expect(send.mock.calls[1]?.[0].batch[0]?.properties).toMatchObject({ requests: 1, words: 9 })
+})
