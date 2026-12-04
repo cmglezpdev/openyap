@@ -62,12 +62,13 @@ struct Binding: Equatable {
 // One tap thread owns a Matcher and nothing else touches it. Each call is a comparison and at most a few emits.
 struct Matcher {
     var bindings: [Binding] = []
+    // Keys whose down was swallowed by a binding that a new config removed. Their repeats and up stay swallowed.
+    var orphanKeys: Set<Int64> = []
 
     mutating func configure(_ next: [Binding], emit: (String, String) -> Void) {
-        for binding in bindings where binding.active {
-            if !next.contains(where: { $0.action == binding.action && $0.shortcut == binding.shortcut }) {
-                emit(binding.action, "cancel")
-            }
+        for binding in bindings where !next.contains(where: { $0.action == binding.action && $0.shortcut == binding.shortcut }) {
+            if binding.active { emit(binding.action, "cancel") }
+            if binding.swallowing, case .chord(let key, _) = binding.shortcut { orphanKeys.insert(key) }
         }
         bindings = next.map { binding in
             bindings.first(where: { $0.action == binding.action && $0.shortcut == binding.shortcut }) ?? binding
@@ -80,6 +81,7 @@ struct Matcher {
         var swallow = false
         switch type {
         case .keyDown:
+            if isRepeat && orphanKeys.contains(keyCode) { swallow = true }
             for index in bindings.indices {
                 guard case .modifier = bindings[index].shortcut, bindings[index].active else { continue }
                 bindings[index].active = false
@@ -97,6 +99,7 @@ struct Matcher {
                 }
             }
         case .keyUp:
+            if orphanKeys.remove(keyCode) != nil { swallow = true }
             for index in bindings.indices {
                 guard case .chord(let key, _) = bindings[index].shortcut, key == keyCode, bindings[index].swallowing else { continue }
                 bindings[index].swallowing = false

@@ -59,6 +59,17 @@ for binding in [cancel, optionCancel] {
 matcher.configure([], emit: emit)
 precondition(!matcher.handle(.keyDown, keyCode: 53, flags: [], emit: emit), "Idle Escape must pass through")
 
+// Cancel disarms while its key is still down. The repeats and the release of that press stay swallowed.
+events = []
+matcher.configure([cancel], emit: emit)
+precondition(matcher.handle(.keyDown, keyCode: 53, flags: [], emit: emit))
+matcher.configure([], emit: emit)
+precondition(events == ["cancel:down", "cancel:cancel"])
+precondition(matcher.handle(.keyDown, keyCode: 53, flags: [], isRepeat: true, emit: emit), "A repeat of the disarmed press must stay swallowed")
+precondition(matcher.handle(.keyUp, keyCode: 53, flags: [], emit: emit), "The release of the disarmed press must stay swallowed")
+precondition(!matcher.handle(.keyDown, keyCode: 53, flags: [], emit: emit), "The next Escape must pass through")
+precondition(!matcher.handle(.keyUp, keyCode: 53, flags: [], emit: emit))
+
 func decode(_ json: String) throws -> [Binding]? {
     try JSONDecoder().decode(HotkeyConfig.self, from: Data(json.utf8)).bindings()
 }
