@@ -1,0 +1,22 @@
+{
+  "name": "@openyap/site",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "check": "astro check",
+    "stats": "node scripts/export-stats.ts"
+  },
+  "dependencies": {
+    "@astrojs/check": "0.9.12",
+    "@tailwindcss/vite": "4.3.5",
+    "astro": "7.4.14",
+    "tailwindcss": "4.3.5",
+    "zod": "4.3.6"
+  },
+  "devDependencies": {
+    "typescript": "6.0.3"
+  }
+}

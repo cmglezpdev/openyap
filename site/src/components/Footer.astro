@@ -1,0 +1,27 @@
+---
+import { version, links } from '../site'
+import Mark from './Mark.astro'
+---
+
+<footer class="foot border-0 border-t border-solid border-rule pt-7 pb-10 text-[13px] text-dim">
+  <div class="wrap flex flex-wrap items-center gap-y-3 gap-x-6 max-w-[1360px] mx-auto px-10 narrow:px-4">
+    <span
+      class="brand inline-flex items-center gap-[10px] text-[15px] font-semibold tracking-[-0.01em]"
+      style="font-size:13.5px"
+    >
+      <Mark class="!size-5" />
+      OpenYap <span data-release-version>{version}</span>
+    </span>
+    <span>Open source dictation for macOS. MIT license.</span>
+    <span class="sp flex-1"></span>
+    <a class="hover:text-foreground" href={links.source}>
+      GitHub
+    </a>
+    <a class="hover:text-foreground" href={links.releases}>
+      Releases
+    </a>
+    <a class="hover:text-foreground" href={links.license}>
+      License
+    </a>
+  </div>
+</footer>

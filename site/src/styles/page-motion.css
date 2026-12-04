@@ -1,0 +1,398 @@
+/* ---------- Page layout ---------- */
+.nav.scrolled {
+  border-bottom-color: var(--rule);
+}
+
+h1.head .soft {
+  color: var(--muted-foreground);
+}
+.copy[data-copied] svg.cp {
+  display: none;
+}
+.copy:not([data-copied]) svg.ok {
+  display: none;
+}
+.hero-film {
+  position: relative;
+}
+.film-cap {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 14px;
+  font-size: 12.5px;
+  color: var(--dim);
+}
+.film-cap .beat {
+  color: var(--muted-foreground);
+  transition: opacity 200ms;
+}
+.film-cap .bar {
+  flex: 0 0 120px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--rule);
+  overflow: hidden;
+}
+.film-cap .bar i {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: var(--muted-foreground);
+}
+
+.section-h p {
+  margin: 0;
+  font-size: 16px;
+  color: var(--muted-foreground);
+}
+/* The author's numbers, counted up when they come into view. */
+.nv .ghost {
+  visibility: hidden;
+}
+
+.chapters {
+  padding: 10vh 0 30vh;
+}
+.chap {
+  opacity: 0.32;
+  transition: opacity 400ms var(--out);
+}
+.chap.active {
+  opacity: 1;
+}
+.beats {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 2px;
+}
+.beats li {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 7px 0;
+  font-size: 14px;
+  color: var(--dim);
+  transition: color 240ms;
+}
+.beats li::before {
+  content: '';
+  flex-shrink: 0;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--rule);
+  box-shadow: 0 0 0 1px var(--border);
+  transition:
+    background-color 240ms,
+    box-shadow 240ms,
+    scale 420ms var(--spring);
+}
+.beats li.done {
+  color: var(--muted-foreground);
+}
+.beats li.done::before {
+  background: var(--chart-4);
+}
+.beats li.now {
+  color: var(--foreground);
+}
+.beats li.now::before {
+  background: var(--foreground);
+  box-shadow: 0 0 0 4px oklch(1 0 0 / 10%);
+  scale: 1.15;
+}
+.chap .prog {
+  height: 2px;
+  margin-top: 18px;
+  border-radius: 2px;
+  background: var(--rule);
+  overflow: hidden;
+}
+.chap .prog i {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: var(--muted-foreground);
+}
+.chap .inline {
+  display: none;
+}
+.stage-col {
+  position: relative;
+}
+.stage-sticky {
+  position: sticky;
+  top: 58px;
+  height: calc(100vh - 58px);
+  display: flex;
+  align-items: center;
+}
+.stage-box {
+  width: 100%;
+}
+.stage {
+  width: 1024px;
+  height: 736px;
+}
+.stage .dockzone {
+  position: absolute;
+  inset: auto 0 0;
+  height: 96px;
+}
+.stage .pill {
+  bottom: 16px;
+}
+.stage .dockzone::before {
+  content: '';
+  position: absolute;
+  inset: 22px 18% 6px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, oklch(1 0 0 / 3.5%), transparent);
+}
+.stage .hud {
+  bottom: 13px;
+  left: calc(50% + 86px);
+  translate: 0 0;
+}
+
+/* ---------- The dictated headline and the install card ---------- */
+
+/* The words the pill pastes. Struck words and their line are gray, corrections white. */
+.say {
+  position: relative;
+}
+.say-caret {
+  position: absolute;
+  left: 0.02em;
+  top: 0.12em;
+  width: max(2px, 0.04em);
+  height: 0.8em;
+  border-radius: 1px;
+  background: var(--foreground);
+  opacity: 0;
+  pointer-events: none;
+}
+.say[data-phase='empty'] .say-caret {
+  opacity: 1;
+  animation: blink 1.06s steps(1) infinite;
+}
+.say[data-phase='empty'] .say-text {
+  visibility: hidden;
+}
+.say-text {
+  display: block;
+}
+.say-line {
+  display: block;
+  width: max-content;
+  white-space: nowrap;
+  transition: color 320ms ease;
+}
+.say[data-phase='raw'] .say-line,
+.say[data-phase='mark'] .say-line {
+  color: var(--muted-foreground);
+}
+.say[data-phase='raw'] .say-text {
+  animation: paste-in 300ms var(--out);
+}
+.say .d,
+.say .i {
+  display: inline-block;
+  vertical-align: top;
+  overflow: hidden;
+  white-space: pre;
+  padding-bottom: 0.16em;
+  margin-bottom: -0.16em;
+}
+.say .d {
+  max-width: var(--w);
+  transition:
+    max-width 420ms var(--out) calc(var(--n, 0) * 25ms),
+    opacity 180ms ease calc(var(--n, 0) * 25ms),
+    color 240ms;
+}
+.say[data-phase='mark'] .d {
+  color: var(--dim);
+}
+.say .d s {
+  position: relative;
+  text-decoration: none;
+}
+.say .d s::after {
+  content: '';
+  position: absolute;
+  left: -0.02em;
+  right: -0.02em;
+  top: 0.56em;
+  height: max(2px, 0.05em);
+  border-radius: 1px;
+  background: var(--muted-foreground);
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+  transition: transform 260ms var(--out) calc(var(--n, 0) * 40ms);
+}
+.say .i {
+  max-width: 0;
+  opacity: 0;
+  transition:
+    max-width 340ms var(--out) calc(var(--n, 0) * 40ms + 60ms),
+    opacity 180ms ease calc(var(--n, 0) * 40ms + 60ms);
+}
+.say .i b {
+  font-weight: inherit;
+  color: var(--foreground);
+  transition: color 420ms ease;
+}
+.say[data-phase='mark'] .d s::after,
+.say[data-phase='clean'] .d s::after {
+  transform: scaleX(1);
+}
+.say[data-phase='mark'] .i,
+.say[data-phase='clean'] .i,
+.say[data-phase='done'] .i {
+  max-width: var(--w);
+  opacity: 1;
+}
+.say[data-phase='clean'] .d,
+.say[data-phase='done'] .d {
+  max-width: 0;
+  opacity: 0;
+}
+.say[data-phase='clean'] .i b,
+.say[data-phase='done'] .i b {
+  color: inherit;
+}
+.say[data-phase='done'] *,
+.say.measuring *,
+.say.m-clean * {
+  transition: none !important;
+  animation: none !important;
+}
+.say.measuring .d,
+.say.measuring .i {
+  max-width: none !important;
+  opacity: 1 !important;
+}
+.say.m-clean .d {
+  max-width: 0 !important;
+}
+.say.m-clean .i {
+  max-width: none !important;
+}
+@keyframes paste-in {
+  from {
+    opacity: 0;
+    filter: blur(5px);
+    translate: 0 0.06em;
+  }
+}
+
+/* Hero: the headline starts big in the middle, then springs into the column. Layout is final from the first frame. */
+.hero h1.head {
+  transform-origin: 0 0;
+  transition: transform 900ms var(--spring-soft);
+}
+.lead-col > :not(h1) {
+  transition:
+    opacity 420ms var(--out) calc(200ms + var(--k, 0) * 60ms),
+    translate 700ms var(--spring-soft) calc(200ms + var(--k, 0) * 60ms);
+}
+.hero.intro h1.head {
+  transform: translate(var(--hx, 0px), var(--hy, 0px)) scale(var(--hs, 1));
+}
+.hero.intro .lead-col > :not(h1) {
+  opacity: 0;
+  translate: 0 12px;
+}
+.hero-film {
+  transition:
+    opacity 600ms var(--out) 300ms,
+    scale 900ms var(--spring-soft) 300ms,
+    filter 700ms var(--out);
+}
+.hero.intro .hero-film {
+  opacity: 0;
+  scale: 0.96;
+}
+/* The rest of the page waits for the headline, so the dictation has the screen. Any gesture ends the intro and shows it at once. */
+main > section {
+  transition: opacity 600ms var(--out) 400ms;
+}
+main:has(.hero.intro) > section:not(.hero) {
+  opacity: 0;
+  transition-delay: 0s;
+}
+html.pre .hero,
+html.pre main > section {
+  visibility: hidden;
+}
+/* The pill that dictates the headline, under it. */
+.say-zone {
+  position: fixed;
+  z-index: 150;
+  left: var(--px, 50%);
+  top: var(--py, 70%);
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+.say-zone .pill {
+  bottom: auto;
+  top: 0;
+}
+
+/* Install: the steps, and the card with the command and the spec rows */
+.step p a {
+  color: var(--foreground);
+  text-decoration: underline;
+  text-decoration-color: var(--input);
+  text-underline-offset: 3px;
+  transition: text-decoration-color 160ms;
+}
+.step p a:hover {
+  text-decoration-color: currentColor;
+}
+
+@media (max-width: 900px) {
+  .stage-col {
+    display: none;
+  }
+  .chapters {
+    padding: 0;
+  }
+  .chap,
+  .chap.long {
+    opacity: 1;
+  }
+  .chap .inline {
+    display: block;
+    margin-top: 22px;
+  }
+  .chap .prog {
+    margin-top: 10px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+  .text-shimmer,
+  .plabel {
+    color: var(--muted-foreground);
+    background: none;
+  }
+  .hero.intro h1.head {
+    transform: none;
+  }
+}

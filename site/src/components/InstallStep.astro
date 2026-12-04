@@ -1,0 +1,17 @@
+---
+type Props = { n: number; title: string }
+
+const { n, title } = Astro.props
+---
+
+<li class="step grid grid-cols-[28px_minmax(0,1fr)] gap-[14px]">
+  <span class="n grid place-items-center size-7 rounded-full border border-solid border-border text-[12.5px] text-muted-foreground">
+    {n}
+  </span>
+  <div>
+    <h3 class="mt-[3px] mb-[6px] text-[15px] font-semibold">{title}</h3>
+    <p class="m-0 text-sm leading-[1.55] text-muted-foreground [text-wrap:pretty]">
+      <slot />
+    </p>
+  </div>
+</li>

@@ -1,0 +1,60 @@
+---
+import DictatedHeadline from './DictatedHeadline.astro'
+import { version, links } from '../site'
+import Button from './Button.astro'
+import Kbd from './Kbd.astro'
+import InstallBox from './InstallBox.astro'
+---
+
+<section
+  class="wrap hero max-w-[1360px] mx-auto px-10 narrow:px-4 grid grid-cols-[minmax(0,430px)_minmax(0,1fr)] gap-16 items-center pt-[72px] pb-10 compact:grid-cols-[minmax(0,380px)_minmax(0,1fr)] compact:gap-11 narrow:grid-cols-[minmax(0,1fr)] narrow:gap-8 narrow:pt-10"
+  aria-label="OpenYap"
+>
+  <div class="say-zone" aria-hidden="true"></div>
+  <div class="lead-col">
+    <a
+      class="eyebrow inline-flex items-center gap-2 h-[26px] pl-[6px] pr-[10px] rounded-full bg-secondary text-[12.5px] text-muted-foreground"
+      href={links.releases}
+    >
+      <b class="py-px px-[7px] rounded-full bg-primary text-primary-foreground text-[11.5px] font-semibold">
+        <span data-release-version>{version}</span>
+      </b>{' '}
+      Free and open source
+    </a>
+    <DictatedHeadline />
+    <p class="lede mt-0 mb-7 text-[17px] leading-[1.55] text-muted-foreground [text-wrap:pretty] narrow:text-base">
+      Press <Kbd>⌥D</Kbd> and speak. OpenYap transcribes what you said, cleans it up with your own
+      instructions and dictionary, and pastes it into whatever app you are in. You bring the key and
+      choose the models.
+    </p>
+    <InstallBox />
+    <div class="ctas flex flex-wrap gap-2 mt-3">
+      <Button
+        variant="default"
+        size="lg"
+        href={links.releases}
+        icon="download"
+        data-release-download
+      >
+        Download for Mac
+      </Button>
+      <Button variant="outline" size="lg" href={links.source} icon="github">
+        Source on GitHub
+      </Button>
+    </div>
+    <p class="fine mt-4 mb-0 text-[12.5px] leading-[1.5] text-dim">
+      <b class="text-muted-foreground font-medium">macOS on Apple Silicon.</b> MIT license. The app
+      is self-signed, so the curl install avoids the Gatekeeper warning that a browser download
+      shows.
+    </p>
+  </div>
+  <div class="hero-film">
+    <div class="fit" data-w="960" data-h="600" id="hero-fit"></div>
+    <div class="film-cap" aria-hidden="true">
+      <span class="beat" id="hero-beat"></span>
+      <span class="bar">
+        <i id="hero-bar"></i>
+      </span>
+    </div>
+  </div>
+</section>
