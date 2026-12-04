@@ -349,3 +349,18 @@ test('usage recorded during a send remains pending after that batch succeeds', a
   expect(send).toHaveBeenCalledTimes(2)
   expect(send.mock.calls[1]?.[0].batch[0]?.properties).toMatchObject({ requests: 1, words: 9 })
 })
+
+test('a replaced database with fewer rows than the cursor still sends its new usage', async () => {
+  await settings.update(({ telemetry }) => ({
+    telemetry: { ...telemetry, installId: crypto.randomUUID(), sentUsageId: 50 },
+  }))
+
+  usage.record(row)
+
+  const { telemetry, send } = setup()
+
+  await telemetry.flush()
+  expect(send).toHaveBeenCalledTimes(1)
+  expect(send.mock.calls[0]?.[0].batch[0]?.properties.requests).toBe(1)
+  expect(settings.get().telemetry.sentUsageId).toBe(1)
+})

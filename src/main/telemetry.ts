@@ -47,6 +47,24 @@ export function createTelemetry({
       .parse(db.prepare('SELECT COALESCE(MAX(id), 0) AS id FROM usage').get()).id
   }
 
+  // A recovered or in-memory database restarts usage ids, so a cursor past its last row would
+  // hide every new row. This runs before any dictation can record usage.
+  const cursorAhead = (): boolean => {
+    const { sentUsageId } = settings.get().telemetry
+
+    return sentUsageId !== null && sentUsageId > maxUsageId()
+  }
+
+  const cursorChecked = cursorAhead()
+    ? settings
+        .update(({ telemetry }) =>
+          cursorAhead() ? { telemetry: { ...telemetry, sentUsageId: 0 } } : {},
+        )
+        .catch((error) => {
+          console.error('Checking the anonymous usage cursor failed', error)
+        })
+    : Promise.resolve()
+
   async function setEnabled(value: boolean): Promise<void> {
     await settings.update(({ telemetry }) => {
       if (telemetry.enabled === value) return {}
@@ -64,6 +82,8 @@ export function createTelemetry({
   }
 
   async function pending() {
+    await cursorChecked
+
     if (!settings.get().telemetry.enabled) return null
     if (settings.get().telemetry.installId === null)
       await settings.update(({ telemetry }) =>
