@@ -1,0 +1,33 @@
+---
+import NumberCell from './NumberCell.astro'
+import { copy } from '../data/stats'
+import Kicker from './Kicker.astro'
+---
+
+<section
+  class="wrap numbers-sec max-w-[1360px] mx-auto px-10 narrow:px-4 pt-[120px] narrow:pt-[72px]"
+  id="numbers"
+  aria-label="The author's numbers"
+>
+  <Kicker class="mb-[22px]">
+    The author's own numbers · updated <span data-updated>{copy.updated}</span>
+  </Kicker>
+  <div class="numbers grid grid-cols-[repeat(4,minmax(0,1fr))] gap-x-6 gap-y-0 narrow:grid-cols-[repeat(2,minmax(0,1fr))] narrow:gap-y-7 narrow:gap-x-5">
+    <NumberCell metric="words" value={copy.words} big>
+      words the author has dictated since <b data-since>{copy.since}</b>, read from the Analytics
+      page on their Mac.
+    </NumberCell>
+    <NumberCell metric="dictations" value={copy.dictations}>
+      dictations
+    </NumberCell>
+    <NumberCell metric="hours" value={copy.hours}>
+      hours of audio
+    </NumberCell>
+    <NumberCell metric="cost" value={copy.cost}>
+      paid to the providers, in total
+    </NumberCell>
+    <NumberCell metric="wpm" value={copy.wpm}>
+      words per minute
+    </NumberCell>
+  </div>
+</section>

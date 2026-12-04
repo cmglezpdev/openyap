@@ -1,0 +1,21 @@
+---
+import { installCommand } from '../site'
+import Button from './Button.astro'
+---
+
+<div
+  class="install flex items-center gap-[10px] h-[46px] pl-[14px] pr-[6px] rounded-xl border border-solid border-border bg-surface [font:12.5px_var(--mono)] text-foreground"
+  data-copy-box
+>
+  <span class="d text-dim select-none">$</span>
+  <code class="flex-1 min-w-0 overflow-hidden whitespace-nowrap text-ellipsis">
+    {installCommand}
+  </code>
+  <Button
+    variant="ghost"
+    size="icon-sm"
+    class="copy"
+    copy={installCommand}
+    aria-label="Copy install command"
+  />
+</div>

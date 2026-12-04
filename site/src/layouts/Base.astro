@@ -1,0 +1,41 @@
+---
+import { MARK } from '../scripts/icons'
+import '../styles/global.css'
+import '../styles/app-mock.css'
+import '../styles/pill.css'
+import '../styles/films.css'
+import '../styles/page-motion.css'
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href={
+        'data:image/svg+xml,' +
+        encodeURIComponent(
+          '<svg xmlns="http://www.w3.org/2000/svg" viewBox="100 100 824 824">' + MARK + '</svg>',
+        )
+      }
+    />
+    <title>OpenYap · Dictation for macOS</title>
+    <meta
+      name="description"
+      content="Free, open source dictation for macOS. Press a hotkey, talk, and clean text lands at your cursor."
+    />
+    <script is:inline>
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches)
+        document.documentElement.classList.add('pre')
+    </script>
+  </head>
+  <body>
+    <slot />
+    <script>
+      import '../scripts/main'
+    </script>
+  </body>
+</html>

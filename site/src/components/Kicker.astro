@@ -1,0 +1,11 @@
+---
+interface Props {
+  class?: string
+}
+---
+
+<div
+  class:list={['kicker text-[12.5px] font-medium text-dim tracking-[0.02em]', Astro.props.class]}
+>
+  <slot />
+</div>

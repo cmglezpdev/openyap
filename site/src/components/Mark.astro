@@ -1,0 +1,14 @@
+---
+import { MARK } from '../scripts/icons'
+
+interface Props {
+  class?: string
+}
+---
+
+<svg
+  class:list={['size-[26px]', Astro.props.class]}
+  viewBox="100 100 824 824"
+  aria-hidden="true"
+  set:html={MARK}
+/>

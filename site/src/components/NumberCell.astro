@@ -1,0 +1,41 @@
+---
+interface Props {
+  metric: 'words' | 'dictations' | 'hours' | 'cost' | 'wpm'
+  value: string
+  big?: boolean
+}
+
+const { metric, value, big = false } = Astro.props
+---
+
+<div
+  class:list={[
+    'nc grid content-start gap-[6px] pt-[18px] border-0 border-t border-solid border-rule',
+    {
+      'big col-span-full grid-cols-[auto_minmax(0,1fr)] items-end gap-x-7 gap-y-0 !pt-0 pb-9 mb-[18px] !border-t-0 narrow:grid-cols-[minmax(0,1fr)] narrow:gap-[14px]':
+        big,
+    },
+  ]}
+>
+  <span
+    class:list={[
+      'nv grid leading-none font-semibold tracking-[-0.035em] tabular-nums whitespace-nowrap [&>*]:[grid-area:1/1]',
+      big
+        ? 'text-[clamp(64px,14vw,196px)] !tracking-[-0.055em] !leading-[0.86]'
+        : 'text-[clamp(30px,3.6vw,48px)]',
+    ]}
+    data-count={metric}
+  >
+    {value}
+  </span>
+  <span
+    class:list={[
+      'nl text-muted-foreground',
+      big
+        ? 'text-[17px] max-w-[19em] pb-[0.4em] leading-[1.45] [&_b]:text-foreground [&_b]:font-medium [&_b]:whitespace-nowrap'
+        : 'text-[14px]',
+    ]}
+  >
+    <slot />
+  </span>
+</div>
