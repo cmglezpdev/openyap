@@ -47,6 +47,7 @@ jobs:
               native/*) e2e=true ;;
               .github/workflows/ci.yml | scripts/build-helper.mjs) check=true e2e=true ;;
               src/*.test.ts | src/*.test.tsx | vitest.config.ts) check=true ;;
+              site/*) check=true ;;
               .agents/* | .claude/* | .github/* | docs/* | scripts/*) check=true ;;
               .oxlintrc.json | .prettierrc.json | .prettierignore | .coderabbit.yaml) check=true ;;
               install.sh | electron-builder.yml | release-please-config.json | .release-please-manifest.json) check=true ;;
@@ -76,6 +77,7 @@ jobs:
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm test
+      - run: pnpm --filter @openyap/site build
 
   e2e:
     needs: changes
