@@ -17,6 +17,7 @@
     "site/dist/**"
   ],
   "rules": {
+    "react/no-deriving-state-in-effects": "error",
     "@stylistic/padding-line-between-statements": [
       "error",
       {
