@@ -23,15 +23,13 @@ Preconditions: build, then `$C launch --accessibility denied --microphone not-de
 
 - **Intro.** Run `$C windows` immediately to record that OpenYap opened at launch. Capture `$C screenshot --path onboarding/intro.png`. Click each of the four tabs by role and name, then `$C click --role button --name "Set up OpenYap"` from Your own key.
 - **Microphone.** Capture Not asked. Run `$C click --role button --name "Allow microphone"`, `$C set-microphone --value denied`, and `$C wait --role button --name "Microphone Denied"`. Capture the denial. Click Open Microphone settings, run `$C set-microphone --value granted`, and wait for the progressbar Microphone level. Capture the moving meter, then click Continue.
-- **Accessibility.** Click Allow Accessibility and wait for the button Accessibility Waiting. Capture it. Run `$C set-accessibility --value granted` and wait for Accessibility Done. Capture it, then click Continue.
+- **Accessibility.** Click Allow Accessibility and wait for the button Accessibility Waiting. Capture it. With permission still denied, `$C wait --role button --name "Accessibility Denied" --timeout 20000` passes after the 15-second wait ends. Capture the denial, click Allow Accessibility again, and wait for Accessibility Waiting. Run `$C set-accessibility --value granted` and wait for Accessibility Done. Capture it, then click Continue.
 - **Key.** Continue is disabled. Select OpenAI-compatible, fill Name, API key, and Base URL with a fixture key and `$URL`, then click Add key. Wait for API key Done and click Continue.
 - **Models.** Continue stays disabled until a speech model is saved. Click the radio `whisper-1, OpenAI, No price listed`; wait for Models Done. Optionally choose Cleanup, optional and the radio `Cleanup, Other, No price listed`. Click Continue. The wizard must still be present after each save.
 - **Dictation.** Click Start / stop dictation, run `$C wait-audio`, and capture the main window and recording pill. Click Start / stop dictation again and run `$C sessions --wait-state delivered`. Read `$C requests`, `$C settings`, and `$C files`. The textarea stays empty in clipboard-only mode. Capture it, then click Skip for now and wait for the History heading.
 - **Revoke.** Run `$C set-accessibility --value denied` and wait for the text `OpenYap cannot paste without Accessibility permission` with `--loose`. The History page remains. Grant again and wait for the warning to disappear.
 - **Window lifecycle.** The first recording primes the tray capture. Run `$C close-window`, `$C windows`, `$C tray --id open`, and `$C windows`. The same main window hides and reopens.
 - **Sizes and proof.** Use `$C resize --width 780 --height 540` and `$C resize --width 1200 --height 860` while driving setup. Capture each step and an ARIA snapshot. Keep actions.jsonl and final-state.json, then stop the instance.
-
-- **Accessibility request timeout.** With permission denied, open Accessibility Denied, click Allow Accessibility, and wait for Accessibility Waiting. Capture it. `$C wait --role button --name "Accessibility Denied" --timeout 20000` passes after the 15-second wait ends. Capture again, retry, grant with `$C set-accessibility --value granted`, and wait for Accessibility Done before continuing.
 
 ## Gotchas
 

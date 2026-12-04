@@ -35,6 +35,7 @@ const booleans = new Set([
   'full-page',
   'enabled',
   'disabled',
+  'in-viewport',
   'loose',
   'help',
   'clear',
@@ -445,6 +446,10 @@ async function daemon(name, options) {
       if (a.state === 'hidden') {
         await expect(target).toBeHidden(options)
         checked.push('hidden')
+      }
+      if (a['in-viewport']) {
+        await expect(target).toBeInViewport({ ...options, ratio: 0.99 })
+        checked.push('in-viewport')
       }
       if (a.state === 'visible' || checked.length === 0) {
         await expect(target).toBeVisible(options)
@@ -1116,7 +1121,7 @@ const usage = `control-openyap <command> [--instance default] [flags]
   select          --value <option value> | --option-label <label>
   press | keydown | keyup   --key <Playwright key>, sent to --window
   text | count | value | attr --attr <name>
-  wait            [--state visible|hidden] [--count n] [--has-text t] [--text-is t] [--value-is t] [--attr-is name=value] [--enabled] [--disabled] [--timeout ms]
+  wait            [--state visible|hidden] [--count n] [--has-text t] [--text-is t] [--value-is t] [--attr-is name=value] [--enabled] [--disabled] [--in-viewport] [--timeout ms]
   wait-audio      the pill recorder has an audible fake-microphone signal
   drag            --dx <px> --dy <px>   drag the pill capsule
   shell                              inspect shell bounds, theme, sidebar and chart hover

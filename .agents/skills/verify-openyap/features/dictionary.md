@@ -23,6 +23,7 @@ Preconditions: Build, `$C launch`, and `$C doctor`. No models are needed.
 
 - **Open.** Run `$C click --role link --name Dictionary`. `$C wait --text "Teach OpenYap your words"` passes and `$C wait --text "Words are fixed during cleanup. No cleanup model is selected."` passes.
 - **Add.** Run `$C fill --role textbox --name "Add or find a word" --value " OpenYap "`, `$C press --key Enter`, and `$C wait --role option --name OpenYap`. `$C wait --role textbox --name "Add or find a word" --value-is ""` passes and `$C settings` shows `dictionary` as `["OpenYap"]`.
+- **Edit focus and selection.** Open Edit on OpenYap from its menu and wait for `$C wait --role textbox --name "Edit OpenYap"` after the menu closes. Without clicking the field, press KeyZ and wait for value `z`, then press KeyO and wait for value `zo`. Use `$C wait --role textbox --name "Edit OpenYap" --value-is <value>` after each key. Capture the editor, then press Escape. The original word stays.
 - **Duplicate.** Fill the field with `openyap`. `$C text --css "#dictionary-hint"` returns `Already here as OpenYap`. Press Enter, then `$C wait --role alert --text-is "1 already there"`. `$C settings` still has one entry.
 - **List.** Fill `Zod, Vercel; Güines` and press Enter. `$C wait --role option --count 4` passes and `$C settings` lists the four words, in the order added. `$C text --css '[data-sonner-toast]'` includes `Added 3 words`.
 - **Find.** Fill `gui`. `$C text --css '[role=listbox] [role=option]'` lists `Güines` first. Press Escape; the field is empty.
@@ -33,8 +34,6 @@ Preconditions: Build, `$C launch`, and `$C doctor`. No models are needed.
 - **Persist.** Run `$C reload`, `$C wait --role option --name OpenYap`, `$C screenshot --path dictionary/saved.png`, and `$C snapshot --path dictionary/saved.aria.txt`.
 - **Empty.** Delete the last word from its menu. `$C wait --text "Teach OpenYap your words"` passes and `$C settings` shows `dictionary` as `[]`.
 - **Notice.** Run `$C click --role button --name "Choose model"`. `$C wait --role heading --name Cleanup` passes.
-
-- **Edit focus and selection.** Open Edit on OpenYap and wait for `$C wait --role textbox --name "Edit OpenYap"` after the menu closes. Without clicking the field, press KeyZ and wait for value `z`, then press KeyO and wait for value `zo`. Use `$C wait --role textbox --name "Edit OpenYap" --value-is <value>` after each key. Capture the editor, then press Escape. The original word stays.
 
 ## Gotchas
 
