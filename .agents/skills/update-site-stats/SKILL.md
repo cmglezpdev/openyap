@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # Update site stats
 
-1. Run `pnpm --filter @openyap/site stats`. It reads aggregate usage from the local app database, never dictated text.
+1. Stop if `git status --porcelain site/src/data/stats.json` prints anything: the export below overwrites that file, and step 3 restores it from the last commit. Then run `pnpm --filter @openyap/site stats`. It reads aggregate usage from the local app database, never dictated text.
 2. Compare `site/src/data/stats.json` with `git show origin/main:site/src/data/stats.json`. Show the old and new updated date and totals. Stop if the data is unchanged.
 3. Move the change off this checkout, so the work here stays untouched. Use the JSON's `updated` date as `<date>`:
 

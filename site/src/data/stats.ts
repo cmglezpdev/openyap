@@ -30,6 +30,8 @@ export const statsSchema = z.object({
       z.object({
         date,
         dictations: nonnegative.int(),
+        transcriptions: nonnegative.int(),
+        cleanups: nonnegative.int(),
         words: nonnegative.int(),
         audioSeconds: nonnegative,
         costUsd: nonnegative,
@@ -49,8 +51,8 @@ export type Totals = {
   minutes: number
   cost: number
   requests: number
-  speech?: number
-  cleanup?: number
+  speech: number
+  cleanup: number
 }
 
 export type Day = Totals & { key: string; date: Date; ms: number }
@@ -135,7 +137,9 @@ export const DATA = (() => {
       words: r?.words || 0,
       minutes: (r?.audioSeconds || 0) / 60,
       cost: r?.costUsd || 0,
-      requests: (r?.dictations || 0) * 2,
+      requests: (r?.transcriptions || 0) + (r?.cleanups || 0),
+      speech: r?.transcriptions || 0,
+      cleanup: r?.cleanups || 0,
       ms: r?.transcribeMs || 0,
     })
   }
@@ -148,8 +152,10 @@ export const DATA = (() => {
         minutes: a.minutes + d.minutes,
         cost: a.cost + d.cost,
         requests: a.requests + d.requests,
+        speech: a.speech + d.speech,
+        cleanup: a.cleanup + d.cleanup,
       }),
-      { dictations: 0, words: 0, minutes: 0, cost: 0, requests: 0 },
+      { dictations: 0, words: 0, minutes: 0, cost: 0, requests: 0, speech: 0, cleanup: 0 },
     )
 
   const speech = RAW.models
@@ -208,11 +214,6 @@ export function rangeView(range: Range) {
   const list = days.slice(-n)
   const before = range === 'all' ? null : sum(days.slice(-2 * n, -n))
   const totals: Totals = range === 'all' ? { ...DATA.all } : sum(list)
-
-  if (range !== 'all') {
-    totals.speech = totals.dictations
-    totals.cleanup = totals.dictations
-  }
 
   let buckets: Bucket[], unit: string, units: string[]
 

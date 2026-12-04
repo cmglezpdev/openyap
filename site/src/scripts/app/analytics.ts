@@ -121,7 +121,7 @@ export function calendarHTML() {
     }
   }
 
-  return `<div class="cal"><div class="months">${months}</div><div class="days"><span></span><span>Mon</span><span></span><span>Wed</span><span></span><span>Fri</span><span></span></div><div class="cells" style="grid-template-columns:repeat(53,minmax(0,1fr))">${cells}</div></div>`
+  return `<div class="cal"><div class="months">${months}</div><div class="days"><span>Mon</span><span></span><span>Wed</span><span></span><span>Fri</span><span></span><span>Sun</span></div><div class="cells" style="grid-template-columns:repeat(53,minmax(0,1fr))">${cells}</div></div>`
 }
 
 export function makeAnalytics(app: HTMLElement) {
@@ -247,7 +247,7 @@ export function makeAnalytics(app: HTMLElement) {
       T.minutes ? fmt.clock((T.minutes * 60) / T.dictations) + ' per dictation' : 'Not recorded',
     )
 
-    set('requests', `${fmt.int(T.speech ?? 0)} speech, ${fmt.int(T.cleanup ?? 0)} cleanup`)
+    set('requests', `${fmt.int(T.speech)} speech, ${fmt.int(T.cleanup)} cleanup`)
     set('cost', fmt.money(T.cost / T.dictations) + ' per dictation')
 
     for (const m of metrics) {

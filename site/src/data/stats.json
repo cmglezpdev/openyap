@@ -1,19 +1,19 @@
 {
-  "updated": "2026-12-03",
+  "updated": "2026-12-04",
   "totals": {
-    "dictations": 2915,
-    "words": 621047,
-    "audioSeconds": 282256,
-    "costUsd": 8.25,
+    "dictations": 2969,
+    "words": 628540,
+    "audioSeconds": 285604,
+    "costUsd": 8.34,
     "wordsPerMinute": 128
   },
   "byHourUtc": [
     159,
-    181,
-    157,
-    188,
-    149,
-    102,
+    189,
+    164,
+    199,
+    167,
+    110,
     20,
     0,
     0,
@@ -22,7 +22,7 @@
     0,
     0,
     7,
-    113,
+    116,
     90,
     172,
     209,
@@ -37,18 +37,18 @@
     {
       "kind": "transcription",
       "model": "openai/gpt-4o-mini-transcribe",
-      "requests": 2887,
-      "avgMs": 5057,
-      "words": 617694,
-      "costUsd": 7.511
+      "requests": 2942,
+      "avgMs": 5014,
+      "words": 625187,
+      "costUsd": 7.601
     },
     {
       "kind": "cleanup",
       "model": "google/gemini-2.5-flash-lite",
-      "requests": 2869,
-      "avgMs": 1470,
-      "words": 559699,
-      "costUsd": 0.557
+      "requests": 2908,
+      "avgMs": 1463,
+      "words": 564349,
+      "costUsd": 0.56
     },
     {
       "kind": "cleanup",
@@ -87,6 +87,8 @@
     {
       "date": "2026-07-24",
       "dictations": 8,
+      "transcriptions": 8,
+      "cleanups": 10,
       "words": 603,
       "audioSeconds": 251,
       "costUsd": 0.0347,
@@ -96,6 +98,8 @@
     {
       "date": "2026-07-25",
       "dictations": 3,
+      "transcriptions": 3,
+      "cleanups": 3,
       "words": 368,
       "audioSeconds": 154,
       "costUsd": 0.0189,
@@ -105,6 +109,8 @@
     {
       "date": "2026-07-26",
       "dictations": 14,
+      "transcriptions": 14,
+      "cleanups": 16,
       "words": 2381,
       "audioSeconds": 1010,
       "costUsd": 0.1249,
@@ -114,6 +120,8 @@
     {
       "date": "2026-07-27",
       "dictations": 23,
+      "transcriptions": 23,
+      "cleanups": 22,
       "words": 4588,
       "audioSeconds": 0,
       "costUsd": 0.0589,
@@ -123,6 +131,8 @@
     {
       "date": "2026-07-28",
       "dictations": 21,
+      "transcriptions": 21,
+      "cleanups": 21,
       "words": 4057,
       "audioSeconds": 0,
       "costUsd": 0.0508,
@@ -132,6 +142,8 @@
     {
       "date": "2026-07-29",
       "dictations": 14,
+      "transcriptions": 14,
+      "cleanups": 14,
       "words": 1637,
       "audioSeconds": 0,
       "costUsd": 0.0208,
@@ -141,6 +153,8 @@
     {
       "date": "2026-07-30",
       "dictations": 17,
+      "transcriptions": 17,
+      "cleanups": 17,
       "words": 3686,
       "audioSeconds": 0,
       "costUsd": 0.0518,
@@ -150,6 +164,8 @@
     {
       "date": "2026-07-31",
       "dictations": 14,
+      "transcriptions": 14,
+      "cleanups": 14,
       "words": 2434,
       "audioSeconds": 0,
       "costUsd": 0.0311,
@@ -159,6 +175,8 @@
     {
       "date": "2026-08-01",
       "dictations": 11,
+      "transcriptions": 11,
+      "cleanups": 11,
       "words": 1216,
       "audioSeconds": 0,
       "costUsd": 0.0154,
@@ -168,6 +186,8 @@
     {
       "date": "2026-08-02",
       "dictations": 16,
+      "transcriptions": 16,
+      "cleanups": 15,
       "words": 4288,
       "audioSeconds": 1589,
       "costUsd": 0.0527,
@@ -177,6 +197,8 @@
     {
       "date": "2026-08-03",
       "dictations": 7,
+      "transcriptions": 7,
+      "cleanups": 7,
       "words": 1728,
       "audioSeconds": 826,
       "costUsd": 0.0225,
@@ -186,6 +208,8 @@
     {
       "date": "2026-08-04",
       "dictations": 5,
+      "transcriptions": 5,
+      "cleanups": 5,
       "words": 1748,
       "audioSeconds": 766,
       "costUsd": 0.0221,
@@ -195,6 +219,8 @@
     {
       "date": "2026-08-06",
       "dictations": 3,
+      "transcriptions": 3,
+      "cleanups": 3,
       "words": 362,
       "audioSeconds": 155,
       "costUsd": 0.0046,
@@ -204,6 +230,8 @@
     {
       "date": "2026-08-07",
       "dictations": 13,
+      "transcriptions": 13,
+      "cleanups": 13,
       "words": 4745,
       "audioSeconds": 2070,
       "costUsd": 0.0586,
@@ -213,6 +241,8 @@
     {
       "date": "2026-08-08",
       "dictations": 7,
+      "transcriptions": 7,
+      "cleanups": 7,
       "words": 1374,
       "audioSeconds": 631,
       "costUsd": 0.0181,
@@ -222,6 +252,8 @@
     {
       "date": "2026-08-09",
       "dictations": 1,
+      "transcriptions": 1,
+      "cleanups": 1,
       "words": 872,
       "audioSeconds": 365,
       "costUsd": 0.0105,
@@ -231,6 +263,8 @@
     {
       "date": "2026-08-10",
       "dictations": 24,
+      "transcriptions": 24,
+      "cleanups": 24,
       "words": 9592,
       "audioSeconds": 3006,
       "costUsd": 0.1022,
@@ -240,6 +274,8 @@
     {
       "date": "2026-08-11",
       "dictations": 11,
+      "transcriptions": 11,
+      "cleanups": 11,
       "words": 5299,
       "audioSeconds": 2161,
       "costUsd": 0.0637,
@@ -249,6 +285,8 @@
     {
       "date": "2026-08-12",
       "dictations": 10,
+      "transcriptions": 10,
+      "cleanups": 10,
       "words": 3547,
       "audioSeconds": 1537,
       "costUsd": 0.0446,
@@ -258,6 +296,8 @@
     {
       "date": "2026-08-13",
       "dictations": 17,
+      "transcriptions": 17,
+      "cleanups": 17,
       "words": 5219,
       "audioSeconds": 2256,
       "costUsd": 0.0655,
@@ -267,6 +307,8 @@
     {
       "date": "2026-08-14",
       "dictations": 40,
+      "transcriptions": 40,
+      "cleanups": 40,
       "words": 10618,
       "audioSeconds": 4671,
       "costUsd": 0.1352,
@@ -276,6 +318,8 @@
     {
       "date": "2026-08-15",
       "dictations": 38,
+      "transcriptions": 38,
+      "cleanups": 38,
       "words": 9489,
       "audioSeconds": 4669,
       "costUsd": 0.1294,
@@ -285,6 +329,8 @@
     {
       "date": "2026-08-16",
       "dictations": 8,
+      "transcriptions": 8,
+      "cleanups": 8,
       "words": 873,
       "audioSeconds": 427,
       "costUsd": 0.0121,
@@ -294,6 +340,8 @@
     {
       "date": "2026-08-17",
       "dictations": 8,
+      "transcriptions": 8,
+      "cleanups": 8,
       "words": 3024,
       "audioSeconds": 1334,
       "costUsd": 0.038,
@@ -303,6 +351,8 @@
     {
       "date": "2026-08-18",
       "dictations": 1,
+      "transcriptions": 1,
+      "cleanups": 1,
       "words": 398,
       "audioSeconds": 173,
       "costUsd": 0.0049,
@@ -312,6 +362,8 @@
     {
       "date": "2026-08-19",
       "dictations": 10,
+      "transcriptions": 10,
+      "cleanups": 10,
       "words": 2854,
       "audioSeconds": 1246,
       "costUsd": 0.0361,
@@ -321,6 +373,8 @@
     {
       "date": "2026-08-20",
       "dictations": 5,
+      "transcriptions": 5,
+      "cleanups": 5,
       "words": 301,
       "audioSeconds": 181,
       "costUsd": 0.0046,
@@ -330,6 +384,8 @@
     {
       "date": "2026-08-21",
       "dictations": 5,
+      "transcriptions": 5,
+      "cleanups": 5,
       "words": 2079,
       "audioSeconds": 882,
       "costUsd": 0.0264,
@@ -339,6 +395,8 @@
     {
       "date": "2026-08-22",
       "dictations": 5,
+      "transcriptions": 5,
+      "cleanups": 5,
       "words": 3448,
       "audioSeconds": 1504,
       "costUsd": 0.0433,
@@ -348,6 +406,8 @@
     {
       "date": "2026-08-23",
       "dictations": 2,
+      "transcriptions": 2,
+      "cleanups": 2,
       "words": 1136,
       "audioSeconds": 588,
       "costUsd": 0.0154,
@@ -357,6 +417,8 @@
     {
       "date": "2026-08-24",
       "dictations": 15,
+      "transcriptions": 15,
+      "cleanups": 15,
       "words": 4938,
       "audioSeconds": 2371,
       "costUsd": 0.0652,
@@ -366,6 +428,8 @@
     {
       "date": "2026-08-25",
       "dictations": 9,
+      "transcriptions": 9,
+      "cleanups": 9,
       "words": 2041,
       "audioSeconds": 926,
       "costUsd": 0.0263,
@@ -375,6 +439,8 @@
     {
       "date": "2026-08-26",
       "dictations": 13,
+      "transcriptions": 13,
+      "cleanups": 13,
       "words": 3005,
       "audioSeconds": 1429,
       "costUsd": 0.0389,
@@ -384,6 +450,8 @@
     {
       "date": "2026-08-27",
       "dictations": 6,
+      "transcriptions": 6,
+      "cleanups": 6,
       "words": 2868,
       "audioSeconds": 1405,
       "costUsd": 0.0379,
@@ -393,6 +461,8 @@
     {
       "date": "2026-08-28",
       "dictations": 6,
+      "transcriptions": 6,
+      "cleanups": 6,
       "words": 2069,
       "audioSeconds": 952,
       "costUsd": 0.0264,
@@ -402,6 +472,8 @@
     {
       "date": "2026-08-29",
       "dictations": 2,
+      "transcriptions": 2,
+      "cleanups": 2,
       "words": 1446,
       "audioSeconds": 606,
       "costUsd": 0.0174,
@@ -411,6 +483,8 @@
     {
       "date": "2026-08-30",
       "dictations": 37,
+      "transcriptions": 37,
+      "cleanups": 37,
       "words": 11825,
       "audioSeconds": 5363,
       "costUsd": 0.1509,
@@ -420,6 +494,8 @@
     {
       "date": "2026-08-31",
       "dictations": 25,
+      "transcriptions": 25,
+      "cleanups": 25,
       "words": 5751,
       "audioSeconds": 2450,
       "costUsd": 0.0732,
@@ -429,6 +505,8 @@
     {
       "date": "2026-09-01",
       "dictations": 18,
+      "transcriptions": 18,
+      "cleanups": 18,
       "words": 2072,
       "audioSeconds": 908,
       "costUsd": 0.0269,
@@ -438,6 +516,8 @@
     {
       "date": "2026-09-02",
       "dictations": 23,
+      "transcriptions": 23,
+      "cleanups": 23,
       "words": 6753,
       "audioSeconds": 3195,
       "costUsd": 0.0895,
@@ -447,6 +527,8 @@
     {
       "date": "2026-09-03",
       "dictations": 28,
+      "transcriptions": 28,
+      "cleanups": 28,
       "words": 3369,
       "audioSeconds": 1440,
       "costUsd": 0.0439,
@@ -456,6 +538,8 @@
     {
       "date": "2026-09-04",
       "dictations": 9,
+      "transcriptions": 9,
+      "cleanups": 9,
       "words": 1878,
       "audioSeconds": 801,
       "costUsd": 0.0237,
@@ -465,6 +549,8 @@
     {
       "date": "2026-09-05",
       "dictations": 5,
+      "transcriptions": 5,
+      "cleanups": 5,
       "words": 1812,
       "audioSeconds": 687,
       "costUsd": 0.0216,
@@ -474,6 +560,8 @@
     {
       "date": "2026-09-06",
       "dictations": 6,
+      "transcriptions": 6,
+      "cleanups": 6,
       "words": 746,
       "audioSeconds": 433,
       "costUsd": 0.0107,
@@ -483,6 +571,8 @@
     {
       "date": "2026-09-07",
       "dictations": 5,
+      "transcriptions": 5,
+      "cleanups": 5,
       "words": 1358,
       "audioSeconds": 586,
       "costUsd": 0.017,
@@ -492,6 +582,8 @@
     {
       "date": "2026-09-08",
       "dictations": 21,
+      "transcriptions": 21,
+      "cleanups": 21,
       "words": 3289,
       "audioSeconds": 1541,
       "costUsd": 0.0433,
@@ -501,6 +593,8 @@
     {
       "date": "2026-09-09",
       "dictations": 44,
+      "transcriptions": 44,
+      "cleanups": 44,
       "words": 8565,
       "audioSeconds": 3484,
       "costUsd": 0.1059,
@@ -510,6 +604,8 @@
     {
       "date": "2026-09-10",
       "dictations": 42,
+      "transcriptions": 42,
+      "cleanups": 42,
       "words": 7368,
       "audioSeconds": 3403,
       "costUsd": 0.0956,
@@ -519,6 +615,8 @@
     {
       "date": "2026-09-11",
       "dictations": 13,
+      "transcriptions": 13,
+      "cleanups": 13,
       "words": 2632,
       "audioSeconds": 1279,
       "costUsd": 0.0354,
@@ -528,6 +626,8 @@
     {
       "date": "2026-09-12",
       "dictations": 1,
+      "transcriptions": 1,
+      "cleanups": 1,
       "words": 329,
       "audioSeconds": 141,
       "costUsd": 0.004,
@@ -537,6 +637,8 @@
     {
       "date": "2026-09-13",
       "dictations": 17,
+      "transcriptions": 17,
+      "cleanups": 17,
       "words": 4702,
       "audioSeconds": 2174,
       "costUsd": 0.0611,
@@ -546,6 +648,8 @@
     {
       "date": "2026-09-14",
       "dictations": 21,
+      "transcriptions": 21,
+      "cleanups": 21,
       "words": 3535,
       "audioSeconds": 1597,
       "costUsd": 0.0454,
@@ -555,6 +659,8 @@
     {
       "date": "2026-09-15",
       "dictations": 19,
+      "transcriptions": 19,
+      "cleanups": 19,
       "words": 3347,
       "audioSeconds": 1528,
       "costUsd": 0.0437,
@@ -564,6 +670,8 @@
     {
       "date": "2026-09-16",
       "dictations": 17,
+      "transcriptions": 17,
+      "cleanups": 17,
       "words": 3525,
       "audioSeconds": 1490,
       "costUsd": 0.0434,
@@ -573,6 +681,8 @@
     {
       "date": "2026-09-17",
       "dictations": 14,
+      "transcriptions": 14,
+      "cleanups": 14,
       "words": 3073,
       "audioSeconds": 1358,
       "costUsd": 0.0392,
@@ -582,6 +692,8 @@
     {
       "date": "2026-09-18",
       "dictations": 28,
+      "transcriptions": 28,
+      "cleanups": 28,
       "words": 3827,
       "audioSeconds": 1662,
       "costUsd": 0.0489,
@@ -591,6 +703,8 @@
     {
       "date": "2026-09-19",
       "dictations": 6,
+      "transcriptions": 6,
+      "cleanups": 6,
       "words": 927,
       "audioSeconds": 400,
       "costUsd": 0.0118,
@@ -600,6 +714,8 @@
     {
       "date": "2026-09-20",
       "dictations": 10,
+      "transcriptions": 10,
+      "cleanups": 10,
       "words": 4904,
       "audioSeconds": 2151,
       "costUsd": 0.061,
@@ -609,6 +725,8 @@
     {
       "date": "2026-09-21",
       "dictations": 20,
+      "transcriptions": 20,
+      "cleanups": 20,
       "words": 5077,
       "audioSeconds": 2200,
       "costUsd": 0.063,
@@ -618,6 +736,8 @@
     {
       "date": "2026-09-22",
       "dictations": 10,
+      "transcriptions": 10,
+      "cleanups": 10,
       "words": 1454,
       "audioSeconds": 766,
       "costUsd": 0.0196,
@@ -627,6 +747,8 @@
     {
       "date": "2026-09-23",
       "dictations": 36,
+      "transcriptions": 36,
+      "cleanups": 36,
       "words": 6999,
       "audioSeconds": 3230,
       "costUsd": 0.0909,
@@ -636,6 +758,8 @@
     {
       "date": "2026-09-24",
       "dictations": 35,
+      "transcriptions": 35,
+      "cleanups": 35,
       "words": 8590,
       "audioSeconds": 4159,
       "costUsd": 0.1138,
@@ -645,6 +769,8 @@
     {
       "date": "2026-09-25",
       "dictations": 22,
+      "transcriptions": 22,
+      "cleanups": 22,
       "words": 5938,
       "audioSeconds": 2964,
       "costUsd": 0.0792,
@@ -654,6 +780,8 @@
     {
       "date": "2026-09-26",
       "dictations": 5,
+      "transcriptions": 5,
+      "cleanups": 5,
       "words": 2242,
       "audioSeconds": 1040,
       "costUsd": 0.0282,
@@ -663,6 +791,8 @@
     {
       "date": "2026-09-27",
       "dictations": 15,
+      "transcriptions": 15,
+      "cleanups": 15,
       "words": 4862,
       "audioSeconds": 2163,
       "costUsd": 0.0621,
@@ -672,6 +802,8 @@
     {
       "date": "2026-09-28",
       "dictations": 14,
+      "transcriptions": 14,
+      "cleanups": 14,
       "words": 3853,
       "audioSeconds": 2076,
       "costUsd": 0.0541,
@@ -681,6 +813,8 @@
     {
       "date": "2026-09-29",
       "dictations": 13,
+      "transcriptions": 13,
+      "cleanups": 13,
       "words": 2503,
       "audioSeconds": 1161,
       "costUsd": 0.0329,
@@ -690,6 +824,8 @@
     {
       "date": "2026-09-30",
       "dictations": 20,
+      "transcriptions": 20,
+      "cleanups": 20,
       "words": 4947,
       "audioSeconds": 2555,
       "costUsd": 0.0672,
@@ -699,6 +835,8 @@
     {
       "date": "2026-10-01",
       "dictations": 9,
+      "transcriptions": 9,
+      "cleanups": 9,
       "words": 2836,
       "audioSeconds": 1431,
       "costUsd": 0.0378,
@@ -708,6 +846,8 @@
     {
       "date": "2026-10-02",
       "dictations": 22,
+      "transcriptions": 22,
+      "cleanups": 22,
       "words": 4772,
       "audioSeconds": 2255,
       "costUsd": 0.0628,
@@ -717,6 +857,8 @@
     {
       "date": "2026-10-03",
       "dictations": 3,
+      "transcriptions": 3,
+      "cleanups": 3,
       "words": 2061,
       "audioSeconds": 796,
       "costUsd": 0.0243,
@@ -726,6 +868,8 @@
     {
       "date": "2026-10-04",
       "dictations": 4,
+      "transcriptions": 4,
+      "cleanups": 4,
       "words": 1355,
       "audioSeconds": 633,
       "costUsd": 0.0172,
@@ -735,6 +879,8 @@
     {
       "date": "2026-10-05",
       "dictations": 21,
+      "transcriptions": 21,
+      "cleanups": 21,
       "words": 4409,
       "audioSeconds": 1871,
       "costUsd": 0.0554,
@@ -744,6 +890,8 @@
     {
       "date": "2026-10-06",
       "dictations": 14,
+      "transcriptions": 14,
+      "cleanups": 14,
       "words": 3969,
       "audioSeconds": 1958,
       "costUsd": 0.053,
@@ -753,6 +901,8 @@
     {
       "date": "2026-10-07",
       "dictations": 5,
+      "transcriptions": 5,
+      "cleanups": 5,
       "words": 2078,
       "audioSeconds": 1098,
       "costUsd": 0.0282,
@@ -762,6 +912,8 @@
     {
       "date": "2026-10-08",
       "dictations": 3,
+      "transcriptions": 3,
+      "cleanups": 3,
       "words": 1647,
       "audioSeconds": 877,
       "costUsd": 0.0224,
@@ -771,6 +923,8 @@
     {
       "date": "2026-10-11",
       "dictations": 9,
+      "transcriptions": 9,
+      "cleanups": 9,
       "words": 3004,
       "audioSeconds": 1458,
       "costUsd": 0.0398,
@@ -780,6 +934,8 @@
     {
       "date": "2026-10-12",
       "dictations": 7,
+      "transcriptions": 7,
+      "cleanups": 7,
       "words": 2025,
       "audioSeconds": 909,
       "costUsd": 0.0257,
@@ -789,6 +945,8 @@
     {
       "date": "2026-10-13",
       "dictations": 10,
+      "transcriptions": 10,
+      "cleanups": 10,
       "words": 1798,
       "audioSeconds": 855,
       "costUsd": 0.0234,
@@ -798,6 +956,8 @@
     {
       "date": "2026-10-14",
       "dictations": 15,
+      "transcriptions": 15,
+      "cleanups": 15,
       "words": 4759,
       "audioSeconds": 2275,
       "costUsd": 0.0622,
@@ -807,6 +967,8 @@
     {
       "date": "2026-10-15",
       "dictations": 7,
+      "transcriptions": 7,
+      "cleanups": 7,
       "words": 2528,
       "audioSeconds": 1358,
       "costUsd": 0.035,
@@ -816,6 +978,8 @@
     {
       "date": "2026-10-16",
       "dictations": 29,
+      "transcriptions": 29,
+      "cleanups": 29,
       "words": 7224,
       "audioSeconds": 3468,
       "costUsd": 0.0947,
@@ -825,6 +989,8 @@
     {
       "date": "2026-10-17",
       "dictations": 12,
+      "transcriptions": 12,
+      "cleanups": 12,
       "words": 5593,
       "audioSeconds": 2757,
       "costUsd": 0.0729,
@@ -834,6 +1000,8 @@
     {
       "date": "2026-10-18",
       "dictations": 74,
+      "transcriptions": 74,
+      "cleanups": 74,
       "words": 22217,
       "audioSeconds": 10100,
       "costUsd": 0.285,
@@ -843,6 +1011,8 @@
     {
       "date": "2026-10-19",
       "dictations": 57,
+      "transcriptions": 57,
+      "cleanups": 57,
       "words": 17987,
       "audioSeconds": 8090,
       "costUsd": 0.2299,
@@ -852,6 +1022,8 @@
     {
       "date": "2026-10-20",
       "dictations": 50,
+      "transcriptions": 50,
+      "cleanups": 51,
       "words": 11967,
       "audioSeconds": 5574,
       "costUsd": 0.1564,
@@ -861,6 +1033,8 @@
     {
       "date": "2026-10-21",
       "dictations": 21,
+      "transcriptions": 21,
+      "cleanups": 21,
       "words": 3185,
       "audioSeconds": 1581,
       "costUsd": 0.0431,
@@ -870,6 +1044,8 @@
     {
       "date": "2026-10-22",
       "dictations": 11,
+      "transcriptions": 11,
+      "cleanups": 11,
       "words": 3023,
       "audioSeconds": 1371,
       "costUsd": 0.0384,
@@ -879,6 +1055,8 @@
     {
       "date": "2026-10-23",
       "dictations": 26,
+      "transcriptions": 26,
+      "cleanups": 26,
       "words": 8781,
       "audioSeconds": 4291,
       "costUsd": 0.1162,
@@ -888,6 +1066,8 @@
     {
       "date": "2026-10-24",
       "dictations": 4,
+      "transcriptions": 4,
+      "cleanups": 4,
       "words": 727,
       "audioSeconds": 311,
       "costUsd": 0.0092,
@@ -897,6 +1077,8 @@
     {
       "date": "2026-10-25",
       "dictations": 8,
+      "transcriptions": 8,
+      "cleanups": 8,
       "words": 1649,
       "audioSeconds": 853,
       "costUsd": 0.0224,
@@ -906,6 +1088,8 @@
     {
       "date": "2026-10-26",
       "dictations": 3,
+      "transcriptions": 3,
+      "cleanups": 3,
       "words": 606,
       "audioSeconds": 250,
       "costUsd": 0.0075,
@@ -915,6 +1099,8 @@
     {
       "date": "2026-10-27",
       "dictations": 21,
+      "transcriptions": 21,
+      "cleanups": 21,
       "words": 3552,
       "audioSeconds": 1586,
       "costUsd": 0.0457,
@@ -924,6 +1110,8 @@
     {
       "date": "2026-10-28",
       "dictations": 12,
+      "transcriptions": 12,
+      "cleanups": 12,
       "words": 3791,
       "audioSeconds": 1879,
       "costUsd": 0.0509,
@@ -933,6 +1121,8 @@
     {
       "date": "2026-10-29",
       "dictations": 10,
+      "transcriptions": 10,
+      "cleanups": 10,
       "words": 3471,
       "audioSeconds": 1796,
       "costUsd": 0.0457,
@@ -942,6 +1132,8 @@
     {
       "date": "2026-10-30",
       "dictations": 13,
+      "transcriptions": 13,
+      "cleanups": 13,
       "words": 4608,
       "audioSeconds": 2423,
       "costUsd": 0.0611,
@@ -951,6 +1143,8 @@
     {
       "date": "2026-10-31",
       "dictations": 11,
+      "transcriptions": 11,
+      "cleanups": 11,
       "words": 3058,
       "audioSeconds": 1605,
       "costUsd": 0.0408,
@@ -960,6 +1154,8 @@
     {
       "date": "2026-11-01",
       "dictations": 8,
+      "transcriptions": 8,
+      "cleanups": 8,
       "words": 2623,
       "audioSeconds": 1371,
       "costUsd": 0.0347,
@@ -969,6 +1165,8 @@
     {
       "date": "2026-11-02",
       "dictations": 34,
+      "transcriptions": 34,
+      "cleanups": 34,
       "words": 9244,
       "audioSeconds": 4860,
       "costUsd": 0.1252,
@@ -978,6 +1176,8 @@
     {
       "date": "2026-11-03",
       "dictations": 24,
+      "transcriptions": 24,
+      "cleanups": 24,
       "words": 9685,
       "audioSeconds": 4996,
       "costUsd": 0.1282,
@@ -987,6 +1187,8 @@
     {
       "date": "2026-11-04",
       "dictations": 13,
+      "transcriptions": 13,
+      "cleanups": 13,
       "words": 3752,
       "audioSeconds": 1976,
       "costUsd": 0.051,
@@ -996,6 +1198,8 @@
     {
       "date": "2026-11-05",
       "dictations": 15,
+      "transcriptions": 15,
+      "cleanups": 15,
       "words": 4750,
       "audioSeconds": 2394,
       "costUsd": 0.063,
@@ -1005,6 +1209,8 @@
     {
       "date": "2026-11-06",
       "dictations": 36,
+      "transcriptions": 36,
+      "cleanups": 36,
       "words": 5847,
       "audioSeconds": 2997,
       "costUsd": 0.0796,
@@ -1014,6 +1220,8 @@
     {
       "date": "2026-11-07",
       "dictations": 5,
+      "transcriptions": 5,
+      "cleanups": 5,
       "words": 737,
       "audioSeconds": 399,
       "costUsd": 0.0103,
@@ -1023,6 +1231,8 @@
     {
       "date": "2026-11-08",
       "dictations": 40,
+      "transcriptions": 40,
+      "cleanups": 40,
       "words": 5768,
       "audioSeconds": 2972,
       "costUsd": 0.079,
@@ -1032,6 +1242,8 @@
     {
       "date": "2026-11-09",
       "dictations": 20,
+      "transcriptions": 20,
+      "cleanups": 20,
       "words": 5045,
       "audioSeconds": 2595,
       "costUsd": 0.0677,
@@ -1041,6 +1253,8 @@
     {
       "date": "2026-11-10",
       "dictations": 61,
+      "transcriptions": 61,
+      "cleanups": 61,
       "words": 11033,
       "audioSeconds": 5003,
       "costUsd": 0.1433,
@@ -1050,6 +1264,8 @@
     {
       "date": "2026-11-11",
       "dictations": 46,
+      "transcriptions": 46,
+      "cleanups": 46,
       "words": 8358,
       "audioSeconds": 4034,
       "costUsd": 0.1113,
@@ -1059,6 +1275,8 @@
     {
       "date": "2026-11-12",
       "dictations": 93,
+      "transcriptions": 93,
+      "cleanups": 88,
       "words": 14975,
       "audioSeconds": 7076,
       "costUsd": 0.1991,
@@ -1068,6 +1286,8 @@
     {
       "date": "2026-11-13",
       "dictations": 52,
+      "transcriptions": 52,
+      "cleanups": 50,
       "words": 11303,
       "audioSeconds": 5245,
       "costUsd": 0.1468,
@@ -1077,6 +1297,8 @@
     {
       "date": "2026-11-14",
       "dictations": 35,
+      "transcriptions": 35,
+      "cleanups": 35,
       "words": 13155,
       "audioSeconds": 6310,
       "costUsd": 0.1714,
@@ -1086,6 +1308,8 @@
     {
       "date": "2026-11-15",
       "dictations": 49,
+      "transcriptions": 49,
+      "cleanups": 49,
       "words": 16765,
       "audioSeconds": 7877,
       "costUsd": 0.2185,
@@ -1095,6 +1319,8 @@
     {
       "date": "2026-11-16",
       "dictations": 87,
+      "transcriptions": 87,
+      "cleanups": 87,
       "words": 14850,
       "audioSeconds": 7571,
       "costUsd": 0.2045,
@@ -1104,6 +1330,8 @@
     {
       "date": "2026-11-17",
       "dictations": 70,
+      "transcriptions": 70,
+      "cleanups": 70,
       "words": 11333,
       "audioSeconds": 5200,
       "costUsd": 0.1478,
@@ -1113,6 +1341,8 @@
     {
       "date": "2026-11-18",
       "dictations": 77,
+      "transcriptions": 77,
+      "cleanups": 77,
       "words": 10118,
       "audioSeconds": 5174,
       "costUsd": 0.1426,
@@ -1122,6 +1352,8 @@
     {
       "date": "2026-11-19",
       "dictations": 64,
+      "transcriptions": 64,
+      "cleanups": 64,
       "words": 8831,
       "audioSeconds": 3785,
       "costUsd": 0.1131,
@@ -1131,6 +1363,8 @@
     {
       "date": "2026-11-20",
       "dictations": 48,
+      "transcriptions": 48,
+      "cleanups": 48,
       "words": 6695,
       "audioSeconds": 3144,
       "costUsd": 0.0896,
@@ -1140,6 +1374,8 @@
     {
       "date": "2026-11-21",
       "dictations": 4,
+      "transcriptions": 4,
+      "cleanups": 4,
       "words": 784,
       "audioSeconds": 419,
       "costUsd": 0.0107,
@@ -1149,6 +1385,8 @@
     {
       "date": "2026-11-22",
       "dictations": 9,
+      "transcriptions": 9,
+      "cleanups": 9,
       "words": 1559,
       "audioSeconds": 744,
       "costUsd": 0.0208,
@@ -1158,6 +1396,8 @@
     {
       "date": "2026-11-23",
       "dictations": 48,
+      "transcriptions": 48,
+      "cleanups": 48,
       "words": 4792,
       "audioSeconds": 2237,
       "costUsd": 0.0642,
@@ -1167,6 +1407,8 @@
     {
       "date": "2026-11-24",
       "dictations": 80,
+      "transcriptions": 80,
+      "cleanups": 80,
       "words": 6890,
       "audioSeconds": 3560,
       "costUsd": 0.0983,
@@ -1176,6 +1418,8 @@
     {
       "date": "2026-11-25",
       "dictations": 43,
+      "transcriptions": 43,
+      "cleanups": 43,
       "words": 5427,
       "audioSeconds": 2637,
       "costUsd": 0.0735,
@@ -1185,6 +1429,8 @@
     {
       "date": "2026-11-26",
       "dictations": 20,
+      "transcriptions": 20,
+      "cleanups": 20,
       "words": 3451,
       "audioSeconds": 1683,
       "costUsd": 0.0462,
@@ -1194,6 +1440,8 @@
     {
       "date": "2026-11-27",
       "dictations": 34,
+      "transcriptions": 34,
+      "cleanups": 33,
       "words": 5452,
       "audioSeconds": 2545,
       "costUsd": 0.0716,
@@ -1203,6 +1451,8 @@
     {
       "date": "2026-11-28",
       "dictations": 44,
+      "transcriptions": 44,
+      "cleanups": 43,
       "words": 6226,
       "audioSeconds": 2849,
       "costUsd": 0.0817,
@@ -1212,6 +1462,8 @@
     {
       "date": "2026-11-29",
       "dictations": 44,
+      "transcriptions": 44,
+      "cleanups": 42,
       "words": 4690,
       "audioSeconds": 2317,
       "costUsd": 0.0639,
@@ -1221,6 +1473,8 @@
     {
       "date": "2026-11-30",
       "dictations": 62,
+      "transcriptions": 62,
+      "cleanups": 61,
       "words": 7759,
       "audioSeconds": 3688,
       "costUsd": 0.1046,
@@ -1229,7 +1483,9 @@
     },
     {
       "date": "2026-12-01",
-      "dictations": 74,
+      "dictations": 73,
+      "transcriptions": 74,
+      "cleanups": 70,
       "words": 9878,
       "audioSeconds": 4508,
       "costUsd": 0.1321,
@@ -1239,6 +1495,8 @@
     {
       "date": "2026-12-02",
       "dictations": 59,
+      "transcriptions": 59,
+      "cleanups": 58,
       "words": 6440,
       "audioSeconds": 3070,
       "costUsd": 0.0847,
@@ -1248,6 +1506,8 @@
     {
       "date": "2026-12-03",
       "dictations": 14,
+      "transcriptions": 14,
+      "cleanups": 10,
       "words": 891,
       "audioSeconds": 416,
       "costUsd": 0.0117,
@@ -1256,12 +1516,14 @@
     },
     {
       "date": "2026-12-04",
-      "dictations": 1,
-      "words": 878,
-      "audioSeconds": 369,
-      "costUsd": 0.011,
-      "transcribeMs": 9637,
-      "cleanupMs": 3565
+      "dictations": 56,
+      "transcriptions": 56,
+      "cleanups": 40,
+      "words": 8371,
+      "audioSeconds": 3717,
+      "costUsd": 0.1044,
+      "transcribeMs": 2875,
+      "cleanupMs": 1026
     }
   ]
 }

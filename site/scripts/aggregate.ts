@@ -11,6 +11,10 @@ const count = z
 
 const kind = z.enum(['transcription', 'cleanup'])
 
+// A dictation is one session, as in the app's Analytics: transcribing it again adds a request, not a
+// dictation. Words and audio still count every transcription request, as they do in the app.
+const dictation = 'coalesce(session_id,id)'
+
 export function aggregate(db: DatabaseSync, updated: string): Stats {
   const dailyRows = z
     .array(
@@ -18,6 +22,7 @@ export function aggregate(db: DatabaseSync, updated: string): Stats {
         date: z.string(),
         kind,
         n: z.number(),
+        sessions: z.number(),
         w: count,
         a: count,
         cost: count,
@@ -27,7 +32,7 @@ export function aggregate(db: DatabaseSync, updated: string): Stats {
     .parse(
       db
         .prepare(
-          `select substr(created_at,1,10) as date,kind,count(*) as n,sum(words) as w,sum(audio_seconds) as a,sum(cost_usd) as cost,avg(elapsed_ms) as el from usage group by 1,2 order by 1`,
+          `select substr(created_at,1,10) as date,kind,count(*) as n,count(distinct ${dictation}) as sessions,sum(words) as w,sum(audio_seconds) as a,sum(cost_usd) as cost,avg(elapsed_ms) as el from usage group by 1,2 order by 1`,
         )
         .all(),
     )
@@ -38,6 +43,8 @@ export function aggregate(db: DatabaseSync, updated: string): Stats {
     const day = days.get(row.date) ?? {
       date: row.date,
       dictations: 0,
+      transcriptions: 0,
+      cleanups: 0,
       words: 0,
       audioSeconds: 0,
       costUsd: 0,
@@ -46,12 +53,17 @@ export function aggregate(db: DatabaseSync, updated: string): Stats {
     }
 
     day.costUsd = round(day.costUsd + row.cost, 4)
+
     if (row.kind === 'transcription') {
-      day.dictations = row.n
+      day.dictations = row.sessions
+      day.transcriptions = row.n
       day.words = row.w
       day.audioSeconds = round(row.a)
       day.transcribeMs = round(row.el)
-    } else day.cleanupMs = round(row.el)
+    } else {
+      day.cleanups = row.n
+      day.cleanupMs = round(row.el)
+    }
 
     days.set(row.date, day)
   }
@@ -63,7 +75,7 @@ export function aggregate(db: DatabaseSync, updated: string): Stats {
     .parse(
       db
         .prepare(
-          `select cast(substr(created_at,12,2) as int) as h,count(*) as n from usage where kind='transcription' group by 1`,
+          `select cast(substr(created_at,12,2) as int) as h,count(distinct ${dictation}) as n from usage where kind='transcription' group by 1`,
         )
         .all(),
     )
@@ -99,7 +111,7 @@ export function aggregate(db: DatabaseSync, updated: string): Stats {
     .parse(
       db
         .prepare(
-          `select count(*) as dictations,sum(words) as words,sum(audio_seconds) as audioSeconds,(select sum(cost_usd) from usage) as costUsd from usage where kind='transcription'`,
+          `select count(distinct ${dictation}) as dictations,sum(words) as words,sum(audio_seconds) as audioSeconds,(select sum(cost_usd) from usage) as costUsd from usage where kind='transcription'`,
         )
         .get(),
     )
