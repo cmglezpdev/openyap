@@ -1,0 +1,6 @@
+interface:
+  display_name: 'Update site stats'
+  short_description: "Update the author's landing-page numbers in one JSON-only PR"
+  default_prompt: 'Use $update-site-stats to regenerate and publish the site stats update.'
+policy:
+  allow_implicit_invocation: false
