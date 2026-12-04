@@ -367,7 +367,11 @@ test.each(['leave', 'save'])(
   },
 )
 
-const key = (action: 'toggle' | 'hold', phase: 'down' | 'up' | 'cancel', at: number) => ({
+const key = (
+  action: 'toggle' | 'hold' | 'cancel',
+  phase: 'down' | 'up' | 'cancel',
+  at: number,
+) => ({
   action,
   phase,
   at,
@@ -554,4 +558,42 @@ test('hiding a hovered pill clears hover so the next error dismisses without a m
   expect(h.snapshots.at(-1)?.hidden).toBe(false)
   vi.advanceTimersByTime(1)
   expect(h.snapshots.at(-1)).toMatchObject({ hidden: true, notice: null })
+})
+
+test.each(['pill', 'toggle', 'hold'] as const)(
+  'Cancel discards a recording started by %s and ignores its release',
+  async (source) => {
+    const h = await harness()
+
+    if (source === 'pill') h.controller.toggle()
+    else h.controller.hotkey(key(source, 'down', 0))
+
+    const id = h.dictation.getState().sessions[0]?.id
+
+    h.controller.hotkey(key('cancel', 'up', 100))
+    h.controller.hotkey(key('cancel', 'cancel', 150))
+    expect(states(h)).toEqual(['recording'])
+    h.controller.hotkey(key('cancel', 'down', 500))
+    expect(states(h)).toEqual(['cancelled'])
+    expect(h.sendCommand).toHaveBeenLastCalledWith({ type: 'cancel', id })
+    expect(h.saveAudio).not.toHaveBeenCalled()
+    h.controller.toggle()
+    h.controller.hotkey(key('hold', 'up', 1000))
+    h.controller.hotkey(key('cancel', 'up', 1100))
+    expect(states(h)).toEqual(['cancelled', 'recording'])
+
+    expect(h.sendCommand.mock.calls.map(([command]) => command.type)).toEqual([
+      'start',
+      'cancel',
+      'start',
+    ])
+  },
+)
+
+test('Cancel while idle does nothing', async () => {
+  const h = await harness()
+
+  h.controller.hotkey(key('cancel', 'down', 0))
+  expect(states(h)).toEqual([])
+  expect(h.sendCommand).not.toHaveBeenCalled()
 })

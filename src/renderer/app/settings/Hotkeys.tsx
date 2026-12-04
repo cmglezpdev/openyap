@@ -32,6 +32,11 @@ const rows: { action: HotkeyAction; title: string; hint: string }[] = [
     title: 'Hold',
     hint: 'Record while you hold it. A tap shorter than 200 ms is ignored.',
   },
+  {
+    action: 'cancel',
+    title: 'Cancel',
+    hint: 'Discard the recording without pasting. Works only while recording.',
+  },
 ]
 
 type LayoutMap = ReadonlyMap<string, string>
@@ -110,9 +115,18 @@ export function Hotkeys({ hotkeys }: { hotkeys: HotkeyValues }) {
   }
 
   const save = useEffectEvent(async (action: HotkeyAction, shortcut: Shortcut) => {
-    if (hotkeyConflict({ ...hotkeys, [action]: shortcut })) {
-      setMessage({ action, text: 'Toggle and Hold cannot use the same shortcut.' })
-      setClash({ action, shortcut })
+    const next = { ...hotkeys, [action]: shortcut }
+    const conflict = hotkeyConflict(next)
+
+    if (conflict) {
+      setMessage({ action, text: conflict })
+
+      setClash(
+        action !== 'cancel' &&
+          !hotkeyConflict({ ...next, [action === 'toggle' ? 'hold' : 'toggle']: null })
+          ? { action, shortcut }
+          : null,
+      )
 
       return
     }
@@ -140,6 +154,7 @@ export function Hotkeys({ hotkeys }: { hotkeys: HotkeyValues }) {
       event.stopPropagation()
 
       if (
+        action !== 'cancel' &&
         event.type === 'keydown' &&
         event.code === 'Escape' &&
         !event.altKey &&
@@ -168,6 +183,7 @@ export function Hotkeys({ hotkeys }: { hotkeys: HotkeyValues }) {
           metaKey: event.metaKey,
         },
         lone,
+        { allowBareKey: action === 'cancel' },
       )
 
       lone = step.lone
@@ -294,8 +310,9 @@ export function Hotkeys({ hotkeys }: { hotkeys: HotkeyValues }) {
             >
               {listening && !message ? (
                 <p role="status">
-                  Press the shortcut, or Escape to cancel. Release a modifier on its own to use it
-                  alone.
+                  {action === 'cancel'
+                    ? 'Press a key with optional modifiers. Escape records Escape. Click the X to cancel.'
+                    : 'Press the shortcut, or Escape to cancel. Release a modifier on its own to use it alone.'}
                 </p>
               ) : message?.action === action ? (
                 <div className="flex flex-wrap items-center gap-2">

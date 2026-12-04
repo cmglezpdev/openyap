@@ -84,6 +84,10 @@ void app.whenReady().then(async () => {
     publish: (state) => sendApp(main.get(), 'update', state),
   })
 
+  dictation.subscribe((state) => {
+    hotkeys.setRecording(state.sessions.some((session) => session.state === 'recording'))
+  })
+
   const historyManagement = createHistoryManagement({
     history,
     usage,

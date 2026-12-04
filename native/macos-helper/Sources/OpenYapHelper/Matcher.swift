@@ -12,17 +12,17 @@ struct ShortcutConfig: Decodable {
     let keyCode: Int64
     let modifiers: [String]?
 
-    func shortcut() -> Shortcut? {
+    func shortcut(allowBareKey: Bool = false) -> Shortcut? {
         switch kind {
         case "modifier":
-            return modifierFlag[keyCode] == nil ? nil : .modifier(keyCode: keyCode)
+            return allowBareKey || modifierFlag[keyCode] == nil ? nil : .modifier(keyCode: keyCode)
         case "chord":
             var flags: CGEventFlags = []
             for name in modifiers ?? [] {
                 guard let flag = ["control": CGEventFlags.maskControl, "option": .maskAlternate, "shift": .maskShift, "command": .maskCommand][name] else { return nil }
                 flags.insert(flag)
             }
-            return flags.isEmpty || modifierFlag[keyCode] != nil ? nil : .chord(keyCode: keyCode, flags: flags)
+            return (!allowBareKey && flags.isEmpty) || modifierFlag[keyCode] != nil ? nil : .chord(keyCode: keyCode, flags: flags)
         default:
             return nil
         }
@@ -32,12 +32,13 @@ struct ShortcutConfig: Decodable {
 struct HotkeyConfig: Decodable {
     let toggle: ShortcutConfig?
     let hold: ShortcutConfig?
+    let cancel: ShortcutConfig?
 
     func bindings() -> [Binding]? {
         var result: [Binding] = []
-        for (action, config) in [("toggle", toggle), ("hold", hold)] {
+        for (action, config) in [("toggle", toggle), ("hold", hold), ("cancel", cancel)] {
             guard let config else { continue }
-            guard let shortcut = config.shortcut() else { return nil }
+            guard let shortcut = config.shortcut(allowBareKey: action == "cancel") else { return nil }
             result.append(Binding(action: action, shortcut: shortcut))
         }
         return result
@@ -61,9 +62,17 @@ struct Binding: Equatable {
 // One tap thread owns a Matcher and nothing else touches it. Each call is a comparison and at most a few emits.
 struct Matcher {
     var bindings: [Binding] = []
+    // Keys whose down was swallowed by a binding that a new config removed. Their repeats and up stay swallowed.
+    var orphanKeys: Set<Int64> = []
 
-    func sameConfig(as other: [Binding]) -> Bool {
-        bindings.count == other.count && zip(bindings, other).allSatisfy { $0.action == $1.action && $0.shortcut == $1.shortcut }
+    mutating func configure(_ next: [Binding], emit: (String, String) -> Void) {
+        for binding in bindings where !next.contains(where: { $0.action == binding.action && $0.shortcut == binding.shortcut }) {
+            if binding.active { emit(binding.action, "cancel") }
+            if binding.swallowing, case .chord(let key, _) = binding.shortcut { orphanKeys.insert(key) }
+        }
+        bindings = next.map { binding in
+            bindings.first(where: { $0.action == binding.action && $0.shortcut == binding.shortcut }) ?? binding
+        }
     }
 
     // Returns true when the event must be swallowed.
@@ -72,6 +81,7 @@ struct Matcher {
         var swallow = false
         switch type {
         case .keyDown:
+            if isRepeat && orphanKeys.contains(keyCode) { swallow = true }
             for index in bindings.indices {
                 guard case .modifier = bindings[index].shortcut, bindings[index].active else { continue }
                 bindings[index].active = false
@@ -89,6 +99,7 @@ struct Matcher {
                 }
             }
         case .keyUp:
+            if orphanKeys.remove(keyCode) != nil { swallow = true }
             for index in bindings.indices {
                 guard case .chord(let key, _) = bindings[index].shortcut, key == keyCode, bindings[index].swallowing else { continue }
                 bindings[index].swallowing = false

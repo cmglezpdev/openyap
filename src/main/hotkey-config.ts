@@ -10,11 +10,15 @@ export function createHotkeyConfig({
   settings: Pick<SettingsStore, 'get' | 'subscribe'>
   platform: Pick<Platform, 'setHotkeys'>
 }) {
+  let recording = false
   let suspended = false
   let sent: string | undefined
 
   function apply(): void {
-    const hotkeys: Hotkeys | null = suspended ? null : settings.get().hotkeys
+    const hotkeys: Hotkeys | null = suspended
+      ? null
+      : { ...settings.get().hotkeys, cancel: recording ? settings.get().hotkeys.cancel : null }
+
     const next = JSON.stringify(hotkeys)
 
     if (next === sent) return
@@ -28,6 +32,10 @@ export function createHotkeyConfig({
   const off = settings.subscribe(apply)
 
   return {
+    setRecording(value: boolean): void {
+      recording = value
+      apply()
+    },
     suspend(value: boolean): void {
       suspended = value
       apply()

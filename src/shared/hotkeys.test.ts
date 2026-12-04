@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest'
 import {
+  cancelShortcutSchema,
   codeOf,
   defaultHotkeys,
   formatShortcut,
@@ -93,28 +94,35 @@ test('a modifier used with another key never records alone', () => {
 test('identical shortcuts conflict and a modifier alone does not conflict with a chord that uses it', () => {
   const option = chord(2, 'option')
 
-  expect(hotkeyConflict({ toggle: option, hold: option })).toBe(
+  expect(hotkeyConflict({ cancel: null, toggle: option, hold: option })).toBe(
     'Toggle and Hold cannot use the same shortcut.',
   )
 
   expect(
     hotkeyConflict({
+      cancel: null,
       toggle: { kind: 'modifier', keyCode: 61 },
       hold: { kind: 'modifier', keyCode: 61 },
     }),
   ).not.toBeNull()
 
-  expect(hotkeyConflict({ toggle: option, hold: chord(2, 'option', 'shift') })).toBeNull()
-  expect(hotkeyConflict({ toggle: option, hold: { kind: 'modifier', keyCode: 58 } })).toBeNull()
+  expect(
+    hotkeyConflict({ cancel: null, toggle: option, hold: chord(2, 'option', 'shift') }),
+  ).toBeNull()
+
+  expect(
+    hotkeyConflict({ cancel: null, toggle: option, hold: { kind: 'modifier', keyCode: 58 } }),
+  ).toBeNull()
 
   expect(
     hotkeyConflict({
+      cancel: null,
       toggle: { kind: 'modifier', keyCode: 61 },
       hold: { kind: 'modifier', keyCode: 58 },
     }),
   ).toBeNull()
 
-  expect(hotkeyConflict({ toggle: option, hold: null })).toBeNull()
+  expect(hotkeyConflict({ cancel: null, toggle: option, hold: null })).toBeNull()
   expect(hotkeyConflict(defaultHotkeys)).toBeNull()
 })
 
@@ -146,10 +154,82 @@ test('settings default to Option+D and Right Option, and keep a saved binding', 
   expect(parseSettings('{}').hotkeys).toEqual({
     toggle: chord(2, 'option'),
     hold: { kind: 'modifier', keyCode: 61 },
+    cancel: { kind: 'chord', keyCode: 53, modifiers: [] },
   })
 
-  const saved: Hotkeys = { toggle: null, hold: chord(40, 'control', 'shift') }
+  const saved: Hotkeys = { cancel: null, toggle: null, hold: chord(40, 'control', 'shift') }
 
   expect(parseSettings(JSON.stringify({ hotkeys: saved })).hotkeys).toEqual(saved)
   expect(hotkeysSchema.safeParse(saved).success).toBe(true)
+})
+
+test('saved settings without Cancel migrate to Escape while explicit null stays disabled', () => {
+  const legacy = { toggle: null, hold: chord(40, 'control', 'shift') }
+
+  expect(parseSettings(JSON.stringify({ hotkeys: legacy })).hotkeys).toEqual({
+    ...legacy,
+    cancel: defaultHotkeys.cancel,
+  })
+
+  expect(
+    parseSettings(JSON.stringify({ hotkeys: { ...legacy, cancel: null } })).hotkeys.cancel,
+  ).toBeNull()
+})
+
+test('Cancel permits bare keys and chords but rejects lone modifiers and invalid chords', () => {
+  expect(cancelShortcutSchema.safeParse(chord(53)).success).toBe(true)
+  expect(cancelShortcutSchema.safeParse(chord(53, 'option')).success).toBe(true)
+  for (const value of [
+    { kind: 'modifier', keyCode: 61 },
+    chord(61),
+    chord(999),
+    chord(53, 'option', 'option'),
+    chord(53, 'shift', 'option'),
+  ])
+    expect(cancelShortcutSchema.safeParse(value).success).toBe(false)
+})
+
+test('Cancel conflicts with matching Toggle or chord Hold, but not a lone modifier Hold', () => {
+  const cancel = { kind: 'chord', keyCode: 53, modifiers: ['option'] } satisfies Shortcut
+
+  expect(hotkeyConflict({ toggle: cancel, hold: null, cancel })).toBe(
+    'Toggle and Cancel cannot use the same shortcut.',
+  )
+
+  expect(hotkeyConflict({ toggle: null, hold: cancel, cancel })).toBe(
+    'Hold and Cancel cannot use the same shortcut.',
+  )
+
+  expect(
+    hotkeyConflict({ toggle: null, hold: { kind: 'modifier', keyCode: 61 }, cancel }),
+  ).toBeNull()
+
+  expect(hotkeyConflict({ toggle: chord(53, 'shift'), hold: null, cancel })).toBeNull()
+})
+
+test('the Cancel recorder accepts bare Escape and other bare keys, and rejects a lone modifier', () => {
+  const options = { allowBareKey: true }
+
+  for (const [code, keyCode] of [
+    ['Escape', 53],
+    ['KeyD', 2],
+  ] as const)
+    expect(shortcutFromKeyboard(press(code), null, options).result).toEqual({
+      ok: true,
+      shortcut: chord(keyCode),
+    })
+
+  expect(shortcutFromKeyboard(press('Escape', { altKey: true }), null, options).result).toEqual({
+    ok: true,
+    shortcut: chord(53, 'option'),
+  })
+
+  const down = shortcutFromKeyboard(press('AltRight', { altKey: true }), null, options)
+
+  expect(down.result).toBeNull()
+
+  expect(shortcutFromKeyboard(press('AltRight', {}, 'keyup'), down.lone, options).result).toEqual({
+    ok: false,
+    error: 'Use a key with optional modifiers, not a modifier alone.',
+  })
 })

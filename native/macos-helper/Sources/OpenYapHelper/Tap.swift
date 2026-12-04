@@ -41,10 +41,7 @@ final class HotkeyTap: @unchecked Sendable {
         let done = DispatchSemaphore(value: 0)
         CFRunLoopPerformBlock(runLoop, CFRunLoopMode.commonModes.rawValue) { [self] in
             let next = bindings ?? []
-            if !matcher.sameConfig(as: next) {
-                for binding in matcher.bindings where binding.active { emit(binding.action, "cancel", at: nil) }
-                matcher = Matcher(bindings: next)
-            }
+            matcher.configure(next) { action, phase in emit(action, phase, at: nil) }
             wanted = bindings != nil
             if wanted {
                 if let port { CGEvent.tapEnable(tap: port, enable: true) } else { createTap() }
