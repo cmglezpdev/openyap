@@ -56,7 +56,7 @@ pnpm perf:main-window
 - The linter requires a blank line after the imports, after declarations and `if` statements, before `return`, and around functions, multi-line blocks, multi-line expression statements and exports. Consecutive one-line declarations, and consecutive `if` guards, may stay together.
 - `components/ui` and Markdown files are outside Prettier and the blank-line rules.
 
-`pnpm test:e2e` runs the app in the background: no Dock icon, no focus change, and both windows invisible and click-through. Set `OPENYAP_E2E_VISIBLE=1` to watch the windows. CI runs it in the background too.
+`pnpm test:e2e` runs the app in the background: no Dock icon, no focus change, and both windows invisible and click-through. Set `OPENYAP_E2E_VISIBLE=1` to watch the windows. CI runs it in the background too, and skips it when a change touches only Markdown, `docs/`, skills, scripts or unit tests.
 
 The Electron suite holds only what the running app alone can prove: it starts, its Content Security Policy and permission handlers hold, a first run reaches a delivered dictation, two overlapping dictations both arrive, a failed dictation survives a restart, and the native helper speaks its protocol. Test everything else with `pnpm test`, without launching the app.
 
