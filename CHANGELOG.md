@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.2.0](https://github.com/cmglezpdev/openyap/compare/v0.1.0...v0.2.0) (2026-12-04)
+
+
+### Features
+
+* **hotkeys:** add a configurable Cancel shortcut that discards the recording ([#42](https://github.com/cmglezpdev/openyap/issues/42)) ([5d10e90](https://github.com/cmglezpdev/openyap/commit/5d10e90696c395495b2e3c0bd9a4f3df734957fb))
+* **settings:** add an Open at login switch ([#43](https://github.com/cmglezpdev/openyap/issues/43)) ([fdd1e8d](https://github.com/cmglezpdev/openyap/commit/fdd1e8dfcd416af6db7bdd169cb3eb7853428d6f))
+
 ## 0.1.0 (2026-12-03)
 
 
