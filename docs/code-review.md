@@ -51,10 +51,10 @@ The workflow uses `anthropics/claude-code-action`, which works on a personal pla
 2. Run `claude setup-token` in a terminal and copy the token it prints.
 3. Run `gh secret set CLAUDE_CODE_OAUTH_TOKEN` in this repository and paste the token.
 
-Until the secret exists, both jobs pass without reviewing. After you add it, push to a ready pull request twice and check that both pushes get comments from both jobs.
+Until the secret exists, both jobs pass without reviewing. After you add it, push to a ready pull request and open the log of each job. The `anthropics/claude-code-action` step must run, not the step that says the token is not set. A review that finds nothing new posts no comment, so a missing comment does not mean the review failed.
 
 ### What it costs
 
-Each run uses your Claude plan limits, because it runs on the subscription token. Every push to a ready pull request starts two runs. Push to a draft while the work is still changing. Anthropic's terms say that subscription tokens are for ordinary use of Claude Code, so check your usage page after a week of pushes. If the reviews crowd out your own sessions, store an `ANTHROPIC_API_KEY` secret and change `claude_code_oauth_token` to `anthropic_api_key` in the workflow.
+Each run uses your Claude plan limits, because it runs on the subscription token. Every push to a ready pull request starts two runs. Push to a draft while the work is still changing. Anthropic's terms say that subscription tokens are for ordinary use of Claude Code, so check your usage page after a week of pushes. If the reviews crowd out your own sessions, store an `ANTHROPIC_API_KEY` secret and make three changes in `.github/workflows/claude-review.yml`: point `HAS_TOKEN` at `secrets.ANTHROPIC_API_KEY`, change the `claude_code_oauth_token` input to `anthropic_api_key`, and name the new secret in the not-set message. Both reviews share that one job, so these changes cover both. If you change only the input, `HAS_TOKEN` still checks the old secret and both reviews stop running without failing.
 
 Sources: [Claude Code GitHub Actions](https://code.claude.com/docs/en/github-actions), [claude-code-action](https://github.com/anthropics/claude-code-action), [CodeRabbit rate limits](https://docs.coderabbit.ai/management/rate-limits), [CodeRabbit review triggers](https://docs.coderabbit.ai/pr-reviews/when-reviews-run).
