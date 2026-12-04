@@ -167,20 +167,6 @@ function AppPicker({
   )
 }
 
-function RuleSaved({ version }: { version: number }) {
-  const { visible, ping } = useSaved()
-  const last = useRef(version)
-
-  useEffect(() => {
-    if (last.current !== version) {
-      last.current = version
-      ping()
-    }
-  }, [version, ping])
-
-  return <Saved visible={visible} />
-}
-
 function RuleEditor({
   row,
   apps,
@@ -342,7 +328,8 @@ export function Projects({ rules }: { rules: ProjectRule[] }) {
 
   const [open, setOpen] = useState<string | null>(null)
   const [apps, setApps] = useState<DictatedApp[]>([])
-  const [versions, setVersions] = useState<Record<string, number>>({})
+  const saved = useSaved()
+  const [savedId, setSavedId] = useState<string | null>(null)
   const queue = useRef(Promise.resolve())
   const [pending, setPending] = useState(0)
   const displayed = [...Map.groupBy(rows, (row) => row.draft.bundleId).values()].flat()
@@ -359,8 +346,12 @@ export function Projects({ rules }: { rules: ProjectRule[] }) {
 
   useEffect(loadApps, [])
 
+  function pingSaved(id: string) {
+    setSavedId(id)
+    saved.ping()
+  }
+
   function commit(
-    id: string,
     transform: (now: StoredRule[]) => StoredRule[],
     rollback: () => void,
     onSuccess?: () => void,
@@ -395,7 +386,6 @@ export function Projects({ rules }: { rules: ProjectRule[] }) {
         }
 
         stored.current = next
-        setVersions((now) => ({ ...now, [id]: (now[id] ?? 0) + 1 }))
         onSuccess?.()
       })
       .finally(() => setPending((n) => n - 1))
@@ -409,7 +399,6 @@ export function Projects({ rules }: { rules: ProjectRule[] }) {
     if (!parsed.success) return
 
     commit(
-      id,
       (now) =>
         now.some((row) => row.id === id)
           ? now.map((row) => (row.id === id ? { id, rule: parsed.data } : row))
@@ -428,6 +417,7 @@ export function Projects({ rules }: { rules: ProjectRule[] }) {
             ),
           )
       },
+      () => pingSaved(id),
     )
   }
 
@@ -465,7 +455,6 @@ export function Projects({ rules }: { rules: ProjectRule[] }) {
     if (!previous) return
 
     commit(
-      id,
       (now) => now.filter((row) => row.id !== id),
       () => {
         setRows((now) => {
@@ -482,7 +471,6 @@ export function Projects({ rules }: { rules: ProjectRule[] }) {
             label: 'Undo',
             onClick: () => {
               commit(
-                id,
                 (now) => {
                   const next = [...now]
 
@@ -531,7 +519,6 @@ export function Projects({ rules }: { rules: ProjectRule[] }) {
     setRows(next)
 
     commit(
-      id,
       (now) =>
         next.flatMap((row) => {
           const item = now.find((item) => item.id === row.id)
@@ -539,6 +526,7 @@ export function Projects({ rules }: { rules: ProjectRule[] }) {
           return item ? [item] : []
         }),
       () => setRows(rows),
+      () => pingSaved(id),
     )
   }
 
@@ -648,7 +636,7 @@ export function Projects({ rules }: { rules: ProjectRule[] }) {
                   <ItemContent>
                     <ItemTitle>
                       {name || 'New rule'}
-                      <RuleSaved version={versions[row.id] ?? 0} />
+                      <Saved visible={saved.visible && savedId === row.id} />
                     </ItemTitle>
                     <ItemDescription>
                       {row.draft.pattern ? (
