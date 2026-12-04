@@ -41,37 +41,40 @@ export function createTray({
 
     tray.setContextMenu(
       Menu.buildFromTemplate(
-        model.map((item) => ({
-          ...item,
-          click() {
-            if (['open', 'settings', 'history', 'analytics'].includes(item.id))
-              performance.mark('openyap:main-window:open')
+        model.flatMap((group, index) => [
+          ...(index === 0 ? [] : [{ type: 'separator' as const }]),
+          ...group.map((item) => ({
+            ...item,
+            click() {
+              if (['open', 'settings', 'history', 'analytics'].includes(item.id))
+                performance.mark('openyap:main-window:open')
 
-            switch (item.id) {
-              case 'toggle':
-                toggle()
-                break
-              case 'analytics':
-                main.open('analytics')
-                break
-              case 'history':
-                main.open('history')
-                break
-              case 'settings':
-                main.open('settings')
-                break
-              case 'open':
-                main.open()
-                break
-              case 'hide':
-                main.hide()
-                break
-              case 'quit':
-                app.quit()
-                break
-            }
-          },
-        })),
+              switch (item.id) {
+                case 'toggle':
+                  toggle()
+                  break
+                case 'analytics':
+                  main.open('analytics')
+                  break
+                case 'history':
+                  main.open('history')
+                  break
+                case 'settings':
+                  main.open('settings')
+                  break
+                case 'open':
+                  main.open()
+                  break
+                case 'hide':
+                  main.hide()
+                  break
+                case 'quit':
+                  app.quit()
+                  break
+              }
+            },
+          })),
+        ]),
       ),
     )
   }

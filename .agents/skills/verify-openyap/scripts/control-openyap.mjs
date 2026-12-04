@@ -251,6 +251,7 @@ async function daemon(name, options) {
           )
 
         const items = menu.items.map((item) => ({
+          type: item.type,
           id: item.id,
           label: item.label,
           enabled: item.enabled,
