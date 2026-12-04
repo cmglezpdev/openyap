@@ -37,6 +37,8 @@ Preconditions: Build, then `$C launch --instance history --provider-delay 1200 -
 - **Loading and narrow.** Run `$C loading-screenshot --path history/loading.png` with History selected. It reloads, pauses renderer timers before the history request, finishes finite entrance motion, captures the real skeletons, and resumes. Run `$C resize --width 600 --height 540`; the window honors its 780 px minimum. `$C shell` must show page scrollWidth equal to clientWidth. Capture `history/narrow.png`, then restore `$C resize --width 1200 --height 860`.
 - **Themes and sidebar.** Select Gradient, Graphite, and Noise in Settings' Appearance section through their radios (`$C click --section Appearance --role radio --name Noise`). Return to History and capture each. Click Sidebar, run `$C shell`, and capture `history/sidebar-hidden.png`. Stop with `$C stop` after proof.
 
+- **Copy feedback expiry.** After Copy shows Copied, capture it, then run `$C wait --css '[data-history-id="<id>"] [role=status]' --text-is ""`. Capture the cleared status and check the clipboard text. A second Copy restarts the feedback duration.
+
 ## Gotchas
 
 - Verified through the isolated driver in `tarjetas`, `tarjetas2`, and `tarjetas-final` runs: varied dictations, errors, retry, raw, filtering, search, delete/Undo, storage confirmation, clear, themes, minimum width, and loading. PNGs and action logs live in each run's `verify-artifacts` folder.

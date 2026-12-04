@@ -31,6 +31,8 @@ Preconditions: build, then `$C launch --accessibility denied --microphone not-de
 - **Window lifecycle.** The first recording primes the tray capture. Run `$C close-window`, `$C windows`, `$C tray --id open`, and `$C windows`. The same main window hides and reopens.
 - **Sizes and proof.** Use `$C resize --width 780 --height 540` and `$C resize --width 1200 --height 860` while driving setup. Capture each step and an ARIA snapshot. Keep actions.jsonl and final-state.json, then stop the instance.
 
+- **Accessibility request timeout.** With permission denied, open Accessibility Denied, click Allow Accessibility, and wait for Accessibility Waiting. Capture it. `$C wait --role button --name "Accessibility Denied" --timeout 20000` passes after the 15-second wait ends. Capture again, retry, grant with `$C set-accessibility --value granted`, and wait for Accessibility Done before continuing.
+
 ## Gotchas
 
 - The native grants are simulated. This verifies the UI and live polling, not the real macOS dialogs or System Settings round trip. Do not change the user's real permissions.

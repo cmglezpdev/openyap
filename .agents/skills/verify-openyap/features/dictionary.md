@@ -34,6 +34,8 @@ Preconditions: Build, `$C launch`, and `$C doctor`. No models are needed.
 - **Empty.** Delete the last word from its menu. `$C wait --text "Teach OpenYap your words"` passes and `$C settings` shows `dictionary` as `[]`.
 - **Notice.** Run `$C click --role button --name "Choose model"`. `$C wait --role heading --name Cleanup` passes.
 
+- **Edit focus and selection.** Open Edit on OpenYap and wait for `$C wait --role textbox --name "Edit OpenYap"` after the menu closes. Without clicking the field, press KeyZ and wait for value `z`, then press KeyO and wait for value `zo`. Use `$C wait --role textbox --name "Edit OpenYap" --value-is <value>` after each key. Capture the editor, then press Escape. The original word stays.
+
 ## Gotchas
 
 - Proven through `control-openyap` on commit `2677182`: every bullet above.

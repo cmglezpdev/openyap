@@ -74,6 +74,8 @@ $C attr --group Toggle --testid toggle-shortcut --attr aria-label
 $C click --window pill --role button --name "Start recording"
 ```
 
+`scroll --dx <px> --dy <px>` sends a mouse wheel at the pointer in the selected window. Hover a control in the scroll container first.
+
 `wait` accepts `--state visible|hidden`, `--count`, `--has-text`, `--text-is`, `--value-is`, `--attr-is name=value`, `--enabled`, `--disabled`, and `--timeout <ms>` (default 10000). Use it instead of sleeping.
 
 Stable handles in this app:

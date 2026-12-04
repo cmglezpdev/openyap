@@ -62,6 +62,8 @@ PY
 - **Keyboard peek.** After `$C press --key Escape --instance updates`, `$C shell --instance updates` reports `pinned: false`, `peek: false`, and Sidebar focused. Run `$C press --key Tab --instance updates`, then `$C wait --css '[data-slot="sidebar-wrapper"]' --attr-is data-peek=true --instance updates`. Repeat `$C press --key Tab --instance updates` seven more times; `$C shell --instance updates` reports OpenYap updates focused and `peek: true`. `$C wait --role dialog --has-text "Check for updates from the sidebar" --instance updates` passes. Two more `$C press --key Tab --instance updates` commands focus Release notes, then Update and restart, as shown by `$C shell --instance updates` after each. Capture `$C screenshot --path updates/keyboard-peek.png --instance updates` and `$C snapshot --role dialog --path updates/keyboard-peek.aria.txt --instance updates`.
 - **Finish.** `$C stop --instance updates` keeps actions.jsonl, the screenshots, snapshots, and final-state.json in the run folder.
 
+- **Check confirmation expiry.** Restore idle, click About's Check for updates, and wait for Checking for updates. Restore idle again with `set-update`, then hover the sidebar Check for updates button. `$C wait --text "OpenYap is up to date" --loose` passes. Capture the message. `$C wait --text "Check for updates · Not checked yet"` passes after the five-second confirmation expires; capture again. Use visible text: the popup has no tooltip role.
+
 ## Gotchas
 
 - Proven on `9dd0d7f`, run `updates-20261204-031242`: every driving bullet above. No dictation was recorded or delivered.

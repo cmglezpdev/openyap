@@ -358,6 +358,11 @@ async function daemon(name, options) {
 
       return {}
     },
+    async scroll(a) {
+      await (await page(a.window)).mouse.wheel(Number(a.dx ?? 0), Number(a.dy ?? 0))
+
+      return {}
+    },
     async fill(a) {
       await locate(await page(a.window), a).fill(String(a.value ?? ''), { timeout: timeout(a) })
 
@@ -1106,6 +1111,7 @@ const usage = `control-openyap <command> [--instance default] [flags]
   Target flags: --window main|settings|pill (default settings), --section <aria-label>, --group <name>,
                 then one of --role <role> [--name <name>] | --label <label> | --testid <id> | --text <text> | --css <selector>
   click | hover   [--force]   click also takes [--button left|right]
+  scroll          --dx px --dy px   wheel at the pointer in the selected window
   fill            --value <text>
   select          --value <option value> | --option-label <label>
   press | keydown | keyup   --key <Playwright key>, sent to --window

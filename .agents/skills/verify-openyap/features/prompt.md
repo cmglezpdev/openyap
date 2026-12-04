@@ -29,6 +29,8 @@ Preconditions: Build, `$C launch --raw-text "dictated into the box" --final-text
 - **Reset.** Run `$C click --role button --name "Reset to default"`. Unsaved appears and `$C settings` still shows the saved prompt. Click `Save`; `cleanupPrompt` is the default again.
 - **Proof.** Capture `$C screenshot --path prompt/draft.png` and `$C snapshot --path prompt/draft.aria.txt` before Save and a second pair after Dictate.
 
+- **Completion scroll and copy feedback.** Launch with `--provider-delay 3000`, configure both models, and open Prompt and test. Resize to 1000 by 540, click Run, and wait for Result to have `aria-busy=true`. Run `$C scroll --dy -1000` while the pointer stays over Run, then capture the result below the viewport. Wait for Result to contain `10 in · 3 out`, then capture the result scrolling back into view. Click Copy the result; wait for the button Copied, capture it, then wait for Copy the result to return and capture again.
+
 ## Gotchas
 
 - Proven through `control-openyap` on branch `t3/pages-models`: every bullet above, in one run.

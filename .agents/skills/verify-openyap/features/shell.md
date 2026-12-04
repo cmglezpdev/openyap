@@ -30,6 +30,8 @@ Preconditions: Build, `$C launch`, `$C doctor`, and `$C configure-models`. Set R
 - **Chart.** Configure both models, record and deliver one dictation, navigate to Analytics, then hover the last bar with `$C hover --css '[data-slot="chart-bar"] >> nth=-1'`; `$C shell` reports opacity 1 on the hovered bar and on empty bars, and 0.36 on the other bars. Capture `$C screenshot --path analytics/hover.png` with the tooltip visible.
 - **Proof.** Keep settings reads, shell measurements, screenshots, and actions.jsonl. Stop the instance after the run.
 
+- **Chart selection reset.** With recorded usage, hover the last chart bar and wait for `$C wait --css '[data-slot="chart-bar"][data-on]' --count 1`. Capture the active tooltip. Click the Requests radio with `$C click --role radio --name Requests --loose`; both `[data-slot="chart-bar"][data-on]` and `[data-slot="chart-tip"]` must have count 0. Hover again, open Date range, select All time, and repeat both count checks. Capture the metric and range results.
+
 ## Gotchas
 
 - Groups, Command+, , theme radios, pin, pointer and keyboard peek, a retained Prompt draft, and chart hover re-run on `2677182`.
