@@ -1,4 +1,4 @@
-import { memo, useEffect, useMemo, useRef, useState } from 'react'
+import { memo, useMemo, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import type { KeyboardEvent, ReactNode } from 'react'
 import {
@@ -200,32 +200,17 @@ function DetailRow({
   colSpan: number
   children: () => ReactNode
 }) {
-  const [shown, setShown] = useState(open)
-  const [expanded, setExpanded] = useState(false)
-
-  if (open && !shown) setShown(true)
-
-  // It mounts closed, because a panel that mounts open does not animate.
-  useEffect(() => {
-    const timer = open
-      ? setTimeout(() => setExpanded(true))
-      : setTimeout(() => {
-          setExpanded(false)
-          setShown(false)
-        }, 300)
-
-    return () => clearTimeout(timer)
-  }, [open])
-
-  if (!shown) return null
-
   return (
-    <TableDetail colSpan={colSpan}>
-      <Collapsible open={open && expanded}>
-        <CollapsibleContent>{children()}</CollapsibleContent>
-      </Collapsible>
-    </TableDetail>
+    <Collapsible open={open} render={({ children }) => <>{children}</>}>
+      <CollapsibleContent animateOnMount render={<TableDetail colSpan={colSpan} />}>
+        <DetailContent>{children}</DetailContent>
+      </CollapsibleContent>
+    </Collapsible>
   )
+}
+
+function DetailContent({ children }: { children: () => ReactNode }) {
+  return children()
 }
 
 const Cells = memo(function Cells({ row, ids }: { row: UsageRow; ids: ColumnId[] }) {
