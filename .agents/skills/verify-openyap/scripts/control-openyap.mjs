@@ -500,24 +500,6 @@ async function daemon(name, options) {
         ),
       }
     },
-    async animations(a) {
-      return {
-        elements: await locate(await page(a.window), a).evaluateAll((elements) =>
-          elements.map((element) => ({
-            animations: element.getAnimations().map((animation) => ({
-              name:
-                animation instanceof CSSAnimation
-                  ? animation.animationName
-                  : animation.constructor.name,
-              state: animation.playState,
-              currentTime: animation.currentTime,
-              timing: animation.effect?.getTiming(),
-              keyframes: animation.effect?.getKeyframes(),
-            })),
-          })),
-        ),
-      }
-    },
     async count(a) {
       return { count: await locate(await page(a.window), a).count() }
     },
@@ -1252,7 +1234,7 @@ const usage = `control-openyap <command> [--instance default] [flags]
   text | count | value | attr --attr <name>
   measure [target] [--samples n --path file.json]   sample read-only geometry and animations every 16 ms
   media --motion reduce|no-preference   emulate the system reduced-motion preference
-  style --prop <CSS property> | rect | animations   read computed styles, bounds or animations
+  style --prop <CSS property> | rect   read computed styles or bounds
   wait            [--state visible|hidden] [--count n] [--has-text t] [--text-is t] [--value-is t] [--attr-is name=value] [--style-is property=value] [--enabled] [--disabled] [--in-viewport] [--timeout ms]
   wait-audio      the pill recorder has an audible fake-microphone signal
   drag            --dx <px> --dy <px>   drag the pill capsule
