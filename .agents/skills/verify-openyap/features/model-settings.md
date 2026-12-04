@@ -39,6 +39,8 @@ Preconditions:
 - **Key stays encrypted.** Run `$C grep-data --text verify-fixture-key-4321`. `matches` is empty. `$C files` lists `secrets.json`.
 - **Proof.** Run `$C screenshot --path model-settings/keys.png` and, in Speech to text, `$C screenshot --path model-settings/speech.png` and `$C snapshot --role region --name "In use" --path model-settings/speech.aria.txt`.
 
+- **Rename focus and selection.** Open Rename and wait for `$C wait --label "Key name"` before typing. Without clicking the field, run `$C press --key KeyR`, `$C wait --label "Key name" --value-is r`, `$C press --key KeyE`, and `$C wait --label "Key name" --value-is re`. The first key replaces the selected name; the second appends without reselecting. Capture a screenshot and snapshot, then press Escape to cancel.
+
 ## Gotchas
 
 - Proven through `control-openyap` on branch `t3/pages-models`: every bullet above, in one run.

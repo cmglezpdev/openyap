@@ -1,4 +1,5 @@
 import { memo, useEffect, useMemo, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import type { KeyboardEvent, ReactNode } from 'react'
 import {
   columnOrderingFeature,
@@ -260,7 +261,6 @@ export const RequestsTable = memo(function RequestsTable({
   const [open, setOpen] = useState<number | null>(null)
   const [source, setSource] = useState(query)
   const body = useRef<HTMLTableSectionElement>(null)
-  const wanted = useRef<number | null>(null)
   const { order, hidden, sort, size } = preferences
   const pageSize = Number(size)
 
@@ -318,17 +318,13 @@ export const RequestsTable = memo(function RequestsTable({
       return
     }
 
-    wanted.current = row.id
-    setPageIndex(Math.floor(index / pageSize))
-    setOpen(row.id)
+    flushSync(() => {
+      setPageIndex(Math.floor(index / pageSize))
+      setOpen(row.id)
+    })
+
+    body.current?.querySelector<HTMLElement>(`[data-usage-id="${row.id}"]`)?.focus()
   }
-
-  useEffect(() => {
-    if (wanted.current === null) return
-
-    body.current?.querySelector<HTMLElement>(`[data-usage-id="${wanted.current}"]`)?.focus()
-    wanted.current = null
-  })
 
   const drag = useColumnDrag((id, before) => change({ order: moveColumn(order, id, before) }))
 

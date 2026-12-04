@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { Ellipsis, Pencil, RefreshCw, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import type { SettingsView } from '@shared/app-ipc'
@@ -33,6 +33,11 @@ import type { Role } from './use-role'
 
 const date = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
 
+function focusAndSelect(input: HTMLInputElement | null) {
+  input?.focus()
+  input?.select()
+}
+
 function RenameField({
   target,
   keys,
@@ -45,13 +50,7 @@ function RenameField({
   const { save } = useSettings()
   const [name, setName] = useState(target.name)
   const [invalid, setInvalid] = useState(false)
-  const input = useRef<HTMLInputElement>(null)
   const done = useRef(false)
-
-  useEffect(() => {
-    input.current?.focus()
-    input.current?.select()
-  }, [])
 
   async function rename(to: string): Promise<boolean> {
     const reply = await save(
@@ -93,7 +92,7 @@ function RenameField({
 
   return (
     <Input
-      ref={input}
+      ref={focusAndSelect}
       aria-label="Key name"
       aria-invalid={invalid}
       variant="inline"

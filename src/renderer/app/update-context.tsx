@@ -1,6 +1,7 @@
 import { createContext, use, useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import type { Reply, RequestOutput } from '@shared/app-ipc'
 import { toast } from 'sonner'
+import { useSaved } from '@/settings/use-saved'
 import type { UpdateState } from '@shared/update'
 
 type UpdateSnapshot = RequestOutput<'getUpdate'>
@@ -24,7 +25,7 @@ export function useUpdate() {
 
 export function UpdateProvider({ children }: { children: ReactNode }) {
   const [snapshot, setSnapshot] = useState<UpdateSnapshot | null>(null)
-  const [confirmed, setConfirmed] = useState(false)
+  const { visible: confirmed, ping, reset } = useSaved(5000)
   const initial = useRef<Promise<Reply<UpdateSnapshot>> | null>(null)
   const manual = useRef(false)
 
@@ -37,7 +38,9 @@ export function UpdateProvider({ children }: { children: ReactNode }) {
       setSnapshot((current) => current && { ...current, state })
 
       if (state.kind !== 'checking') {
-        setConfirmed(manual.current && state.kind === 'idle')
+        if (manual.current && state.kind === 'idle') ping()
+        else reset()
+
         manual.current = false
       }
     })
@@ -61,15 +64,7 @@ export function UpdateProvider({ children }: { children: ReactNode }) {
       active = false
       off()
     }
-  }, [])
-
-  useEffect(() => {
-    if (!confirmed) return
-
-    const timer = setTimeout(() => setConfirmed(false), 5000)
-
-    return () => clearTimeout(timer)
-  }, [confirmed])
+  }, [ping, reset])
 
   const run = useCallback(async (request: () => Promise<Reply<undefined>>) => {
     try {
@@ -87,7 +82,7 @@ export function UpdateProvider({ children }: { children: ReactNode }) {
 
   function check() {
     manual.current = true
-    setConfirmed(false)
+    reset()
     void run(() => window.openyapApp.checkForUpdate())
   }
 

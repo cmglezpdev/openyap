@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { memo, useCallback, useMemo, useRef, useState } from 'react'
 import type { KeyboardEvent, PointerEvent } from 'react'
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from 'recharts'
 import type { BarShapeProps, XAxisTickContentProps } from 'recharts'
@@ -46,7 +46,8 @@ const Bars = memo(function Bars({
   width,
   axisWidth,
   ticks,
-}: Omit<Props, 'onPick'> & { width: number; axisWidth: number; ticks: number[] }) {
+  active,
+}: Omit<Props, 'onPick'> & { width: number; axisWidth: number; ticks: number[]; active: number }) {
   const { axis } = metricFormat[metric]
   const plot = width - axisWidth
   const byKey = new Map(buckets.map((bucket) => [bucket.key, bucket]))
@@ -109,7 +110,9 @@ const Bars = memo(function Bars({
         dataKey="value"
         maxBarSize={22}
         isAnimationActive={false}
-        shape={(props: BarShapeProps) => <ChartBar {...props} count={buckets.length} />}
+        shape={(props: BarShapeProps) => (
+          <ChartBar {...props} count={buckets.length} active={props.index === active} />
+        )}
       />
     </BarChart>
   )
@@ -119,6 +122,14 @@ export const TimelineChart = memo(function TimelineChart({ buckets, metric, unit
   const chart = useRef<HTMLDivElement | null>(null)
   const [active, setActive] = useState(-1)
   const [anchor, setAnchor] = useState<Element | null>(null)
+  const [source, setSource] = useState({ buckets, metric })
+
+  if (source.buckets !== buckets || source.metric !== metric) {
+    setSource({ buckets, metric })
+    setActive(-1)
+    setAnchor(null)
+  }
+
   const last = buckets.length - 1
   const pickable = unit !== 'hour' && last > 0
 
@@ -136,17 +147,11 @@ export const TimelineChart = memo(function TimelineChart({ buckets, metric, unit
   const point = useCallback((index: number) => {
     const root = chart.current
 
-    root?.querySelector('[data-on]')?.removeAttribute('data-on')
-
     const bar = root?.querySelector(`[data-slot="chart-bar"][data-index="${index}"]`)
 
-    bar?.setAttribute('data-on', '')
     setActive(bar ? index : -1)
     setAnchor(bar ?? null)
   }, [])
-
-  // New bars leave the old place of the tooltip.
-  useEffect(() => point(-1), [buckets, metric, point])
 
   function indexAt(event: PointerEvent<HTMLElement> | React.MouseEvent<HTMLElement>): number {
     const box = event.currentTarget.getBoundingClientRect()
@@ -213,6 +218,7 @@ export const TimelineChart = memo(function TimelineChart({ buckets, metric, unit
             width={width}
             axisWidth={axisWidth}
             ticks={ticks}
+            active={active}
           />
           <ChartTip anchor={anchor} content={content} onClose={() => point(-1)} />
           <span className="sr-only" aria-live="polite">

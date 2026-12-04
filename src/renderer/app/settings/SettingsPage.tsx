@@ -1,3 +1,4 @@
+import type { Permissions } from '@/onboarding/use-permissions'
 import { useSettings } from '@/settings-context'
 import { Appearance } from './Appearance'
 import { General } from './General'
@@ -7,7 +8,7 @@ import { Sound } from './Sound'
 import { Projects } from './Projects'
 import { About } from './About'
 
-export function SettingsPage() {
+export function SettingsPage({ accessibility }: Pick<Permissions, 'accessibility'>) {
   const { settings } = useSettings()
 
   if (!settings) return null
@@ -17,7 +18,7 @@ export function SettingsPage() {
       <General openAtLogin={settings.openAtLogin} />
       <Appearance value={settings.theme} />
       <Pill position={settings.pillPosition} hideIdle={settings.hideIdlePill} />
-      <Hotkeys hotkeys={settings.hotkeys} />
+      <Hotkeys hotkeys={settings.hotkeys} accessibility={accessibility} />
       <Sound sound={settings.recordingSound} pauseMedia={settings.pauseMedia} />
       <Projects rules={settings.projectRules} />
       <About telemetry={settings.telemetry} />

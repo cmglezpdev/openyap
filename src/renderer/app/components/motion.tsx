@@ -120,14 +120,16 @@ export function CountUp({
   value,
   format = integer.format,
   duration = 700,
+  fromZero = true,
   className,
 }: {
   value: number
   format?: (value: number) => ReactNode
   duration?: number
+  fromZero?: boolean
   className?: string
 }) {
-  const [shown, setShown] = useState(() => (reducedMotion() ? value : 0))
+  const [shown, setShown] = useState(() => (!fromZero || reducedMotion() ? value : 0))
   const current = useRef(shown)
 
   useEffect(() => {

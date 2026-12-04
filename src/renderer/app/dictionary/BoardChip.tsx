@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import type { KeyboardEvent, ReactNode } from 'react'
 import { CopyIcon, PencilIcon, Trash2Icon, XIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -38,6 +38,11 @@ function ChipLabel({ word, children }: { word: string; children: ReactNode }) {
   )
 }
 
+function focusAndSelect(input: HTMLInputElement | null) {
+  input?.focus()
+  input?.select()
+}
+
 export function BoardChip({
   word,
   query,
@@ -73,18 +78,10 @@ export function BoardChip({
   const editNext = useRef(false)
   const [text, setText] = useState(word)
   const [error, setError] = useState('')
-  const input = useRef<HTMLInputElement>(null)
   const node = useRef<HTMLDivElement | null>(null)
   const finishing = useRef(false)
   const hit = !query || plain(word).includes(plain(query))
   const at = plain(word).length === word.length ? plain(word).indexOf(plain(query)) : -1
-
-  useEffect(() => {
-    if (editing) {
-      input.current?.focus()
-      input.current?.select()
-    }
-  }, [editing])
 
   function startEdit() {
     finishing.current = false
@@ -147,7 +144,7 @@ export function BoardChip({
         {editing ? (
           <>
             <Input
-              ref={input}
+              ref={focusAndSelect}
               variant="chip"
               aria-label={`Edit ${word}`}
               aria-invalid={!!error}

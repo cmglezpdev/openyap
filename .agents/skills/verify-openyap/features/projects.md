@@ -30,6 +30,8 @@ Preconditions: Build, `$C launch`, and `$C doctor`. For `projects-apps`, also `$
 - **Delete and undo.** Run `$C click --group "Project rule 1" --role button --name "Delete rule"`. `$C settings` shows `projectRules` as `[]`. Run `$C click --role button --name Undo`; the rule is back in `$C settings`.
 - **Suggestions.** After a delivered dictation, add a rule and run `$C click --section Projects --role button --name "App: none"`. `$C wait --role option --name "Clipboard test" --loose` passes: the apps seen in history are listed with their bundle ID `test.clipboard`. Run `$C press --key Escape`, then `Delete rule` on the empty rule.
 
+- **Saved feedback.** After choosing the app for a valid new rule, run `$C wait --group "Project rule 1" --text Saved`, capture a screenshot and the Projects snapshot, then `$C wait --group "Project rule 1" --text Saved --count 0`. Capture again and read `$C settings` to confirm the rule. Each rule's feedback follows its own successful save.
+
 ## Gotchas
 
 - Proven through `control-openyap` on commit `2677182`: every bullet above except `projects-order`.

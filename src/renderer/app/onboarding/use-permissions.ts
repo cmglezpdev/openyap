@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { MicrophoneAccess } from '@shared/app-ipc'
 
 export function usePermissions() {
@@ -8,6 +8,13 @@ export function usePermissions() {
   const [readError, setReadError] = useState('')
   // A failed request stays visible until the user retries or Accessibility is granted.
   const [requestError, setRequestError] = useState('')
+  const askingTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+
+  const stopAsking = useCallback(function stopAsking() {
+    clearTimeout(askingTimer.current)
+    window.removeEventListener('focus', stopAsking)
+    setAsking(false)
+  }, [])
 
   useEffect(() => {
     let active = true
@@ -29,7 +36,7 @@ export function usePermissions() {
         if (access.ok) setAccessibility(access.value)
 
         if (access.ok && access.value === 'granted') {
-          setAsking(false)
+          stopAsking()
           setRequestError('')
         }
 
@@ -57,40 +64,31 @@ export function usePermissions() {
       clearInterval(timer)
       document.removeEventListener('visibilitychange', visible)
       window.removeEventListener('focus', visible)
+      clearTimeout(askingTimer.current)
+      window.removeEventListener('focus', stopAsking)
     }
-  }, [])
-
-  // macOS gives no answer to the request, so the wait ends when the user comes back to OpenYap or after a while.
-  useEffect(() => {
-    if (!asking) return
-
-    const stop = () => setAsking(false)
-    const timer = setTimeout(stop, 15_000)
-
-    window.addEventListener('focus', stop)
-
-    return () => {
-      clearTimeout(timer)
-      window.removeEventListener('focus', stop)
-    }
-  }, [asking])
+  }, [stopAsking])
 
   const requestAccessibility = useCallback(async () => {
     setAsking(true)
     setRequestError('')
+    clearTimeout(askingTimer.current)
+    // macOS gives no answer, so wait for a grant, a return to OpenYap, or the timeout.
+    askingTimer.current = setTimeout(stopAsking, 15_000)
+    window.addEventListener('focus', stopAsking)
 
     try {
       const reply = await window.openyapApp.requestAccessibility()
 
       if (reply.ok) return
 
-      setAsking(false)
+      stopAsking()
       setRequestError(reply.error)
     } catch {
-      setAsking(false)
+      stopAsking()
       setRequestError('Could not request Accessibility permission')
     }
-  }, [])
+  }, [stopAsking])
 
   return {
     microphone,

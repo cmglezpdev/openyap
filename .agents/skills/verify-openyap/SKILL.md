@@ -74,7 +74,9 @@ $C attr --group Toggle --testid toggle-shortcut --attr aria-label
 $C click --window pill --role button --name "Start recording"
 ```
 
-`wait` accepts `--state visible|hidden`, `--count`, `--has-text`, `--text-is`, `--value-is`, `--attr-is name=value`, `--enabled`, `--disabled`, and `--timeout <ms>` (default 10000). Use it instead of sleeping.
+`scroll --dx <px> --dy <px>` sends a mouse wheel at the pointer in the selected window. Hover a control in the scroll container first.
+
+`wait` accepts `--state visible|hidden`, `--count`, `--has-text`, `--text-is`, `--value-is`, `--attr-is name=value`, `--enabled`, `--disabled`, `--in-viewport` (at least 99% inside the window, so a smooth scroll has ended; sub-pixel layout keeps a fully shown element just under 100%), and `--timeout <ms>` (default 10000). Use it instead of sleeping.
 
 Stable handles in this app:
 
