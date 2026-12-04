@@ -23,6 +23,7 @@ import { createSecretStore } from './secrets/store'
 import { testCipher } from './secrets/test-cipher'
 import { requestFixture } from './request-fixture'
 import { createSettingsStore } from './storage/settings'
+import { createTelemetry } from './telemetry'
 
 const databases: { database: DatabaseSync; directory: string }[] = []
 
@@ -47,6 +48,7 @@ function createAppHandlers(
     | 'microphone'
     | 'toggleDictation'
     | 'loginItem'
+    | 'telemetry'
   > &
     Partial<Pick<Parameters<typeof buildAppHandlers>[0], 'updater' | 'version' | 'loginItem'>>,
 ) {
@@ -94,6 +96,12 @@ function createAppHandlers(
     history,
     historyWarning,
     usage,
+    telemetry: createTelemetry({
+      db: database,
+      settings: deps.settings,
+      version: '0.0.1',
+      enabled: false,
+    }),
     actions,
     historyManagement: createHistoryManagement({
       history,

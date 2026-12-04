@@ -16,6 +16,10 @@ The script downloads the latest signed release, installs it in `/Applications`, 
 
 OpenYap is self-signed and is not notarized by Apple. The script uses `curl`, which does not quarantine downloads, so the installed app opens without the Gatekeeper warning shown for browser downloads. See [releases and installation](docs/release.md) for version and install-folder options.
 
+## Privacy
+
+OpenYap shares anonymous counts of requests, words, audio time, and cost, grouped by provider and model. It never sends your text or target apps through telemetry. Turn sharing off or see the pending JSON in Settings > General. See the [telemetry decision](docs/decisions/s6-telemetry.md) for the full field list and retention rules.
+
 ## Develop
 
 Use macOS, Node.js 26 (the version in `.node-version`), and pnpm 12 (the version in `packageManager`). Development uses Electron 45, electron-vite 6, React 19, strict TypeScript, Tailwind 4, and shadcn/ui with a neutral dark theme.

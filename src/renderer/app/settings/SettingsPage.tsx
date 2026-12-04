@@ -14,7 +14,7 @@ export function SettingsPage() {
 
   return (
     <div className="mt-2.5 grid gap-10">
-      <General openAtLogin={settings.openAtLogin} />
+      <General openAtLogin={settings.openAtLogin} telemetry={settings.telemetry} />
       <Appearance value={settings.theme} />
       <Pill position={settings.pillPosition} hideIdle={settings.hideIdlePill} />
       <Hotkeys hotkeys={settings.hotkeys} />

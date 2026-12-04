@@ -21,6 +21,7 @@ import { installPermissions } from './permissions'
 import { createTray } from './windows/tray'
 import { createUpdater } from './updater'
 import { createLoginItem } from './login-item'
+import { createTelemetry } from './telemetry'
 
 app.dock?.hide()
 
@@ -39,6 +40,32 @@ void app.whenReady().then(async () => {
   const { db: database, warning: historyWarning } = openDatabase(userData)
   const history = createHistory(database)
   const usage = createUsage(database)
+
+  const telemetry = createTelemetry({
+    db: database,
+    settings,
+    version: app.getVersion(),
+    enabled: app.isPackaged,
+  })
+
+  await telemetry.initialize().catch((error) => {
+    console.error('Initializing anonymous usage failed', error)
+  })
+
+  let telemetryTimer: ReturnType<typeof setTimeout> | undefined
+
+  if (app.isPackaged) {
+    const sendUsage = (): void => {
+      void telemetry.flush()
+      telemetryTimer = setTimeout(sendUsage, 60 * 60 * 1000)
+    }
+
+    telemetryTimer = setTimeout(sendUsage, 60 * 1000)
+  }
+
+  app.once('will-quit', () => {
+    clearTimeout(telemetryTimer)
+  })
 
   void removeReleasedAudio(join(userData, 'recordings'), history).catch((error) => {
     console.error('Removing released recordings failed', error)
@@ -106,6 +133,7 @@ void app.whenReady().then(async () => {
     createAppHandlers({
       settings,
       loginItem,
+      telemetry,
       secrets,
       providers,
       microphone: { get: getMicrophone, request: requestMicrophone },

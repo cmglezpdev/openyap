@@ -285,3 +285,7 @@ export function PillDockOption({
     </RadioGroupOption>
   )
 }
+
+export function SettingsJson({ children }: { children: ReactNode }) {
+  return <pre className="font-mono text-xs leading-relaxed whitespace-pre-wrap break-words">{children}</pre>
+}

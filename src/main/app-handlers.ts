@@ -17,12 +17,14 @@ import type { SecretStore } from './secrets/store'
 import type { SettingsStore } from './storage/settings'
 import type { Updater } from './updater'
 import type { LoginItem } from './login-item'
+import type { Telemetry } from './telemetry'
 
 export type AppHandlers = { [K in Request]: (input: RequestInput<K>) => Promise<RequestOutput<K>> }
 
 export function createAppHandlers({
   settings,
   loginItem,
+  telemetry,
   secrets,
   providers,
   platform,
@@ -44,6 +46,7 @@ export function createAppHandlers({
   hotkeys: { suspend(suspended: boolean): void }
   settings: SettingsStore
   loginItem: LoginItem
+  telemetry: Pick<Telemetry, 'setEnabled' | 'preview'>
   secrets: SecretStore
   providers: Providers
   usage: Usage
@@ -79,6 +82,7 @@ export function createAppHandlers({
       pauseMedia,
       theme,
       openAtLogin: loginItem.get(),
+      telemetry: settings.get().telemetry.enabled,
       sidebarOpen,
       cleanupPrompt,
       dictionary,
@@ -277,6 +281,12 @@ export function createAppHandlers({
 
       return getSettings()
     },
+    async saveTelemetry({ enabled }) {
+      await telemetry.setEnabled(enabled)
+
+      return getSettings()
+    },
+    getTelemetryPreview: () => telemetry.preview(),
     async savePillPosition({ pillPosition }) {
       await settings.update({ pillPosition })
 

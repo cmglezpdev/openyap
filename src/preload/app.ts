@@ -54,6 +54,8 @@ contextBridge.exposeInMainWorld('openyapApp', {
   saveRecordingSound: request('saveRecordingSound'),
   savePauseMedia: request('savePauseMedia'),
   saveOpenAtLogin: request('saveOpenAtLogin'),
+  saveTelemetry: request('saveTelemetry'),
+  getTelemetryPreview: request('getTelemetryPreview'),
   savePillPosition: request('savePillPosition'),
   saveHideIdlePill: request('saveHideIdlePill'),
   saveTheme: request('saveTheme'),
