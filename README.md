@@ -39,6 +39,8 @@ pnpm build
 pnpm test:e2e
 ```
 
+The landing page in `site/` is a separate pnpm project with its own lockfile. Install it with `pnpm --dir site install --frozen-lockfile`, then run its tests with `pnpm test:site` and build it with `pnpm --dir site build`.
+
 `pnpm format` fixes what `pnpm lint` can fix. `pnpm test:e2e` runs the app in the background with invisible windows. Set `OPENYAP_E2E_VISIBLE=1` to watch them.
 
 The [feature map](.agents/skills/verify-openyap/features/README.md) lists what a user can do in the app and how to drive each feature.

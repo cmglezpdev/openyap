@@ -12,7 +12,18 @@ export default defineConfig({
     },
   },
   test: {
-    include: ['src/**/*.test.ts', 'src/**/*.test.tsx', 'site/**/*.test.ts', 'scripts/**/*.test.ts'],
     environment: 'node',
+    projects: [
+      {
+        extends: true,
+        test: {
+          name: 'app',
+          include: ['src/**/*.test.ts', 'src/**/*.test.tsx', 'scripts/**/*.test.ts'],
+        },
+      },
+      // site/ is its own pnpm project, and its tests need site/node_modules for astro's
+      // tsconfig. Install it with `pnpm --dir site install`, then run `pnpm test:site`.
+      { extends: true, test: { name: 'site', include: ['site/**/*.test.ts'] } },
+    ],
   },
 })
