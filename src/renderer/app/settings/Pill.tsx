@@ -6,7 +6,7 @@ import { ItemGroup } from '@/components/ui/item'
 import { RadioGroup } from '@/components/ui/radio-group'
 import { Switch } from '@/components/ui/switch'
 import { PillDockOption, Saved, SettingsRow, SettingsSection } from '@/components/ui/settings'
-import { useSettings } from '@/settings-context'
+import { useSettings } from '@/settings/settings-context'
 import { useSaved } from './use-saved'
 
 export function Pill({

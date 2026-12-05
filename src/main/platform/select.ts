@@ -1,6 +1,6 @@
 import type { ProjectRule } from '@shared/project-rules'
 import { clipboard } from 'electron'
-import { env } from '@main/env'
+import { env } from '@main/app/env'
 import { createMacosPlatform } from './macos'
 import type { Platform } from './platform'
 

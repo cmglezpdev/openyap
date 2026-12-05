@@ -12,7 +12,7 @@ import {
   ThemeIndicator,
   ThemeOption,
 } from '@/components/ui/settings'
-import { useSettings } from '@/settings-context'
+import { useSettings } from '@/settings/settings-context'
 import { useSaved } from './use-saved'
 
 function MiniWindow({ name }: { name: SettingsView['theme'] }) {

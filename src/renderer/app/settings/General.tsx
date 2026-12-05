@@ -3,7 +3,7 @@ import { toast } from 'sonner'
 import { ItemGroup } from '@/components/ui/item'
 import { Switch } from '@/components/ui/switch'
 import { Saved, SettingsRow, SettingsSection } from '@/components/ui/settings'
-import { useSettings } from '@/settings-context'
+import { useSettings } from '@/settings/settings-context'
 import { useSaved } from './use-saved'
 
 export function General({ openAtLogin }: { openAtLogin: boolean }) {

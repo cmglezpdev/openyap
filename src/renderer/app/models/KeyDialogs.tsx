@@ -27,7 +27,7 @@ import {
 import { Field, FieldError, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { OptionSelect } from '@/components/ui/option-select'
-import { useSettings } from '@/settings-context'
+import { useSettings } from '@/settings/settings-context'
 import {
   keyProblem,
   mask,

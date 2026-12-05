@@ -1,5 +1,5 @@
 import type { Permissions } from '@/onboarding/use-permissions'
-import { useSettings } from '@/settings-context'
+import { useSettings } from '@/settings/settings-context'
 import { Appearance } from './Appearance'
 import { General } from './General'
 import { Pill } from './Pill'

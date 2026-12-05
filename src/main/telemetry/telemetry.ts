@@ -2,7 +2,7 @@ import type { DatabaseSync } from 'node:sqlite'
 import { z } from 'zod'
 import { telemetryBatch, telemetryEvent, telemetryPing } from '@shared/telemetry'
 import type { TelemetryBatch } from '@shared/telemetry'
-import type { SettingsStore } from './storage/settings'
+import type { SettingsStore } from '@main/storage/settings'
 
 const usageGroup = telemetryEvent.shape.properties
   .pick({

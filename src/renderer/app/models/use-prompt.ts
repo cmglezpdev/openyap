@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { toast } from 'sonner'
 import type { SettingsView } from '@shared/app-ipc'
 import { defaultCleanupPrompt } from '@shared/settings'
-import { useSettings } from '@/settings-context'
+import { useSettings } from '@/settings/settings-context'
 
 export const maxPrompt = 20_000
 

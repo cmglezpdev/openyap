@@ -48,7 +48,7 @@ import {
   RuleGrip,
 } from '@/components/ui/settings'
 import { Collapse } from '@/components/motion'
-import { useSettings } from '@/settings-context'
+import { useSettings } from '@/settings/settings-context'
 import { useFlip } from '@/lib/motion'
 import { useSaved } from './use-saved'
 

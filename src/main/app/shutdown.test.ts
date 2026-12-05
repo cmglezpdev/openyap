@@ -3,10 +3,10 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, expect, test, vi } from 'vitest'
 import type { DeliveryTarget } from '@shared/delivery'
-import { createDictation } from './dictation/dictation'
+import { createDictation } from '@main/dictation/dictation'
 import { shutDown } from './shutdown'
-import { openDatabase } from './storage/database'
-import { createHistory, recordHistory } from './storage/history'
+import { openDatabase } from '@main/storage/database'
+import { createHistory, recordHistory } from '@main/storage/history'
 
 const disposals: (() => void | Promise<void>)[] = []
 

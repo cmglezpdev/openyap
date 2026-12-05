@@ -1,7 +1,7 @@
 import { join } from 'node:path'
 import { BrowserWindow, screen } from 'electron'
 import type { Settings } from '@shared/settings'
-import { env } from '@main/env'
+import { env } from '@main/app/env'
 import { background, showOverlay } from './background'
 import { pillBoundsFromAnchor, pillPosition, pillSize, sizeStep } from './position'
 import { sizeTransitionMs } from '@shared/pill'
@@ -32,7 +32,7 @@ export function createPill(settings: Settings): BrowserWindow {
     skipTaskbar: true,
     show: false,
     webPreferences: {
-      preload: join(__dirname, '../preload/index.js'),
+      preload: join(__dirname, '../preload/pill.js'),
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,

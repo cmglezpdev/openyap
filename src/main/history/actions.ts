@@ -1,8 +1,8 @@
 import type { HistoryAction } from '@shared/history'
 import type { SessionId } from '@shared/session'
-import type { createPipeline } from './pipeline'
-import type { History, HistoryRow } from './storage/history'
-import type { SettingsStore } from './storage/settings'
+import type { createPipeline } from '@main/models/pipeline'
+import type { History, HistoryRow } from '@main/storage/history'
+import type { SettingsStore } from '@main/storage/settings'
 
 export function availableActions(row: HistoryRow): HistoryAction[] {
   if (row.state === 'failed' && row.step === 'transcribing')

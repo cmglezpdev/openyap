@@ -2,10 +2,10 @@ import type { HotkeyEvent } from '@shared/hotkeys'
 import type { CaptureCommand, PillEvents } from '@shared/ipc'
 import { presentationOf } from '@shared/pill'
 import type { PillNotice } from '@shared/pill'
-import type { Dictation } from './dictation/dictation'
-import { createRecorder } from './dictation/recorder'
-import { createHotkeySession } from './hotkey-session'
-import type { SettingsStore } from './storage/settings'
+import type { Dictation } from '@main/dictation/dictation'
+import { createRecorder } from '@main/dictation/recorder'
+import { createHotkeySession } from '@main/hotkeys/session'
+import type { SettingsStore } from '@main/storage/settings'
 
 export const noticeLifetimeMs = 6000
 

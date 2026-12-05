@@ -17,8 +17,8 @@ import {
   UpdateNotes,
   UpdateStatus,
 } from '@/components/ui/update'
-import { useUpdate } from '@/update-context'
-import { downloadProgress, updateButtonView, updateTooltip } from '@/update-view'
+import { useUpdate } from '@/updates/update-context'
+import { downloadProgress, updateButtonView, updateTooltip } from '@/updates/update-view'
 
 export function UpdateButton({ onOpenChange }: { onOpenChange(open: boolean): void }) {
   const { snapshot, confirmed, check } = useUpdate()

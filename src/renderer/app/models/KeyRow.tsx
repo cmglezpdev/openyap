@@ -24,7 +24,7 @@ import {
   ItemTitle,
 } from '@/components/ui/item'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
-import { useSettings } from '@/settings-context'
+import { useSettings } from '@/settings/settings-context'
 import { DeleteKeyDialog, deleteKey, ReplaceKeyDialog } from './KeyDialogs'
 import { mask, nameTaken, providerOfKey, readable, usedBy } from './keys'
 import type { Key } from './keys'

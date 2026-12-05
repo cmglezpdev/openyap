@@ -4,11 +4,11 @@ import { join } from 'node:path'
 import { afterEach, expect, test, vi } from 'vitest'
 import { keyRef } from '@shared/settings'
 import { sessionId } from '@shared/session'
-import { createDictation } from './dictation/dictation'
-import { createHistoryActions, availableActions } from './history-actions'
-import { openDatabase } from './storage/database'
-import { createHistory, recordHistory, recoverInterrupted } from './storage/history'
-import { createSettingsStore } from './storage/settings'
+import { createDictation } from '@main/dictation/dictation'
+import { createHistoryActions, availableActions } from './actions'
+import { openDatabase } from '@main/storage/database'
+import { createHistory, recordHistory, recoverInterrupted } from '@main/storage/history'
+import { createSettingsStore } from '@main/storage/settings'
 
 const disposals: (() => void | Promise<void>)[] = []
 

@@ -13,7 +13,7 @@ import {
   EmptyTitle,
 } from '@/components/ui/empty'
 import { Kbd } from '@/components/ui/kbd'
-import { useSettings } from '@/settings-context'
+import { useSettings } from '@/settings/settings-context'
 
 export function NothingRecorded() {
   const toggle = useSettings().settings?.hotkeys.toggle

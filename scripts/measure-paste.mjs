@@ -18,7 +18,7 @@ console.log(
 )
 
 console.log(
-  'Start timestamp: performance.mark(openyap:ready:<session id>) in src/main/capture.ts, on the first synchronous publication of ready, before delivery starts.',
+  'Start timestamp: performance.mark(openyap:ready:<session id>) in src/main/capture/capture.ts, on the first synchronous publication of ready, before delivery starts.',
 )
 
 console.log(
