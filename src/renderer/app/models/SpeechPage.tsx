@@ -1,5 +1,5 @@
 import type { SettingsView } from '@shared/app-ipc'
-import { useSettings } from '@/settings-context'
+import { useSettings } from '@/settings/settings-context'
 import { ModelHero } from './ModelHero'
 import { ModelPanel } from './ModelPanel'
 import { useModelPage } from './use-model-page'

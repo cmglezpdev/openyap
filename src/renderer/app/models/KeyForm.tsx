@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button'
 import { Field, FieldError, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
-import { useSettings } from '@/settings-context'
+import { useSettings } from '@/settings/settings-context'
 import { keyProblem, nameTaken, rejected } from './keys'
 import type { Key } from './keys'
 

@@ -6,8 +6,8 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { telemetryBatch } from '@shared/telemetry'
 import type { TelemetryBatch } from '@shared/telemetry'
 import type { NewUsageRecord } from '@shared/usage'
-import { createSettingsStore } from './storage/settings'
-import { createUsage } from './storage/usage'
+import { createSettingsStore } from '@main/storage/settings'
+import { createUsage } from '@main/storage/usage'
 import { createTelemetry } from './telemetry'
 
 let db: DatabaseSync

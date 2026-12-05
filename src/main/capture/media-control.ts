@@ -1,6 +1,6 @@
-import type { Dictation } from './dictation/dictation'
-import type { Platform } from './platform/platform'
-import type { SettingsStore } from './storage/settings'
+import type { Dictation } from '@main/dictation/dictation'
+import type { Platform } from '@main/platform/platform'
+import type { SettingsStore } from '@main/storage/settings'
 
 export const resumeGraceMs = 750
 export const resumeObservationMs = 163

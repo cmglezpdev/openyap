@@ -6,7 +6,7 @@ import {
   parseReleaseNotes,
   updateErrorMessage,
   updateTransition as next,
-} from './update-reducer'
+} from './reducer'
 
 const release = { version: '0.0.2', notes: [{ title: 'Features', items: ['Updates'] }] }
 const available: UpdateState = { kind: 'available', release }

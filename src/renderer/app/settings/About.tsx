@@ -22,9 +22,9 @@ import {
 import { ItemGroup } from '@/components/ui/item'
 import { Switch } from '@/components/ui/switch'
 import { Saved, SettingsJson, SettingsRow, SettingsSection } from '@/components/ui/settings'
-import { useSettings } from '@/settings-context'
+import { useSettings } from '@/settings/settings-context'
 import { useSaved } from './use-saved'
-import { useUpdate } from '@/update-context'
+import { useUpdate } from '@/updates/update-context'
 import { AboutSettingsLink } from '@/components/ui/about'
 import { versionLine } from '@/about/version'
 

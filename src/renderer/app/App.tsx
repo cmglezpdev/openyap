@@ -17,7 +17,7 @@ import { HistoryPage } from './history/HistoryPage'
 import { CleanupPage } from './models/CleanupPage'
 import { KeysPage } from './models/KeysPage'
 import { SpeechPage } from './models/SpeechPage'
-import { useSettings } from './settings-context'
+import { useSettings } from './settings/settings-context'
 import { SettingsPage } from './settings/SettingsPage'
 
 type AppPage = AppEventPayload<'navigate'>

@@ -12,6 +12,18 @@ To add a missing control, run `pnpm dlx shadcn@latest add <name>`. Never pass `-
 
 After you change the app window UI, end your report by reminding the user to run `/shadcn-audit` (Codex: `$shadcn-audit`). Do not run it yourself.
 
+## Code layout
+
+`src/main` holds one folder per feature and one folder per adapter. `index.ts` is the only file at its root. It builds every part and passes each part what it needs.
+
+- Features: `capture` (the hotkeys and the pill drive a recording), `dictation` (the session state machine, with no Node or Electron imports), `history`, `hotkeys`, `models` (a recording goes through the saved models), `telemetry` and `updates`.
+- Adapters: `platform` (the macOS helper), `providers` (model APIs), `secrets` (API keys), `storage` (SQLite and the settings file), `windows`, and `ipc` (the channels to both windows).
+- `app` holds what belongs to the process: environment variables, the login item, permission prompts and shutdown.
+
+Put a new file in the folder of its feature. `pnpm lint` fails when another file sits at the root of `src/main`.
+
+`src/preload` has one entry per window, `app.ts` and `pill.ts`. `src/renderer/app` has one folder per page. `src/shared` holds the types and schemas that cross a process boundary.
+
 ## Pull requests
 
 CodeRabbit reviews this repo about once an hour, and each review spends that quota. `docs/code-review.md` explains the setup.

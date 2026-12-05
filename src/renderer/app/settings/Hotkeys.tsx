@@ -23,7 +23,7 @@ import {
   SettingsSection,
   ShortcutButton,
 } from '@/components/ui/settings'
-import { useSettings } from '@/settings-context'
+import { useSettings } from '@/settings/settings-context'
 import { useSaved } from './use-saved'
 
 const shortcutPrompt =

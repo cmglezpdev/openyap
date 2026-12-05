@@ -33,6 +33,6 @@ Preconditions: a fresh `$C launch`. The instance runs unpackaged, so it never se
 ## Gotchas
 
 - The real send to PostHog is not reachable here. Only a packaged app sends, and the hourly timer does not run in this instance.
-- A backfill of earlier days, and its `historical_migration` flag, needs usage from past days. A fresh instance only has today's, so the unit tests in `src/main/telemetry.test.ts` cover it.
+- A backfill of earlier days, and its `historical_migration` flag, needs usage from past days. A fresh instance only has today's, so the unit tests in `src/main/telemetry/telemetry.test.ts` cover it.
 - `installId` stays `null` until the first preview or send creates it, with sharing on or off.
 - Once a packaged build has sent its ping for the UTC day, a sharing-off preview has an empty batch and reads "Nothing to send yet." The once-per-day rule, UTC rollover, retries and saved `pingedDay` are covered by unit tests.

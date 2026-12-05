@@ -29,10 +29,10 @@ import {
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { SettingsCrumb } from '@/components/ui/about'
 import { Kbd } from '@/components/ui/kbd'
-import { useSettings } from '@/settings-context'
+import { useSettings } from '@/settings/settings-context'
 import { toast } from 'sonner'
-import { UpdateButton } from '@/UpdateButton'
-import { shouldCloseSidebarPeek } from '@/update-view'
+import { UpdateButton } from '@/updates/UpdateButton'
+import { shouldCloseSidebarPeek } from '@/updates/update-view'
 
 type AppPage = AppEventPayload<'navigate'>
 

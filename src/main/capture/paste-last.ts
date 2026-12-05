@@ -1,5 +1,5 @@
-import type { Deliverer } from './dictation/dictation'
-import type { History } from './storage/history'
+import type { Deliverer } from '@main/dictation/dictation'
+import type { History } from '@main/storage/history'
 
 export async function pasteLast({
   history,

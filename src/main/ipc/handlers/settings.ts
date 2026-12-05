@@ -1,0 +1,106 @@
+import { hotkeyConflict } from '@shared/hotkeys'
+import type { SettingsStore } from '@main/storage/settings'
+import type { LoginItem } from '@main/app/login-item'
+import type { Telemetry } from '@main/telemetry/telemetry'
+import type { AppHandlers } from '@main/ipc/app-handlers'
+import type { createSettingsView } from './settings-view'
+
+export function createSettingsHandlers({
+  settings,
+  loginItem,
+  telemetry,
+  settingsView: { getSettings },
+}: {
+  settings: SettingsStore
+  loginItem: LoginItem
+  telemetry: Pick<Telemetry, 'setEnabled'>
+  settingsView: Pick<ReturnType<typeof createSettingsView>, 'getSettings'>
+}): Pick<
+  AppHandlers,
+  | 'getSettings'
+  | 'saveHotkeys'
+  | 'saveRecordingSound'
+  | 'savePauseMedia'
+  | 'saveOpenAtLogin'
+  | 'saveTelemetry'
+  | 'savePillPosition'
+  | 'saveHideIdlePill'
+  | 'saveTheme'
+  | 'saveSidebarOpen'
+  | 'saveCleanupPrompt'
+  | 'saveDictionary'
+  | 'saveProjectRules'
+> {
+  return {
+    getSettings,
+    async saveHotkeys({ hotkeys: next }) {
+      const conflict = hotkeyConflict(next)
+
+      if (conflict) throw new Error(conflict)
+
+      await settings.update({ hotkeys: next })
+
+      return getSettings()
+    },
+    async saveRecordingSound({ recordingSound }) {
+      await settings.update({ recordingSound })
+
+      return getSettings()
+    },
+    async savePauseMedia({ pauseMedia }) {
+      await settings.update({ pauseMedia })
+
+      return getSettings()
+    },
+    async saveOpenAtLogin({ openAtLogin }) {
+      loginItem.set(openAtLogin)
+
+      if (loginItem.get() !== openAtLogin)
+        throw new Error(
+          'macOS did not change the login item. Check System Settings > General > Login Items.',
+        )
+
+      return getSettings()
+    },
+    async saveTelemetry({ enabled }) {
+      await telemetry.setEnabled(enabled)
+
+      return getSettings()
+    },
+    async savePillPosition({ pillPosition }) {
+      await settings.update({ pillPosition })
+
+      return getSettings()
+    },
+    async saveHideIdlePill({ hideIdlePill }) {
+      await settings.update({ hideIdlePill })
+
+      return getSettings()
+    },
+    async saveTheme({ theme }) {
+      await settings.update({ theme })
+
+      return getSettings()
+    },
+    async saveSidebarOpen({ sidebarOpen }) {
+      await settings.update({ sidebarOpen })
+
+      return getSettings()
+    },
+    async saveCleanupPrompt({ cleanupPrompt }) {
+      await settings.update({ cleanupPrompt })
+
+      return getSettings()
+    },
+    async saveDictionary({ dictionary }) {
+      await settings.update({ dictionary })
+
+      return getSettings()
+    },
+    async saveProjectRules({ projectRules }) {
+      await settings.update({ projectRules })
+
+      return getSettings()
+    },
+  }
+}

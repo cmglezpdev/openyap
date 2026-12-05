@@ -3,15 +3,15 @@ import { dirname, resolve } from 'node:path'
 import { app, autoUpdater as nativeUpdater } from 'electron'
 import { autoUpdater } from 'electron-updater'
 import type { UpdateState } from '@shared/update'
-import type { Dictation } from './dictation/dictation'
-import { env } from './env'
+import type { Dictation } from '@main/dictation/dictation'
+import { env } from '@main/app/env'
 import {
   noPublishedRelease,
   parseReleaseNotes,
   updateErrorMessage,
   updateTransition,
-} from './update-reducer'
-import type { UpdateEvent } from './update-reducer'
+} from './reducer'
+import type { UpdateEvent } from './reducer'
 
 export type Updater = {
   getState(): UpdateState

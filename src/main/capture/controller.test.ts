@@ -3,10 +3,10 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, expect, test, vi } from 'vitest'
 import { keyRef } from '@shared/settings'
-import { createCaptureController, noticeLifetimeMs } from './capture-controller'
-import type { PillSnapshot } from './capture-controller'
-import { createDictation } from './dictation/dictation'
-import { createSettingsStore } from './storage/settings'
+import { createCaptureController, noticeLifetimeMs } from './controller'
+import type { PillSnapshot } from './controller'
+import { createDictation } from '@main/dictation/dictation'
+import { createSettingsStore } from '@main/storage/settings'
 
 const cleanups: (() => Promise<void>)[] = []
 

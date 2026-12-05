@@ -1,8 +1,8 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { App } from '@/App'
-import { SettingsProvider } from '@/settings-context'
-import { UpdateProvider } from '@/update-context'
+import { SettingsProvider } from '@/settings/settings-context'
+import { UpdateProvider } from '@/updates/update-context'
 import './globals.css'
 
 const root = document.getElementById('root')

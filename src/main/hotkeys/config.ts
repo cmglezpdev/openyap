@@ -1,6 +1,6 @@
 import type { Hotkeys } from '@shared/hotkeys'
-import type { Platform } from './platform/platform'
-import type { SettingsStore } from './storage/settings'
+import type { Platform } from '@main/platform/platform'
+import type { SettingsStore } from '@main/storage/settings'
 
 // The helper gets the saved hotkeys, or null while the settings recorder listens so the tap does not eat the keys being recorded.
 export function createHotkeyConfig({

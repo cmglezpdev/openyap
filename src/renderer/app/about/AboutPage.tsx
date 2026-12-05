@@ -14,7 +14,7 @@ import {
   XIcon,
 } from '@/components/ui/about'
 import { Button } from '@/components/ui/button'
-import { useUpdate } from '@/update-context'
+import { useUpdate } from '@/updates/update-context'
 import { versionLine } from './version'
 
 const links = [

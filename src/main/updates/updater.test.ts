@@ -4,8 +4,8 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import type { UpdateState } from '@shared/update'
-import { createDictation } from './dictation/dictation'
-import { shutDown } from './shutdown'
+import { createDictation } from '@main/dictation/dictation'
+import { shutDown } from '@main/app/shutdown'
 
 const electron = vi.hoisted(() => ({
   app: {

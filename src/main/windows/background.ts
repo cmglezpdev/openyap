@@ -1,6 +1,6 @@
 import { app } from 'electron'
 import type { BrowserWindow } from 'electron'
-import { env } from '@main/env'
+import { env } from '@main/app/env'
 
 // Test runs set OPENYAP_BACKGROUND=1 so the app never takes focus, shows no Dock icon,
 // and draws nothing on the desktop of the person using this Mac.

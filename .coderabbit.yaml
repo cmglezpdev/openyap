@@ -56,4 +56,4 @@ knowledge_base:
     # to the code it governs.
     filePatterns:
       - files: 'docs/decisions/s6-telemetry.md'
-        applyTo: 'src/main/telemetry.ts,src/shared/telemetry.ts,site/scripts/**'
+        applyTo: 'src/main/telemetry/telemetry.ts,src/shared/telemetry.ts,site/scripts/**'

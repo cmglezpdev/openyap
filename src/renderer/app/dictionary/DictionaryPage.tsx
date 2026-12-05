@@ -18,7 +18,7 @@ import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/in
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { CountUp } from '@/components/motion'
 import { useFlip } from '@/lib/motion'
-import { useSettings } from '@/settings-context'
+import { useSettings } from '@/settings/settings-context'
 import { BoardChip } from './BoardChip'
 import { dictionaryQueue } from './save-queue'
 import {

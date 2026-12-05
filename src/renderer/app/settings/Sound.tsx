@@ -19,7 +19,7 @@ import {
   SoundWave,
 } from '@/components/ui/settings'
 import { usePage } from '@/components/page'
-import { useSettings } from '@/settings-context'
+import { useSettings } from '@/settings/settings-context'
 import { useSaved } from './use-saved'
 import { waveforms } from './waveforms'
 

@@ -1,8 +1,8 @@
 import { rmSync, statSync } from 'node:fs'
 import type { SessionId } from '@shared/session'
-import type { HistoryActions } from './history-actions'
-import type { History, HistoryRow } from './storage/history'
-import type { Usage } from './storage/usage'
+import type { HistoryActions } from './actions'
+import type { History, HistoryRow } from '@main/storage/history'
+import type { Usage } from '@main/storage/usage'
 
 const schedule = (callback: () => void, delay: number): (() => void) => {
   const timer = setTimeout(callback, delay)

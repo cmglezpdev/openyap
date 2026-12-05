@@ -16,7 +16,7 @@ import {
 } from '@/components/ui/empty'
 import { ItemGroup } from '@/components/ui/item'
 import { useFlip } from '@/lib/motion'
-import { useSettings } from '@/settings-context'
+import { useSettings } from '@/settings/settings-context'
 import { KeyForm } from './KeyForm'
 import { KeyRow } from './KeyRow'
 import { useRole } from './use-role'

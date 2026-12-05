@@ -23,7 +23,7 @@ console.log(
 )
 
 console.log(
-  'End: performance.mark(openyap:recording:<session id>) in src/main/capture.ts, on the first synchronous publication of the recording state.',
+  'End: performance.mark(openyap:recording:<session id>) in src/main/capture/capture.ts, on the first synchronous publication of the recording state.',
 )
 
 console.log(

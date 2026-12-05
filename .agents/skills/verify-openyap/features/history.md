@@ -39,7 +39,7 @@ Preconditions: Build, then `$C launch --instance history --provider-delay 1200 -
 
 ## Gotchas
 
-- The stock driver creates a fresh temporary database at launch and deletes it at stop. It cannot stop and relaunch the same data directory, so older SQLite fixtures were not inserted. Pure date tests cover older dates. `src/main/storage/history.test.ts` covers the 50-row page boundary and `src/main/app-history.test.ts` covers search over the full history.
+- The stock driver creates a fresh temporary database at launch and deletes it at stop. It cannot stop and relaunch the same data directory, so older SQLite fixtures were not inserted. Pure date tests cover older dates. `src/main/storage/history.test.ts` covers the 50-row page boundary and `src/main/ipc/app-history.test.ts` covers search over the full history.
 - Rows share button names. Narrow Copy, Retry, Clean again, Raw transcript, and Dictation actions with the row's data-history-id. Icon Copy has an aria-label and no visible text.
 - Re-transcribe failures appear as a toast. Existing transcription and cleanup errors stay on the card until recovery succeeds. Settled delivered cards have no Delivered label.
 - `$C sessions --wait-state delivered --count n` counts all delivered sessions since launch. Increase n for each delivery, or wait on the newest row's text instead.
