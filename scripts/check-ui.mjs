@@ -402,8 +402,10 @@ export function checkUi(sources, allow = []) {
   const used = new Set()
 
   const remaining = findings.filter((finding) => {
+    // Each allowance covers one occurrence, so a second copy of the same snippet is reported.
     const index = allow.findIndex(
-      (entry) =>
+      (entry, index) =>
+        !used.has(index) &&
         entry.file === finding.file &&
         entry.kind === finding.kind &&
         entry.snippet === finding.snippet &&

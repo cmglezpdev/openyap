@@ -63,6 +63,12 @@ test('allowances follow content, and unused allowances fail', () => {
   expect(checkUi(sources, [entry])).toEqual([])
   expect(checkUi({ [file]: `\n${sources[file]}` }, [entry])).toEqual([])
 
+  expect(
+    checkUi({ [file]: `${sources[file]}\nconst fixture = <div role="listbox" />` }, [entry]).map(
+      (finding) => finding.kind,
+    ),
+  ).toEqual(['hand-made-role'])
+
   expect(checkUi({ [file]: 'const fixture = <div />' }, [entry])[0]?.text).toContain(
     'Remove it from scripts/check-ui.allow.json',
   )
