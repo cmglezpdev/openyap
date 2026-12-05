@@ -10,6 +10,7 @@ on:
 permissions:
   contents: read
   pull-requests: write
+  id-token: write
 
 concurrency:
   group: claude-review-${{ github.event.pull_request.number }}
@@ -54,9 +55,6 @@ jobs:
       - if: env.HAS_TOKEN == 'true'
         uses: anthropics/claude-code-action@v1.0.282
         with:
-          # The App's OIDC exchange rejects workflow changes until they reach main. The job
-          # token can review this PR too, with contents: read and pull-requests: write only.
-          github_token: ${{ github.token }}
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           track_progress: true
           # v1.0.282 matches any Claude bot comment, not a matrix job. Sticky mode would let
