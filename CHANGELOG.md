@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.4.0](https://github.com/cmglezpdev/openyap/compare/v0.3.2...v0.4.0) (2026-12-05)
+
+
+### Features
+
+* **about:** add an About page that opens from Settings, the tray and the app menu ([#72](https://github.com/cmglezpdev/openyap/issues/72)) ([d93e233](https://github.com/cmglezpdev/openyap/commit/d93e23304ce4ce3002be83551bcdde24bf7242a6))
+* **hotkeys:** paste the last dictation with a hotkey ([#68](https://github.com/cmglezpdev/openyap/issues/68)) ([acdab94](https://github.com/cmglezpdev/openyap/commit/acdab9484a3f70f154214e542d66e3f56dc38de7))
+
 ## [0.3.2](https://github.com/cmglezpdev/openyap/compare/v0.3.1...v0.3.2) (2026-12-05)
 
 
