@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { projectRule } from './project-rules'
-import { defaultHotkeys, hotkeysSchema } from './hotkeys'
+import { defaultHotkeys, hotkeysSchema, hotkeyConflict } from './hotkeys'
 import { defaultRecordingSound, recordingSound } from './sounds'
 
 export type KeyRef = string & { readonly __brand: 'KeyRef' }
@@ -162,7 +162,16 @@ export function salvageSettings(value: unknown): { settings: Settings; dropped: 
   const dropped: string[] = []
   const result = salvageObject(value, settingsSchema, '', dropped)
 
-  return { settings: settingsSchema.parse(result), dropped }
+  const settings = settingsSchema.parse(result)
+
+  if (
+    isPlainObject(result.hotkeys) &&
+    !Object.hasOwn(result.hotkeys, 'pasteLast') &&
+    hotkeyConflict(settings.hotkeys)
+  )
+    settings.hotkeys.pasteLast = null
+
+  return { settings, dropped }
 }
 
 export function parseSettings(contents: string): Settings {

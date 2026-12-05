@@ -5,6 +5,7 @@ import { join } from 'node:path'
 import { afterEach, expect, test, vi } from 'vitest'
 import { sessionId } from '@shared/session'
 import type { Session } from '@shared/session'
+import { pasteLast } from '@main/paste-last'
 import { createDictation } from '@main/dictation/dictation'
 import { removeReleasedAudio } from '@main/audio-files'
 import { openDatabase } from './database'
@@ -375,4 +376,85 @@ test('a history write error is reported without interrupting dictation', async (
   dictation.stop('kept.webm')
   await vi.waitFor(() => expect(dictation.getState().sessions[0]?.state).toBe('delivered'))
   expect(error).toHaveBeenCalled()
+})
+
+test('latest text skips hidden, unfinished and failed-transcription rows, and breaks time ties by insertion order', async () => {
+  const { history } = await setup()
+
+  expect(history.latestText()).toBeNull()
+
+  const old = delivered({ startedAt: 1, finalText: 'Old.' })
+  const latest = delivered({ startedAt: 2, finalText: 'Latest.' })
+  const hidden = delivered({ startedAt: 3, finalText: 'Hidden.' })
+
+  for (const session of [latest, old, hidden]) history.record(session)
+  history.hide(hidden.id)
+
+  history.record({
+    id: id(),
+    seq: 1,
+    startedAt: 4,
+    state: 'failed',
+    step: 'transcribing',
+    error: 'offline',
+    audioPath: 'audio.webm',
+  })
+
+  history.record({
+    id: id(),
+    seq: 1,
+    startedAt: 5,
+    state: 'ready',
+    audioPath: 'audio.webm',
+    rawText: 'Ready.',
+    finalText: 'Ready.',
+    cleanupError: null,
+  })
+
+  expect(history.latestText()).toEqual({ sessionId: latest.id, finalText: 'Latest.' })
+
+  const failed = {
+    id: id(),
+    seq: 1,
+    startedAt: 2,
+    state: 'failed',
+    step: 'delivering',
+    error: 'denied',
+    audioPath: 'audio.webm',
+    rawText: 'Failed.',
+    finalText: 'Failed.',
+    cleanupError: null,
+  } as const
+
+  history.record(failed)
+  expect(history.latestText()).toEqual({ sessionId: failed.id, finalText: 'Failed.' })
+
+  history.saveText(failed.id, {
+    rawText: 'Recovered.',
+    finalText: 'Recovered.',
+    cleanupError: null,
+  })
+
+  expect(history.latestText()).toEqual({ sessionId: failed.id, finalText: 'Recovered.' })
+  history.restore(hidden.id)
+  expect(history.latestText()).toEqual({ sessionId: hidden.id, finalText: 'Hidden.' })
+})
+
+test('Paste last sends the newest visible text through the deliverer without changing history', async () => {
+  const { history } = await setup()
+  const deliver = vi.fn(async () => target)
+
+  await expect(pasteLast({ history, deliver })).rejects.toThrow('No dictation to paste yet.')
+  expect(deliver).not.toHaveBeenCalled()
+  history.record(delivered({ startedAt: 1, finalText: 'Older.' }))
+
+  const newest = delivered({ startedAt: 2, finalText: 'Newest.' })
+
+  history.record(newest)
+
+  const before = history.list(10)
+
+  await pasteLast({ history, deliver })
+  expect(deliver).toHaveBeenCalledExactlyOnceWith({ sessionId: newest.id, finalText: 'Newest.' })
+  expect(history.list(10)).toEqual(before)
 })
