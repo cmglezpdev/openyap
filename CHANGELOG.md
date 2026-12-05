@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.3.1](https://github.com/cmglezpdev/openyap/compare/v0.3.0...v0.3.1) (2026-12-05)
+
+
+### Code Refactoring
+
+* **agents:** replace rule prose with checks and keep only text that earns its place ([#64](https://github.com/cmglezpdev/openyap/issues/64)) ([0686a72](https://github.com/cmglezpdev/openyap/commit/0686a728118a6cd052f21bad5df3aa59311eb144))
+* **renderer:** move 13 effects into handlers and render ([#61](https://github.com/cmglezpdev/openyap/issues/61)) ([4f9cac5](https://github.com/cmglezpdev/openyap/commit/4f9cac5ef8b41bd659cff0d88f8a435b29b4d366))
+* **renderer:** move 4 effects to CSS and keep the chart tooltip on its bar ([#63](https://github.com/cmglezpdev/openyap/issues/63)) ([f4cc12a](https://github.com/cmglezpdev/openyap/commit/f4cc12a3227672df919dd9ba2e410b22913a9069))
+
+
+### Miscellaneous Chores
+
+* **release:** list refactors in the changelog and release 0.3.1 ([#65](https://github.com/cmglezpdev/openyap/issues/65)) ([fb70462](https://github.com/cmglezpdev/openyap/commit/fb704621148d262b8133a8309bc1a4308a397e15))
+
 ## [0.3.0](https://github.com/cmglezpdev/openyap/compare/v0.2.1...v0.3.0) (2026-12-04)
 
 
