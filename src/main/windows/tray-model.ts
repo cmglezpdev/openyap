@@ -1,7 +1,73 @@
+import { keyTable } from '@shared/hotkeys'
+import type { CancelShortcut, Hotkeys, Modifier } from '@shared/hotkeys'
 import type { Session } from '@shared/session'
 import { presentationOf } from '@shared/pill'
 
-export function trayModel(sessions: readonly Session[]) {
+const acceleratorModifiers: Record<Modifier, string> = {
+  control: 'Control',
+  option: 'Alt',
+  shift: 'Shift',
+  command: 'Command',
+}
+
+const acceleratorKeys: Record<string, string> = {
+  Equal: '=',
+  Minus: '-',
+  BracketRight: ']',
+  BracketLeft: '[',
+  Quote: "'",
+  Semicolon: ';',
+  Backslash: '\\',
+  Comma: ',',
+  Slash: '/',
+  Period: '.',
+  Backquote: '`',
+  Enter: 'Return',
+  Tab: 'Tab',
+  Space: 'Space',
+  Backspace: 'Backspace',
+  Escape: 'Escape',
+  Delete: 'Delete',
+  Home: 'Home',
+  End: 'End',
+  PageUp: 'PageUp',
+  PageDown: 'PageDown',
+  ArrowLeft: 'Left',
+  ArrowRight: 'Right',
+  ArrowDown: 'Down',
+  ArrowUp: 'Up',
+  NumpadDecimal: 'numdec',
+  NumpadMultiply: 'nummult',
+  NumpadAdd: 'numadd',
+  NumpadDivide: 'numdiv',
+  NumpadSubtract: 'numsub',
+}
+
+export function acceleratorOf(shortcut: CancelShortcut | null): string | undefined {
+  if (!shortcut) return undefined
+
+  const key = keyTable.find((key) => key.keyCode === shortcut.keyCode)
+
+  if (!key || key.modifier) return undefined
+
+  const name = /^Key[A-Z]$/.test(key.code)
+    ? key.code.slice(3)
+    : /^Digit[0-9]$/.test(key.code)
+      ? key.code.slice(5)
+      : /^F[0-9]+$/.test(key.code)
+        ? key.code
+        : /^Numpad[0-9]$/.test(key.code)
+          ? `num${key.code.slice(6)}`
+          : acceleratorKeys[key.code]
+
+  return name
+    ? [...shortcut.modifiers.map((modifier) => acceleratorModifiers[modifier]), name].join('+')
+    : undefined
+}
+
+type TrayItem = { id: string; label: string; enabled: boolean; accelerator?: string }
+
+export function trayModel(sessions: readonly Session[], hotkeys: Hotkeys): TrayItem[][] {
   const presentation = presentationOf(sessions)
 
   return [
@@ -22,9 +88,24 @@ export function trayModel(sessions: readonly Session[]) {
           ]),
     ],
     [
-      { id: 'analytics', label: 'Analytics', enabled: true },
-      { id: 'history', label: 'History', enabled: true },
-      { id: 'settings', label: 'Settings…', enabled: true },
+      {
+        id: 'analytics',
+        label: 'Analytics',
+        enabled: true,
+        accelerator: acceleratorOf(hotkeys.openAnalytics),
+      },
+      {
+        id: 'history',
+        label: 'History',
+        enabled: true,
+        accelerator: acceleratorOf(hotkeys.openHistory),
+      },
+      {
+        id: 'settings',
+        label: 'Settings…',
+        enabled: true,
+        accelerator: acceleratorOf(hotkeys.openSettings),
+      },
     ],
     [
       { id: 'about', label: 'About OpenYap', enabled: true },
