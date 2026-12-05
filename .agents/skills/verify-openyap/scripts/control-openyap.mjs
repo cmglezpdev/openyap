@@ -1229,7 +1229,7 @@ const usage = `control-openyap <command> [--instance default] [flags]
            change the running fake provider. --clear removes the errors and keeps the text
   doctor   read-only health report, exit 1 when the instance is not worth driving
   stop     write final-state.json, close the app, delete the user-data directory, keep the artifacts.
-           forced: true means the daemon had died: there is no final-state.json
+           forced: true means the daemon died or hung: final-state.json may be missing or incomplete
   help     print this text
 
   Target flags: --window main|settings|pill (settings is main, the default), --section <aria-label>, --group <name>,

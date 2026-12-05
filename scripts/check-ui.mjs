@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process'
-import { existsSync, readFileSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 import { parseSync } from 'vite'
 
@@ -431,6 +431,21 @@ export function checkUi(sources, allow = []) {
   return remaining
 }
 
+// A file deleted from the working tree but not from the index is skipped. Any other read error stops lint.
+export function readSources(files, read = (file) => readFileSync(file, 'utf8')) {
+  const sources = {}
+
+  for (const file of files) {
+    try {
+      sources[file] = read(file)
+    } catch (error) {
+      if (error?.code !== 'ENOENT') throw error
+    }
+  }
+
+  return sources
+}
+
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const files = execFileSync(
     'git',
@@ -438,14 +453,14 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     { encoding: 'utf8' },
   )
     .split('\0')
-    .filter((file) => /\.(tsx|css)$/.test(file) && !file.startsWith(ui + '/') && existsSync(file))
+    .filter((file) => /\.(tsx|css)$/.test(file) && !file.startsWith(ui + '/'))
 
-  const sources = Object.fromEntries(files.map((file) => [file, readFileSync(file, 'utf8')]))
+  const sources = readSources(files)
   const allow = JSON.parse(readFileSync('scripts/check-ui.allow.json', 'utf8'))
   const findings = checkUi(sources, allow)
 
   for (const { file, line, kind, text } of findings)
     console.log(`${file}:${line} [${kind}] ${text}`)
-  console.log(`${files.length} app files checked; ${findings.length} UI findings.`)
+  console.log(`${Object.keys(sources).length} app files checked; ${findings.length} UI findings.`)
   process.exitCode = findings.length ? 1 : 0
 }

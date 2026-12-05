@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { checkUi } from './check-ui.mjs'
+import { checkUi, readSources } from './check-ui.mjs'
 
 const file = 'src/renderer/app/Fixture.tsx'
 
@@ -97,4 +97,18 @@ test.each([
   expect(checkUi({ 'src/renderer/app/globals.css': css }).map((finding) => finding.kind)).toEqual([
     kind,
   ])
+})
+
+test('reading sources skips a file deleted from the working tree and stops on any other error', () => {
+  const fail = (code: string) => () => {
+    throw Object.assign(new Error(code), { code })
+  }
+
+  expect(
+    readSources(['a.tsx', 'gone.tsx'], (file) => (file === 'a.tsx' ? 'x' : fail('ENOENT')())),
+  ).toEqual({
+    'a.tsx': 'x',
+  })
+
+  expect(() => readSources(['locked.tsx'], fail('EACCES'))).toThrow('EACCES')
 })
