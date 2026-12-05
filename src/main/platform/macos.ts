@@ -1,9 +1,9 @@
-import { microphoneAccess } from '@shared/app-ipc'
 import type { MicrophoneAccess } from '@shared/app-ipc'
 import type { ProjectRule } from '@shared/project-rules'
 import { spawn } from 'node:child_process'
 import { join } from 'node:path'
 import { app, shell, systemPreferences } from 'electron'
+import { env } from '@main/env'
 import { createHelperProcess } from './helper-process'
 import { mediaPlaying } from './media-playing'
 import { projectFor } from './project-rules'
@@ -53,7 +53,8 @@ export function createMacosPlatform(getRules: () => readonly ProjectRule[] = () 
         listener(event)
       }),
     accessibility: () =>
-      systemPreferences.isTrustedAccessibilityClient(false) ? 'granted' : 'denied',
+      env.OPENYAP_ACCESSIBILITY ??
+      (systemPreferences.isTrustedAccessibilityClient(false) ? 'granted' : 'denied'),
     requestAccessibility() {
       systemPreferences.isTrustedAccessibilityClient(true)
     },
@@ -62,8 +63,7 @@ export function createMacosPlatform(getRules: () => readonly ProjectRule[] = () 
 }
 
 export function getMicrophone(): MicrophoneAccess {
-  if (!app.isPackaged && process.env.OPENYAP_MICROPHONE)
-    return microphoneAccess.parse(process.env.OPENYAP_MICROPHONE)
+  if (env.OPENYAP_MICROPHONE) return env.OPENYAP_MICROPHONE
 
   if (process.platform !== 'darwin') return 'granted'
 
@@ -74,7 +74,7 @@ export function getMicrophone(): MicrophoneAccess {
 }
 
 export async function requestMicrophone(): Promise<boolean> {
-  if (!app.isPackaged && process.env.OPENYAP_MICROPHONE) return getMicrophone() === 'granted'
+  if (env.OPENYAP_MICROPHONE) return env.OPENYAP_MICROPHONE === 'granted'
 
   if (process.platform !== 'darwin') return true
   if (getMicrophone() === 'not-determined') return systemPreferences.askForMediaAccess('microphone')
