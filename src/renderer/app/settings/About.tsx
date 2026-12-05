@@ -25,6 +25,8 @@ import { Saved, SettingsJson, SettingsRow, SettingsSection } from '@/components/
 import { useSettings } from '@/settings-context'
 import { useSaved } from './use-saved'
 import { useUpdate } from '@/update-context'
+import { AboutSettingsLink } from '@/components/ui/about'
+import { versionLine } from '@/about/version'
 
 export function About({ telemetry }: { telemetry: boolean }) {
   const settings = useSettings()
@@ -33,16 +35,7 @@ export function About({ telemetry }: { telemetry: boolean }) {
   const [confirmOff, setConfirmOff] = useState(false)
   const [previewOpen, setPreviewOpen] = useState(false)
   const [preview, setPreview] = useState('Loading...')
-  const { snapshot, check } = useUpdate()
-
-  const state = snapshot?.state
-
-  const reason =
-    state?.kind === 'unsupported'
-      ? state.reason === 'development'
-        ? 'Updates are off in development builds.'
-        : 'Move OpenYap to a writable Applications folder to enable updates.'
-      : undefined
+  const { snapshot } = useUpdate()
 
   async function saveTelemetry(enabled: boolean) {
     setPendingTelemetry(enabled)
@@ -77,29 +70,9 @@ export function About({ telemetry }: { telemetry: boolean }) {
   return (
     <SettingsSection title="About">
       <ItemGroup>
-        {snapshot && (
-          <SettingsRow
-            title="Version"
-            description={`OpenYap ${snapshot.version}`}
-            control={
-              <Button
-                variant="outline"
-                disabled={
-                  state?.kind === 'unsupported' ||
-                  state?.kind === 'checking' ||
-                  state?.kind === 'downloading' ||
-                  state?.kind === 'waiting' ||
-                  state?.kind === 'installing'
-                }
-                onClick={check}
-              >
-                Check for updates
-              </Button>
-            }
-          >
-            {reason}
-          </SettingsRow>
-        )}
+        <AboutSettingsLink
+          version={snapshot ? versionLine(snapshot.version) : 'Loading version…'}
+        />
         <SettingsRow
           title="Share anonymous usage"
           description="Counts of words, audio time, requests and cost, and which providers and models you use. Never your text or the apps you dictate into. When off, OpenYap still sends one ping a day with its version, to count active installs."

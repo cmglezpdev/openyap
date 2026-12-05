@@ -21,7 +21,6 @@ export function createMainWindow(
   let loaded = false
   let pending: AppEventPayload<'navigate'> | undefined
   let hiding = false
-  const listeners = new Set<() => void>()
   let dockRetry: ReturnType<typeof setTimeout> | undefined
 
   const hideDock = (): void => {
@@ -34,8 +33,6 @@ export function createMainWindow(
     clearTimeout(dockRetry)
     hideDock()
     if (!window?.isVisible()) dockRetry = setTimeout(hideDock, dockShowGuardMs)
-
-    for (const listener of listeners) listener()
   }
 
   app.on('before-quit', () => {
@@ -187,13 +184,6 @@ export function createMainWindow(
 
   return {
     open,
-    hide: () => window?.close(),
     get: () => window,
-    visible: () => window?.isVisible() ?? false,
-    onVisibility(listener: () => void) {
-      listeners.add(listener)
-
-      return () => listeners.delete(listener)
-    },
   }
 }

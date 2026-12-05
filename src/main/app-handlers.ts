@@ -7,7 +7,7 @@ import type { History } from './storage/history'
 import { bindingFor, keyMatches } from '@shared/key-binding'
 import type { Platform } from './platform/platform'
 import { hotkeyConflict } from '@shared/hotkeys'
-import { requests } from '@shared/app-ipc'
+import { aboutLinks, requests } from '@shared/app-ipc'
 import type { Reply, Request, RequestInput, RequestOutput, SettingsView } from '@shared/app-ipc'
 import type { KeyRef, Settings } from '@shared/settings'
 import type { Providers } from './providers'
@@ -39,6 +39,7 @@ export function createAppHandlers({
   historyManagement,
   updater,
   version,
+  openExternal,
 }: {
   microphone: { get(): RequestOutput<'getMicrophone'>; request(): Promise<boolean> }
   toggleDictation(): void
@@ -57,6 +58,7 @@ export function createAppHandlers({
   copyText(text: string): Promise<void>
   updater: Pick<Updater, 'getState' | 'checkForUpdate' | 'installUpdate'>
   version: string
+  openExternal(url: string): Promise<void>
 }): AppHandlers {
   const view = async (): Promise<SettingsView> => {
     const keys = await secrets.list()
@@ -127,6 +129,9 @@ export function createAppHandlers({
         left.model === right.model
 
   return {
+    async openLink({ link }) {
+      await openExternal(aboutLinks[link])
+    },
     async getUpdate() {
       return { state: updater.getState(), version }
     },

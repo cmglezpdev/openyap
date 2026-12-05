@@ -5,6 +5,7 @@ import {
   BookA,
   ChartColumn,
   History,
+  Info,
   KeyRound,
   Settings,
   WandSparkles,
@@ -26,6 +27,7 @@ import {
   SidebarTrigger,
 } from '@/components/ui/sidebar'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
+import { SettingsCrumb } from '@/components/ui/about'
 import { Kbd } from '@/components/ui/kbd'
 import { useSettings } from '@/settings-context'
 import { toast } from 'sonner'
@@ -64,6 +66,11 @@ const pages = {
     label: 'API keys',
     description: 'Named keys for the providers you use. They stay on this Mac.',
     Icon: KeyRound,
+  },
+  about: {
+    label: 'About',
+    description: 'What OpenYap is and who makes it.',
+    Icon: Info,
   },
   settings: {
     label: 'Settings',
@@ -264,7 +271,7 @@ export function Shell({ page, children }: { page: AppPage | null; children: Reac
               <SidebarMenu className="flex-1">
                 <PageLink
                   value="settings"
-                  active={page === 'settings'}
+                  active={page === 'settings' || page === 'about'}
                   shortcut={mac ? '⌘,' : 'Ctrl+,'}
                 />
               </SidebarMenu>
@@ -275,6 +282,7 @@ export function Shell({ page, children }: { page: AppPage | null; children: Reac
         <SidebarInset>
           <header className="page-gutter flex min-h-18.5 shrink-0 items-start gap-4 px-(--gutter) pt-3.75 transition-[padding-left] duration-480 ease-spring group-data-[pinned=false]/sidebar-wrapper:pl-[max(--spacing(33.5),var(--gutter))] [html:not([data-platform=darwin])_&]:pr-37.5 [html:not([data-platform=darwin])_&]:group-data-[pinned=false]/sidebar-wrapper:pl-[max(--spacing(13),var(--gutter))]">
             <div key={title} className="min-w-0 flex-1 animate-title">
+              {page === 'about' && <SettingsCrumb />}
               <h1 className="m-0 text-xl leading-6.5 font-semibold tracking-[-0.02em]">{title}</h1>
               <p className="mt-0.75 truncate text-sm leading-4.5 text-muted-foreground">
                 {description}

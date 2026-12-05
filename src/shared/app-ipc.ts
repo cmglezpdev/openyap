@@ -90,7 +90,28 @@ export const appPage = z.enum([
   'cleanup',
   'keys',
   'settings',
+  'about',
 ])
+
+export const aboutLinks = {
+  source: 'https://github.com/cmglezpdev/openyap',
+  website: 'https://openyap.cmglezp.dev',
+  issues: 'https://github.com/cmglezpdev/openyap/issues',
+  github: 'https://github.com/cmglezpdev',
+  linkedin: 'https://www.linkedin.com/in/cmglezpdev/',
+  x: 'https://x.com/cmglezpdev',
+  portfolio: 'https://cmglezp.dev',
+  email: 'mailto:carlos@cmglezp.dev',
+  license: 'https://github.com/cmglezpdev/openyap/blob/main/LICENSE',
+} as const
+
+export const aboutLink = z.enum(
+  Object.keys(aboutLinks).filter((key): key is keyof typeof aboutLinks =>
+    Object.hasOwn(aboutLinks, key),
+  ),
+)
+
+export type AboutLink = z.infer<typeof aboutLink>
 
 export const appEvents = {
   update: updateStateSchema,
@@ -107,6 +128,7 @@ export const microphoneAccess = z.enum(['not-determined', 'granted', 'denied', '
 export type MicrophoneAccess = z.infer<typeof microphoneAccess>
 
 export const requests = {
+  openLink: { input: z.object({ link: aboutLink }).strict(), output: z.undefined() },
   getUpdate: {
     input: z.undefined(),
     output: z.object({ state: updateStateSchema, version: z.string() }).strict(),

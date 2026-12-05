@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { ComponentType } from 'react'
 import { Shell } from './Shell'
+import { AboutPage } from './about/AboutPage'
 import { Page } from './components/page'
 import { Alert, AlertAction, AlertDescription } from './components/ui/alert'
 import { Button } from './components/ui/button'
@@ -28,6 +29,7 @@ const pages: Record<Exclude<AppPage, 'settings'>, ComponentType> = {
   speech: SpeechPage,
   cleanup: CleanupPage,
   keys: KeysPage,
+  about: AboutPage,
 }
 
 const hashPage = () => appPage.safeParse(location.hash.slice(1)).data ?? null

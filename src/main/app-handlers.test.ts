@@ -9,7 +9,7 @@ import { mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, expect, test, vi } from 'vitest'
-import { requests, requestNames } from '@shared/app-ipc'
+import { aboutLinks, requests, requestNames } from '@shared/app-ipc'
 import { defaultHotkeys } from '@shared/hotkeys'
 import type { Shortcut } from '@shared/hotkeys'
 import type { Request, RequestInput } from '@shared/app-ipc'
@@ -49,8 +49,14 @@ function createAppHandlers(
     | 'toggleDictation'
     | 'loginItem'
     | 'telemetry'
+    | 'openExternal'
   > &
-    Partial<Pick<Parameters<typeof buildAppHandlers>[0], 'updater' | 'version' | 'loginItem'>>,
+    Partial<
+      Pick<
+        Parameters<typeof buildAppHandlers>[0],
+        'updater' | 'version' | 'loginItem' | 'openExternal'
+      >
+    >,
 ) {
   const directory = mkdtempSync(join(tmpdir(), 'openyap-handler-'))
   const { db: database, warning: historyWarning } = openDatabase(directory)
@@ -85,6 +91,7 @@ function createAppHandlers(
       openedAtLogin: () => false,
     },
     version: '0.0.1',
+    openExternal: async () => {},
     updater: {
       getState: () => ({ kind: 'idle', checkedAt: null }),
       checkForUpdate() {},
@@ -1181,6 +1188,48 @@ test('pill preferences round trip through IPC and dragged positions appear as cu
     ).toMatchObject({ ok: false })
 
     expect(settings.get()).toMatchObject({ pillPosition: { x: 120, y: 500 }, hideIdlePill: true })
+  } finally {
+    await rm(directory, { recursive: true, force: true })
+  }
+})
+
+test('About links open only their registered destination and reject unknown ids and URLs', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'openyap-about-links-'))
+
+  try {
+    const openExternal = vi.fn(async () => {})
+    const settings = await createSettingsStore(directory)
+    const secrets = createSecretStore({ directory, cipher: testCipher() })
+
+    const handlers = createAppHandlers({
+      platform: { accessibility: () => 'granted', requestAccessibility() {} },
+      hotkeys: { suspend() {} },
+      settings,
+      secrets,
+      providers,
+      openExternal,
+    })
+
+    for (const [link, url] of Object.entries(aboutLinks)) {
+      expect(await handleAppRequest(handlers, 'openLink', { link })).toEqual({
+        ok: true,
+        value: undefined,
+      })
+
+      expect(openExternal).toHaveBeenLastCalledWith(url)
+    }
+
+    openExternal.mockClear()
+
+    for (const input of [
+      { link: 'unknown' },
+      { link: 'https://example.com' },
+      { link: 'source', url: 'https://example.com' },
+    ]) {
+      expect(await handleAppRequest(handlers, 'openLink', input)).toMatchObject({ ok: false })
+    }
+
+    expect(openExternal).not.toHaveBeenCalled()
   } finally {
     await rm(directory, { recursive: true, force: true })
   }
