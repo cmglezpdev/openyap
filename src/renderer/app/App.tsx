@@ -104,7 +104,7 @@ export function App() {
 
         return (
           visited.has(name) && (
-            <Page key={name} active={page === name}>
+            <Page key={name} active={page === name} sizeContainer={name === 'dictionary'}>
               {Content ? <Content /> : <SettingsPage accessibility={accessibility} />}
             </Page>
           )

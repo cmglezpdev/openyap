@@ -16,55 +16,12 @@ import {
   SoundOption,
   SoundRow,
   SoundWaves,
+  SoundWave,
 } from '@/components/ui/settings'
-import { animate } from '@/lib/motion'
 import { usePage } from '@/components/page'
 import { useSettings } from '@/settings-context'
 import { useSaved } from './use-saved'
 import { waveforms } from './waveforms'
-
-function Wave({
-  sound,
-  cue,
-  playing,
-}: {
-  sound: Exclude<RecordingSound, 'off'>
-  cue: SoundCue
-  playing: boolean
-}) {
-  const ref = useRef<HTMLSpanElement>(null)
-
-  useEffect(() => {
-    if (!playing) return
-
-    const animations = [...(ref.current?.children ?? [])].map((bar, index) =>
-      animate(
-        bar,
-        [
-          { transform: 'scaleY(.35)', opacity: 0.4 },
-          { transform: 'scaleY(1)', opacity: 1 },
-          { transform: 'scaleY(.6)', opacity: 0.65 },
-          { transform: 'scaleY(1)', opacity: 1 },
-        ],
-        { duration: waveforms[sound][cue].ms, delay: index * 4 },
-      ),
-    )
-
-    return () => animations.forEach((animation) => animation?.cancel())
-  }, [playing, cue, sound])
-
-  return (
-    <span ref={ref} aria-hidden="true" className="inline-flex h-5 items-center gap-0.5">
-      {waveforms[sound][cue].peaks.map((peak, index) => (
-        <i
-          key={index}
-          className="w-0.5 rounded-full bg-current"
-          style={{ height: `${Math.max(10, peak * 100)}%`, opacity: peak ? 1 : 0.35 }}
-        />
-      ))}
-    </span>
-  )
-}
 
 export function Sound({ sound, pauseMedia }: { sound: RecordingSound; pauseMedia: boolean }) {
   const settings = useSettings()
@@ -200,14 +157,16 @@ export function Sound({ sound, pauseMedia }: { sound: RecordingSound; pauseMedia
                 </span>
                 {value !== 'off' && (
                   <SoundWaves selected={value === sound}>
-                    <Wave
-                      sound={value}
-                      cue="start"
+                    <SoundWave
+                      key={`start-${playing?.sound === value ? playing.run : 'idle'}`}
+                      peaks={waveforms[value].start.peaks}
+                      duration={waveforms[value].start.ms}
                       playing={playing?.sound === value && playing.cue === 'start'}
                     />
-                    <Wave
-                      sound={value}
-                      cue="stop"
+                    <SoundWave
+                      key={`stop-${playing?.sound === value ? playing.run : 'idle'}`}
+                      peaks={waveforms[value].stop.peaks}
+                      duration={waveforms[value].stop.ms}
                       playing={playing?.sound === value && playing.cue === 'stop'}
                     />
                   </SoundWaves>
