@@ -34,7 +34,7 @@ One probe bug is corrected in these totals. One T2 A run documented every variab
 - Rule 2, B over C: −4 on T1 and 0 on T2. It fails, so AGENTS.md loses its UI and test-placement sections.
 - Rule 3, never opened: no A run opened `shadcn-audit` or `update-site-stats`. Both are user-invoked only, so they cost no context and stay. `docs/code-review.md` was never opened either. It is the CodeRabbit process doc, which the preregistration puts outside the eval's reach, so it stays as a human runbook.
 
-AGENTS.md is now 1,447 B, from 5,581 B before the prune.
+AGENTS.md was 1,447 B after the prune, from 5,581 B. The user then restored one line that the eval never tested: never let `shadcn add` overwrite a `components/ui` file. No check can catch that.
 
 ## Why the numbers moved
 

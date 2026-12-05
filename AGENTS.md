@@ -8,6 +8,8 @@ Run `pnpm lint`, `pnpm typecheck` and `pnpm test` before you commit.
 
 Prove what a user does by driving the built app with the `verify-openyap` skill. A new or changed feature adds or updates its recipe in `.agents/skills/verify-openyap/features/`.
 
+To add a missing control, run `pnpm dlx shadcn@latest add <name>`. Never pass `--overwrite`, and answer no when it offers to replace a file in `src/renderer/app/components/ui`: those files carry our edits.
+
 After you change the app window UI, end your report by reminding the user to run `/shadcn-audit` (Codex: `$shadcn-audit`). Do not run it yourself.
 
 ## Pull requests
