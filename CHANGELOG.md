@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.1](https://github.com/cmglezpdev/openyap/compare/v0.4.0...v0.4.1) (2026-12-05)
+
+
+### Code Refactoring
+
+* **main:** group files by feature and split the app request handlers ([#75](https://github.com/cmglezpdev/openyap/issues/75)) ([acdb5dc](https://github.com/cmglezpdev/openyap/commit/acdb5dccc5c40b60813c3337395000ad249766be))
+
 ## [0.4.0](https://github.com/cmglezpdev/openyap/compare/v0.3.2...v0.4.0) (2026-12-05)
 
 
