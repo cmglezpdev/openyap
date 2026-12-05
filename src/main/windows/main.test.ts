@@ -269,42 +269,22 @@ test('dashboard shows notify the updater and native before-quit-for-update lets 
   expect(preventDefault).not.toHaveBeenCalled()
 })
 
-test('visibility listeners follow the window even when native show and hide events are absent', () => {
-  const { main, window } = loaded()
-  const emit = window.emit.bind(window)
-
-  vi.spyOn(window, 'emit').mockImplementation((event, ...args) =>
-    event === 'show' || event === 'hide' ? false : emit(event, ...args),
-  )
-
-  const seen: boolean[] = []
-
-  main.onVisibility(() => seen.push(main.visible()))
-  main.hide()
-  main.open()
-  window.fullScreen = true
-  main.hide()
-  window.emit('leave-full-screen')
-  window.webContents.emit('render-process-gone')
-  expect(seen).toEqual([false, true, false, false])
-})
-
 test('the Dock shows while the window is open and hides again when it closes within a second', () => {
   vi.useFakeTimers()
 
   try {
-    const { main } = loaded()
+    const { main, window } = loaded()
     const dock = electron.app?.dock
 
     expect(dock?.isVisible()).toBe(true)
     vi.advanceTimersByTime(200)
-    main.hide()
+    window.close()
     expect(dock?.isVisible()).toBe(true)
     vi.advanceTimersByTime(1100)
     expect(dock?.isVisible()).toBe(false)
     main.open()
     vi.advanceTimersByTime(200)
-    main.hide()
+    window.close()
     main.open()
     vi.advanceTimersByTime(2000)
     expect(dock?.isVisible()).toBe(true)

@@ -22,6 +22,7 @@ export default defineConfig({
   },
   renderer: {
     root: resolve('src/renderer'),
+    define: { __BUILD_DATE__: JSON.stringify(new Date().toISOString()) },
     build: {
       rolldownOptions: {
         input: {
@@ -31,7 +32,12 @@ export default defineConfig({
       },
     },
     resolve: {
-      alias: { ...shared, '@renderer': resolve('src/renderer'), '@': resolve('src/renderer/app') },
+      alias: {
+        ...shared,
+        '@renderer': resolve('src/renderer'),
+        '@': resolve('src/renderer/app'),
+        '@resources': resolve('resources'),
+      },
     },
     plugins: [
       react(),

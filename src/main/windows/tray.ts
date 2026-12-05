@@ -14,9 +14,6 @@ export function createTray({
   toggle(): void
   main: {
     open(page?: AppEventPayload<'navigate'>): void
-    hide(): void
-    visible(): boolean
-    onVisibility(listener: () => void): () => void
   }
 }) {
   const image = background
@@ -32,7 +29,7 @@ export function createTray({
   let previous = ''
 
   const rebuild = (): void => {
-    const model = trayModel(dictation.getState().sessions, main.visible())
+    const model = trayModel(dictation.getState().sessions)
     const serialized = JSON.stringify(model)
 
     if (serialized === previous) return
@@ -46,7 +43,7 @@ export function createTray({
           ...group.map((item) => ({
             ...item,
             click() {
-              if (['open', 'settings', 'history', 'analytics'].includes(item.id))
+              if (['about', 'settings', 'history', 'analytics'].includes(item.id))
                 performance.mark('openyap:main-window:open')
 
               switch (item.id) {
@@ -62,11 +59,8 @@ export function createTray({
                 case 'settings':
                   main.open('settings')
                   break
-                case 'open':
-                  main.open()
-                  break
-                case 'hide':
-                  main.hide()
+                case 'about':
+                  main.open('about')
                   break
                 case 'quit':
                   app.quit()
@@ -82,11 +76,9 @@ export function createTray({
   rebuild()
 
   const off = dictation.subscribe(rebuild)
-  const offVisibility = main.onVisibility(rebuild)
 
   app.once('will-quit', () => {
     off()
-    offVisibility()
     tray.destroy()
   })
 

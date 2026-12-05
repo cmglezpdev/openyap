@@ -13,6 +13,7 @@ The workspace keeps one content card beside the sidebar. Hiding the sidebar expa
 ## How to get to it (user POV)
 
 - Open the app, then use the links of Main navigation: `History`, `Analytics`, and `Dictionary` under Workspace, `Speech to text`, `Cleanup`, and `API keys` under Models, and `Settings` at the bottom (Command+, or Control+, opens it).
+- About opens from the About OpenYap row in Settings or either native menu. It has no sidebar row, keeps Settings selected, and shows a Settings breadcrumb above its heading.
 - Click Sidebar beside the native window buttons, or press Command+B on macOS and Control+B elsewhere.
 - With the sidebar hidden, move to the left edge or Tab from Sidebar into navigation.
 - Open Settings, then Appearance, and choose Gradient, Graphite, or Noise.

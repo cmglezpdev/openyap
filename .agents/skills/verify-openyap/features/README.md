@@ -37,7 +37,8 @@ Each feature file starts with an H1 title and one paragraph on the user-visible 
 - [Dictionary](./dictionary.md) covers add, duplicate rejection, immediate save, and remove.
 - [Prompt and test](./prompt.md) covers draft retention, save, reset, prompt tests and the test dictation.
 - [Projects](./projects.md) covers title templates, validation, edits, and removals.
-- [Tray](./tray.md) covers menu status, dictation toggle, page navigation, and hiding and reopening the main window.
+- [Tray](./tray.md) covers menu status, dictation toggle, page navigation, and reopening the main window.
+- [About](./about.md) covers the Settings row, tray and application menu entries, app identity, updates, project and author links, and themes.
 - [Recording sound and media](./sound.md) covers the sound choice, its preview, and the pause-media setting.
 - [Analytics](./analytics.md) covers totals, cost coverage, the requests table, filters, custom dates, and the activity calendar.
 - [Anonymous usage sharing](./telemetry.md) covers the daily active ping, the preview, what it never contains, turning sharing off and on, and the onboarding notice.

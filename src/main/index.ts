@@ -19,6 +19,7 @@ import { createPill, loadPill } from './windows/pill'
 import { createMainWindow } from './windows/main'
 import { installPermissions } from './permissions'
 import { createTray } from './windows/tray'
+import { createApplicationMenu } from './windows/application-menu'
 import { createUpdater } from './updater'
 import { createLoginItem } from './login-item'
 import { createTelemetry } from './telemetry'
@@ -125,6 +126,7 @@ void app.whenReady().then(async () => {
 
   app.once('before-quit', historyManagement.flush)
 
+  createApplicationMenu(main)
   createTray({ dictation, toggle, main })
   loadPill(pill)
 
@@ -147,6 +149,7 @@ void app.whenReady().then(async () => {
       actions,
       updater,
       version: app.getVersion(),
+      openExternal: (url) => shell.openExternal(url),
       copyText: (text) => clipboard.writeText(text),
     }),
   )

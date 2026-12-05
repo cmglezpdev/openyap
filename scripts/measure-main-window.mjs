@@ -45,7 +45,7 @@ try {
   )
 
   console.log(
-    'Interval: main performance.mark at entry to the tray Open OpenYap handler, through show, two renderer animation frames and capturePage completion with nonempty painted content. Includes renderer/compositor and IPC waits; excludes test click dispatch.',
+    'Interval: main performance.mark at entry to the tray History handler, through show, two renderer animation frames and capturePage completion with nonempty painted content. Includes renderer/compositor and IPC waits; excludes test click dispatch.',
   )
 
   for (let run = 0; run < 20; run++) {
@@ -62,9 +62,9 @@ try {
 
       if (!(menu instanceof Menu)) throw new Error('Tray menu missing')
 
-      const item = menu.getMenuItemById('open')
+      const item = menu.getMenuItemById('history')
 
-      if (!item) throw new Error('Open tray item missing')
+      if (!item) throw new Error('History tray item missing')
 
       performance.clearMarks('openyap:main-window:open')
       item.click()
