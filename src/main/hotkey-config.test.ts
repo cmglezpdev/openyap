@@ -27,6 +27,7 @@ async function setup() {
 const idleHotkeys = { ...defaultHotkeys, cancel: null }
 
 const modifierOnly = {
+  pasteLast: null,
   cancel: null,
   toggle: null,
   hold: { kind: 'modifier', keyCode: 54 },
@@ -80,4 +81,27 @@ test('Cancel is armed only while recording and stays suspended while the shortcu
   expect(h.platform.setHotkeys).toHaveBeenLastCalledWith(h.settings.get().hotkeys)
   h.config.setRecording(false)
   expect(h.platform.setHotkeys).toHaveBeenLastCalledWith(idleHotkeys)
+})
+
+test('Paste last remains armed while idle and recording, and is suspended with every other hotkey', async () => {
+  const h = await setup()
+
+  expect(h.platform.setHotkeys).toHaveBeenLastCalledWith(
+    expect.objectContaining({ pasteLast: defaultHotkeys.pasteLast }),
+  )
+
+  h.config.setRecording(true)
+
+  expect(h.platform.setHotkeys).toHaveBeenLastCalledWith(
+    expect.objectContaining({ pasteLast: defaultHotkeys.pasteLast }),
+  )
+
+  h.config.suspend(true)
+  expect(h.platform.setHotkeys).toHaveBeenLastCalledWith(null)
+  h.config.setRecording(false)
+  h.config.suspend(false)
+
+  expect(h.platform.setHotkeys).toHaveBeenLastCalledWith(
+    expect.objectContaining({ pasteLast: defaultHotkeys.pasteLast }),
+  )
 })

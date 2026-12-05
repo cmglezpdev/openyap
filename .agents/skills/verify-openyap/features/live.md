@@ -5,6 +5,7 @@ A dictation ends with text pasted into the app the user is working in, started b
 ## Sub-features
 
 - `live-paste` pastes two dictations into the focused document in spoken order, even when the provider answers the second one first, and puts the user's clipboard back.
+- `live-paste-last` replays the latest text into a newly focused TextEdit document while Control and Option remain held, preserves the clipboard, and leaves sessions unchanged.
 - `live-target` records the app that received the paste, and the Cursor workspace folder as its project, in the session and in its History row.
 - `live-hotkey-toggle` starts and stops a recording with Option+D from another app, and leaves no `∂` in the document.
 - `live-hotkey-hold` records while Right Option is held. A hold of 100 ms is cancelled: no audio is sent and nothing is pasted.
@@ -25,6 +26,7 @@ A dictation ends with text pasted into the app the user is working in, started b
 Preconditions: `pnpm build` has run. The terminal that runs the script has Accessibility permission in System Settings. The user has agreed to the run: each script opens a window, takes keyboard focus, and types and pastes into it for up to a minute. `control-openyap` does not drive these. Each bullet is one script, run from the repo root, that prints what it saw and ends with `PASS`.
 
 - **Paste in spoken order.** `node scripts/live-paste.mjs textedit`. It prints `Provider completion order: 2, 1`, the document text with `First spoken sentence.` before `Second spoken sentence.`, and `Clipboard restored: true`.
+- **Paste last with held modifiers.** `node scripts/live-paste-last.mjs`. It checks the no-history pill error, dictates into one document, and presses Control+Option+V into a second document. It asserts exact text before releasing the modifiers, clipboard restoration, and unchanged sessions. The output names its evidence folder.
 - **Paste into Cursor.** `node scripts/live-paste.mjs cursor`. Same proof, and each delivered session names Cursor's bundle ID and the temporary folder as its project.
 - **History row of a paste.** `node scripts/live-history.mjs`. The newest History entry holds Cursor's bundle ID and the workspace folder name.
 - **Shortcuts through the app.** `node scripts/live-hotkey.mjs`. It prints lines (a) to (e): toggle, hold, the recorder taking Option+D, and the cancelled short hold, then `PASS (c)` for the setup notice with no model.

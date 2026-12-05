@@ -21,6 +21,8 @@ async function harness(
     transcriptionError?: string
     cleanupError?: string
     deliveryError?: string
+    deliver?: Parameters<typeof createDictation>[0]['deliver']
+    pasteLast?: () => Promise<void>
   } = {},
 ) {
   const directory = await mkdtemp(join(tmpdir(), 'openyap-notices-'))
@@ -47,11 +49,13 @@ async function harness(
 
       return 'Cleaned transcript.'
     },
-    deliver: async () => {
-      if (options.deliveryError) throw new Error(options.deliveryError)
+    deliver:
+      options.deliver ??
+      (async () => {
+        if (options.deliveryError) throw new Error(options.deliveryError)
 
-      return { bundleId: 'test.app', appName: 'Test', windowTitle: null, project: null }
-    },
+        return { bundleId: 'test.app', appName: 'Test', windowTitle: null, project: null }
+      }),
   })
 
   const snapshots: PillSnapshot[] = []
@@ -69,6 +73,7 @@ async function harness(
     dictation,
     settings,
     saveAudio,
+    pasteLast: options.pasteLast ?? (async () => {}),
     sendCommand,
     publish: (snapshot) => {
       snapshots.push(structuredClone(snapshot))
@@ -581,4 +586,104 @@ test('Cancel while idle does nothing', async () => {
   h.controller.hotkey(key('cancel', 'down', 0))
   expect(states(h)).toEqual([])
   expect(h.sendCommand).not.toHaveBeenCalled()
+})
+
+test('Paste last routes down only without creating a recording or changing sessions', async () => {
+  const pasteLast = vi.fn(async () => {})
+  const h = await harness({ pasteLast, configured: false })
+
+  for (const phase of ['up', 'cancel'] as const)
+    h.controller.hotkey({ action: 'pasteLast', phase, at: 0 })
+  expect(pasteLast).not.toHaveBeenCalled()
+  h.controller.hotkey({ action: 'pasteLast', phase: 'down', at: 0 })
+  await vi.waitFor(() => expect(pasteLast).toHaveBeenCalledOnce())
+  expect(h.dictation.getState().sessions).toEqual([])
+  expect(h.sendCommand).not.toHaveBeenCalled()
+})
+
+test.each([
+  'No dictation to paste yet.',
+  'Allow OpenYap in Accessibility settings',
+  'Paste failed',
+])('Paste last failures use the existing pill notice: %s', async (message) => {
+  const h = await harness({
+    pasteLast: async () => {
+      throw new Error(message)
+    },
+  })
+
+  h.controller.hotkey({ action: 'pasteLast', phase: 'down', at: 0 })
+  await vi.waitFor(() => expect(h.snapshots.at(-1)?.notice).toEqual({ kind: 'error', message }))
+  expect(h.dictation.getState().sessions).toEqual([])
+})
+
+test('Paste last ignores presses during dictation delivery and during an unfinished replay', async () => {
+  let finish: () => void = () => {}
+
+  const pending = new Promise<void>((resolve) => {
+    finish = resolve
+  })
+
+  const pasteLast = vi.fn(() => pending)
+
+  const h = await harness({
+    pasteLast,
+    deliver: async () => {
+      await pending
+
+      return { bundleId: 'test.app', appName: 'Test', windowTitle: null, project: null }
+    },
+  })
+
+  h.dictation.start()
+  h.dictation.stop('audio.webm')
+  await vi.waitFor(() => expect(states(h)).toEqual(['delivering']))
+  h.controller.hotkey({ action: 'pasteLast', phase: 'down', at: 0 })
+  expect(pasteLast).not.toHaveBeenCalled()
+  finish()
+  await vi.waitFor(() => expect(states(h)).toEqual(['delivered']))
+
+  let finishReplay: () => void = () => {}
+
+  pasteLast.mockImplementation(
+    () =>
+      new Promise<void>((resolve) => {
+        finishReplay = resolve
+      }),
+  )
+
+  h.controller.hotkey({ action: 'pasteLast', phase: 'down', at: 1 })
+  h.controller.hotkey({ action: 'pasteLast', phase: 'down', at: 2 })
+  expect(pasteLast).toHaveBeenCalledOnce()
+  finishReplay()
+})
+
+test('quitting waits for a replay in flight and refuses new ones', async () => {
+  let finishReplay: () => void = () => {}
+
+  const pasteLast = vi.fn(
+    () =>
+      new Promise<void>((resolve) => {
+        finishReplay = resolve
+      }),
+  )
+
+  const h = await harness({ pasteLast })
+
+  h.controller.hotkey({ action: 'pasteLast', phase: 'down', at: 0 })
+
+  let closed = false
+
+  const closing = h.controller.closePasteLast().then(() => {
+    closed = true
+  })
+
+  await Promise.resolve()
+  expect(closed).toBe(false)
+  finishReplay()
+  await closing
+  expect(closed).toBe(true)
+
+  h.controller.hotkey({ action: 'pasteLast', phase: 'down', at: 1 })
+  expect(pasteLast).toHaveBeenCalledOnce()
 })

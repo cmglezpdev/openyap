@@ -12,6 +12,7 @@ export type Hotkeys = {
   toggle: Shortcut | null
   hold: Shortcut | null
   cancel: CancelShortcut | null
+  pasteLast: CancelShortcut | null
 }
 
 export type HotkeyAction = keyof Hotkeys
@@ -196,6 +197,7 @@ export const defaultHotkeys: Hotkeys = {
   toggle: { kind: 'chord', keyCode: 2, modifiers: ['option'] },
   hold: { kind: 'modifier', keyCode: 61 },
   cancel: { kind: 'chord', keyCode: 53, modifiers: [] },
+  pasteLast: { kind: 'chord', keyCode: 9, modifiers: ['control', 'option'] },
 }
 
 export const hotkeysSchema = z
@@ -203,12 +205,13 @@ export const hotkeysSchema = z
     toggle: shortcutSchema.nullable(),
     hold: shortcutSchema.nullable(),
     cancel: cancelShortcutSchema.nullable().default(defaultHotkeys.cancel),
+    pasteLast: chordSchema(1).nullable().default(defaultHotkeys.pasteLast),
   })
   .strict() satisfies z.ZodType<Hotkeys>
 
 export const hotkeyEventSchema = z
   .object({
-    action: z.enum(['toggle', 'hold', 'cancel']),
+    action: z.enum(['toggle', 'hold', 'cancel', 'pasteLast']),
     phase: z.enum(['down', 'up', 'cancel']),
     at: z.number(),
   })
@@ -225,8 +228,27 @@ export type KeyInput = {
 
 export type Recorded = { ok: true; shortcut: Shortcut } | { ok: false; error: string }
 
-export const noModifierMessage =
-  'Hold Control, Option, Shift or Command with the key, or press one modifier alone.'
+// What each recorder takes: a chord or one modifier alone, a chord only, or any key with optional modifiers.
+export type Accepts = 'shortcut' | 'chord' | 'key'
+
+export const hotkeyAccepts: Record<HotkeyAction, Accepts> = {
+  toggle: 'shortcut',
+  hold: 'shortcut',
+  cancel: 'key',
+  pasteLast: 'chord',
+}
+
+const loneModifierError: Record<Accepts, string | null> = {
+  shortcut: null,
+  chord: 'Hold a modifier with a key. A modifier alone cannot be used.',
+  key: 'Use a key with optional modifiers, not a modifier alone.',
+}
+
+const bareKeyError: Record<Accepts, string | null> = {
+  shortcut: 'Hold Control, Option, Shift or Command with the key, or press one modifier alone.',
+  chord: 'Hold Control, Option, Shift or Command with the key.',
+  key: null,
+}
 
 export const unknownKeyMessage = 'That key cannot be used in a shortcut.'
 
@@ -246,18 +268,21 @@ function heldModifiers(input: KeyInput): Modifier[] {
 export function shortcutFromKeyboard(
   input: KeyInput,
   lone: string | null,
-  { allowBareKey = false }: { allowBareKey?: boolean } = {},
+  accepts: Accepts = 'shortcut',
 ): { lone: string | null; result: Recorded | null } {
   const key = byCode.get(input.code)
 
   if (input.type === 'keyup') {
-    if (key?.modifier && lone === input.code)
+    if (key?.modifier && lone === input.code) {
+      const error = loneModifierError[accepts]
+
       return {
         lone: null,
-        result: allowBareKey
-          ? { ok: false, error: 'Use a key with optional modifiers, not a modifier alone.' }
+        result: error
+          ? { ok: false, error }
           : { ok: true, shortcut: { kind: 'modifier', keyCode: key.keyCode } },
       }
+    }
 
     return { lone, result: null }
   }
@@ -270,8 +295,10 @@ export function shortcutFromKeyboard(
       lone: modifiers.length === 1 && modifiers[0] === key.modifier ? input.code : null,
       result: null,
     }
-  if (modifiers.length === 0 && !allowBareKey)
-    return { lone: null, result: { ok: false, error: noModifierMessage } }
+
+  const error = modifiers.length === 0 ? bareKeyError[accepts] : null
+
+  if (error) return { lone: null, result: { ok: false, error } }
 
   return {
     lone: null,
@@ -286,12 +313,22 @@ const same = (a: Shortcut, b: Shortcut): boolean =>
 
 // A modifier alone and a chord that uses it do not conflict. The helper cancels the hold when another key goes down.
 export function hotkeyConflict(hotkeys: Hotkeys): string | null {
-  if (hotkeys.toggle && hotkeys.hold && same(hotkeys.toggle, hotkeys.hold))
-    return 'Toggle and Hold cannot use the same shortcut.'
-  if (hotkeys.cancel && hotkeys.toggle && same(hotkeys.cancel, hotkeys.toggle))
-    return 'Toggle and Cancel cannot use the same shortcut.'
-  if (hotkeys.cancel && hotkeys.hold && same(hotkeys.cancel, hotkeys.hold))
-    return 'Hold and Cancel cannot use the same shortcut.'
+  const actions: { action: HotkeyAction; label: string }[] = [
+    { action: 'toggle', label: 'Toggle' },
+    { action: 'hold', label: 'Hold' },
+    { action: 'cancel', label: 'Cancel' },
+    { action: 'pasteLast', label: 'Paste last' },
+  ]
+
+  for (const [index, first] of actions.entries()) {
+    for (const second of actions.slice(index + 1)) {
+      const a = hotkeys[first.action]
+      const b = hotkeys[second.action]
+
+      if (a && b && same(a, b))
+        return `${first.label} and ${second.label} cannot use the same shortcut.`
+    }
+  }
 
   return null
 }
