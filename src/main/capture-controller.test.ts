@@ -657,3 +657,33 @@ test('Paste last ignores presses during dictation delivery and during an unfinis
   expect(pasteLast).toHaveBeenCalledOnce()
   finishReplay()
 })
+
+test('quitting waits for a replay in flight and refuses new ones', async () => {
+  let finishReplay: () => void = () => {}
+
+  const pasteLast = vi.fn(
+    () =>
+      new Promise<void>((resolve) => {
+        finishReplay = resolve
+      }),
+  )
+
+  const h = await harness({ pasteLast })
+
+  h.controller.hotkey({ action: 'pasteLast', phase: 'down', at: 0 })
+
+  let closed = false
+
+  const closing = h.controller.closePasteLast().then(() => {
+    closed = true
+  })
+
+  await Promise.resolve()
+  expect(closed).toBe(false)
+  finishReplay()
+  await closing
+  expect(closed).toBe(true)
+
+  h.controller.hotkey({ action: 'pasteLast', phase: 'down', at: 1 })
+  expect(pasteLast).toHaveBeenCalledOnce()
+})

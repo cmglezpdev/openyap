@@ -94,7 +94,8 @@ export function createCaptureController(deps: {
   publish(snapshot: PillSnapshot): void
 }) {
   const notices = createNoticeQueue(publish)
-  let pastingLast = false
+  let replay: Promise<void> | null = null
+  let quitting = false
   let hidden = false
   let previous = deps.dictation.getState().sessions
   const configured = (): boolean => deps.settings.get().models.transcription !== null
@@ -193,14 +194,13 @@ export function createCaptureController(deps: {
       if (event.action === 'pasteLast') {
         if (
           event.phase !== 'down' ||
-          pastingLast ||
+          quitting ||
+          replay ||
           deps.dictation.getState().sessions.some((session) => session.state === 'delivering')
         )
           return
 
-        pastingLast = true
-
-        void deps
+        replay = deps
           .pasteLast()
           .catch((error: unknown) => {
             notices.push({
@@ -209,13 +209,18 @@ export function createCaptureController(deps: {
             })
           })
           .finally(() => {
-            pastingLast = false
+            replay = null
           })
 
         return
       }
 
       hotkeys.handle({ ...event, action: event.action })
+    },
+    // Quit waits for a replay so the deliverer can put the old clipboard back, and refuses new ones.
+    async closePasteLast(): Promise<void> {
+      quitting = true
+      await replay
     },
     hover(hovered: boolean): void {
       notices.hover(hovered && !hidden, !configured())

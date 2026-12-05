@@ -115,7 +115,7 @@ try {
 
   const whileHeld = await h.read()
 
-  assert.equal(await h.clipboard(), h.marker)
+  await expect.poll(() => h.clipboard()).toBe(h.marker)
   await h.ax('post', 'f:58:c', 'f:59:-')
   held = false
   assert.equal((await h.read()).text, text, 'Releasing the hotkey must not paste twice')

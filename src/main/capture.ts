@@ -197,7 +197,7 @@ export function connectCapture(
     // before then is forgotten, and the app stays open without windows. So shut down in a later task.
     setImmediate(() => {
       void shutDown({
-        drain: [media.dispose, dictation.close],
+        drain: [media.dispose, dictation.close, controller.closePasteLast],
         steps: [offHistory, closeDatabase, settings.flush, finishQuit],
         timeout: 3_000,
       })
