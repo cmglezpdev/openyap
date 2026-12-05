@@ -141,6 +141,7 @@ export const providers: Providers = {
   'openai-compatible': ({ apiKey, baseUrl }) => {
     const baseURL = (baseUrl ?? 'https://api.openai.com/v1').replace(/\/+$/, '')
     const chat = createOpenAICompatible({ name: 'openai-compatible', apiKey, baseURL })
+    // @ai-sdk/openai-compatible has no transcription model.
     const audio = createOpenAI({ apiKey, baseURL })
 
     const listModels = () =>

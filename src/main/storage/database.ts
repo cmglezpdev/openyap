@@ -1,5 +1,6 @@
 import { chmodSync, existsSync, mkdirSync, renameSync } from 'node:fs'
 import { basename, join } from 'node:path'
+// Electron's Node ships node:sqlite, so storage needs no native module rebuild.
 import { DatabaseSync } from 'node:sqlite'
 import { recoverInterrupted } from './history'
 

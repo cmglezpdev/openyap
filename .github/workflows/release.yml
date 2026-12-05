@@ -75,6 +75,10 @@ jobs:
           codesign --verify --deep --strict dist/mac-arm64/OpenYap.app
           codesign -d -r- dist/mac-arm64/OpenYap.app 2>&1 | tee "$RUNNER_TEMP/requirement.txt"
           grep -F 'certificate leaf' "$RUNNER_TEMP/requirement.txt"
+          if grep -Fi 'cdhash' "$RUNNER_TEMP/requirement.txt"; then
+            echo '::error::Sign with a certificate requirement, so updates retain macOS permissions without a cdhash.'
+            exit 1
+          fi
       - uses: actions/upload-artifact@v7.0.2
         with:
           name: macos-arm64

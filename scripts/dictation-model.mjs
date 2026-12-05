@@ -1,34 +1,5 @@
-#!/usr/bin/env node
-// Exhaustive check of the dictation pipeline. It runs the real createDictation, transition and createRecorder
-// through every order of user actions, renderer messages and provider replies, up to a number of dictations.
-// See SKILL.md for the properties, the bounds and how to read a failure.
-import { createHash } from 'node:crypto'
-import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { registerHooks } from 'node:module'
-import { tmpdir } from 'node:os'
-import { dirname, join, resolve } from 'node:path'
-import { fileURLToPath, pathToFileURL } from 'node:url'
-
-const here = dirname(fileURLToPath(import.meta.url))
-const repo = resolve(here, '../../..')
-const coverage = JSON.parse(readFileSync(join(here, 'coverage.json'), 'utf8'))
-
-// The covered files import each other without a file extension. Node needs the extension.
-registerHooks({
-  resolve(specifier, context, next) {
-    let result
-
-    try {
-      result = next(specifier, context)
-    } catch (error) {
-      if (!specifier.startsWith('.')) throw error
-
-      result = next(`${specifier}.ts`, context)
-    }
-
-    return result.url.endsWith('.ts') ? { ...result, format: 'module-typescript' } : result
-  },
-})
+import { readFileSync } from 'node:fs'
+import { stripTypeScriptTypes } from 'node:module'
 
 export const properties = {
   SpokenOrder:
@@ -50,12 +21,12 @@ export const properties = {
 const terminal = new Set(['delivered', 'cancelled', 'failed'])
 let current = null
 
-process.on('unhandledRejection', (error) => {
+function onUnhandledRejection(error) {
   current?.violate(
     'NoInternalError',
     `an unhandled rejection: ${error instanceof Error ? error.message : String(error)}`,
   )
-})
+}
 
 const drain = () =>
   new Promise((done) => {
@@ -390,7 +361,7 @@ async function replay(modules, path) {
 
 // Breadth first, so the first path that breaks a property is a shortest one.
 // A correct pipeline needs at most 8 steps per dictation. The depth bound only stops broken variants that never settle.
-export async function explore(modules, limit, until = null) {
+async function explore(modules, limit, until = null) {
   const maxDepth = 12 * limit + 2
   let truncated = false
   const seen = new Set()
@@ -439,17 +410,32 @@ const files = {
   recorder: 'src/main/dictation/recorder.ts',
 }
 
-async function load(root) {
+async function load(mutant) {
+  const urls = {}
   const modules = {}
 
-  for (const [name, file] of Object.entries(files))
-    modules[name] = await import(pathToFileURL(join(root, file)).href)
+  for (const [name, file] of Object.entries(files)) {
+    let source = readFileSync(file, 'utf8')
+
+    if (mutant?.file === name) {
+      if (!source.includes(mutant.from))
+        throw new Error(
+          `STALE ${mutant.property}: update the mutant's from/to to break ${mutant.what}.`,
+        )
+
+      source = source.replace(mutant.from, mutant.to)
+    }
+
+    source = stripTypeScriptTypes(source).replace("'./reducer'", JSON.stringify(urls.reducer))
+    urls[name] = `data:text/javascript;base64,${Buffer.from(source).toString('base64')}`
+    modules[name] = await import(/* @vite-ignore */ urls[name])
+  }
 
   return modules
 }
 
 // Each mutant breaks one line of the real code. The check must report the named property for it.
-export const mutants = [
+const mutants = [
   {
     property: 'SpokenOrder',
     file: 'reducer',
@@ -522,114 +508,60 @@ export const mutants = [
   },
 ]
 
-function report(found) {
-  for (const [property, violation] of found) {
-    console.log(`\nBROKEN  ${property}: ${properties[property]}`)
-    console.log(`What happened: ${violation.detail}.`)
-    console.log('Shortest sequence of steps (dictation states after each step in brackets):')
-
-    violation.trace.forEach((line, index) => {
-      console.log(`  ${index + 1}. ${line}`)
-    })
-  }
+const harms = {
+  SpokenOrder: 'Sentences land in the document in the wrong order.',
+  OnePasteAtATime: 'Two pastes share the clipboard and one text replaces the other.',
+  PasteOnce: 'The same sentence appears twice.',
+  OwnText: 'The wrong or an unclean text is pasted.',
+  OwnAudio: 'The user pays for and receives a transcript of the wrong audio.',
+  NothingStuck: 'A dictation never arrives and holds back every later one.',
+  PillStaysUsable: 'The pill ignores clicks until the app restarts.',
+  NoPasteAfterClose: 'Text is pasted into another app while OpenYap is closing.',
+  NoInternalError: 'A dictation is silently lost.',
 }
 
-// coverage.json holds the git blob id of each file as it was when the check was last confirmed to describe it.
-// A blob id depends only on the content, so it stays valid after a squash merge, which drops the branch's commits.
-function staleness() {
-  return Object.entries(coverage.covered)
-    .filter(([file, blob]) => {
-      const content = readFileSync(join(repo, file))
+const triage = `Triage:
+1. If the steps are possible and cause the harm above, fix the product code without weakening the property.
+2. If a promise intentionally changes, get the user's agreement to the harm before changing the property and matching check.
+3. If a step cannot happen or a fake no longer matches the dependency, fix this checker and rerun every mutant.
+A failure on unchanged code is a finding: report its shortest sequence, without weakening the property.`
 
-      return (
-        createHash('sha1').update(`blob ${content.length}\0`).update(content).digest('hex') !== blob
-      )
-    })
-    .map(([file]) => file)
-}
+export async function verifyPipeline(limit) {
+  const { states, found, truncated } = await checkedExplore(await load(), limit)
 
-async function main() {
-  const args = process.argv.slice(2)
-  const limit = args.includes('--sessions') ? Number(args[args.indexOf('--sessions') + 1]) : 3
-
-  if (args.includes('--mutants')) {
-    let survived = 0
-
-    for (const mutant of mutants) {
-      const root = mkdtempSync(join(tmpdir(), 'openyap-mutant-'))
-
-      try {
-        for (const file of Object.values(files)) cpSync(join(repo, file), join(root, file))
-        const path = join(root, files[mutant.file])
-        const source = readFileSync(path, 'utf8')
-
-        if (!source.includes(mutant.from)) {
-          survived++
-
-          console.log(
-            `STALE   ${mutant.property}: the line this mutant edits is gone from ${files[mutant.file]}. Update the mutant in check.mjs.`,
-          )
-
-          continue
-        }
-
-        writeFileSync(path, source.replace(mutant.from, mutant.to))
-
-        const { found } = await explore(await load(root), Math.min(limit, 2), mutant.property)
-
-        if (found.has(mutant.property))
-          console.log(`CAUGHT  ${mutant.property}: ${mutant.what} (${files[mutant.file]})`)
-        else {
-          survived++
-
-          console.log(
-            `MISSED  ${mutant.property}: ${mutant.what} (${files[mutant.file]}). Reported instead: ${[...found.keys()].join(', ') || 'nothing'}`,
-          )
-        }
-      } finally {
-        rmSync(root, { recursive: true, force: true })
-      }
-    }
-
-    console.log(
-      survived
-        ? `\nFAIL: ${survived} of ${mutants.length} broken variants were not caught.`
-        : `\nPASS: all ${mutants.length} broken variants were caught.`,
-    )
-
-    process.exitCode = survived ? 1 : 0
-
-    return
-  }
-
-  const changed = staleness()
-
-  if (changed.length)
-    console.log(
-      `Coverage: changed since the check was confirmed: ${changed.join(', ')}. Read "When the covered code changed" in SKILL.md.`,
-    )
-  else console.log('Coverage: the covered files are the ones the check was confirmed against.')
-
-  const started = Date.now()
-  const { states, found, truncated } = await explore(await load(repo), limit)
-
-  report(found)
-
-  if (truncated) {
-    console.log(
-      '\nFAIL: some sequences were longer than the depth bound, so the search did not finish. The pipeline no longer settles in a bounded number of steps, or the bound in explore() is too small.',
-    )
-
-    process.exitCode = 1
-
-    return
-  }
-
-  console.log(
-    `\n${found.size ? 'FAIL' : 'PASS'}: ${Object.keys(properties).length - found.size} of ${Object.keys(properties).length} properties hold in every order of steps for up to ${limit} dictations (${states} states, ${((Date.now() - started) / 1000).toFixed(1)} s).`,
+  const failures = [...found].map(
+    ([property, violation]) =>
+      `BROKEN ${property}: ${properties[property]}\nHarm: ${harms[property]}\nWhat happened: ${violation.detail}\nShortest sequence:\n${violation.trace.map((step, i) => `  ${i + 1}. ${step}`).join('\n')}`,
   )
 
-  process.exitCode = found.size ? 1 : 0
+  if (truncated)
+    failures.push(
+      'Search hit the depth bound. Check whether the pipeline fails to settle or explore() needs a larger bound.',
+    )
+  if (failures.length) throw new Error(`${failures.join('\n\n')}\n\n${triage}`)
+
+  return states
 }
 
-await main()
+export const mutantNames = mutants.map((mutant) => `${mutant.property}: ${mutant.what}`)
+
+export async function verifyMutant(index) {
+  const mutant = mutants[index]
+  const { found } = await checkedExplore(await load(mutant), 2, mutant.property)
+
+  if (!found.has(mutant.property))
+    throw new Error(
+      `MISSED ${mutant.property}: ${mutant.what}. Harm: ${harms[mutant.property]} Fix the checker before trusting a pass. Reported instead: ${[...found.keys()].join(', ') || 'nothing'}.\n${triage}`,
+    )
+}
+
+async function checkedExplore(modules, limit, until) {
+  process.on('unhandledRejection', onUnhandledRejection)
+
+  try {
+    return await explore(modules, limit, until)
+  } finally {
+    current = null
+    process.off('unhandledRejection', onUnhandledRejection)
+  }
+}

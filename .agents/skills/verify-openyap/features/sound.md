@@ -26,8 +26,7 @@ Preconditions: Build, `$C launch`, and `$C doctor`.
 
 ## Gotchas
 
-- Proven through `control-openyap` on commit `2677182`: every bullet above.
-- This recipe proves the controls and what they save. It does not prove that a sound is heard or that media pauses: the driver cannot listen, and the clipboard-only platform never pauses media. `node scripts/live-media.mjs` covers real media, and only when the user asks.
-- The instance launches with `--mute-audio`, so nothing is heard. Selecting a radio and `Play` still run the preview, which is why `Play Chime` shows `Stop Chime` for a moment.
+- This recipe does not prove that a sound is heard or that media pauses. The driver cannot listen, and the clipboard-only platform never pauses media. When the user agrees, `node scripts/live-media.mjs` covers real media.
+- Audio is muted, but selecting a radio and `Play` still run the preview, so `Play Chime` shows `Stop Chime` for a moment.
 - Clicking the already selected radio previews it again without saving.
 - Read the switch with `--attr aria-checked`, or `pauseMedia` in `$C settings`. The saved state shows a `Saved` status beside the row for a moment.

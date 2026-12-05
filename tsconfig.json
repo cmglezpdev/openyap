@@ -18,9 +18,10 @@
       "@/*": ["./src/renderer/app/*"],
       "@renderer/*": ["./src/renderer/*"],
       "@shared/*": ["./src/shared/*"],
-      "@main/*": ["./src/main/*"]
+      "@main/*": ["./src/main/*"],
+      "@scripts/*": ["./scripts/*"]
     }
   },
-  "include": ["src/**/*.ts", "src/**/*.tsx", "*.config.ts", "tests/**/*.ts"],
-  "exclude": ["spikes", "node_modules", "out"]
+  "include": ["src/**/*.ts", "src/**/*.tsx", "*.config.ts", "tests/**/*.ts", "scripts/**/*.ts"],
+  "exclude": ["node_modules", "out"]
 }

@@ -1,7 +1,0 @@
-{
-  "covered": {
-    "src/main/dictation/reducer.ts": "efd4911de074e75d49b799c0f3d0cfa769472112",
-    "src/main/dictation/dictation.ts": "bc73172d199f3a4d1b72c5e1eefc85d40e807015",
-    "src/main/dictation/recorder.ts": "e1668fc11b3195a6515619cd0ba4f73848992d90"
-  }
-}

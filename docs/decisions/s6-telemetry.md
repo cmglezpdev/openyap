@@ -74,9 +74,3 @@ The local `usage.id` only grows. Telemetry stores the last successfully sent ID 
 The preview reads the same pending ping, groups, and historical flag without advancing the send cursor or marking the day as pinged. Counts can change before the next scheduled send. An empty batch is shown as "Nothing to send yet."
 
 This is retry-based delivery. If PostHog accepts a request but its response is lost, the next attempt can repeat the ping or usage counts. It is not an exactly-once accounting system.
-
-## Filtering noise
-
-Public ingestion keys permit forged events. Filter website totals to app versions that have a published release. Treat an hourly event above 3,600 audio seconds as impossible and exclude it. Treat transcription ratios outside 1–4 words per audio second as suspicious. Apply that ratio only when `kind = transcription` and `audio_seconds > 0`; cleanup normally has no audio duration.
-
-Batches can include usage accumulated across shutdowns or failed sends, so a legitimate catch-up batch can exceed the hourly audio threshold. The website's noise filter may exclude that usage.

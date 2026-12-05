@@ -15,15 +15,12 @@ Hotkeys lets a user rebind, clear, reset, and review Toggle (press to start, pre
 
 ## How to get to it (user POV)
 
-- Choose Settings in the sidebar and find the `Hotkeys` section below `Appearance`.
+- Choose Settings in the sidebar and find the `Hotkeys` section between `Pill` and `Sound`.
 - Click the shortcut button of the `Toggle`, `Hold`, or `Cancel` row, then press the shortcut.
 
 ## Driving it with control-openyap
 
-Preconditions:
-
-- `$C launch --instance updates` and `$C doctor --instance updates` reports `ok: true`. Run `$C configure-models --instance updates`, then `$C click --role link --name Settings --instance updates` to open the configured workspace's Settings page. Append `--instance updates` to every command below.
-- No shortcut has been changed in this instance.
+Preconditions: `$C launch`, `$C doctor`, `$C configure-models`, and `$C click --role link --name Settings`. No shortcut has been changed in this instance.
 
 - **Defaults.** Run `$C attr --group Toggle --testid toggle-shortcut --attr aria-label`, `$C attr --group Hold --testid hold-shortcut --attr aria-label`, and `$C attr --group Cancel --testid cancel-shortcut --attr aria-label`. They return `Toggle: Option + D. Change`, `Hold: Right Option. Change`, and `Cancel: Escape. Change`.
 - **Reject a bare key.** Run `$C click --group Toggle --testid toggle-shortcut`, `$C wait --group Toggle --testid toggle-shortcut --text-is "Press keys"`, and `$C press --key KeyL`. `$C wait --group Toggle --role alert --has-text modifier` passes. While the row records, its clear button reads `Cancel recording`.
@@ -47,8 +44,7 @@ Preconditions:
 
 ## Gotchas
 
-- Cancel accepts keys through Clear Cancel and reset, the outside click, and the three defaults were proven on `9dd0d7f`, run `updates-20261204-031242`. The earlier Toggle and Hold recipe was proven on `2677182`; it was not re-run in full in the Cancel run.
-- This recipe proves the recorder and what it saves. It does not prove that pressing the shortcut starts a recording: the clipboard-only platform registers no global hotkeys. That needs `node scripts/live-hotkey.mjs`, which takes keyboard focus and needs Accessibility permission.
+- This recipe does not prove that pressing a shortcut starts a recording, because the clipboard-only platform registers no global hotkeys. [live.md](./live.md) covers that with `node scripts/live-hotkey.mjs`.
 - Wait for `Press keys…` before pressing. A key sent before the recorder listens is typed into the page and ignored.
 - While one row is recording, the other rows' shortcut buttons are disabled. Finish or click Cancel recording first. Escape abandons Toggle or Hold recording, but saves Escape for Cancel.
 - A conflict stops the Cancel recorder and keeps its old shortcut. A rejected lone modifier leaves it recording. Do not try to click Cancel recording after a conflict; that button has already become Clear Cancel.

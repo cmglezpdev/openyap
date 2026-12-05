@@ -1217,40 +1217,65 @@ async function daemon(name, options) {
 
 const usage = `control-openyap <command> [--instance default] [flags]
 
-  launch   [--visible] [--accessibility granted|denied] [--provider-delay ms] [--raw-text t] [--final-text t]
-           [--transcription-error msg] [--cleanup-error msg]
-  tray     [--id toggle|history|settings|open|quit]   captured tray menu; prime with a pill recording first
-  provider [--transcription-error msg] [--cleanup-error msg] [--clear] [--raw-text t] [--final-text t]
-  doctor   read-only health report, exit 1 when the instance is not worth driving
-  stop     close the app, delete the user-data directory, keep the artifacts
+  Every command prints JSON with "ok" and exits 1 when ok is false.
+  Pass the same --instance to every command of a run. Two instances can run at once.
 
-  Target flags: --window main|settings|pill (default settings), --section <aria-label>, --group <name>,
+  launch   [--visible] [--accessibility granted|denied] [--microphone not-determined|granted|denied|restricted]
+           [--provider-delay ms] [--model-count 2-1000] [--raw-text t] [--final-text t] [--transcription-error msg] [--cleanup-error msg]
+           --visible shows the windows and lets them take focus. Permissions default to granted.
+           The fake provider returns "hello open yap" and "Hello OpenYap." by default. An error flag makes
+           that call fail with HTTP 400. --provider-delay delays every provider POST.
+  provider [--transcription-error msg] [--cleanup-error msg] [--raw-text t] [--final-text t] [--clear]
+           change the running fake provider. --clear removes the errors and keeps the text
+  doctor   read-only health report, exit 1 when the instance is not worth driving
+  stop     write final-state.json, close the app, delete the user-data directory, keep the artifacts.
+           forced: true means the daemon died or hung: final-state.json may be missing or incomplete
+  help     print this text
+
+  Target flags: --window main|settings|pill (settings is main, the default), --section <aria-label>, --group <name>,
                 then one of --role <role> [--name <name>] | --label <label> | --testid <id> | --text <text> | --css <selector>
+                --name and --text match exactly unless you add --loose. --label always matches exactly.
+                --timeout ms (default 10000) applies to every command that waits for an element.
   click | hover   [--force]   click also takes [--button left|right] [--observe-css selector --samples n --path file.json]
+                  --observe-css clicks, then samples the matching elements as measure does
   scroll          --dx px --dy px   wheel at the pointer in the selected window
   fill            --value <text>
   select          --value <option value> | --option-label <label>
   press | keydown | keyup   --key <Playwright key>, sent to --window
   text | count | value | attr --attr <name>
-  measure [target] [--samples n --path file.json]   sample read-only geometry and animations every 16 ms
+  measure [target] [--samples n --path file.json]   sample read-only geometry and animations every 16 ms;
+                  connected: false in a frame proves the element unmounted
   media --motion reduce|no-preference   emulate the system reduced-motion preference
-  style --prop <CSS property> | rect   read computed styles or bounds
+  style --prop <CSS property> | rect   read computed styles, or bounds, scroll sizes and viewport, of every match
   wait            [--state visible|hidden] [--count n] [--has-text t] [--text-is t] [--value-is t] [--attr-is name=value] [--style-is property=value] [--enabled] [--disabled] [--in-viewport] [--timeout ms]
+                  --in-viewport passes at 99% inside the window. A smooth scroll can still be moving; when that matters,
+                  read rect twice and compare. Wait instead of sleeping
   wait-audio      the pill recorder has an audible fake-microphone signal
   drag            --dx <px> --dy <px>   drag the pill capsule
   shell                              inspect shell bounds, theme, sidebar and chart hover
   resize --width px --height px       resize only this isolated main window, honoring its minimum
   loading-screenshot --path file.png  reload with renderer timers paused, capture real History skeletons, resume
-  configure-models [--roles Transcription,Cleanup] [--key <fixture key>]   saves a key and models, then reloads the main window
-  sessions        [--wait-state delivered] [--count n] [--timeout ms]      session states the pill received
-  requests | files | settings | windows | grep-data --text t
-  clipboard       [--equals t]   length and SHA-256 of the system clipboard text, never the text itself
-  snapshot        [target] [--path file]   ARIA snapshot, path is relative to the run's artifact folder
-  pill-layout     [--label text] [--path file.png] [--motion reduce|no-preference]   capsule dimensions, margins, dot baseline
+  configure-models [--roles Transcription,Cleanup] [--key <fixture key>]   saves a key and models over IPC, pointed at the fake provider, then reloads the main window
+  sessions        [--wait-state delivered] [--count n] [--timeout ms]      session states the pill received, with rawText, finalText, target and notices.
+                  --count counts every session in that state since launch
+  requests        requests the fake provider received, with body size and the key's last four characters
+  files           settings.json, secrets.json and recordings/ in the user-data directory
+  settings        settings.json, or null before the first save
+  grep-data       --text t   user-data files that contain the byte string
+  windows         title, visibility, focus and bounds of each window
+  clipboard       [--equals t]   length and SHA-256 of the system clipboard text, never the text itself. ok stays true when equals is false
+  tray            [--id toggle|analytics|history|settings|open|hide|quit]   read or click the captured tray menu. Start and cancel a pill
+                  recording first so the driver captures a menu. The menu has hide while the main window is visible, open while it is hidden
+  snapshot        [target] [--path file]   ARIA snapshot
   screenshot      --path file [--full-page]
-  reload | close-window | activate | set-accessibility --value granted|denied
-  set-update --file <UpdateState JSON> (test IPC fixture; never contacts a release feed)
-  set-microphone --value not-determined|granted|denied|restricted
+                  Every --path is relative to the run's artifact folder
+  pill-layout     [--label text] [--path file.png] [--motion reduce|no-preference]   capsule dimensions, margins, dot baseline
+  reload          [--window]
+  close-window    [--window]   the user closing that window. Closing main hides it
+  activate        the user clicking the Dock icon
+  set-accessibility --value granted|denied, set-microphone --value not-determined|granted|denied|restricted
+                  the user changing the grant in System Settings
+  set-update      --file <UpdateState JSON>   stand-in updater. It never contacts a release feed
 `
 
 async function send(name, command, args, limit) {

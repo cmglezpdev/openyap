@@ -19,7 +19,7 @@ The workspace keeps one content card beside the sidebar. Hiding the sidebar expa
 
 ## Driving it with control-openyap
 
-Preconditions: Build, `$C launch`, `$C doctor`, and `$C configure-models`. Set Recording sound to Off before recording.
+Preconditions: Build, `$C launch`, `$C doctor`, and `$C configure-models`.
 
 - **Groups.** `$C snapshot --role navigation --name Main` lists `Workspace` with History, Analytics, Dictionary, then `Models` with Speech to text, Cleanup, API keys, then Settings alone at the bottom. The configured workspace opens on `History`. `$C press --key Meta+Comma` opens Settings (Control+Comma elsewhere) and only `Settings` has `aria-current=page`.
 - **Pin.** `$C click --role button --name Sidebar`; `$C wait --role button --name Sidebar --attr-is aria-expanded=false`; `$C shell`. Card x is 8, width is 1184 at the default 1200 px window. `$C press --key Meta+b` pins it on macOS. The expanded card x is 188, width is 1004.
@@ -35,12 +35,7 @@ Preconditions: Build, `$C launch`, `$C doctor`, and `$C configure-models`. Set R
 
 ## Gotchas
 
-- Groups, Command+, , theme radios, pin, pointer and keyboard peek, a retained Prompt draft, and chart hover re-run on `2677182`.
-- Proven on `4ed72e2` with run `shell-smoke-20261201-033430`: the theme/sidebar matrix, keyboard peek, Escape, reload persistence, retained Prompt draft, Analytics hover, and request dialog. All PNGs were inspected.
-
 - The isolated app is invisible and does not draw native traffic lights into renderer screenshots. No test covers native macOS traffic-light placement or the Windows and Linux caption colors. Check them in a visible window.
-- The launch replaces paste with clipboard-only delivery, the microphone with a fake tone, providers with local fake HTTP, and the Accessibility grant with a simulated state.
 - A screenshot disables animation, but the edge peek starts after a short delay. Always wait for data-peek=true first.
 - Appearance is a radiogroup `Theme` with three radios. Pick the named radio; ArrowRight on a focused radio moves the selection and saves.
-- The content scrolls inside the card. Full-page screenshots do not expand that scroll container; hover a chart or control to bring it into view.
 - Reduced motion disables animation and press scaling. The same controls, focus paths, and persisted state remain available.

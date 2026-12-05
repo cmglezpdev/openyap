@@ -1,5 +1,6 @@
 import { execFile } from 'node:child_process'
 
+// MediaRemote tells only Apple binaries such as osascript whether media plays. Inside our helper the same read is always false.
 const script = `ObjC.import('Foundation');
 $.NSBundle.bundleWithPath('/System/Library/PrivateFrameworks/MediaRemote.framework/').load;
 const request = $.NSClassFromString('MRNowPlayingRequest');

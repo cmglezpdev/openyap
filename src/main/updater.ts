@@ -70,6 +70,7 @@ export function createUpdater({
 
   autoUpdater.autoDownload = false
   autoUpdater.autoInstallOnAppQuit = false
+  // The newest release has no blockmap for the installed version, so a differential download always errors and falls back.
   autoUpdater.disableDifferentialDownload = true
 
   const busy = (): boolean =>
@@ -111,6 +112,7 @@ export function createUpdater({
           autoUpdater.setFeedURL({ provider: 'generic', url: feed.data })
         }
 
+        // The generic feed reads releases/latest/download, so update checks never call the GitHub API.
         void autoUpdater.checkForUpdates().catch(failed)
       } catch (error) {
         failed(error)

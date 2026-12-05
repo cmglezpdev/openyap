@@ -34,11 +34,8 @@ Preconditions: `pnpm build` has run. The terminal that runs the script has Acces
 
 ## Gotchas
 
-- Not run through this skill yet. The scripts predate it, and their last recorded runs are the `p5-` and `p6-` files in `docs/evidence/`. Run a bullet before you list it under Proven recipes.
 - Ask the user before every run. The scripts take over the keyboard and put windows in front of them, and a key they press during the run lands in the test document.
 - Shortcut presses are synthetic HID events posted by a small Swift tool the script compiles first. They pass through the same event tap as a real key. A physical key press is still not proven.
-- The microphone is Chromium's fake tone and the provider is the local fake. Only the paste, the tap, the focused app and Music are real.
 - `live-media.mjs` plays a library track named `spike`. Set `OPENYAP_MEDIA_TRACK` to a track the user's library has. It fails at once when Music has no such track.
 - `live-paste.mjs cursor` and `live-history.mjs` need Cursor installed. They open a temporary folder in it and close it afterwards.
-- These scripts share the system clipboard with every other delivery. Do not run one while an isolated instance delivers a dictation or while `pnpm test:e2e` runs.
 - A failed run can leave the temporary TextEdit document open. Close it without saving.

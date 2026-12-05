@@ -23,9 +23,9 @@ reviews:
   path_instructions:
     - path: 'src/main/dictation/**'
       instructions: >-
-        Hold changes to the promises in .agents/skills/verify-dictation-pipeline/SKILL.md. Dictations
-        are pasted in the order they were spoken, one paste at a time, each at most once and with its
-        own text, and the pill never stays stuck. Flag any order of events that breaks one of them.
+        Dictations are pasted in the order they were spoken, one paste at a time, each at most once and
+        with its own text, and the pill never stays stuck. src/main/dictation/model.test.ts checks these
+        promises in every order of events. Flag a change that weakens that test instead of fixing the code.
     - path: '{scripts,site/scripts,.agents/skills/*/scripts}/**'
       instructions: >-
         These scripts build, sign, measure, or drive the app. They do not ship inside it. Flag bugs that
@@ -47,20 +47,13 @@ reviews:
         exists in the repository and does what the text says. Skip wording and tone.
     - path: 'tests/e2e/**'
       instructions: >-
-        Hold changes to the "Where a test goes" section of AGENTS.md. Flag a new e2e test for a page, a
-        setting, drawing, focus, or the clipboard, and name the cheaper place that could prove it.
+        scripts/repo.test.ts lists the only proofs this suite may hold. Flag a change that adds to that list
+        a test for a page, a setting, drawing, focus, or the clipboard, and name the cheaper place that
+        could prove it.
 knowledge_base:
   code_guidelines:
     # AGENTS.md, CLAUDE.md and every SKILL.md are read by default. These map each decision record
     # to the code it governs.
     filePatterns:
-      - files: 'docs/decisions/s1-pill-window-and-paste.md'
-        applyTo: 'src/main/windows/pill.ts,src/main/platform/deliverer.ts,src/main/platform/macos.ts,src/renderer/pill/**'
-      - files: 'docs/decisions/s2-key-down-key-up.md'
-        applyTo: 'native/macos-helper/**,src/main/platform/helper-process.ts,src/main/hotkey-*.ts'
-      - files: 'docs/decisions/s3-media-pause-resume.md'
-        applyTo: 'native/macos-helper/**,src/main/media-control.ts,src/main/platform/media-playing.ts'
-      - files: 'docs/decisions/s4-notch-placement.md'
-        applyTo: 'src/main/windows/pill.ts,src/main/windows/position.ts'
-      - files: 'docs/decisions/s5-updater.md'
-        applyTo: 'src/main/updater.ts,src/main/update-reducer.ts,scripts/sign-mac.mjs,scripts/create-signing-cert.sh,electron-builder.yml,.github/workflows/release.yml'
+      - files: 'docs/decisions/s6-telemetry.md'
+        applyTo: 'src/main/telemetry.ts,src/shared/telemetry.ts,site/scripts/**'

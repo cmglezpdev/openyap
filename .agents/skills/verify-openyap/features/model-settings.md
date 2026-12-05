@@ -43,10 +43,6 @@ Preconditions:
 
 ## Gotchas
 
-- Proven through `control-openyap` on branch `t3/pages-models`: every bullet above, in one run.
 - Speech to text with no key, or with a gateway key, loads the public Vercel AI Gateway list over the network. The key itself is not sent.
-- Pages stay mounted while hidden. Roles skip hidden pages, but labels and `--css` do not, so start a CSS target with `.shell-page:not([hidden])`.
 - A key of another server has no model at first. The saved model stays in use until you choose one of the new server, and the page says so.
 - The fake provider names its second model `Cleanup`, so its radio is `Cleanup, Other, No price listed`.
-- Keys go to the real macOS Keychain entry Electron uses for this app. No prompt has appeared in unattended runs. If one does, stop and tell the user.
-- `$C configure-models` saves a key and the models over IPC. It is a precondition shortcut for other features and does not replace this recipe.

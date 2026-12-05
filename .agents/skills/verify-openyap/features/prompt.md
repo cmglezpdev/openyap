@@ -29,11 +29,10 @@ Preconditions: Build, `$C launch --raw-text "dictated into the box" --final-text
 - **Reset.** Run `$C click --role button --name "Reset to default"`. Unsaved appears and `$C settings` still shows the saved prompt. Click `Save`; `cleanupPrompt` is the default again.
 - **Proof.** Capture `$C screenshot --path prompt/draft.png` and `$C snapshot --path prompt/draft.aria.txt` before Save and a second pair after Dictate.
 
-- **Completion scroll and copy feedback.** Run `$C stop`, then `$C launch --provider-delay 3000 --raw-text "dictated into the box" --final-text "Dictated into the box."`, `$C doctor`, and `$C configure-models`. Open Prompt and test. Resize to 1000 by 540, click Run, and wait for Result to have `aria-busy=true`. Run `$C scroll --dy -1000` while the pointer stays over Run, then capture the result below the viewport. Wait for Result to contain `10 in · 3 out`, then run `$C wait --role region --name Result --in-viewport` so the smooth scroll has finished, and capture the result in view. Click Copy the result; wait for the button Copied, capture it, then wait for Copy the result to return and capture again.
+- **Completion scroll and copy feedback.** Run `$C stop`, then `$C launch --provider-delay 3000 --raw-text "dictated into the box" --final-text "Dictated into the box."`, `$C doctor`, and `$C configure-models`. Open Prompt and test. Resize to 1000 by 540, click Run, and wait for Result to have `aria-busy=true`. Run `$C scroll --dy -1000` while the pointer stays over Run, then capture the result below the viewport. Wait for Result to contain `10 in · 3 out`, then run `$C wait --role region --name Result --in-viewport`. Read `$C rect --role region --name Result` twice, and capture the result in view once both reads match. Click Copy the result; wait for the button Copied, capture it, then wait for Copy the result to return and capture again.
 
 ## Gotchas
 
-- Proven through `control-openyap` on branch `t3/pages-models`: every bullet above, in one run.
 - Reset changes the draft. It still needs Save.
 - On a first launch the saved prompt is the default, so `Reset to default` is disabled and a click on it times out. Run Reset after a saved change, as above.
 - Empty or whitespace-only prompts cannot be saved. Closing the main window hides it and preserves drafts; quitting does not.

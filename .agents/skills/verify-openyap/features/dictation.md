@@ -42,8 +42,7 @@ Preconditions:
 
 - Confirming before `wait-audio` passes ends with the error notice `No audio detected` and no provider request. That is the silence path, not a failure of delivery.
 - The pill body is a button only while idle or processing. While recording it is a group, and only the cross and check are buttons.
-- Delivery here writes to the clipboard and restores it. It does not send a paste keystroke. Real paste into an app is proven with `node scripts/live-paste.mjs textedit`, which takes focus and needs Accessibility permission.
+- Real paste into an app is not proven here. [live.md](./live.md) covers it with `node scripts/live-paste.mjs textedit`.
 - The Toggle and Hold hotkey entry points do not fire in this instance. Report them as not driven, or run `node scripts/live-hotkey.mjs` when the user allows it.
 - A `failed` session at `transcribing` keeps its audio file in `recordings/`. So does a session delivered after a failed cleanup: the pill shows `Cleanup failed: <reason>. The raw transcript was pasted.` and History offers `Clean again`. A session delivered with no cleanup error keeps its recording too. Cancelling adds no recording.
-- If the user copies something during the 80 ms delivery window, the clipboard hash changes for a reason unrelated to OpenYap. Rerun the step before reporting a clipboard failure.
 - The cleanup step is skipped silently when no Cleanup model is saved. Check `requests`, not the pill label, to tell which path ran.

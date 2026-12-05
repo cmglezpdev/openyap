@@ -6,7 +6,7 @@
 
 Use `feat:` commits to raise the minor version and `fix:` commits to raise the patch version before 1.0. Commits such as `chore:`, `docs:`, and `ci:` alone do not make a release.
 
-1. Merge changes into `main`. The release-please workflow opens or updates a version PR with the version in `package.json` and notes in `CHANGELOG.md`. The first release is 0.1.0.
+1. Merge changes into `main`. The release-please workflow opens or updates a version PR with the version in `package.json` and notes in `CHANGELOG.md`.
 2. Merge the version PR. release-please creates a `v<version>` tag and a draft GitHub release. Its workflow dispatches `release.yml` at that tag because tags made with `GITHUB_TOKEN` do not start other workflows.
 3. The release workflow builds on `macos-26`, signs the app, checks its signature and certificate requirement, and uploads the DMG, the zip and `latest-mac.yml`. It then publishes the draft release.
 
@@ -25,7 +25,19 @@ If a build fails, rerun it at the same tag:
 gh workflow run release.yml --ref v0.1.0
 ```
 
-A PR that changes release files builds with a throwaway certificate and publishes nothing. A manual run at a branch also uses a throwaway certificate. Test builds are available as the `macos-arm64` workflow artifact. The release workflow publishes the DMG, the zip, and `latest-mac.yml`. The app's updater reads `latest-mac.yml` from the newest published release. Its `releaseNotes` field holds the version's section of `CHANGELOG.md` in plain text, made by `scripts/release-notes.mjs`. See `docs/decisions/s5-updater.md`.
+A PR that changes release files builds with a throwaway certificate and publishes nothing. A manual run at a branch also uses a throwaway certificate. Test builds are available as the `macos-arm64` workflow artifact. The release workflow publishes the DMG, the zip, and `latest-mac.yml`. The app's updater reads `latest-mac.yml` from the newest published release. Its `releaseNotes` field holds the version's section of `CHANGELOG.md` in plain text, made by `scripts/release-notes.mjs`.
+
+## When an update is interrupted
+
+User data lives in `~/Library/Application Support/openyap`, outside the bundle, so no update step can touch history, settings or keys.
+
+| Step | Where it writes | If the app crashes or the Mac loses power |
+| --- | --- | --- |
+| Download | `~/Library/Caches/openyap-updater/pending/temp-OpenYap-<version>-arm64.zip` | The installed app is untouched. electron-updater checks the zip's sha512 before it renames the temp file, and hashes a cached zip again on the next launch. A partial or damaged zip is downloaded again. |
+| Squirrel prepares the update | `~/Library/Caches/io.github.cmglezpdev.openyap.ShipIt/update.*` | The installed app is untouched. Squirrel unpacks the zip there and checks its signature. Once it is ready, ShipIt installs on any exit of the app, a crash included, but does not relaunch. A reboot drops the ShipIt job, and the app offers the update again. |
+| ShipIt swaps the bundle | The install path and a folder in `$TMPDIR` | ShipIt copies the new bundle next to the old one, renames the old bundle into `$TMPDIR`, then renames the new one into place. Both are on the Data volume, so each rename is atomic and a half-written bundle never sits at the install path. The two renames ran 1 ms apart in the test run. A power cut between them leaves no app at the install path. |
+
+Two cases need the user to run the install command again. The first is a power cut in the 1 ms between the renames. The second is a power cut in the few seconds before macOS flushes the new bundle's files to disk. Squirrel does not `fsync` them, so the bundle can come back incomplete and macOS reports it as damaged. Both leave the user's data as it was. Closing these windows would need our own installer that swaps the two bundles with `renamex_np(RENAME_SWAP)` after an `F_FULLFSYNC`. We keep Squirrel, because the risk is small and the install command recovers from it.
 
 ## Install a release
 
