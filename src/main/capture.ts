@@ -8,6 +8,7 @@ import type { History } from './storage/history'
 import { createHistoryActions } from './history-actions'
 import type { Platform } from './platform/platform'
 import { createDeliverer } from './platform/deliverer'
+import { pasteLast } from './paste-last'
 import { createPipeline } from './pipeline'
 import { providers } from './providers'
 import type { SecretStore } from './secrets/store'
@@ -43,29 +44,28 @@ export function connectCapture(
     recordUsage: usage.record,
   })
 
-  const dictation = createDictation({
-    ...pipeline,
-    deliver: createDeliverer({
-      platform,
-      clipboard: {
-        ...clipboard,
-        async read() {
-          return Promise.all(
-            (await clipboard.read()).map(
-              async (item) =>
-                new ClipboardItem(
-                  Object.fromEntries(
-                    await Promise.all(
-                      item.types.map(async (type) => [type, await item.getType(type)]),
-                    ),
+  const deliver = createDeliverer({
+    platform,
+    clipboard: {
+      ...clipboard,
+      async read() {
+        return Promise.all(
+          (await clipboard.read()).map(
+            async (item) =>
+              new ClipboardItem(
+                Object.fromEntries(
+                  await Promise.all(
+                    item.types.map(async (type) => [type, await item.getType(type)]),
                   ),
                 ),
-            ),
-          )
-        },
+              ),
+          ),
+        )
       },
-    }),
+    },
   })
+
+  const dictation = createDictation({ ...pipeline, deliver })
 
   const offHistory = recordHistory(dictation, history)
   const recordings = join(userData, 'recordings')
@@ -97,6 +97,7 @@ export function connectCapture(
   const controller = createCaptureController({
     dictation,
     settings,
+    pasteLast: () => pasteLast({ history, deliver }),
     sendCommand: (command) => {
       sendPill(pill, 'captureCommand', command)
     },

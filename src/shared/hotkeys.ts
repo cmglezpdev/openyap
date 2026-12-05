@@ -12,6 +12,7 @@ export type Hotkeys = {
   toggle: Shortcut | null
   hold: Shortcut | null
   cancel: CancelShortcut | null
+  pasteLast: CancelShortcut | null
 }
 
 export type HotkeyAction = keyof Hotkeys
@@ -196,6 +197,7 @@ export const defaultHotkeys: Hotkeys = {
   toggle: { kind: 'chord', keyCode: 2, modifiers: ['option'] },
   hold: { kind: 'modifier', keyCode: 61 },
   cancel: { kind: 'chord', keyCode: 53, modifiers: [] },
+  pasteLast: { kind: 'chord', keyCode: 9, modifiers: ['control', 'option'] },
 }
 
 export const hotkeysSchema = z
@@ -203,12 +205,13 @@ export const hotkeysSchema = z
     toggle: shortcutSchema.nullable(),
     hold: shortcutSchema.nullable(),
     cancel: cancelShortcutSchema.nullable().default(defaultHotkeys.cancel),
+    pasteLast: chordSchema(1).nullable().default(defaultHotkeys.pasteLast),
   })
   .strict() satisfies z.ZodType<Hotkeys>
 
 export const hotkeyEventSchema = z
   .object({
-    action: z.enum(['toggle', 'hold', 'cancel']),
+    action: z.enum(['toggle', 'hold', 'cancel', 'pasteLast']),
     phase: z.enum(['down', 'up', 'cancel']),
     at: z.number(),
   })
@@ -286,12 +289,22 @@ const same = (a: Shortcut, b: Shortcut): boolean =>
 
 // A modifier alone and a chord that uses it do not conflict. The helper cancels the hold when another key goes down.
 export function hotkeyConflict(hotkeys: Hotkeys): string | null {
-  if (hotkeys.toggle && hotkeys.hold && same(hotkeys.toggle, hotkeys.hold))
-    return 'Toggle and Hold cannot use the same shortcut.'
-  if (hotkeys.cancel && hotkeys.toggle && same(hotkeys.cancel, hotkeys.toggle))
-    return 'Toggle and Cancel cannot use the same shortcut.'
-  if (hotkeys.cancel && hotkeys.hold && same(hotkeys.cancel, hotkeys.hold))
-    return 'Hold and Cancel cannot use the same shortcut.'
+  const actions: { action: HotkeyAction; label: string }[] = [
+    { action: 'toggle', label: 'Toggle' },
+    { action: 'hold', label: 'Hold' },
+    { action: 'cancel', label: 'Cancel' },
+    { action: 'pasteLast', label: 'Paste last' },
+  ]
+
+  for (const [index, first] of actions.entries()) {
+    for (const second of actions.slice(index + 1)) {
+      const a = hotkeys[first.action]
+      const b = hotkeys[second.action]
+
+      if (a && b && same(a, b))
+        return `${first.label} and ${second.label} cannot use the same shortcut.`
+    }
+  }
 
   return null
 }

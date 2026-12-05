@@ -198,3 +198,29 @@ test('an initially empty clipboard is cleared after successful paste', async () 
   await result
   expect(h.items()).toEqual([])
 })
+
+test('a dictation becoming ready during replay waits for clipboard restoration', async () => {
+  const initial = [{ type: 'text/plain', data: 'Marker' }]
+  const h = setup(initial)
+  const replay = h.deliver({ sessionId, finalText: 'Replay' })
+  const dictation = h.deliver({ sessionId, finalText: 'New dictation' })
+
+  await vi.advanceTimersByTimeAsync(clipboardRestoreDelayMs - 1)
+  expect(h.paste.mock.calls).toEqual([['Replay']])
+  await vi.advanceTimersByTimeAsync(1)
+  expect(await replay).toEqual(target)
+
+  expect(h.calls).toEqual([
+    'settle',
+    'read',
+    'paste Replay',
+    'restore',
+    'settle',
+    'read',
+    'paste New dictation',
+  ])
+
+  await vi.advanceTimersByTimeAsync(clipboardRestoreDelayMs)
+  await dictation
+  expect(h.items()).toEqual(initial)
+})

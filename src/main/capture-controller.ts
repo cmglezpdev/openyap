@@ -88,11 +88,13 @@ function createNoticeQueue(publish: () => void) {
 export function createCaptureController(deps: {
   dictation: Dictation
   settings: Pick<SettingsStore, 'get' | 'subscribe'>
+  pasteLast(): Promise<void>
   sendCommand(command: CaptureCommand): void
   saveAudio: Parameters<typeof createRecorder>[0]['saveAudio']
   publish(snapshot: PillSnapshot): void
 }) {
   const notices = createNoticeQueue(publish)
+  let pastingLast = false
   let hidden = false
   let previous = deps.dictation.getState().sessions
   const configured = (): boolean => deps.settings.get().models.transcription !== null
@@ -188,7 +190,32 @@ export function createCaptureController(deps: {
   return {
     toggle,
     hotkey(event: HotkeyEvent): void {
-      hotkeys.handle(event)
+      if (event.action === 'pasteLast') {
+        if (
+          event.phase !== 'down' ||
+          pastingLast ||
+          deps.dictation.getState().sessions.some((session) => session.state === 'delivering')
+        )
+          return
+
+        pastingLast = true
+
+        void deps
+          .pasteLast()
+          .catch((error: unknown) => {
+            notices.push({
+              kind: 'error',
+              message: error instanceof Error ? error.message : String(error),
+            })
+          })
+          .finally(() => {
+            pastingLast = false
+          })
+
+        return
+      }
+
+      hotkeys.handle({ ...event, action: event.action })
     },
     hover(hovered: boolean): void {
       notices.hover(hovered && !hidden, !configured())

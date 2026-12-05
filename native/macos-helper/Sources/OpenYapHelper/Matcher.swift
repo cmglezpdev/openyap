@@ -33,12 +33,14 @@ struct HotkeyConfig: Decodable {
     let toggle: ShortcutConfig?
     let hold: ShortcutConfig?
     let cancel: ShortcutConfig?
+    let pasteLast: ShortcutConfig?
 
     func bindings() -> [Binding]? {
         var result: [Binding] = []
-        for (action, config) in [("toggle", toggle), ("hold", hold), ("cancel", cancel)] {
+        for (action, config) in [("toggle", toggle), ("hold", hold), ("cancel", cancel), ("pasteLast", pasteLast)] {
             guard let config else { continue }
             guard let shortcut = config.shortcut(allowBareKey: action == "cancel") else { return nil }
+            if action == "pasteLast", case .modifier = shortcut { return nil }
             result.append(Binding(action: action, shortcut: shortcut))
         }
         return result

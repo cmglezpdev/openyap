@@ -7,6 +7,8 @@ import {
   keyTable,
   hotkeyConflict,
   shortcutFromKeyboard,
+  hotkeysSchema,
+  noModifierMessage,
 } from '@shared/hotkeys'
 import type { HotkeyAction, Hotkeys as HotkeyValues, Shortcut } from '@shared/hotkeys'
 import { Button } from '@/components/ui/button'
@@ -31,6 +33,11 @@ const rows: { action: HotkeyAction; title: string; hint: string }[] = [
     action: 'hold',
     title: 'Hold',
     hint: 'Record while you hold it. A tap shorter than 200 ms is ignored.',
+  },
+  {
+    action: 'pasteLast',
+    title: 'Paste last',
+    hint: 'Paste your last dictation again into the focused app.',
   },
   {
     action: 'cancel',
@@ -90,14 +97,22 @@ export function Hotkeys({
   }
 
   const save = useEffectEvent(async (action: HotkeyAction, shortcut: Shortcut) => {
-    const next = { ...hotkeys, [action]: shortcut }
+    const parsed = hotkeysSchema.safeParse({ ...hotkeys, [action]: shortcut })
+
+    if (!parsed.success) {
+      setMessage({ action, text: 'Hold a modifier with a key. A modifier alone cannot be used.' })
+
+      return
+    }
+
+    const next = parsed.data
     const conflict = hotkeyConflict(next)
 
     if (conflict) {
       setMessage({ action, text: conflict })
 
       setClash(
-        action !== 'cancel' &&
+        (action === 'toggle' || action === 'hold') &&
           !hotkeyConflict({ ...next, [action === 'toggle' ? 'hold' : 'toggle']: null })
           ? { action, shortcut }
           : null,
@@ -106,7 +121,7 @@ export function Hotkeys({
       return
     }
 
-    await write({ ...hotkeys, [action]: shortcut }, action)
+    await write(next, action)
   })
 
   async function startRecording(action: HotkeyAction) {
@@ -164,7 +179,13 @@ export function Hotkeys({
       lone = step.lone
       if (!step.result) return
       if (!step.result.ok) {
-        setMessage({ action, text: step.result.error })
+        setMessage({
+          action,
+          text:
+            action === 'pasteLast' && step.result.error === noModifierMessage
+              ? 'Hold Control, Option, Shift or Command with the key.'
+              : step.result.error,
+        })
 
         return
       }
@@ -285,9 +306,11 @@ export function Hotkeys({
             >
               {listening && !message ? (
                 <p role="status">
-                  {action === 'cancel'
-                    ? 'Press a key with optional modifiers. Escape records Escape. Click the X to cancel.'
-                    : 'Press the shortcut, or Escape to cancel. Release a modifier on its own to use it alone.'}
+                  {action === 'pasteLast'
+                    ? 'Press a key with at least one modifier, or Escape to cancel.'
+                    : action === 'cancel'
+                      ? 'Press a key with optional modifiers. Escape records Escape. Click the X to cancel.'
+                      : 'Press the shortcut, or Escape to cancel. Release a modifier on its own to use it alone.'}
                 </p>
               ) : message?.action === action ? (
                 <div className="flex flex-wrap items-center gap-2">
