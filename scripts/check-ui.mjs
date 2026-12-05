@@ -369,8 +369,20 @@ export function checkUi(sources, allow = []) {
           .slice(/^(?:svg|\*)/.test(compounds.at(-1)) ? 0 : -1)
           .join(' ')
           .replace(/:(?:has|not)\([^)]*\)/g, '')
-          // :is() and :where() match their own alternatives, so those are subjects too.
-          .replace(/:(?:is|where)\(([^)]*)\)/g, (_, inner) => ` ${inner.replace(/,/g, ' ')}`)
+          // :is() and :where() match one of their alternatives, so the subject of each alternative counts.
+          .replace(
+            /:(?:is|where)\(([^)]*)\)/g,
+            (_, inner) =>
+              ` ${inner
+                .split(',')
+                .map((alternative) =>
+                  alternative
+                    .trim()
+                    .split(/\s*[>+~]\s*|\s+/)
+                    .at(-1),
+                )
+                .join(' ')}`,
+          )
 
         const classes = [...subject.matchAll(/\.([\w-]+)/g)].map((match) => match[1])
         const used = classes.flatMap((name) => [...(controlClasses.get(name) ?? [])])
@@ -455,8 +467,14 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     .split('\0')
     .filter((file) => /\.(tsx|css)$/.test(file) && !file.startsWith(ui + '/'))
 
-  const sources = readSources(files)
-  const allow = JSON.parse(readFileSync('scripts/check-ui.allow.json', 'utf8'))
+  // Paths after the script name limit the check to those files, so a broken file elsewhere cannot stop it.
+  const scope = process.argv.slice(2)
+  const sources = readSources(scope.length ? files.filter((file) => scope.includes(file)) : files)
+
+  const allow = JSON.parse(readFileSync('scripts/check-ui.allow.json', 'utf8')).filter(
+    (entry) => !scope.length || scope.includes(entry.file),
+  )
+
   const findings = checkUi(sources, allow)
 
   for (const { file, line, kind, text } of findings)

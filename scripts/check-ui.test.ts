@@ -112,3 +112,9 @@ test('reading sources skips a file deleted from the working tree and stops on an
 
   expect(() => readSources(['locked.tsx'], fail('EACCES'))).toThrow('EACCES')
 })
+
+test('an ancestor inside :is() is not the styled subject', () => {
+  expect(
+    checkUi({ 'src/renderer/app/globals.css': ':is(button .caption) { font-weight: 600; }' }),
+  ).toEqual([])
+})

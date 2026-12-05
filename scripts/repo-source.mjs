@@ -35,8 +35,9 @@ export function e2eTitles(file) {
     if (
       node.type === 'CallExpression' &&
       registers(node.callee) &&
-      // test.skip() and test.fixme() with no title mark the running test, they register none.
-      (node.callee.type === 'Identifier' || node.arguments.length > 1)
+      // test.skip(condition, reason) and test.skip() mark the running test. A registration ends with its body.
+      (node.callee.type === 'Identifier' ||
+        /^(?:Arrow)?FunctionExpression$/.test(node.arguments.at(-1)?.type))
     ) {
       const title = node.arguments[0]
 
