@@ -106,7 +106,7 @@ jobs:
       - run: pnpm --dir site install --frozen-lockfile
       - run: pnpm exec oxlint site
       - run: pnpm exec prettier --check site
-      - run: pnpm exec vitest run site
+      - run: pnpm test:site
       - run: pnpm --dir site check
       - run: pnpm --dir site build
 
