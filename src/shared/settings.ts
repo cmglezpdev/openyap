@@ -167,8 +167,7 @@ export function salvageSettings(value: unknown): { settings: Settings; dropped: 
   if (
     isPlainObject(result.hotkeys) &&
     !Object.hasOwn(result.hotkeys, 'pasteLast') &&
-    (hotkeyConflict({ ...settings.hotkeys, hold: null, cancel: null }) ||
-      hotkeyConflict({ ...settings.hotkeys, toggle: null, cancel: null }))
+    hotkeyConflict(settings.hotkeys)
   )
     settings.hotkeys.pasteLast = null
 

@@ -228,8 +228,27 @@ export type KeyInput = {
 
 export type Recorded = { ok: true; shortcut: Shortcut } | { ok: false; error: string }
 
-export const noModifierMessage =
-  'Hold Control, Option, Shift or Command with the key, or press one modifier alone.'
+// What each recorder takes: a chord or one modifier alone, a chord only, or any key with optional modifiers.
+export type Accepts = 'shortcut' | 'chord' | 'key'
+
+export const hotkeyAccepts: Record<HotkeyAction, Accepts> = {
+  toggle: 'shortcut',
+  hold: 'shortcut',
+  cancel: 'key',
+  pasteLast: 'chord',
+}
+
+const loneModifierError: Record<Accepts, string | null> = {
+  shortcut: null,
+  chord: 'Hold a modifier with a key. A modifier alone cannot be used.',
+  key: 'Use a key with optional modifiers, not a modifier alone.',
+}
+
+const bareKeyError: Record<Accepts, string | null> = {
+  shortcut: 'Hold Control, Option, Shift or Command with the key, or press one modifier alone.',
+  chord: 'Hold Control, Option, Shift or Command with the key.',
+  key: null,
+}
 
 export const unknownKeyMessage = 'That key cannot be used in a shortcut.'
 
@@ -249,18 +268,21 @@ function heldModifiers(input: KeyInput): Modifier[] {
 export function shortcutFromKeyboard(
   input: KeyInput,
   lone: string | null,
-  { allowBareKey = false }: { allowBareKey?: boolean } = {},
+  accepts: Accepts = 'shortcut',
 ): { lone: string | null; result: Recorded | null } {
   const key = byCode.get(input.code)
 
   if (input.type === 'keyup') {
-    if (key?.modifier && lone === input.code)
+    if (key?.modifier && lone === input.code) {
+      const error = loneModifierError[accepts]
+
       return {
         lone: null,
-        result: allowBareKey
-          ? { ok: false, error: 'Use a key with optional modifiers, not a modifier alone.' }
+        result: error
+          ? { ok: false, error }
           : { ok: true, shortcut: { kind: 'modifier', keyCode: key.keyCode } },
       }
+    }
 
     return { lone, result: null }
   }
@@ -273,8 +295,10 @@ export function shortcutFromKeyboard(
       lone: modifiers.length === 1 && modifiers[0] === key.modifier ? input.code : null,
       result: null,
     }
-  if (modifiers.length === 0 && !allowBareKey)
-    return { lone: null, result: { ok: false, error: noModifierMessage } }
+
+  const error = modifiers.length === 0 ? bareKeyError[accepts] : null
+
+  if (error) return { lone: null, result: { ok: false, error } }
 
   return {
     lone: null,

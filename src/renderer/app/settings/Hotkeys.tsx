@@ -7,8 +7,7 @@ import {
   keyTable,
   hotkeyConflict,
   shortcutFromKeyboard,
-  hotkeysSchema,
-  noModifierMessage,
+  hotkeyAccepts,
 } from '@shared/hotkeys'
 import type { HotkeyAction, Hotkeys as HotkeyValues, Shortcut } from '@shared/hotkeys'
 import { Button } from '@/components/ui/button'
@@ -27,22 +26,33 @@ import {
 import { useSettings } from '@/settings-context'
 import { useSaved } from './use-saved'
 
-const rows: { action: HotkeyAction; title: string; hint: string }[] = [
-  { action: 'toggle', title: 'Toggle', hint: 'Press once to start recording and again to stop.' },
+const shortcutPrompt =
+  'Press the shortcut, or Escape to cancel. Release a modifier on its own to use it alone.'
+
+const rows: { action: HotkeyAction; title: string; hint: string; prompt: string }[] = [
+  {
+    action: 'toggle',
+    title: 'Toggle',
+    hint: 'Press once to start recording and again to stop.',
+    prompt: shortcutPrompt,
+  },
   {
     action: 'hold',
     title: 'Hold',
     hint: 'Record while you hold it. A tap shorter than 200 ms is ignored.',
+    prompt: shortcutPrompt,
   },
   {
     action: 'pasteLast',
     title: 'Paste last',
     hint: 'Paste your last dictation again into the focused app.',
+    prompt: 'Press a key with at least one modifier, or Escape to cancel.',
   },
   {
     action: 'cancel',
     title: 'Cancel',
     hint: 'Discard the recording without pasting. Works only while recording.',
+    prompt: 'Press a key with optional modifiers. Escape records Escape. Click the X to cancel.',
   },
 ]
 
@@ -97,15 +107,7 @@ export function Hotkeys({
   }
 
   const save = useEffectEvent(async (action: HotkeyAction, shortcut: Shortcut) => {
-    const parsed = hotkeysSchema.safeParse({ ...hotkeys, [action]: shortcut })
-
-    if (!parsed.success) {
-      setMessage({ action, text: 'Hold a modifier with a key. A modifier alone cannot be used.' })
-
-      return
-    }
-
-    const next = parsed.data
+    const next = { ...hotkeys, [action]: shortcut }
     const conflict = hotkeyConflict(next)
 
     if (conflict) {
@@ -173,19 +175,13 @@ export function Hotkeys({
           metaKey: event.metaKey,
         },
         lone,
-        { allowBareKey: action === 'cancel' },
+        hotkeyAccepts[action],
       )
 
       lone = step.lone
       if (!step.result) return
       if (!step.result.ok) {
-        setMessage({
-          action,
-          text:
-            action === 'pasteLast' && step.result.error === noModifierMessage
-              ? 'Hold Control, Option, Shift or Command with the key.'
-              : step.result.error,
-        })
+        setMessage({ action, text: step.result.error })
 
         return
       }
@@ -231,7 +227,7 @@ export function Hotkeys({
         </Alert>
       )}
       <ItemGroup>
-        {rows.map(({ action, title, hint }) => {
+        {rows.map(({ action, title, hint, prompt }) => {
           const shortcut = hotkeys[action]
           const listening = recording === action
           const text = shortcut ? formatShortcut(shortcut, layout) : 'Not set'
@@ -305,13 +301,7 @@ export function Hotkeys({
               }
             >
               {listening && !message ? (
-                <p role="status">
-                  {action === 'pasteLast'
-                    ? 'Press a key with at least one modifier, or Escape to cancel.'
-                    : action === 'cancel'
-                      ? 'Press a key with optional modifiers. Escape records Escape. Click the X to cancel.'
-                      : 'Press the shortcut, or Escape to cancel. Release a modifier on its own to use it alone.'}
-                </p>
+                <p role="status">{prompt}</p>
               ) : message?.action === action ? (
                 <div className="flex flex-wrap items-center gap-2">
                   <FieldError>{message.text}</FieldError>

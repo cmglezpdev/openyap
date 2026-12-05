@@ -46,7 +46,6 @@ try {
   console.log('Sound set to Off in Settings.')
   await h.focus()
 
-  // No history must show the same pill error channel as a failed dictation paste.
   await h.ax('post', 'f:59:c', 'f:58:co', 'd:9:co', 'w:30', 'u:9:co', 'f:58:c', 'f:59:-')
 
   await expect

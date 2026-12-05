@@ -234,27 +234,25 @@ test('Cancel conflicts with matching Toggle or chord Hold, but not a lone modifi
 })
 
 test('the Cancel recorder accepts bare Escape and other bare keys, and rejects a lone modifier', () => {
-  const options = { allowBareKey: true }
-
   for (const [code, keyCode] of [
     ['Escape', 53],
     ['KeyD', 2],
   ] as const)
-    expect(shortcutFromKeyboard(press(code), null, options).result).toEqual({
+    expect(shortcutFromKeyboard(press(code), null, 'key').result).toEqual({
       ok: true,
       shortcut: chord(keyCode),
     })
 
-  expect(shortcutFromKeyboard(press('Escape', { altKey: true }), null, options).result).toEqual({
+  expect(shortcutFromKeyboard(press('Escape', { altKey: true }), null, 'key').result).toEqual({
     ok: true,
     shortcut: chord(53, 'option'),
   })
 
-  const down = shortcutFromKeyboard(press('AltRight', { altKey: true }), null, options)
+  const down = shortcutFromKeyboard(press('AltRight', { altKey: true }), null, 'key')
 
   expect(down.result).toBeNull()
 
-  expect(shortcutFromKeyboard(press('AltRight', {}, 'keyup'), down.lone, options).result).toEqual({
+  expect(shortcutFromKeyboard(press('AltRight', {}, 'keyup'), down.lone, 'key').result).toEqual({
     ok: false,
     error: 'Use a key with optional modifiers, not a modifier alone.',
   })
@@ -302,4 +300,25 @@ test.each([
       [action]: defaultHotkeys.pasteLast,
     }),
   ).toBe(`${label} and Paste last cannot use the same shortcut.`)
+})
+
+test('the Paste last recorder takes a chord with a modifier and rejects a bare key or a lone modifier', () => {
+  expect(
+    shortcutFromKeyboard(press('KeyV', { ctrlKey: true, altKey: true }), null, 'chord').result,
+  ).toEqual({
+    ok: true,
+    shortcut: chord(9, 'control', 'option'),
+  })
+
+  expect(shortcutFromKeyboard(press('KeyV'), null, 'chord').result).toEqual({
+    ok: false,
+    error: 'Hold Control, Option, Shift or Command with the key.',
+  })
+
+  const down = shortcutFromKeyboard(press('AltRight', { altKey: true }), null, 'chord')
+
+  expect(shortcutFromKeyboard(press('AltRight', {}, 'keyup'), down.lone, 'chord').result).toEqual({
+    ok: false,
+    error: 'Hold a modifier with a key. A modifier alone cannot be used.',
+  })
 })
