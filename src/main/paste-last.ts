@@ -8,9 +8,9 @@ export async function pasteLast({
   history: Pick<History, 'latestText'>
   deliver: Deliverer
 }): Promise<void> {
-  const text = history.latestText()
+  const latest = history.latestText()
 
-  if (!text) throw new Error('No dictation to paste yet.')
+  if (!latest) throw new Error('No dictation to paste yet.')
 
-  await deliver(text)
+  await deliver(latest)
 }

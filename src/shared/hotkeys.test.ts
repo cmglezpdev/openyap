@@ -322,3 +322,15 @@ test('the Paste last recorder takes a chord with a modifier and rejects a bare k
     error: 'Hold a modifier with a key. A modifier alone cannot be used.',
   })
 })
+
+test('saved settings without Paste last load it as null only when its default clashes', () => {
+  const clashing = { toggle: defaultHotkeys.pasteLast, hold: null, cancel: null }
+
+  expect(parseSettings(JSON.stringify({ hotkeys: clashing })).hotkeys.pasteLast).toBeNull()
+
+  const unrelated = { toggle: chord(40, 'option'), hold: chord(40, 'option'), cancel: null }
+
+  expect(parseSettings(JSON.stringify({ hotkeys: unrelated })).hotkeys.pasteLast).toEqual(
+    defaultHotkeys.pasteLast,
+  )
+})
