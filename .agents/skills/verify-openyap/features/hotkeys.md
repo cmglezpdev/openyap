@@ -1,22 +1,24 @@
 # Hotkeys
 
-Hotkeys lets a user rebind, clear, reset, and review Toggle (press to start, press to stop), Hold (record while held), and Cancel (discard a recording without pasting) from the Settings page.
+Hotkeys lets a user rebind, clear, reset, and review Toggle (press to start, press to stop), Hold (record while held), Cancel (discard a recording without pasting), and Paste last (paste the newest dictation into the focused app) from the Settings page.
 
 ## Sub-features
 
-- `hotkeys-defaults` shows `Option + D` for Toggle, `Right Option` for Hold, and `Escape` for Cancel on first launch.
+- `hotkeys-defaults` shows `Option + D` for Toggle, `Right Option` for Hold, and `Escape` for Cancel, and `Control + Option + V` for Paste last on first launch.
 - `hotkeys-record` captures a chord or a lone modifier for Toggle and Hold and saves it.
 - `hotkeys-reject` refuses a key without a modifier for Toggle and Hold and a shortcut another action already uses.
 - `hotkeys-escape` cancels Toggle or Hold shortcut recording with Escape or the row's `Cancel recording` button and keeps the old shortcut.
 - `hotkeys-cancel` accepts Escape, a bare key, or a chord for Cancel, rejects a lone modifier and conflicts with Toggle or Hold, and persists the choice.
 - `hotkeys-outside` stops shortcut recording on an outside click so later typing does not become the shortcut.
-- `hotkeys-clear` removes a shortcut and shows `Not set`. `Reset to defaults` appears once a shortcut differs from the default and restores all three.
+- `hotkeys-clear` removes a shortcut and shows `Not set`. `Reset to defaults` appears once a shortcut differs from the default and restores all four.
+- `hotkeys-paste-last` records a chord with at least one modifier, rejects bare keys and lone modifiers, checks conflicts with every action, and can be cleared.
+- `hotkeys-replay` pastes the newest visible delivered, recovered, or failed-at-delivering text without changing History. No text or a paste failure shows a pill error.
 - `hotkeys-persist` keeps the shortcuts across a reload and in `settings.json`.
 
 ## How to get to it (user POV)
 
 - Choose Settings in the sidebar and find the `Hotkeys` section between `Pill` and `Sound`.
-- Click the shortcut button of the `Toggle`, `Hold`, or `Cancel` row, then press the shortcut.
+- Click the shortcut button of the `Toggle`, `Hold`, `Cancel`, or `Paste last` row, then press the shortcut.
 
 ## Driving it with control-openyap
 
@@ -39,12 +41,19 @@ Preconditions: `$C launch`, `$C doctor`, `$C configure-models`, and `$C click --
 - **Cancel rejects Hold.** `$C click --group Hold --testid hold-shortcut`, `$C wait --group Hold --testid hold-shortcut --text-is "Press keys"`, and `$C press --key Alt+Shift+KeyJ` set Hold to `Option + Shift + J`. `$C wait --group Hold --testid hold-shortcut --attr-is "aria-label=Hold: Option + Shift + J. Change"` passes. Click Cancel and wait for Press keys, then `$C press --key Alt+Shift+KeyJ`. `$C wait --group Cancel --role alert --text-is "Hold and Cancel cannot use the same shortcut."` passes. Capture `$C snapshot --group Cancel --path hotkeys/cancel-hold-conflict.aria.txt` and `$C screenshot --path hotkeys/cancel-conflict.png --full-page`; Cancel still has Option + Shift + K.
 - **Cancel accepts Escape.** Click Cancel and wait for Press keys, then `$C press --key Escape`. `$C wait --group Cancel --testid cancel-shortcut --attr-is "aria-label=Cancel: Escape. Change"` passes. Escape saves a key in this row, so use its Cancel recording button when abandoning a recording.
 - **Cancel persists.** Click Cancel and wait for Press keys, then `$C press --key Alt+Shift+KeyK`. `$C wait --group Cancel --testid cancel-shortcut --attr-is "aria-label=Cancel: Option + Shift + K. Change"` passes. `$C reload`, then `$C attr --group Cancel --testid cancel-shortcut --attr aria-label` returns the same chord. `$C settings` shows `hotkeys.cancel` as `{ kind: "chord", keyCode: 40, modifiers: ["option", "shift"] }`. Capture `$C snapshot --section Hotkeys --path hotkeys/cancel-persist.aria.txt` and `$C screenshot --path hotkeys/cancel-persist.png --full-page`.
-- **Clear Cancel and reset.** Run `$C click --group Cancel --role button --name "Clear Cancel"`. `$C wait --group Cancel --testid cancel-shortcut --attr-is "aria-label=Cancel: Not set. Change"` passes, `$C count --group Cancel --role button --name "Clear Cancel"` returns `0`, and `$C settings` shows `hotkeys.cancel: null`. `$C click --role button --name "Reset to defaults"` restores all three defaults; the three `attr` commands from Defaults return Option + D, Right Option, and Escape.
+- **Clear Cancel and reset.** Run `$C click --group Cancel --role button --name "Clear Cancel"`. `$C wait --group Cancel --testid cancel-shortcut --attr-is "aria-label=Cancel: Not set. Change"` passes, `$C count --group Cancel --role button --name "Clear Cancel"` returns `0`, and `$C settings` shows `hotkeys.cancel: null`. `$C click --role button --name "Reset to defaults"` restores all four defaults; the three `attr` commands from Defaults return Option + D, Right Option, and Escape.
+- **Paste last default.** Run `$C attr --group "Paste last" --testid pasteLast-shortcut --attr aria-label`. It returns `Paste last: Control + Option + V. Change`. Run `$C hover --group "Paste last" --testid pasteLast-shortcut`, `$C screenshot --path hotkeys/paste-last.png --full-page`, and `$C snapshot --section Hotkeys --path hotkeys/paste-last.aria.txt`.
+- **Paste last rejects bare keys.** Run `$C click --group "Paste last" --testid pasteLast-shortcut`, `$C wait --group "Paste last" --testid pasteLast-shortcut --text-is "Press keys"`, then `$C press --key KeyL`. `$C wait --group "Paste last" --role alert --has-text modifier` passes. `$C press --key Escape` abandons recording.
+- **Paste last rejects lone modifiers.** Click Paste last and wait for Press keys again. Run `$C keydown --key ControlRight` and `$C keyup --key ControlRight`. `$C wait --group "Paste last" --role alert --has-text "modifier alone"` passes. The saved chord stays unchanged and the recorder stops.
+- **Paste last conflict.** Click Paste last, wait for Press keys, and run `$C press --key Alt+KeyD`. `$C wait --group "Paste last" --role alert --text-is "Toggle and Paste last cannot use the same shortcut."` passes.
+- **Paste last persists.** Click Paste last, wait for Press keys, then run `$C press --key Control+Alt+KeyL`. `$C wait --group "Paste last" --testid pasteLast-shortcut --attr-is "aria-label=Paste last: Control + Option + L. Change"` passes. Run `$C reload` and the same wait again. `$C settings` shows `hotkeys.pasteLast` as `{ kind: "chord", keyCode: 37, modifiers: ["control", "option"] }`. Hover Paste last before saving a screenshot and ARIA snapshot.
+- **Clear Paste last and reset.** Run `$C click --group "Paste last" --role button --name "Clear Paste last"`. `$C wait --group "Paste last" --testid pasteLast-shortcut --attr-is "aria-label=Paste last: Not set. Change"` passes. `$C settings` shows `hotkeys.pasteLast: null`. `$C click --role button --name "Reset to defaults"` restores Control + Option + V.
+- **Paste last into another window.** With the user's agreement to take keyboard focus, stop the isolated instance and run `node scripts/live-paste-last.mjs`. The script checks the no-history pill error, dictates into one TextEdit document, focuses a second document, then posts Control and Option flagsChanged events and V down/up. It reads the destination before releasing the modifiers. It asserts one exact paste, the original clipboard marker, and unchanged sessions, then restores the user's clipboard and closes both documents. It prints `PASS` and the evidence folder containing `result.json` and `no-history.png`.
 - **Proof.** Run `$C screenshot --path hotkeys/final.png --full-page` and `$C snapshot --section Hotkeys --path hotkeys/final.aria.txt`.
 
 ## Gotchas
 
-- This recipe does not prove that pressing a shortcut starts a recording, because the clipboard-only platform registers no global hotkeys. [live.md](./live.md) covers that with `node scripts/live-hotkey.mjs`.
+- The isolated Settings steps do not prove that pressing a shortcut starts a recording, because the clipboard-only platform registers no global hotkeys. [live.md](./live.md) covers that with `node scripts/live-hotkey.mjs`.
 - Wait for `Press keys…` before pressing. A key sent before the recorder listens is typed into the page and ignored.
 - While one row is recording, the other rows' shortcut buttons are disabled. Finish or click Cancel recording first. Escape abandons Toggle or Hold recording, but saves Escape for Cancel.
 - A conflict stops the Cancel recorder and keeps its old shortcut. A rejected lone modifier leaves it recording. Do not try to click Cancel recording after a conflict; that button has already become Clear Cancel.

@@ -30,7 +30,7 @@ Each feature file starts with an H1 title and one paragraph on the user-visible 
 - [Main window shell](./shell.md) covers themes, sidebar pinning, edge and keyboard peek, page headers, and chart hover.
 - [Dictation](./dictation.md) covers record, confirm, transcription, cleanup, delivery, cancel, and overlapping recordings.
 - [Models and API keys](./model-settings.md) covers named keys, the key of a role, the model list, choosing, typing and removing a model.
-- [Hotkeys](./hotkeys.md) covers recording, rejecting, clearing, and persisting the Toggle, Hold, and Cancel shortcuts, and cancelling the recorder with a click outside.
+- [Hotkeys](./hotkeys.md) covers recording, rejecting, clearing, and persisting the Toggle, Hold, Cancel, and Paste last shortcuts, and cancelling the recorder with a click outside.
 - [Setup checklist](./onboarding.md) covers the intro, live permissions, required provider setup, a first dictation, and the banner after a revoke.
 - [Pill states and position](./pill.md) covers the disabled pill, setup and error notices, a long error, hiding while idle, and dragging the pill.
 - [History](./history.md) covers failed dictation retry, redo, copy, expand, live updates, and audio retention.
