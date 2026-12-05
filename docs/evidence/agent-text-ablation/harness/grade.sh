@@ -4,7 +4,8 @@
 set -uo pipefail
 ws=$1; task=$2; out=$3
 H=$(cd "$(dirname "$0")" && pwd)
-SRC=/Users/cmglezpdev/.t3/worktrees/openyap/t3-25f6a20a-6121e603ddc36669
+# The repository that holds this harness, unless OPENYAP_SRC names another checkout.
+SRC=${OPENYAP_SRC:-$(git -C "$H" rev-parse --show-toplevel)}
 mkdir -p "$out"; cd "$ws"
 root=$(git rev-list --max-parents=0 HEAD)
 git add -A >/dev/null 2>&1

@@ -4,7 +4,8 @@
 set -euo pipefail
 cond=$1; name=$2; base=$3
 H=$(cd "$(dirname "$0")" && pwd)
-SRC=/Users/cmglezpdev/.t3/worktrees/openyap/t3-25f6a20a-6121e603ddc36669
+# The repository that holds this harness, unless OPENYAP_SRC names another checkout.
+SRC=${OPENYAP_SRC:-$(git -C "$H" rev-parse --show-toplevel)}
 root=/private/tmp/claude-501/w-$name
 ws=$root/openyap
 rm -rf "$root"; mkdir -p "$ws"
@@ -32,7 +33,8 @@ git init -q -b main
 git config user.name "OpenYap Dev"; git config user.email "dev@openyap.local"
 git add -A; GIT_AUTHOR_DATE="2026-12-01T10:00:00" GIT_COMMITTER_DATE="2026-12-01T10:00:00" git commit -qm "Initial commit"
 pnpm install --frozen-lockfile >/dev/null 2>&1
-if [ -d /Users/cmglezpdev/Dev/openyap/native/macos-helper/.build ]; then
-  cp -R /Users/cmglezpdev/Dev/openyap/native/macos-helper/.build native/macos-helper/.build
+cache=${OPENYAP_HELPER_CACHE:-$SRC/native/macos-helper/.build}
+if [ -d "$cache" ]; then
+  cp -R "$cache" native/macos-helper/.build
 fi
 echo "$ws"

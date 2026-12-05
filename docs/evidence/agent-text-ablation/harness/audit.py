@@ -39,6 +39,7 @@ for job in assignments:
     record = {**job, "opened": set(), "skills_invoked": [], "outside": [], "forbidden": [], "tools": 0}
     if not stream.exists():
         record["missing"] = True
+        record["opened"] = []
         out.append(record)
         continue
     forbidden = re.compile(FORBIDDEN.pattern.replace("{name}", name))
