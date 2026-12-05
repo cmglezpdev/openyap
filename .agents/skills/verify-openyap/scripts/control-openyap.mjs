@@ -1228,7 +1228,8 @@ const usage = `control-openyap <command> [--instance default] [flags]
   provider [--transcription-error msg] [--cleanup-error msg] [--raw-text t] [--final-text t] [--clear]
            change the running fake provider. --clear removes the errors and keeps the text
   doctor   read-only health report, exit 1 when the instance is not worth driving
-  stop     write final-state.json, close the app, delete the user-data directory, keep the artifacts
+  stop     write final-state.json, close the app, delete the user-data directory, keep the artifacts.
+           forced: true means the daemon had died: there is no final-state.json
   help     print this text
 
   Target flags: --window main|settings|pill (settings is main, the default), --section <aria-label>, --group <name>,
@@ -1247,7 +1248,8 @@ const usage = `control-openyap <command> [--instance default] [flags]
   media --motion reduce|no-preference   emulate the system reduced-motion preference
   style --prop <CSS property> | rect   read computed styles, or bounds, scroll sizes and viewport, of every match
   wait            [--state visible|hidden] [--count n] [--has-text t] [--text-is t] [--value-is t] [--attr-is name=value] [--style-is property=value] [--enabled] [--disabled] [--in-viewport] [--timeout ms]
-                  --in-viewport passes at 99% inside the window, so a smooth scroll has ended. Wait instead of sleeping
+                  --in-viewport passes at 99% inside the window. A smooth scroll can still be moving; when that matters,
+                  read rect twice and compare. Wait instead of sleeping
   wait-audio      the pill recorder has an audible fake-microphone signal
   drag            --dx <px> --dy <px>   drag the pill capsule
   shell                              inspect shell bounds, theme, sidebar and chart hover

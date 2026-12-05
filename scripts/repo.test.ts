@@ -34,14 +34,14 @@ test('each skill has a relative Claude symlink and matching invocation policies'
     expect(isAbsolute(readlinkSync(link)), `${link}: use a relative symlink.`).toBe(false)
     expect(realpathSync(link)).toBe(realpathSync(skill))
 
-    const disabled = /^disable-model-invocation:\s*true\s*$/m.test(
+    const disabled = /^disable-model-invocation:\s*true\s*(?:#.*)?$/m.test(
       read(`${skill}/SKILL.md`).split('---')[1] ?? '',
     )
 
     const policy = `${skill}/agents/openai.yaml`
 
     const implicitDisabled =
-      existsSync(policy) && /^\s*allow_implicit_invocation:\s*false\s*$/m.test(read(policy))
+      existsSync(policy) && /^\s*allow_implicit_invocation:\s*false\s*(?:#.*)?$/m.test(read(policy))
 
     expect(
       implicitDisabled,

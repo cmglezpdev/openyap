@@ -43,7 +43,7 @@ Use `--visible` only when the user asks to watch.
 
 ## Proof
 
-The driver writes each run to `verify-artifacts/<instance>-<UTC timestamp>/`, which is gitignored. It holds `actions.jsonl` (every command and result) and, after `stop`, `final-state.json` (sessions, provider requests, and app files).
+The driver writes each run to `verify-artifacts/<instance>-<UTC timestamp>/`, which is gitignored. It holds `actions.jsonl` (every command and result) and, after a clean `stop`, `final-state.json` (sessions, provider requests, and app files). When `stop` reports `forced: true`, the daemon had died, so `final-state.json` is missing and the user data is gone. Do not report that run's final state as proof.
 
 - Drive the path a user takes: clicks, typed text, and key presses. Do not call `window.openyap` or `window.openyapApp` from the page, and do not edit `settings.json` to reach a state.
 - Capture the state under test while it holds, such as a screenshot while recording, and again after. A screenshot of the final screen alone is not proof.

@@ -7,6 +7,7 @@ test.each([
   '<Item render={<button />} />',
   '<iframe title="Guide" />',
   '<input type="file" hidden />',
+  "<input type={'file'} hidden />",
   '<Button className="size-full" />',
 ])('accepts legitimate UI composition: %s', (jsx) => {
   expect(
@@ -16,10 +17,11 @@ test.each([
   ).toEqual([])
 })
 
-test('single-quoted CSS URL fragments are not literal colours', () => {
-  expect(
-    checkUi({ 'src/renderer/app/globals.css': ".mark { background: url('sprite.svg#fff'); }" }),
-  ).toEqual([])
+test.each([
+  ".mark { background: url('sprite.svg#fff'); }",
+  '.mark { background: url(sprite.svg#fff); }',
+])('CSS URL fragments are not literal colours: %s', (css) => {
+  expect(checkUi({ 'src/renderer/app/globals.css': css })).toEqual([])
 })
 
 test.each([
@@ -28,9 +30,12 @@ test.each([
   ['<input type="text" hidden />', 'raw-control'],
   ['<Button className="bg-red-500" />', 'call-site-look'],
   ['<Button className="h-10" />', 'call-site-look'],
+  ['<B className="h-10" />', 'call-site-look'],
+  ['<Mine render={<button />} />', 'raw-control'],
+  ["<div role={'listbox'} />", 'hand-made-role'],
 ])('rejects UI that belongs in a component: %s', (jsx, kind) => {
   const findings = checkUi({
-    [file]: `import { Button } from '@/components/ui/button'; const fixture = ${jsx}`,
+    [file]: `import { Button, Button as B } from '@/components/ui/button'; import { Mine } from './mine'; const fixture = ${jsx}`,
   })
 
   expect(findings.map((finding) => finding.kind)).toContain(kind)
@@ -39,9 +44,9 @@ test.each([
 
 test('native render exceptions do not exempt neighbouring controls', () => {
   expect(
-    checkUi({ [file]: 'const fixture = <><Item render={<button />} /><button /></>' }).map(
-      (finding) => finding.kind,
-    ),
+    checkUi({
+      [file]: `import { Item } from '@/components/ui/item'; const fixture = <><Item render={<button />} /><button /></>`,
+    }).map((finding) => finding.kind),
   ).toEqual(['raw-control'])
 })
 
@@ -77,4 +82,13 @@ test('CSS colour literals still require tokens', () => {
       (finding) => finding.kind,
     ),
   ).toEqual(['colour'])
+})
+
+test.each([
+  ['.quote::before { content: "\\""; }\n.mark { color: #fff; }', 'colour'],
+  [':is(button, input) { border-radius: 8px; }', 'app-wide-css'],
+])('CSS rules are found and read in full: %s', (css, kind) => {
+  expect(checkUi({ 'src/renderer/app/globals.css': css }).map((finding) => finding.kind)).toEqual([
+    kind,
+  ])
 })

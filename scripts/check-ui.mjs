@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 import { parseSync } from 'vite'
 
@@ -86,16 +86,29 @@ export function checkUi(sources, allow = []) {
     }
   }
 
+  // Local name -> the component's own name, so `import { Button as B }` is still checked as Button.
   function fromUi(program) {
-    const names = new Set()
+    const names = new Map()
 
     walk(program, (node) => {
       if (node.type !== 'ImportDeclaration' || !/components\/ui\//.test(node.source.value)) return
 
-      for (const item of node.specifiers) names.add(item.local.name)
+      for (const item of node.specifiers)
+        names.set(item.local.name, item.imported?.name ?? item.local.name)
     })
 
     return names
+  }
+
+  // The string a JSX attribute holds, whether written "x", {'x'} or {`x`}.
+  function staticString(value) {
+    const node = value?.type === 'JSXExpressionContainer' ? value.expression : value
+
+    if (node?.type === 'Literal' && typeof node.value === 'string') return node.value
+    if (node?.type === 'TemplateLiteral' && node.expressions.length === 0)
+      return node.quasis[0].value.cooked
+
+    return null
   }
 
   function strings(node) {
@@ -134,7 +147,7 @@ export function checkUi(sources, allow = []) {
         for (const name of strings(prop.value).join(' ').split(/\s+/).filter(Boolean)) {
           if (!controlClasses.has(name)) controlClasses.set(name, new Set())
 
-          controlClasses.get(name).add(tagName(node))
+          controlClasses.get(name).add(imported.get(tagName(node)))
         }
       }
     })
@@ -172,13 +185,13 @@ export function checkUi(sources, allow = []) {
 
     const rendered = new Set()
 
+    // Base UI composition: a components/ui part renders the element passed as its render prop.
     walk(program, (node) => {
-      if (
-        node.type === 'JSXAttribute' &&
-        node.name.name === 'render' &&
-        node.value?.expression?.type === 'JSXElement'
-      )
-        rendered.add(node.value.expression.openingElement)
+      if (node.type !== 'JSXOpeningElement' || !imported.has(tagName(node))) return
+
+      for (const prop of attributes(node))
+        if (prop.name.name === 'render' && prop.value?.expression?.type === 'JSXElement')
+          rendered.add(prop.value.expression.openingElement)
     })
 
     walk(program, (node) => {
@@ -191,7 +204,7 @@ export function checkUi(sources, allow = []) {
 
       const hiddenFile =
         tag === 'input' &&
-        props.some((p) => p.name.name === 'type' && p.value?.value === 'file') &&
+        props.some((p) => p.name.name === 'type' && staticString(p.value) === 'file') &&
         props.some(
           (p) =>
             p.name.name === 'hidden' && (p.value === null || p.value?.expression?.value === true),
@@ -207,7 +220,7 @@ export function checkUi(sources, allow = []) {
 
       for (const prop of attributes(node)) {
         const name = prop.name.name
-        const value = prop.value?.type === 'Literal' ? prop.value.value : null
+        const value = staticString(prop.value)
 
         if (native && name === 'role' && roles[value])
           report(
@@ -230,11 +243,14 @@ export function checkUi(sources, allow = []) {
             'title-hint',
             'title attribute supplies a browser hint. Use Tooltip from @/components/ui.',
           )
-        if (name === 'className' && imported.has(tag) && !free.test(tag)) {
+
+        const component = imported.get(tag)
+
+        if (name === 'className' && component && !free.test(component)) {
           const painted = strings(prop.value)
             .join(' ')
             .split(/\s+/)
-            .filter((item) => item && repaints(tag, item))
+            .filter((item) => item && repaints(component, item))
 
           if (painted.length)
             report(
@@ -271,7 +287,8 @@ export function checkUi(sources, allow = []) {
       const c = clean[i]
 
       if (quote) {
-        if (c === quote) quote = null
+        if (c === '\\') i++
+        else if (c === quote) quote = null
 
         continue
       }
@@ -312,7 +329,7 @@ export function checkUi(sources, allow = []) {
       const token = selectors.every((selector) => tokenBlock.test(selector))
 
       rule.text.split('\n').forEach((text, index) => {
-        if (!token && colour.test(text.replace(/url\(\s*(['"])[\s\S]*?\1\s*\)/g, '')))
+        if (!token && colour.test(text.replace(/url\(\s*(?:(['"])[\s\S]*?\1|[^)'"]*)\s*\)/g, '')))
           report(
             file,
             rule.line + rule.prelude.split('\n').length - 1 + index,
@@ -351,7 +368,9 @@ export function checkUi(sources, allow = []) {
           .slice(-2)
           .slice(/^(?:svg|\*)/.test(compounds.at(-1)) ? 0 : -1)
           .join(' ')
-          .replace(/:(?:has|not|is|where)\([^)]*\)/g, '')
+          .replace(/:(?:has|not)\([^)]*\)/g, '')
+          // :is() and :where() match their own alternatives, so those are subjects too.
+          .replace(/:(?:is|where)\(([^)]*)\)/g, (_, inner) => ` ${inner.replace(/,/g, ' ')}`)
 
         const classes = [...subject.matchAll(/\.([\w-]+)/g)].map((match) => match[1])
         const used = classes.flatMap((name) => [...(controlClasses.get(name) ?? [])])
@@ -411,9 +430,13 @@ export function checkUi(sources, allow = []) {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const files = execFileSync('git', ['ls-files', '-z', '--', app], { encoding: 'utf8' })
+  const files = execFileSync(
+    'git',
+    ['ls-files', '-z', '--cached', '--others', '--exclude-standard', '--', app],
+    { encoding: 'utf8' },
+  )
     .split('\0')
-    .filter((file) => /\.(tsx|css)$/.test(file) && !file.startsWith(ui + '/'))
+    .filter((file) => /\.(tsx|css)$/.test(file) && !file.startsWith(ui + '/') && existsSync(file))
 
   const sources = Object.fromEntries(files.map((file) => [file, readFileSync(file, 'utf8')]))
   const allow = JSON.parse(readFileSync('scripts/check-ui.allow.json', 'utf8'))

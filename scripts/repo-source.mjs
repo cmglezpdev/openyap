@@ -7,13 +7,36 @@ export function e2eTitles(file) {
   if (errors.length) throw new Error(`${file}: ${errors[0].message}`)
 
   const titles = []
+  // Local names bound to Playwright's test, so `import { test as proof }` is still collected.
+  const names = new Set()
+
+  for (const node of program.body) {
+    if (node.type !== 'ImportDeclaration' || node.importKind === 'type') continue
+
+    for (const item of node.specifiers) {
+      if (item.type === 'ImportNamespaceSpecifier' && node.source.value === '@playwright/test')
+        throw new Error(
+          `${file}: import test by name from @playwright/test so its proofs can be listed.`,
+        )
+      if (item.type === 'ImportSpecifier' && item.imported.name === 'test')
+        names.add(item.local.name)
+    }
+  }
+
+  const registers = (callee) =>
+    (callee.type === 'Identifier' && names.has(callee.name)) ||
+    (callee.type === 'MemberExpression' &&
+      callee.object.type === 'Identifier' &&
+      names.has(callee.object.name) &&
+      ['only', 'skip', 'fixme', 'fail'].includes(callee.property.name))
 
   function visit(node) {
     if (!node || typeof node !== 'object') return
     if (
       node.type === 'CallExpression' &&
-      node.callee.type === 'Identifier' &&
-      node.callee.name === 'test'
+      registers(node.callee) &&
+      // test.skip() and test.fixme() with no title mark the running test, they register none.
+      (node.callee.type === 'Identifier' || node.arguments.length > 1)
     ) {
       const title = node.arguments[0]
 

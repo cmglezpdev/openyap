@@ -65,7 +65,7 @@ PY
 
 ## Gotchas
 
-- `set-update` installs a stand-in updater. This proves the window's controls and messages, not a release feed, download, dictation wait, or actual restart. The check of the real updater is `node scripts/verify-updater.mjs`.
+- `set-update` installs a stand-in updater. This proves the window's controls and messages, not a release feed, download, dictation wait, or actual restart. The check of the real updater is `node scripts/verify-updater.mjs <scratch folder> prepare|accept|reject`. Its header comment lists what each mode needs.
 - About keeps the accessible name `Check for updates` while checking. `$C wait --section About --role button --name "Checking for updates" --disabled --instance updates` failed because that name belongs to the sidebar control.
 - Keyboard Escape did not reliably dismiss the changelog on the first press. After reaching Update and restart by Tab, `$C press --key Escape --instance updates` returned focus to OpenYap updates but `$C wait --role dialog --count 0 --instance updates` timed out. The dialog was still visible in `updates/keyboard-escape.png` and its ARIA snapshot. A second Escape closed it. Do not claim first-Escape dismissal is proven.
 - The fixture version is deliberately fixed. Compare the installed-version line with About, not with the fixture's release number. A reload reads the stand-in's installed version `0.1.0`.

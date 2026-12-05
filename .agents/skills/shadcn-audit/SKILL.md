@@ -35,7 +35,7 @@ With `all`, audit every file from `git ls-files 'src/renderer/app/*.tsx' 'src/re
 node scripts/check-ui.mjs
 ```
 
-Report each line it prints as a finding, grouped by component (step 6). Its message names the kind and the fix. `scripts/check-ui.allow.json` lists the findings the user kept, and the script skips them. Reviewers do not report what the script reports.
+It checks every app window file, so keep only the lines for files in the audit's scope. Report each one as a finding, grouped by component (step 6). Its message names the kind and the fix. `scripts/check-ui.allow.json` lists the findings the user kept, and the script skips them. Reviewers do not report what the script reports.
 
 ## 3. Blocks
 

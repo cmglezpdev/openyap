@@ -6,7 +6,7 @@ Each file here is the recipe for one feature a user can reach. `C` is the driver
 
 - Start each recipe from a fresh `$C launch` with the flags its preconditions name, unless the recipe says otherwise.
 - Treat every command as literal. Keep quoted names and flags unchanged.
-- Prefer roles, labels, and test ids. Use `--css` only for `data-*` attributes, such as the pill and History rows, and for toasts (`[data-sonner-toast]`).
+- Prefer roles, labels, and test ids. Use `--css` when none of those reaches the element, and pick the most stable hook: a `data-*` attribute, an `aria-label`, or a class such as `.capsule`.
 
 ## Proof and skip reporting
 
