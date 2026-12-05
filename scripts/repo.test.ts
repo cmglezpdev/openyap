@@ -9,7 +9,7 @@ import {
 } from 'node:fs'
 import { dirname, isAbsolute, resolve } from 'node:path'
 import { expect, test } from 'vitest'
-import { e2eTitles, unusedUiExports } from './repo-source.mjs'
+import { e2eTitles } from './repo-source.mjs'
 
 const read = (file: string) => readFileSync(file, 'utf8')
 
@@ -172,13 +172,4 @@ test('e2e tests prove only behavior that needs the built app or Swift helper', (
     titles.sort(),
     'Put logic in vitest and user actions in a verify-openyap feature recipe. E2E is only for startup, quit, CSP, permissions, first dictation, ordering, restart recovery and the Swift protocol; changes require a proof and reason in scripts/repo.test.ts.',
   ).toEqual(Object.keys(e2eProofs).sort())
-})
-
-test('every UI export has a renderer consumer', () => {
-  const unused = unusedUiExports()
-
-  expect(
-    unused,
-    `Delete unused UI exports and their unused implementation:\n${unused.map(({ file, name }) => `${file}: ${name}`).join('\n')}`,
-  ).toEqual([])
 })

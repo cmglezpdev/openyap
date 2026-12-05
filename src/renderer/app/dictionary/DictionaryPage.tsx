@@ -1,9 +1,8 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useRef, useState, useSyncExternalStore } from 'react'
 import type { KeyboardEvent } from 'react'
 import { CornerDownLeftIcon, InfoIcon, PlusIcon, Trash2Icon, XIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import { requests } from '@shared/app-ipc'
-import { usePage } from '@/components/page'
 import { Alert, AlertAction, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -46,7 +45,6 @@ export function DictionaryPage() {
 
 function DictionaryBoard({ initial }: { initial: string[] }) {
   const { settings, save } = useSettings()
-  const { active, scroller } = usePage()
 
   const [queue] = useState(() =>
     dictionaryQueue({
@@ -80,7 +78,6 @@ function DictionaryBoard({ initial }: { initial: string[] }) {
   const [selected, setSelected] = useState<string[]>([])
   const anchor = useRef('')
   const input = useRef<HTMLInputElement>(null)
-  const root = useRef<HTMLDivElement>(null)
   const board = useRef<HTMLDivElement>(null)
   const nodes = useRef(new Map<string, HTMLDivElement>())
   const text = query.trim()
@@ -97,24 +94,6 @@ function DictionaryBoard({ initial }: { initial: string[] }) {
 
   const listRef = useFlip<HTMLDivElement>(JSON.stringify(shown))
   const selection = selected.filter((word) => words.includes(word))
-
-  useEffect(() => {
-    const container = scroller.current
-    const element = root.current
-
-    if (!container || !element || !active) return
-
-    const resize = () => {
-      element.style.height = `${Math.max(240, container.clientHeight - 28)}px`
-    }
-
-    const observer = new ResizeObserver(resize)
-
-    observer.observe(container)
-    resize()
-
-    return () => observer.disconnect()
-  }, [active, scroller])
 
   function focusWord(word: string | undefined) {
     if (!word) {
@@ -288,7 +267,7 @@ function DictionaryBoard({ initial }: { initial: string[] }) {
   }
 
   return (
-    <div ref={root} className="-mb-2 flex min-h-0 flex-col gap-3">
+    <div className="-mb-2 flex h-[max(240px,calc(100cqh-28px))] min-h-0 flex-col gap-3">
       {!settings?.models.cleanup && (
         <Alert role="status">
           <InfoIcon />

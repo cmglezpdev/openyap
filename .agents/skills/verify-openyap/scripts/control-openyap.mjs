@@ -353,7 +353,19 @@ async function daemon(name, options) {
         button: a.button ?? 'left',
       })
 
-      return {}
+      return a['observe-css']
+        ? commands.measure({
+            ...a,
+            css: a['observe-css'],
+            role: undefined,
+            name: undefined,
+            section: undefined,
+            group: undefined,
+            label: undefined,
+            testid: undefined,
+            text: undefined,
+          })
+        : {}
     },
     async hover(a) {
       await locate(await page(a.window), a).hover({ timeout: timeout(a), force: Boolean(a.force) })
@@ -406,6 +418,88 @@ async function daemon(name, options) {
         value: await locate(await page(a.window), a).getAttribute(a.attr, { timeout: timeout(a) }),
       }
     },
+    async media(a) {
+      if (!['reduce', 'no-preference'].includes(a.motion))
+        throw new Error('Use --motion reduce or no-preference')
+
+      await (await page(a.window)).emulateMedia({ reducedMotion: a.motion })
+
+      return { motion: a.motion }
+    },
+    async measure(a) {
+      const samples = Number(a.samples ?? 30)
+
+      if (!Number.isInteger(samples) || samples < 1 || samples > 120)
+        throw new Error('Use --samples between 1 and 120')
+
+      const frames = await locate(await page(a.window), a).evaluateAll(
+        async (elements, samples) => {
+          const frames = []
+          const started = performance.now()
+
+          for (let index = 0; index < samples; index++) {
+            frames.push({
+              ms: performance.now() - started,
+              elements: elements.map((element) => ({
+                connected: element.isConnected,
+                rect: element.getBoundingClientRect().toJSON(),
+                attributes: Object.fromEntries(
+                  [...element.attributes].map(({ name, value }) => [name, value]),
+                ),
+                transform: getComputedStyle(element).transform,
+                opacity: getComputedStyle(element).opacity,
+                animations: element.getAnimations().map((animation) => ({
+                  name:
+                    animation instanceof CSSAnimation
+                      ? animation.animationName
+                      : animation.constructor.name,
+                  state: animation.playState,
+                  currentTime: animation.currentTime,
+                  timing: animation.effect?.getTiming(),
+                  keyframes: animation.effect?.getKeyframes(),
+                })),
+              })),
+            })
+
+            if (index + 1 < samples) await new Promise((done) => setTimeout(done, 16))
+          }
+
+          return frames
+        },
+        samples,
+      )
+
+      if (a.path) {
+        await mkdir(dirname(out(a.path)), { recursive: true })
+        await writeFile(out(a.path), `${JSON.stringify(frames, null, 2)}\n`)
+      }
+
+      return { frames, path: a.path ? out(a.path) : null }
+    },
+    async style(a) {
+      if (!a.prop) throw new Error('Give --prop <CSS property>')
+
+      return {
+        values: await locate(await page(a.window), a).evaluateAll(
+          (elements, property) =>
+            elements.map((element) => getComputedStyle(element).getPropertyValue(property)),
+          a.prop,
+        ),
+      }
+    },
+    async rect(a) {
+      return {
+        rects: await locate(await page(a.window), a).evaluateAll((elements) =>
+          elements.map((element) => ({
+            ...element.getBoundingClientRect().toJSON(),
+            clientHeight: element.clientHeight,
+            scrollTop: element.scrollTop,
+            scrollHeight: element.scrollHeight,
+            viewport: { width: innerWidth, height: innerHeight },
+          })),
+        ),
+      }
+    },
     async count(a) {
       return { count: await locate(await page(a.window), a).count() }
     },
@@ -435,6 +529,22 @@ async function daemon(name, options) {
 
         await expect(target).toHaveAttribute(attribute, rest.join('='), options)
         checked.push(`attr ${attribute}`)
+      }
+      if (a['style-is'] !== undefined) {
+        const [property, ...rest] = a['style-is'].split('=')
+
+        await expect
+          .poll(
+            () =>
+              target.evaluate(
+                (element, property) => getComputedStyle(element).getPropertyValue(property),
+                property,
+              ),
+            options,
+          )
+          .toBe(rest.join('='))
+
+        checked.push(`style ${property}`)
       }
       if (a.enabled) {
         await expect(target).toBeEnabled(options)
@@ -1111,7 +1221,7 @@ const usage = `control-openyap <command> [--instance default] [flags]
   Pass the same --instance to every command of a run. Two instances can run at once.
 
   launch   [--visible] [--accessibility granted|denied] [--microphone not-determined|granted|denied|restricted]
-           [--provider-delay ms] [--raw-text t] [--final-text t] [--transcription-error msg] [--cleanup-error msg]
+           [--provider-delay ms] [--model-count 2-1000] [--raw-text t] [--final-text t] [--transcription-error msg] [--cleanup-error msg]
            --visible shows the windows and lets them take focus. Permissions default to granted.
            The fake provider returns "hello open yap" and "Hello OpenYap." by default. An error flag makes
            that call fail with HTTP 400. --provider-delay delays every provider POST.
@@ -1125,13 +1235,18 @@ const usage = `control-openyap <command> [--instance default] [flags]
                 then one of --role <role> [--name <name>] | --label <label> | --testid <id> | --text <text> | --css <selector>
                 --name and --text match exactly unless you add --loose. --label always matches exactly.
                 --timeout ms (default 10000) applies to every command that waits for an element.
-  click | hover   [--force]   click also takes [--button left|right]
+  click | hover   [--force]   click also takes [--button left|right] [--observe-css selector --samples n --path file.json]
+                  --observe-css clicks, then samples the matching elements as measure does
   scroll          --dx px --dy px   wheel at the pointer in the selected window
   fill            --value <text>
   select          --value <option value> | --option-label <label>
   press | keydown | keyup   --key <Playwright key>, sent to --window
   text | count | value | attr --attr <name>
-  wait            [--state visible|hidden] [--count n] [--has-text t] [--text-is t] [--value-is t] [--attr-is name=value] [--enabled] [--disabled] [--in-viewport] [--timeout ms]
+  measure [target] [--samples n --path file.json]   sample read-only geometry and animations every 16 ms;
+                  connected: false in a frame proves the element unmounted
+  media --motion reduce|no-preference   emulate the system reduced-motion preference
+  style --prop <CSS property> | rect   read computed styles, or bounds, scroll sizes and viewport, of every match
+  wait            [--state visible|hidden] [--count n] [--has-text t] [--text-is t] [--value-is t] [--attr-is name=value] [--style-is property=value] [--enabled] [--disabled] [--in-viewport] [--timeout ms]
                   --in-viewport passes at 99% inside the window, so a smooth scroll has ended. Wait instead of sleeping
   wait-audio      the pill recorder has an audible fake-microphone signal
   drag            --dx <px> --dy <px>   drag the pill capsule
@@ -1205,6 +1320,19 @@ async function launch(name, args) {
       : '')
 
   const provider = {}
+
+  if (args['model-count']) {
+    const count = Number(args['model-count'])
+
+    if (!Number.isInteger(count) || count < 2 || count > 1000)
+      throw new Error('Use --model-count between 2 and 1000')
+
+    provider.models = [
+      { id: 'whisper-1' },
+      { id: 'cleanup-model', name: 'Cleanup' },
+      ...Array.from({ length: count - 2 }, (_, index) => ({ id: `whisper-fixture-${index}` })),
+    ]
+  }
 
   if (args['provider-delay']) provider.delay = Number(args['provider-delay'])
 

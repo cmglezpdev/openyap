@@ -13,13 +13,17 @@ function CollapsibleTrigger({ ...props }: CollapsiblePrimitive.Trigger.Props) {
 
 function CollapsibleContent({
   className,
+  animateOnMount = false,
   ...props
-}: CollapsiblePrimitive.Panel.Props) {
+}: CollapsiblePrimitive.Panel.Props & { animateOnMount?: boolean }) {
   return (
     <CollapsiblePrimitive.Panel
       data-slot="collapsible-content"
       className={cn(
-        "h-(--collapsible-panel-height) transition-[height,opacity] duration-300 ease-smooth data-ending-style:h-0 data-ending-style:overflow-clip data-ending-style:opacity-0 data-starting-style:h-0 data-starting-style:overflow-clip data-starting-style:opacity-0",
+        "transition-[height,opacity] duration-300 ease-smooth data-ending-style:h-0 data-ending-style:overflow-clip data-ending-style:opacity-0 data-starting-style:h-0 data-starting-style:overflow-clip data-starting-style:opacity-0",
+        animateOnMount
+          ? "h-auto [interpolate-size:allow-keywords] starting:h-0 starting:overflow-clip starting:opacity-0"
+          : "h-(--collapsible-panel-height)",
         className
       )}
       {...props}

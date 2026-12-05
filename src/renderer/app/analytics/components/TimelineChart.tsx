@@ -1,4 +1,4 @@
-import { memo, useCallback, useMemo, useRef, useState } from 'react'
+import { createContext, memo, use, useCallback, useMemo, useRef, useState } from 'react'
 import type { KeyboardEvent, PointerEvent } from 'react'
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from 'recharts'
 import type { BarShapeProps, XAxisTickContentProps } from 'recharts'
@@ -14,6 +14,14 @@ const plotHeight = 180
 const labelHeight = 22
 // The width of one character of an 11 px label.
 const character = 6.3
+
+// The hovered bar reaches the bars through context. A prop would re-render Bars with a new
+// shape, and recharts would then remount every bar and leave the tooltip on a detached one.
+const ActiveBar = createContext(-1)
+
+function TimelineBar(props: BarShapeProps & { count: number }) {
+  return <ChartBar {...props} active={props.index === use(ActiveBar)} />
+}
 
 type Props = {
   buckets: TimelineBucket[]
@@ -46,8 +54,7 @@ const Bars = memo(function Bars({
   width,
   axisWidth,
   ticks,
-  active,
-}: Omit<Props, 'onPick'> & { width: number; axisWidth: number; ticks: number[]; active: number }) {
+}: Omit<Props, 'onPick'> & { width: number; axisWidth: number; ticks: number[] }) {
   const { axis } = metricFormat[metric]
   const plot = width - axisWidth
   const byKey = new Map(buckets.map((bucket) => [bucket.key, bucket]))
@@ -110,9 +117,7 @@ const Bars = memo(function Bars({
         dataKey="value"
         maxBarSize={22}
         isAnimationActive={false}
-        shape={(props: BarShapeProps) => (
-          <ChartBar {...props} count={buckets.length} active={props.index === active} />
-        )}
+        shape={(props: BarShapeProps) => <TimelineBar {...props} count={buckets.length} />}
       />
     </BarChart>
   )
@@ -210,16 +215,17 @@ export const TimelineChart = memo(function TimelineChart({ buckets, metric, unit
     >
       {(width) => (
         <>
-          <Bars
-            key={`${unit} ${buckets.length} ${buckets[0]?.key ?? ''}`}
-            buckets={buckets}
-            metric={metric}
-            unit={unit}
-            width={width}
-            axisWidth={axisWidth}
-            ticks={ticks}
-            active={active}
-          />
+          <ActiveBar value={active}>
+            <Bars
+              key={`${unit} ${buckets.length} ${buckets[0]?.key ?? ''}`}
+              buckets={buckets}
+              metric={metric}
+              unit={unit}
+              width={width}
+              axisWidth={axisWidth}
+              ticks={ticks}
+            />
+          </ActiveBar>
           <ChartTip anchor={anchor} content={content} onClose={() => point(-1)} />
           <span className="sr-only" aria-live="polite">
             {content && `${content.label}, ${content.value}`}

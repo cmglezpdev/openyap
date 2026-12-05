@@ -1,4 +1,4 @@
-import { useRef, type ReactNode } from 'react'
+import { useRef, type CSSProperties, type ReactNode } from 'react'
 import { cn } from 'cn'
 import type { Settings } from '@shared/settings'
 import { CheckIcon } from 'lucide-react'
@@ -154,6 +154,45 @@ export function SoundWaves({ selected, children }: { selected: boolean; children
       )}
     >
       {children}
+    </span>
+  )
+}
+
+export function SoundWave({
+  peaks,
+  duration,
+  playing,
+}: {
+  peaks: readonly number[]
+  duration: number
+  playing: boolean
+}) {
+  const style: CSSProperties & { '--wave-duration': string } = {
+    '--wave-duration': `${duration}ms`,
+  }
+
+  return (
+    <span
+      aria-hidden="true"
+      data-playing={playing ? '' : undefined}
+      className="group/wave inline-flex h-5 items-center gap-0.5"
+      style={style}
+    >
+      {peaks.map((peak, index) => {
+        const style: CSSProperties & { '--wave-delay': string } = {
+          height: `${Math.max(10, peak * 100)}%`,
+          opacity: peak ? 1 : 0.35,
+          '--wave-delay': `${index * 4}ms`,
+        }
+
+        return (
+          <i
+            key={index}
+            className="w-0.5 rounded-full bg-current group-data-[playing]/wave:animate-[sound-wave_var(--wave-duration)_linear_var(--wave-delay)]"
+            style={style}
+          />
+        )
+      })}
     </span>
   )
 }
