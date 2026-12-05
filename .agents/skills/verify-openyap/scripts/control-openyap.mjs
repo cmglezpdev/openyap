@@ -242,6 +242,35 @@ async function daemon(name, options) {
   const timeout = (a) => Number(a.timeout ?? 10_000)
 
   const commands = {
+    async 'app-menu'(a) {
+      return app.evaluate(({ Menu }, id) => {
+        const menu = Menu.getApplicationMenu()
+
+        if (!menu) throw new Error('Application menu is missing')
+
+        const items = menu.items.map((item) => ({
+          label: item.label,
+          role: item.role,
+          submenu: item.submenu?.items.map((child) => ({
+            type: child.type,
+            id: child.id,
+            label: child.label,
+            role: child.role,
+            enabled: child.enabled,
+          })),
+        }))
+
+        if (id) {
+          const item = menu.getMenuItemById(id)
+
+          if (!item || !item.enabled) throw new Error(`Unavailable application menu item: ${id}`)
+
+          item.click()
+        }
+
+        return { items, clicked: id ?? null }
+      }, a.id)
+    },
     async tray(a) {
       return app.evaluate(({ Menu }, id) => {
         const menu = Reflect.get(globalThis, 'verifyTrayMenu')
@@ -1264,8 +1293,9 @@ const usage = `control-openyap <command> [--instance default] [flags]
   grep-data       --text t   user-data files that contain the byte string
   windows         title, visibility, focus and bounds of each window
   clipboard       [--equals t]   length and SHA-256 of the system clipboard text, never the text itself. ok stays true when equals is false
-  tray            [--id toggle|analytics|history|settings|open|hide|quit]   read or click the captured tray menu. Start and cancel a pill
-                  recording first so the driver captures a menu. The menu has hide while the main window is visible, open while it is hidden
+  app-menu        [--id about]   read the application menu or click About OpenYap
+  tray            [--id toggle|analytics|history|settings|about|quit]   read or click the captured tray menu. Start and cancel a pill
+                  recording first so the driver captures a menu. About OpenYap opens the About page
   snapshot        [target] [--path file]   ARIA snapshot
   screenshot      --path file [--full-page]
                   Every --path is relative to the run's artifact folder
