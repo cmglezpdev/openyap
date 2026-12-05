@@ -1,9 +1,10 @@
 import { app } from 'electron'
 import type { BrowserWindow } from 'electron'
+import { env } from '@main/env'
 
 // Test runs set OPENYAP_BACKGROUND=1 so the app never takes focus, shows no Dock icon,
 // and draws nothing on the desktop of the person using this Mac.
-export const background = process.env.OPENYAP_BACKGROUND === '1'
+export const background = env.OPENYAP_BACKGROUND === '1'
 
 export function showWindow(window: BrowserWindow): void {
   if (background) {

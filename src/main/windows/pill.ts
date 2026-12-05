@@ -1,6 +1,7 @@
 import { join } from 'node:path'
 import { BrowserWindow, screen } from 'electron'
 import type { Settings } from '@shared/settings'
+import { env } from '@main/env'
 import { background, showOverlay } from './background'
 import { pillBoundsFromAnchor, pillPosition, pillSize, sizeStep } from './position'
 import { sizeTransitionMs } from '@shared/pill'
@@ -65,11 +66,10 @@ export function setPillHidden(pill: BrowserWindow, hidden: boolean): void {
 }
 
 export function loadPill(pill: BrowserWindow): void {
-  if (!process.env.ELECTRON_RENDERER_URL) {
-    void pill.loadFile(join(__dirname, '../renderer/pill/index.html'))
-  } else {
-    void pill.loadURL(`${process.env.ELECTRON_RENDERER_URL}/pill/index.html`)
-  }
+  const devServer = env.ELECTRON_RENDERER_URL
+
+  if (devServer) void pill.loadURL(`${devServer}/pill/index.html`)
+  else void pill.loadFile(join(__dirname, '../renderer/pill/index.html'))
 }
 
 type Size = { width: number; height: number }
