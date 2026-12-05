@@ -1,6 +1,5 @@
 packages:
   - '.'
-  - 'site'
 allowBuilds:
   electron: true
   electron-winstaller: false

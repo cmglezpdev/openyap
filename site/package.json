@@ -2,6 +2,7 @@
   "name": "@openyap/site",
   "private": true,
   "type": "module",
+  "packageManager": "pnpm@12.25.1",
   "scripts": {
     "dev": "astro dev",
     "build": "astro build",

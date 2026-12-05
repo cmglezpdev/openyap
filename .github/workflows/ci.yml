@@ -101,11 +101,14 @@ jobs:
           node-version-file: .node-version
       - uses: pnpm/action-setup@v6.1.1
       - run: pnpm install --frozen-lockfile
+      # site/ is its own pnpm project with its own lockfile, so its dependency changes stay
+      # under site/ and release-please's exclude-paths keeps them out of app releases.
+      - run: pnpm --dir site install --frozen-lockfile
       - run: pnpm exec oxlint site
       - run: pnpm exec prettier --check site
       - run: pnpm exec vitest run site
-      - run: pnpm --filter @openyap/site check
-      - run: pnpm --filter @openyap/site build
+      - run: pnpm --dir site check
+      - run: pnpm --dir site build
 
   e2e:
     needs: changes
