@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.2](https://github.com/cmglezpdev/openyap/compare/v0.3.1...v0.3.2) (2026-12-05)
+
+
+### Code Refactoring
+
+* **main:** read environment variables from one typed module ([#67](https://github.com/cmglezpdev/openyap/issues/67)) ([2197dd8](https://github.com/cmglezpdev/openyap/commit/2197dd88b410cda4739fce7d1d5021e7ae19f788))
+
 ## [0.3.1](https://github.com/cmglezpdev/openyap/compare/v0.3.0...v0.3.1) (2026-12-05)
 
 
