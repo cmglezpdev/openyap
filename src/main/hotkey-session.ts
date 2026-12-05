@@ -16,7 +16,7 @@ export function createHotkeySession(deps: {
   let hold: Hold = { kind: 'idle' }
 
   return {
-    handle(event: HotkeyEvent): void {
+    handle(event: HotkeyEvent & { action: 'toggle' | 'hold' | 'cancel' }): void {
       if (event.action === 'toggle') {
         if (event.phase === 'down') deps.toggle()
 

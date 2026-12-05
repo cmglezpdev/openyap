@@ -3,6 +3,7 @@ import { app, autoUpdater, BrowserWindow } from 'electron'
 import { APP_NAME } from '@shared/app'
 import type { AppEventPayload } from '@shared/app-ipc'
 import { sendApp } from '@main/app-ipc'
+import { env } from '@main/env'
 import { background, showWindow } from './background'
 import type { SettingsStore } from '@main/storage/settings'
 import { mainWindowChrome } from './main-chrome'
@@ -154,7 +155,7 @@ export function createMainWindow(
     created.once('ready-to-show', () => {
       ready = true
 
-      if (process.env.OPENYAP_PERF === '1') {
+      if (env.OPENYAP_PERF === '1') {
         process.stdout.write(`OPENYAP_READY_TO_SHOW ${Date.now()}\n`, () => app.quit())
 
         return
@@ -172,10 +173,10 @@ export function createMainWindow(
       created.destroy()
     }
 
-    if (!app.isPackaged && process.env.ELECTRON_RENDERER_URL) {
-      void created
-        .loadURL(`${process.env.ELECTRON_RENDERER_URL}/app/index.html${page ? `#${page}` : ''}`)
-        .catch(loadFailed)
+    const devServer = env.ELECTRON_RENDERER_URL
+
+    if (devServer) {
+      void created.loadURL(`${devServer}/app/index.html${page ? `#${page}` : ''}`).catch(loadFailed)
     } else
       void created
         .loadFile(join(__dirname, '../renderer/app/index.html'), { hash: page })

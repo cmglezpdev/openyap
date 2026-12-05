@@ -23,6 +23,7 @@ import { createApplicationMenu } from './windows/application-menu'
 import { createUpdater } from './updater'
 import { createLoginItem } from './login-item'
 import { createTelemetry } from './telemetry'
+import { posthogKey } from './env'
 
 app.dock?.hide()
 
@@ -42,7 +43,6 @@ void app.whenReady().then(async () => {
   const history = createHistory(database)
   const usage = createUsage(database)
 
-  const posthogKey = import.meta.env.MAIN_VITE_POSTHOG_KEY ?? ''
   const sendsUsage = app.isPackaged && posthogKey !== ''
 
   const telemetry = createTelemetry({

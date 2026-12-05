@@ -213,6 +213,7 @@ test('no IPC channel returns a stored key', async () => {
     const broadcasts: unknown[] = []
 
     const controller = createCaptureController({
+      pasteLast: async () => {},
       dictation,
       settings,
       saveAudio: async () => 'failed.webm',
@@ -481,21 +482,25 @@ test('saving hotkeys stores them, rejects a conflict with its message, and suspe
     const option: Shortcut = { kind: 'chord', keyCode: 40, modifiers: ['option'] }
 
     const saved = await handlers.saveHotkeys({
-      hotkeys: { toggle: option, hold: null, cancel: null },
+      hotkeys: { pasteLast: null, toggle: option, hold: null, cancel: null },
     })
 
-    expect(saved.hotkeys).toEqual({ toggle: option, hold: null, cancel: null })
+    expect(saved.hotkeys).toEqual({ toggle: option, hold: null, cancel: null, pasteLast: null })
     expect(settings.get().hotkeys).toEqual(saved.hotkeys)
 
     expect(
       await handleAppRequest(handlers, 'saveHotkeys', {
-        hotkeys: { toggle: option, hold: option },
+        hotkeys: { pasteLast: null, toggle: option, hold: option },
       }),
     ).toEqual({ ok: false, error: 'Toggle and Hold cannot use the same shortcut.' })
 
     expect(
       await handleAppRequest(handlers, 'saveHotkeys', {
-        hotkeys: { toggle: { kind: 'chord', keyCode: 40, modifiers: [] }, hold: null },
+        hotkeys: {
+          pasteLast: null,
+          toggle: { kind: 'chord', keyCode: 40, modifiers: [] },
+          hold: null,
+        },
       }),
     ).toMatchObject({ ok: false })
 

@@ -18,7 +18,17 @@ export function createDeliverer<Item>({
   platform: Pick<Platform, 'paste' | 'settle'>
   clipboard: Clipboard<Item>
 }): Deliverer {
-  return async ({ finalText }) => {
+  let pending: Promise<unknown> = Promise.resolve()
+
+  return (input) => {
+    const next = pending.catch(() => {}).then(() => paste(input))
+
+    pending = next
+
+    return next
+  }
+
+  async function paste({ finalText }: Parameters<Deliverer>[0]) {
     // An unread dictation is served on demand, so reading the clipboard here would mark it read. Let its target take it first.
     await platform.settle()
 

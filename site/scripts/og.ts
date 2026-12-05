@@ -1,6 +1,6 @@
 // Renders the images that links and home screens show: public/og.png, the headline over the
 // Analytics screen of the page's app film, and public/apple-touch-icon.png, the app icon.
-// Run `pnpm --filter @openyap/site og` on a Mac after a build: both use the Mac system font.
+// Run `pnpm --dir site og` on a Mac after a build: both use the Mac system font.
 import { chromium } from '@playwright/test'
 import { readFile, writeFile } from 'node:fs/promises'
 import { createServer } from 'node:http'

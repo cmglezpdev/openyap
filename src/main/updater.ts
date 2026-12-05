@@ -2,9 +2,9 @@ import { accessSync, constants } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { app, autoUpdater as nativeUpdater } from 'electron'
 import { autoUpdater } from 'electron-updater'
-import { z } from 'zod'
 import type { UpdateState } from '@shared/update'
 import type { Dictation } from './dictation/dictation'
+import { env } from './env'
 import {
   noPublishedRelease,
   parseReleaseNotes,
@@ -12,15 +12,6 @@ import {
   updateTransition,
 } from './update-reducer'
 import type { UpdateEvent } from './update-reducer'
-
-const updateFeedSchema = z.url({ protocol: /^https?$/ }).refine((value) => {
-  const url = URL.parse(value)
-
-  return (
-    url !== null &&
-    (url.protocol === 'https:' || ['127.0.0.1', '[::1]', 'localhost'].includes(url.hostname))
-  )
-})
 
 export type Updater = {
   getState(): UpdateState
@@ -99,18 +90,10 @@ export function createUpdater({
       lastCheck = Date.now()
 
       try {
-        if (process.env.OPENYAP_UPDATE_FEED) {
-          const feed = updateFeedSchema.safeParse(process.env.OPENYAP_UPDATE_FEED)
+        // A bad override throws here, so a test build never falls back to the real release feed.
+        const feed = env.OPENYAP_UPDATE_FEED
 
-          // A test build must never fall back to the real release feed.
-          if (!feed.success) {
-            failed(new Error('OPENYAP_UPDATE_FEED must be https, or http on localhost.'))
-
-            return
-          }
-
-          autoUpdater.setFeedURL({ provider: 'generic', url: feed.data })
-        }
+        if (feed) autoUpdater.setFeedURL({ provider: 'generic', url: feed })
 
         // The generic feed reads releases/latest/download, so update checks never call the GitHub API.
         void autoUpdater.checkForUpdates().catch(failed)

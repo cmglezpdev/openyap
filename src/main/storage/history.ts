@@ -197,6 +197,18 @@ export function createHistory(db: DatabaseSync) {
         total,
       }
     },
+    latestText(): { sessionId: SessionId; finalText: string } | null {
+      const row = db
+        .prepare(
+          `SELECT id AS sessionId, final_text AS finalText FROM history
+        WHERE ${visible} AND final_text IS NOT NULL
+        AND (state IN ('delivered', 'recovered') OR (state = 'failed' AND failed_step = 'delivering'))
+        ORDER BY started_at DESC, rowid DESC LIMIT 1`,
+        )
+        .get()
+
+      return row ? z.object({ sessionId, finalText: z.string() }).parse(row) : null
+    },
     apps(): DictatedApp[] {
       return this.filters().apps.map(({ bundleId, appName }) => ({ bundleId, appName }))
     },

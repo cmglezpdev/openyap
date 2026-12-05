@@ -2,6 +2,7 @@
   "name": "@openyap/site",
   "private": true,
   "type": "module",
+  "packageManager": "pnpm@12.25.1",
   "scripts": {
     "dev": "astro dev",
     "build": "astro build",
@@ -13,6 +14,7 @@
   "dependencies": {
     "@astrojs/check": "0.9.12",
     "@tailwindcss/vite": "4.3.5",
+    "@vercel/analytics": "2.0.1",
     "astro": "7.4.14",
     "tailwindcss": "4.3.5",
     "zod": "4.3.6"
