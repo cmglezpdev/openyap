@@ -86,7 +86,8 @@ export function BoardChip({
   const [menu, setMenu] = useState<'closed' | 'open' | 'closing'>('closed')
 
   const { setNodeRef, listeners, attributes, isDragging } = useDraggable({
-    id: word,
+    id: `word:${word}`,
+    data: { type: 'word', word },
     disabled: editing || menu !== 'closed',
   })
 

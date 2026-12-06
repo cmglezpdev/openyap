@@ -34,7 +34,7 @@ Each feature file starts with an H1 title and one paragraph on the user-visible 
 - [Setup checklist](./onboarding.md) covers the intro, live permissions, required provider setup, a first dictation, and the banner after a revoke.
 - [Pill states and position](./pill.md) covers the disabled pill, setup and error notices, a long error, hiding while idle, and dragging the pill.
 - [History](./history.md) covers failed dictation retry, redo, copy, expand, live updates, and audio retention.
-- [Dictionary](./dictionary.md) covers add, duplicate rejection, immediate save, and remove.
+- [Dictionary](./dictionary.md) covers words, section creation and deletion, word moves, and persistent section reordering.
 - [Prompt and test](./prompt.md) covers draft retention, save, reset, prompt tests and the test dictation.
 - [Projects](./projects.md) covers title templates, validation, edits, and removals.
 - [Tray](./tray.md) covers menu status, dictation toggle, page navigation, and reopening the main window.

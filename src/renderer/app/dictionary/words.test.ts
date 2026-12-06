@@ -3,6 +3,7 @@ import { dictionaryWords } from '@shared/settings'
 import type { DictionarySection } from '@shared/settings'
 import {
   addWords,
+  moveSection,
   moveSectionToGeneral,
   moveWords,
   parseWords,
@@ -135,6 +136,30 @@ describe('dictionary words', () => {
     ])
 
     expect(sections).toEqual(grouped())
+  })
+
+  it('reorders sections, including General, without changing their words or other sections', () => {
+    const sections = [...grouped(), { id: 'notes', name: 'Notes', words: ['First', 'Second'] }]
+
+    const moved = moveSection(sections, 'work', 0)
+
+    expect(moved.map((section) => section.id)).toEqual(['work', 'general', 'notes'])
+    expect(moved[0]).toBe(sections[1])
+    expect(moved[1]).toBe(sections[0])
+    expect(moved[2]).toBe(sections[2])
+    expect(moveSection(sections, 'general', 2)).toEqual([sections[1], sections[2], sections[0]])
+    expect(sections.map((section) => section.id)).toEqual(['general', 'work', 'notes'])
+  })
+
+  it('clamps section moves and leaves unknown ids or unchanged indexes alone', () => {
+    const sections = grouped()
+
+    expect(moveSection(sections, 'work', -10)).toEqual([sections[1], sections[0]])
+    expect(moveSection(sections, 'general', 10)).toEqual([sections[1], sections[0]])
+    expect(moveSection(sections, 'work', 1)).toEqual(sections)
+    expect(moveSection(sections, 'work', 10)).toEqual(sections)
+    expect(moveSection(sections, 'missing', 0)).toEqual(sections)
+    expect(moveSection([], 'missing', 0)).toEqual([])
   })
 
   it('moves words from two sections in their current order and leaves destination words in place', () => {
