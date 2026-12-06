@@ -1,16 +1,11 @@
-import { dictionaryWords, generalSectionId } from '@shared/settings'
-import type { DictionarySection } from '@shared/settings'
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useRef, useState, useSyncExternalStore } from 'react'
 import type { KeyboardEvent } from 'react'
-import { SearchIcon, InfoIcon, PlusIcon, Trash2Icon, XIcon } from 'lucide-react'
+import { CornerDownLeftIcon, InfoIcon, PlusIcon, Trash2Icon, XIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import { requests } from '@shared/app-ipc'
 import { Alert, AlertAction, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
-import { Kbd } from '@/components/ui/kbd'
-import { Collapsible, CollapsibleContent } from '@/components/ui/collapsible'
-import { SectionAddWord } from './SectionAddWord'
 import {
   Empty,
   EmptyContent,
@@ -24,32 +19,21 @@ import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { CountUp } from '@/components/motion'
 import { useFlip } from '@/lib/motion'
 import { useSettings } from '@/settings/settings-context'
-import { SectionHeader, SectionNameEditor } from './SectionHeader'
-import {
-  AlertDialog,
-  AlertDialogContent,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogCancel,
-  AlertDialogAction,
-} from '@/components/ui/alert-dialog'
 import { BoardChip } from './BoardChip'
 import { dictionaryQueue } from './save-queue'
 import {
   addWords,
+  fold,
+  isList,
+  plain,
   renameWord,
-  sortSections,
+  sortWords,
   wordProblem,
-  removeWords,
-  restoreSection,
-  restoreWords,
+  WORD_LIMIT,
 } from './words'
 import type { Order } from './words'
 
 const preference = 'openyap.dictionary.order'
-const foldedPreference = 'openyap.dictionary.folded'
 
 export function DictionaryPage() {
   const context = useSettings()
@@ -59,7 +43,7 @@ export function DictionaryPage() {
   return <DictionaryBoard initial={context.settings.dictionary} />
 }
 
-function DictionaryBoard({ initial }: { initial: DictionarySection[] }) {
+function DictionaryBoard({ initial }: { initial: string[] }) {
   const { settings, save } = useSettings()
 
   const [queue] = useState(() =>
@@ -82,72 +66,34 @@ function DictionaryBoard({ initial }: { initial: DictionarySection[] }) {
     }),
   )
 
-  const sections = useSyncExternalStore(queue.subscribe, queue.getSnapshot)
-  const words = dictionaryWords(sections)
-  const [creating, setCreating] = useState(false)
-  const [deleting, setDeleting] = useState<DictionarySection | null>(null)
+  const words = useSyncExternalStore(queue.subscribe, queue.getSnapshot)
   const [query, setQuery] = useState('')
+  const [error, setError] = useState('')
 
-  const [order, setOrder] = useState<Order>(() => {
-    try {
-      return localStorage.getItem(preference) === 'az' ? 'az' : 'new'
-    } catch {
-      return 'new'
-    }
-  })
-
-  const [folded, setFolded] = useState<string[]>(() => {
-    try {
-      const stored: unknown = JSON.parse(localStorage.getItem(foldedPreference) ?? '[]')
-
-      return Array.isArray(stored) && stored.every((id): id is string => typeof id === 'string')
-        ? stored
-        : []
-    } catch {
-      return []
-    }
-  })
+  const [order, setOrder] = useState<Order>(() =>
+    localStorage.getItem(preference) === 'az' ? 'az' : 'new',
+  )
 
   const focused = useRef('')
   const [selected, setSelected] = useState<string[]>([])
   const anchor = useRef('')
   const input = useRef<HTMLInputElement>(null)
   const board = useRef<HTMLDivElement>(null)
-  const background = useRef<HTMLDivElement>(null)
   const nodes = useRef(new Map<string, HTMLDivElement>())
-  const needle = query.trim()
-  const shownSections = sortSections(sections, order, needle)
-  const isFolded = (id: string) => !needle && folded.includes(id)
-  const shown = dictionaryWords(shownSections.filter((section) => !isFolded(section.id)))
-  const noMatch = !!needle && !shownSections.length
+  const text = query.trim()
+  const needle = isList(text) ? '' : text
+  const shown = sortWords(words, order, needle)
+  const hits = words.filter((word) => plain(word).includes(plain(needle)))
+  const noMatch = !!words.length && !!needle && !hits.length
+  const duplicate = words.find((word) => fold(word) === fold(text))
+
+  const hint =
+    error ||
+    (text && !isList(text) && wordProblem(text)) ||
+    (duplicate ? `Already here as ${duplicate}` : '')
+
   const listRef = useFlip<HTMLDivElement>(JSON.stringify(shown))
-  const selection = selected.filter((word) => shown.includes(word))
-
-  useEffect(() => {
-    function find(event: globalThis.KeyboardEvent) {
-      if (input.current?.closest('[hidden]')) return
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'f') {
-        event.preventDefault()
-        input.current?.focus()
-      }
-    }
-
-    window.addEventListener('keydown', find)
-
-    return () => window.removeEventListener('keydown', find)
-  }, [])
-
-  function setOpen(id: string, open: boolean) {
-    const next = open ? folded.filter((item) => item !== id) : [...folded, id]
-
-    setFolded(next)
-
-    try {
-      localStorage.setItem(foldedPreference, JSON.stringify(next))
-    } catch {
-      // Keep folding usable when browser storage is unavailable.
-    }
-  }
+  const selection = selected.filter((word) => words.includes(word))
 
   function focusWord(word: string | undefined) {
     if (!word) {
@@ -169,29 +115,32 @@ function DictionaryBoard({ initial }: { initial: DictionarySection[] }) {
     else requestAnimationFrame(focus)
   }
 
-  function add(text: string, sectionId: string) {
-    const result = addWords(queue.getSnapshot(), text, sectionId)
+  function add(textToAdd = query) {
+    const result = addWords(queue.getSnapshot(), textToAdd)
 
-    if (!result.added.length) return result.message
+    if (!result.added.length) {
+      setError(result.message)
 
-    queue.change((latest) => addWords(latest, text, sectionId).words)
+      return
+    }
+
+    queue.change((latest) => addWords(latest, textToAdd).words)
+    setQuery('')
+    setError('')
     toast.success(result.message)
-
-    return ''
+    board.current?.scrollTo({ top: 0 })
   }
 
   function remove(gone: string[]) {
     const previous = queue.getSnapshot()
 
-    const positions = previous.flatMap((section) =>
-      section.words.flatMap((word, index) =>
-        gone.includes(word) ? [{ sectionId: section.id, word, index }] : [],
-      ),
+    const positions = previous.flatMap((word, index) =>
+      gone.includes(word) ? [{ word, index }] : [],
     )
 
     if (!positions.length) return
 
-    queue.change((latest) => removeWords(latest, gone))
+    queue.change((latest) => latest.filter((word) => !gone.includes(word)))
     setSelected([])
 
     toast(
@@ -202,7 +151,16 @@ function DictionaryBoard({ initial }: { initial: DictionarySection[] }) {
         icon: <Trash2Icon className="size-4" />,
         action: {
           label: 'Undo',
-          onClick: () => queue.change((latest) => restoreWords(latest, positions)),
+          onClick: () =>
+            queue.change((latest) => {
+              const next = [...latest]
+
+              for (const { word, index } of positions)
+                if (next.length < WORD_LIMIT && !next.some((item) => fold(item) === fold(word)))
+                  next.splice(Math.min(index, next.length), 0, word)
+
+              return next
+            }),
         },
       },
     )
@@ -223,38 +181,6 @@ function DictionaryBoard({ initial }: { initial: DictionarySection[] }) {
     }
 
     return ''
-  }
-
-  function saveSection(id: string, name: string, create = false) {
-    const change = (latest: readonly DictionarySection[]) =>
-      create
-        ? [...latest, { id, name, words: [] }]
-        : latest.map((section) => (section.id === id ? { ...section, name } : section))
-
-    const result = requests.saveDictionary.input.safeParse({
-      dictionary: change(queue.getSnapshot()),
-    })
-
-    if (!result.success) return result.error.issues[0]?.message ?? 'Invalid section'
-
-    queue.change(change)
-    setCreating(false)
-
-    return ''
-  }
-
-  function deleteSection(section: DictionarySection) {
-    const index = queue.getSnapshot().findIndex((item) => item.id === section.id)
-
-    queue.change((latest) => latest.filter((item) => item.id !== section.id))
-    setDeleting(null)
-
-    toast(`Deleted ${section.name}`, {
-      action: {
-        label: 'Undo',
-        onClick: () => queue.change((latest) => restoreSection(latest, section, index)),
-      },
-    })
   }
 
   function toggle(word: string) {
@@ -283,8 +209,6 @@ function DictionaryBoard({ initial }: { initial: DictionarySection[] }) {
     let best: { word: string; score: number } | undefined
 
     for (const [other, element] of nodes.current) {
-      if (!shown.includes(other)) continue
-
       const target = element.getBoundingClientRect()
       const distance = (target.top - box.top) * step
 
@@ -365,174 +289,140 @@ function DictionaryBoard({ initial }: { initial: DictionarySection[] }) {
       )}
       <Card size="flush" className="min-h-0 flex-1">
         <div className="z-2 shrink-0 border-b">
-          <InputGroup variant="board">
-            <InputGroupAddon>
-              <SearchIcon />
-            </InputGroupAddon>
-            <InputGroupInput
-              ref={input}
-              variant="board"
-              aria-label="Find a word"
-              placeholder="Find a word"
-              value={query}
-              autoComplete="off"
-              spellCheck={false}
-              onChange={(event) => setQuery(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.nativeEvent.isComposing) return
-                if (event.key === 'Escape') {
-                  event.stopPropagation()
-                  setQuery('')
-                }
-                if (event.key === 'ArrowDown') {
-                  event.preventDefault()
-                  focusWord(shown[0])
-                }
-              }}
-            />
-            <InputGroupAddon align="inline-end">
-              <Kbd>⌘F</Kbd>
-            </InputGroupAddon>
-          </InputGroup>
+          <form
+            onSubmit={(event) => {
+              event.preventDefault()
+              add()
+            }}
+          >
+            <InputGroup variant="board">
+              <InputGroupAddon>
+                <PlusIcon />
+              </InputGroupAddon>
+              <InputGroupInput
+                ref={input}
+                variant="board"
+                aria-label="Add or find a word"
+                aria-describedby={hint ? 'dictionary-hint' : undefined}
+                placeholder="Add a word, or paste a list"
+                value={query}
+                autoComplete="off"
+                spellCheck={false}
+                onChange={(event) => {
+                  setQuery(event.target.value)
+                  setError('')
+                }}
+                onKeyDown={(event) => {
+                  if (event.nativeEvent.isComposing) return
+                  if (event.key === 'Escape') {
+                    event.stopPropagation()
+                    setQuery('')
+                    setError('')
+                  }
+                  if (event.key === 'ArrowDown') {
+                    event.preventDefault()
+                    focusWord(shown[0])
+                  }
+                }}
+                onPaste={(event) => {
+                  const pasted = event.clipboardData.getData('text')
+
+                  if (isList(pasted)) {
+                    event.preventDefault()
+                    add(pasted)
+                  }
+                }}
+              />
+              {!!text && (
+                <InputGroupAddon align="inline-end">
+                  <span className="text-xs font-normal">
+                    {isList(text) ? 'Add list' : duplicate ? 'Find' : 'Add'}
+                  </span>
+                  <CornerDownLeftIcon />
+                </InputGroupAddon>
+              )}
+            </InputGroup>
+          </form>
+          {hint && (
+            <p
+              id="dictionary-hint"
+              role={error ? 'alert' : 'status'}
+              className={`pr-3.5 pb-3 pl-10.5 text-xs ${error || wordProblem(text) ? 'text-destructive' : 'text-muted-foreground'}`}
+            >
+              {hint}
+            </p>
+          )}
         </div>
         <div
           ref={board}
           data-testid="dictionary-board"
           className={`min-h-0 flex-1 overflow-auto px-4 pt-4.5 pb-6`}
           onClick={(event) => {
-            if (event.target === event.currentTarget || event.target === background.current)
-              setSelected([])
+            if (event.target === event.currentTarget) setSelected([])
           }}
         >
-          <div ref={background} className="flex min-h-full flex-col">
-            {noMatch ? (
-              <Empty>
-                <EmptyHeader>
-                  <EmptyDescription>No words match “{needle}”</EmptyDescription>
-                </EmptyHeader>
-                <EmptyContent>
-                  <Button
-                    variant="secondary"
-                    disabled={!!wordProblem(needle)}
-                    onClick={() => {
-                      if (!add(needle, generalSectionId)) {
-                        setQuery('')
-                        setOpen(generalSectionId, true)
-                      }
-                    }}
-                  >
-                    <PlusIcon />
-                    Add to General
-                  </Button>
-                </EmptyContent>
-              </Empty>
-            ) : sections.length === 1 && !words.length ? (
-              <EmptyDictionary onAdd={() => add('Claude Code', generalSectionId)} />
-            ) : (
-              <div
-                ref={listRef}
-                role="listbox"
-                aria-label="Dictionary words"
-                aria-multiselectable="true"
-                className="relative flex flex-col gap-6"
-              >
-                {shownSections.map((section) => (
-                  <Collapsible
-                    key={section.id}
-                    open={!isFolded(section.id)}
-                    onOpenChange={(open) => setOpen(section.id, open)}
-                  >
-                    <div role="group" aria-label={section.name}>
-                      <SectionHeader
-                        section={sections.find((item) => item.id === section.id) ?? section}
-                        onRename={(name) => saveSection(section.id, name)}
-                        onDelete={() => {
-                          const original = queue
-                            .getSnapshot()
-                            .find((item) => item.id === section.id)
-
-                          if (original) {
-                            if (original.words.length) setDeleting(original)
-                            else deleteSection(original)
-                          }
-                        }}
-                      />
-                      <CollapsibleContent>
-                        <div className="flex flex-wrap gap-2">
-                          {section.words.map((word) => (
-                            <BoardChip
-                              key={word}
-                              word={word}
-                              query={needle}
-                              selected={selection.includes(word)}
-                              targets={
-                                selection.length > 1 && selection.includes(word)
-                                  ? selection
-                                  : [word]
-                              }
-                              tabIndex={-1}
-                              register={(node) => {
-                                if (node) {
-                                  nodes.current.set(word, node)
-
-                                  node.tabIndex =
-                                    word ===
-                                    (shown.includes(focused.current) ? focused.current : shown[0])
-                                      ? 0
-                                      : -1
-                                } else nodes.current.delete(word)
-                              }}
-                              onFocus={() => {
-                                focused.current = word
-                                for (const [other, node] of nodes.current)
-                                  node.tabIndex = other === word ? 0 : -1
-                              }}
-                              onClick={(event) => {
-                                focusWord(word)
-                                if (event.shiftKey) range(word)
-                                else if (event.metaKey || event.ctrlKey || selection.length)
-                                  toggle(word)
-                                else anchor.current = word
-                              }}
-                              onKeyDown={(event) => keydown(event, word)}
-                              onCopy={(list) => void copy(list)}
-                              onDelete={remove}
-                              onRemove={() => remove([word])}
-                              onRename={(to, refocus) => rename(word, to, refocus)}
-                            />
-                          ))}
-                          <SectionAddWord
-                            section={section}
-                            words={words}
-                            onAdd={(text) => add(text, section.id)}
-                          />
-                        </div>
-                      </CollapsibleContent>
-                    </div>
-                  </Collapsible>
-                ))}
-              </div>
-            )}
-            <div className="mt-6">
-              {creating ? (
-                <SectionNameEditor
-                  onSave={(name) => saveSection(crypto.randomUUID(), name, true)}
-                  onCancel={() => setCreating(false)}
-                />
-              ) : (
-                <Button
-                  variant="dashed"
-                  className="w-full justify-start"
-                  onClick={() => setCreating(true)}
-                >
+          {!words.length ? (
+            <EmptyDictionary onAdd={() => add('Claude Code')} />
+          ) : noMatch ? (
+            <Empty className="min-h-full">
+              <EmptyHeader>
+                <EmptyDescription>No words match “{needle}”</EmptyDescription>
+              </EmptyHeader>
+              <EmptyContent>
+                <Button variant="secondary" disabled={!!wordProblem(needle)} onClick={() => add()}>
                   <PlusIcon />
-                  New section
+                  Add it
                 </Button>
-              )}
+              </EmptyContent>
+            </Empty>
+          ) : (
+            <div
+              ref={listRef}
+              role="listbox"
+              aria-label="Dictionary words"
+              aria-multiselectable="true"
+              className="relative flex flex-wrap gap-2"
+            >
+              {shown.map((word) => (
+                <BoardChip
+                  key={word}
+                  word={word}
+                  query={needle}
+                  selected={selection.includes(word)}
+                  targets={selection.length > 1 && selection.includes(word) ? selection : [word]}
+                  tabIndex={-1}
+                  register={(node) => {
+                    if (node) {
+                      nodes.current.set(word, node)
+
+                      node.tabIndex =
+                        word === (shown.includes(focused.current) ? focused.current : shown[0])
+                          ? 0
+                          : -1
+                    } else nodes.current.delete(word)
+                  }}
+                  onFocus={() => {
+                    focused.current = word
+                    for (const [other, node] of nodes.current)
+                      node.tabIndex = other === word ? 0 : -1
+                  }}
+                  onClick={(event) => {
+                    focusWord(word)
+                    if (event.shiftKey) range(word)
+                    else if (event.metaKey || event.ctrlKey || selection.length) toggle(word)
+                    else anchor.current = word
+                  }}
+                  onKeyDown={(event) => keydown(event, word)}
+                  onCopy={(list) => void copy(list)}
+                  onDelete={remove}
+                  onRemove={() => remove([word])}
+                  onRename={(to, refocus) => rename(word, to, refocus)}
+                />
+              ))}
             </div>
-          </div>
+          )}
         </div>
-        {(!!words.length || sections.length > 1) && (
+        {!!words.length && (
           <div className="flex h-11 shrink-0 items-center gap-2 border-t pr-2.5 pl-4">
             {selection.length ? (
               <>
@@ -573,12 +463,7 @@ function DictionaryBoard({ initial }: { initial: DictionarySection[] }) {
                       if (value !== 'new' && value !== 'az') return
 
                       setOrder(value)
-
-                      try {
-                        localStorage.setItem(preference, value)
-                      } catch {
-                        // Keep sorting usable when browser storage is unavailable.
-                      }
+                      localStorage.setItem(preference, value)
                     }}
                   >
                     <ToggleGroupItem value="new">Newest</ToggleGroupItem>
@@ -590,40 +475,13 @@ function DictionaryBoard({ initial }: { initial: DictionarySection[] }) {
           </div>
         )}
       </Card>
-      <AlertDialog
-        open={!!deleting}
-        onOpenChange={(open) => {
-          if (!open) setDeleting(null)
-        }}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              Delete {deleting?.name} and its {deleting?.words.length}{' '}
-              {deleting?.words.length === 1 ? 'word' : 'words'}?
-            </AlertDialogTitle>
-            <AlertDialogDescription>You can undo this after deleting.</AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction
-              variant="destructive"
-              onClick={() => {
-                if (deleting) deleteSection(deleting)
-              }}
-            >
-              Delete section
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
     </div>
   )
 }
 
 function EmptyDictionary({ onAdd }: { onAdd: () => void }) {
   return (
-    <Empty>
+    <Empty className="min-h-full">
       <EmptyMedia className="w-full max-w-105">
         <Card size="flush" lifted className="w-full text-left">
           <div className="grid grid-cols-[64px_1fr] items-baseline bg-raw-surface px-4 py-3.25 text-sm leading-5.5 text-muted-foreground">

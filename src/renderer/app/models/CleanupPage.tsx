@@ -1,4 +1,3 @@
-import { dictionaryWords } from '@shared/settings'
 import { useState } from 'react'
 import { Boxes, FlaskConical } from 'lucide-react'
 import type { SettingsView } from '@shared/app-ipc'
@@ -58,7 +57,7 @@ function Cleanup({ settings }: { settings: SettingsView }) {
               prompt={prompt}
               model={saved}
               speechModel={settings.models.transcription?.model ?? null}
-              dictionaryWords={dictionaryWords(settings.dictionary).length}
+              dictionaryWords={settings.dictionary.length}
             />
           </div>
         </TabsContent>

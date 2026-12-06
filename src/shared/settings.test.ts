@@ -18,7 +18,7 @@ test('salvage reports unknown nested keys and resets only invalid leaves', () =>
     settings: {
       ...defaults,
       hotkeys: { ...defaults.hotkeys, toggle: null },
-      dictionary: [{ id: 'general', name: 'General', words: ['keep me'] }],
+      dictionary: ['keep me'],
     },
     dropped: [
       'models.transcription',
@@ -98,7 +98,7 @@ test('legacy settings gain the gradient theme and pinned sidebar without losing 
   expect(legacy).toMatchObject({
     theme: 'gradient',
     sidebarOpen: true,
-    dictionary: [{ id: 'general', name: 'General', words: ['OpenYap'] }],
+    dictionary: ['OpenYap'],
     recordingSound: 'off',
   })
 
@@ -136,7 +136,7 @@ test('pill settings preserve legacy positions and default to center and a visibl
 
 test('legacy settings gain anonymous usage defaults without losing preferences', () => {
   expect(parseSettings('{"dictionary":["OpenYap"],"theme":"noise"}')).toMatchObject({
-    dictionary: [{ id: 'general', name: 'General', words: ['OpenYap'] }],
+    dictionary: ['OpenYap'],
     theme: 'noise',
     telemetry: { enabled: true, installId: null, sentUsageId: 0, pingedDay: null },
   })
@@ -154,28 +154,6 @@ test('legacy settings gain anonymous usage defaults without losing preferences',
     { ...telemetry, pingedDay: '2026-12-03T12:00:00Z' },
   ])
     expect(settingsSchema.safeParse({ telemetry: invalid }).success).toBe(false)
-})
-
-test('dictionary migrates old words and salvages an old file without dropping anything', () => {
-  const dictionary = [{ id: 'general', name: 'General', words: ['a', 'b'] }]
-
-  expect(settingsSchema.parse({ dictionary: ['a', 'b'] }).dictionary).toEqual(dictionary)
-
-  expect(salvageSettings({ dictionary: ['a', 'b'] })).toEqual({
-    settings: { ...settingsSchema.parse({}), dictionary },
-    dropped: [],
-  })
-
-  expect(settingsSchema.parse({}).dictionary).toEqual([
-    { id: 'general', name: 'General', words: [] },
-  ])
-
-  const work = { id: 'work', name: 'Work', words: ['CMG'] }
-
-  expect(settingsSchema.parse({ dictionary: [work] }).dictionary).toEqual([
-    { id: 'general', name: 'General', words: [] },
-    work,
-  ])
 })
 
 test('notch settings parse and older settings get the corner layout', () => {

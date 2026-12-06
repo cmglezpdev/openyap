@@ -159,7 +159,6 @@ test('no IPC channel returns a stored key', async () => {
       ref,
       text: 'hello',
       prompt: 'Clean.',
-      dictionary: [{ id: 'general', name: 'General', words: [] }],
       audio: new Uint8Array([1, 2, 3]),
       role: 'transcription',
       config,
@@ -962,11 +961,7 @@ test('prompt and transcription tests use saved models, unsaved prompt and dictio
       model: 'cleanup-model',
     } as const
 
-    await settings.update({
-      dictionary: [{ id: 'general', name: 'General', words: ['OpenYap'] }],
-      cleanupPrompt: 'Saved prompt.',
-    })
-
+    await settings.update({ dictionary: ['OpenYap'], cleanupPrompt: 'Saved prompt.' })
     await handlers.saveModelConfig({ role: 'cleanup', config })
 
     await handlers.saveModelConfig({

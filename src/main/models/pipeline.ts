@@ -1,4 +1,3 @@
-import { dictionaryWords } from '@shared/settings'
 import { countWords } from '@shared/words'
 import type { NewUsageRecord } from '@shared/usage'
 import type { SessionId } from '@shared/session'
@@ -94,7 +93,7 @@ export function createPipeline({
       if (!models.cleanup) return Promise.resolve(rawText)
 
       return run('cleanup', sessionId, (client, model) =>
-        clean(client, model, { rawText, prompt, dictionary: dictionaryWords(dictionary) }),
+        clean(client, model, { rawText, prompt, dictionary }),
       )
     },
   }

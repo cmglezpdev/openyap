@@ -7,10 +7,6 @@ const wordTagVariants = cva(
   "group/word relative inline-flex h-8 max-w-full items-center gap-0.5 rounded-md border bg-foreground/4 pr-1 pl-3 text-sm outline-none select-none transition-colors duration-150 hover:border-input hover:bg-foreground/8 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card",
   {
     variants: {
-      variant: {
-        default: "",
-        add: "gap-1.5 border-dashed bg-transparent pr-3 text-muted-foreground focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/30 [&_svg]:size-3.5 [&_svg]:shrink-0",
-      },
       selected: {
         true: "border-primary bg-primary text-primary-foreground hover:border-primary hover:bg-primary/90",
       },
@@ -26,7 +22,6 @@ const wordTagVariants = cva(
 
 function WordTag({
   className,
-  variant,
   selected,
   editing,
   dimmed,
@@ -35,7 +30,7 @@ function WordTag({
   return (
     <div
       data-slot="word-tag"
-      className={cn(wordTagVariants({ variant, selected, editing, dimmed }), className)}
+      className={cn(wordTagVariants({ selected, editing, dimmed }), className)}
       {...props}
     />
   )

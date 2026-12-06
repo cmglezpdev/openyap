@@ -1,9 +1,5 @@
-import { dictionaryWords, generalSectionId } from '@shared/settings'
-import type { DictionarySection } from '@shared/settings'
-
 export const WORD_LIMIT = 1000
 export const CHARACTER_LIMIT = 100
-export const SECTION_NAME_LIMIT = 40
 export type Order = 'new' | 'az'
 
 export const fold = (text: string) => text.normalize('NFC').toLocaleLowerCase()
@@ -27,17 +23,7 @@ export function wordProblem(word: string): string {
   return ''
 }
 
-export function addWords(
-  sections: readonly DictionarySection[],
-  text: string,
-  sectionId = generalSectionId,
-) {
-  const words = dictionaryWords(sections)
-
-  const destination = sections.some((section) => section.id === sectionId)
-    ? sectionId
-    : generalSectionId
-
+export function addWords(words: readonly string[], text: string) {
   const entries = parseWords(text)
   const seen = new Set(words.map(fold))
   const added: string[] = []
@@ -67,13 +53,7 @@ export function addWords(
       ? 'Enter a word'
       : skipped.join(', ')
 
-  return {
-    words: sections.map((section) =>
-      section.id === destination ? { ...section, words: [...section.words, ...added] } : section,
-    ),
-    added,
-    message,
-  }
+  return { words: [...words, ...added], added, message }
 }
 
 const collator = new Intl.Collator('en', { sensitivity: 'base', numeric: true })
@@ -90,16 +70,7 @@ export function sortWords(words: readonly string[], order: Order, query = '') {
   ]
 }
 
-export function sortSections(sections: readonly DictionarySection[], order: Order, query = '') {
-  const needle = plain(query)
-
-  return sections
-    .filter((section) => !needle || section.words.some((word) => plain(word).includes(needle)))
-    .map((section) => ({ ...section, words: sortWords(section.words, order, query) }))
-}
-
-export function renameWord(sections: readonly DictionarySection[], from: string, text: string) {
-  const words = dictionaryWords(sections)
+export function renameWord(words: readonly string[], from: string, text: string) {
   const word = normalizeWord(text)
   const error = wordProblem(word)
   const existing = words.find((item) => item !== from && fold(item) === fold(word))
@@ -107,58 +78,5 @@ export function renameWord(sections: readonly DictionarySection[], from: string,
   if (error || existing)
     return { ok: false, error: error || `${existing} is already here` } as const
 
-  return {
-    ok: true,
-    words: sections.map((section) => ({
-      ...section,
-      words: section.words.map((item) => (item === from ? word : item)),
-    })),
-    word,
-  } as const
-}
-
-export function removeWords(sections: readonly DictionarySection[], gone: readonly string[]) {
-  return sections.map((section) => ({
-    ...section,
-    words: section.words.filter((word) => !gone.includes(word)),
-  }))
-}
-
-export function restoreWords(
-  sections: readonly DictionarySection[],
-  positions: { sectionId: string; word: string; index: number }[],
-) {
-  const next = sections.map((section) => ({ ...section, words: [...section.words] }))
-
-  for (const { sectionId, word, index } of positions) {
-    const section = next.find((item) => item.id === sectionId)
-    const words = dictionaryWords(next)
-
-    if (section && words.length < WORD_LIMIT && !words.some((item) => fold(item) === fold(word)))
-      section.words.splice(Math.min(index, section.words.length), 0, word)
-  }
-
-  return next
-}
-
-export function restoreSection(
-  sections: readonly DictionarySection[],
-  section: DictionarySection,
-  index: number,
-) {
-  if (sections.some((item) => item.id === section.id)) return [...sections]
-
-  const next = [...sections]
-  const taken = new Set(sections.map((item) => item.name.toLocaleLowerCase()))
-  let name = section.name
-
-  for (let copy = 2; taken.has(name.toLocaleLowerCase()); copy++)
-    name = `${section.name.slice(0, SECTION_NAME_LIMIT - ` ${copy}`.length).trimEnd()} ${copy}`
-
-  next.splice(Math.min(index, next.length), 0, { ...section, name, words: [] })
-
-  return restoreWords(
-    next,
-    section.words.map((word, at) => ({ sectionId: section.id, word, index: at })),
-  )
+  return { ok: true, words: words.map((item) => (item === from ? word : item)), word } as const
 }
