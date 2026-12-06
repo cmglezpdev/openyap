@@ -214,6 +214,7 @@ test('no IPC channel returns a stored key', async () => {
     const broadcasts: unknown[] = []
 
     const controller = createCaptureController({
+      forSession: () => [],
       pasteLast: async () => {},
       dictation,
       settings,
