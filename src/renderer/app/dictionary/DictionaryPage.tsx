@@ -281,7 +281,8 @@ function DictionaryBoard({ initial }: { initial: DictionarySection[] }) {
       if (cancel) setSelected(initial)
       else if (!active) setSelected([])
 
-      const word = (cancel ? initial : result)[0]
+      const kept = cancel ? initial : result
+      const word = selectable.current.find((item) => kept.includes(item))
 
       if (active && word) {
         anchor.current = word
