@@ -11,7 +11,7 @@ import type { CollisionDetection } from '@dnd-kit/core'
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { dictionaryWords, generalSectionId } from '@shared/settings'
 import type { DictionarySection } from '@shared/settings'
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
 import type { KeyboardEvent, PointerEvent } from 'react'
 import { SearchIcon, InfoIcon, PlusIcon, FolderInputIcon, Trash2Icon, XIcon } from 'lucide-react'
 import { toast } from 'sonner'
@@ -158,6 +158,11 @@ function DictionaryBoard({ initial }: { initial: DictionarySection[] }) {
   const shown = dictionaryWords(shownSections.filter((section) => !isFolded(section.id)))
   const noMatch = !!needle && !shownSections.length
   const selection = selected.filter((word) => shown.includes(word))
+  const selectable = useRef(shown)
+
+  useLayoutEffect(() => {
+    selectable.current = shown
+  })
 
   useEffect(() => () => finishBox.current?.(), [])
 
@@ -176,7 +181,7 @@ function DictionaryBoard({ initial }: { initial: DictionarySection[] }) {
 
     const scroller = event.currentTarget
     const pointerId = event.pointerId
-    const initial = [...selection]
+    const initial = [...selected]
 
     const mode: BoxMode =
       event.metaKey || event.ctrlKey ? 'toggle' : event.shiftKey ? 'add' : 'replace'
@@ -212,7 +217,7 @@ function DictionaryBoard({ initial }: { initial: DictionarySection[] }) {
       const nextBox = rectangle(start, point())
       const bounds = scroller.getBoundingClientRect()
 
-      const touched = shown.filter((word) => {
+      const touched = selectable.current.filter((word) => {
         const node = nodes.current.get(word)
 
         if (!node) return false
