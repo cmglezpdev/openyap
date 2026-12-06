@@ -382,6 +382,7 @@ async function daemon(name, options) {
         timeout: timeout(a),
         force: Boolean(a.force),
         button: a.button ?? 'left',
+        clickCount: Number(a['click-count'] ?? 1),
       })
 
       return a['observe-css']
@@ -643,6 +644,45 @@ async function daemon(name, options) {
       await pill.mouse.up()
 
       return {}
+    },
+    async 'drag-to'(a) {
+      const app = await page(a.window)
+      const source = locate(app, a)
+
+      const destination = locate(
+        app,
+        Object.fromEntries(
+          Object.entries(a)
+            .filter(([key]) => key.startsWith('to-'))
+            .map(([key, value]) => [key.slice(3), value]),
+        ),
+      )
+
+      await source.scrollIntoViewIfNeeded()
+      await destination.scrollIntoViewIfNeeded()
+
+      const from = await source.boundingBox()
+      const to = await destination.boundingBox()
+
+      if (!from || !to) throw new Error('Drag source or destination is missing')
+
+      await app.mouse.move(from.x + from.width / 2, from.y + from.height / 2)
+      await app.mouse.down()
+
+      try {
+        await app.mouse.move(from.x + from.width / 2 + 8, from.y + from.height / 2, { steps: 4 })
+        await app.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 16 })
+
+        const over = await app
+          .locator('[data-drop-target=true]')
+          .evaluateAll((elements) => elements[0]?.getAttribute('aria-label') ?? null)
+
+        if (a['over-path']) await commands.screenshot({ window: a.window, path: a['over-path'] })
+
+        return { from, to, over, ...(a['over-path'] ? { path: out(a['over-path']) } : {}) }
+      } finally {
+        await app.mouse.up()
+      }
     },
     async snapshot(a) {
       const targeted = ['section', 'group', 'role', 'label', 'testid', 'text', 'css'].some(
@@ -1267,7 +1307,7 @@ const usage = `control-openyap <command> [--instance default] [flags]
                 then one of --role <role> [--name <name>] | --label <label> | --testid <id> | --text <text> | --css <selector>
                 --name and --text match exactly unless you add --loose. --label always matches exactly.
                 --timeout ms (default 10000) applies to every command that waits for an element.
-  click | hover   [--force]   click also takes [--button left|right] [--observe-css selector --samples n --path file.json]
+  click | hover   [--force]   click also takes [--button left|right --click-count n] [--observe-css selector --samples n --path file.json]
                   --observe-css clicks, then samples the matching elements as measure does
   scroll          --dx px --dy px   wheel at the pointer in the selected window
   fill            --value <text>
@@ -1283,6 +1323,9 @@ const usage = `control-openyap <command> [--instance default] [flags]
                   read rect twice and compare. Wait instead of sleeping
   wait-audio      the pill recorder has an audible fake-microphone signal
   drag            --dx <px> --dy <px>   drag the pill capsule
+  drag-to         [target] --to-role <role> --to-name <name> [--over-path file.png]
+                  drag inside the app with intermediate pointer moves; prefix destination target flags with --to-
+                  --over-path captures the held drag before release, including the highlighted section
   shell                              inspect shell bounds, theme, sidebar and chart hover
   resize --width px --height px       resize only this isolated main window, honoring its minimum
   loading-screenshot --path file.png  reload with renderer timers paused, capture real History skeletons, resume

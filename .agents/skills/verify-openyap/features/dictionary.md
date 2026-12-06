@@ -1,6 +1,6 @@
 # Dictionary
 
-Dictionary keeps word chips in named sections. Add words through the dashed input at the end of each section. General is permanent. The top field searches across sections, and chevrons fold each section. Every edit saves at once for the cleanup model. Deletion offers Undo.
+Dictionary keeps word chips in named sections. Add words through the dashed input at the end of each section. General is permanent. The top field searches across sections, and chevrons fold each section. Every edit saves at once for the cleanup model. Deletion and moves offer Undo. Drag chips onto section headers or word areas, or use Move to in the chip menu.
 
 ## Sub-features
 
@@ -10,6 +10,7 @@ Dictionary keeps word chips in named sections. Add words through the dashed inpu
 - `dictionary-fold` folds a section to its header and remembers the choice in local storage.
 - `dictionary-edit` renames a word from its menu, with Enter on a focused chip, or by double click.
 - `dictionary-selection` selects across open sections with Cmd-click, Shift-click, Shift-arrow, or Cmd+A, then copies or deletes the selection.
+- `dictionary-move` moves a chip or its selection to another open or folded section by dragging or through the Move to menu, saves once, and offers Undo.
 - `dictionary-remove` deletes with the Delete key, chip menu, or Remove button. Undo restores the original section and insertion position.
 - `dictionary-sections` creates and renames sections inline, confirms deletion of sections with words, and restores sections with Undo.
 - `dictionary-first-run` shows the Heard/Pasted illustration and an Add Claude Code button that adds to General. Typing in search on an empty dictionary offers Add to General.
@@ -49,6 +50,17 @@ Preconditions: Run `pnpm build`, `$C launch`, `$C doctor`, and `$C configure-mod
 23. Resize to 800×540 and run shell and rect again. Heights are 450 and 422. The board is 28 px shorter than the scroller, with a 240 px minimum. Capture dictionary/first-run-minimum.png. Click Add Claude Code. Create Personal projects and development notes. Fill its Add word to Personal projects and development notes input with OpenYap and press Enter. The heading, add input, chip, and footer fit without horizontal overflow. Capture dictionary/minimum-window.png and dictionary/minimum-window.aria.txt, then run settings.
 24. Visit History, Analytics, Speech to text, Cleanup, API keys, and Settings with `$C click --role link --name "<page>"`. Run shell, inspect `$C rect --css '.shell-page:not([hidden])'`, and capture each page. The scroller stays 450 px high. Return to Dictionary, then run `$C stop --instance dictionary-size`.
 
+### Move words between sections
+
+Preconditions: Start a fresh `$C launch --instance dictionary-move`, run `$C doctor --instance dictionary-move`, and `$C configure-models --instance dictionary-move`. Pass `--instance dictionary-move` to each command below. Use `--force` for Undo clicks while toast entrance animations run. Open Dictionary, click Add Claude Code, then add `Katana, Zod, Vercel` to General through its add input and Enter. Create Work and Notes through New section. Wait for each add input to clear before the next action.
+
+1. Drag Katana with `$C drag-to --role option --name Katana --to-role group --to-name Work --over-path dictionary/drag-over-section.png`. The held screenshot shows a floating chip, the dimmed source, and Work highlighted. `$C wait --group Work --role option --name Katana` passes. Run `$C settings`. Katana is last in Work's saved words and absent from General. Capture `$C screenshot --path dictionary/word-moved.png` and `$C snapshot --path dictionary/word-moved.aria.txt`. Reload and repeat the Work wait and settings read.
+2. Drag Katana onto Work again with the same command without `--over-path`. Run settings. The dictionary and word order are unchanged. Drag it outside the sections with `$C drag-to --role option --name Katana --to-role textbox --to-name "Find a word"`. Run settings again. No word moves.
+3. Fold Notes with `$C click --role button --name "Toggle Notes"`. Drag Katana onto its header with `$C drag-to --role option --name Katana --to-role button --to-name "Toggle Notes"`. Run settings. Notes contains Katana while remaining folded. Restore with `$C click --css '[data-sonner-toast]:has-text("Moved Katana to Notes") [data-action]' --force`. Run shell and settings. Katana returns to Work at its original index.
+4. Focus Katana by clicking it and press Shift+F10. Press KeyM, then ArrowRight to open Move to. Press KeyG, then Enter to choose General. Wait for the menu to close. Run settings and check Katana is last in General. Capture dictionary/menu-moved.png. Click Undo in the Moved Katana to General toast, run shell, and check settings. Katana returns to Work.
+5. Cmd-click Zod and Vercel using keydown Meta, click each chip, and keyup Meta. The footer reads 2 selected. Drag Zod onto Work. Both words move there in their saved General order. Run settings and capture dictionary/selection-moved.png. Click Undo in the Moved 2 words to Work toast. Run shell and settings. Both return to their original General indexes, and Katana stays in Work.
+6. Cmd-click Zod and Vercel again. Right-click Zod, open Move to, and choose Work. Run settings. Both selected words move, matching drag. Undo and run settings. Click blank board space with `$C click --testid dictionary-board`, then confirm no selected footer. Double-click Katana with `$C click --role option --name Katana --click-count 2` and wait for Edit Katana. Press Escape, hover Katana, and click Remove Katana. Undo its deletion and confirm settings. Stop with `$C stop --instance dictionary-move`.
+
 ## Gotchas
 
 - Menu items include shortcuts in their accessible names. Use `--loose` for Edit and Delete.
@@ -61,4 +73,4 @@ Preconditions: Run `pnpm build`, `$C launch`, `$C doctor`, and `$C configure-mod
 - The recipe fills lists and presses Enter. It does not paste through the clipboard. `src/renderer/app/dictionary/words.test.ts` covers separators, global duplicates, limits, section search ordering, and save rollback.
 - Mutations save the whole dictionary array. A queued add falls back to General if its section creation fails.
 - Input drafts survive sidebar navigation, but not reload. Sort order and folded section ids stay in local storage, with defaults when storage is unavailable.
-- This recipe does not drive drag and drop, global hotkeys, a real provider, or paste into another app.
+- This recipe does not drive global hotkeys, a real provider, or paste into another app.
