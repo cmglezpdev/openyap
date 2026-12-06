@@ -252,12 +252,12 @@ test.each([
 
     expect(html).toMatch(
       new RegExp(
-        `notch-left"[^>]*><span class="notch-status" role="status">${label}</span><span class="working"`,
+        `notch-left"><div class="notch-content"><span class="notch-status" role="status">${label}</span><span class="working"`,
       ),
     )
 
     expect(html).toMatch(
-      /notch-right"[^>]*><span class="notch-elapsed" aria-label="Recording duration">0:12<\/span><\/div>/,
+      /notch-right"><div class="notch-content"><span class="notch-elapsed" aria-label="Recording duration">0:12<\/span><\/div>/,
     )
 
     expect(html).not.toContain('Confirm recording')
@@ -301,9 +301,25 @@ test.each([
     />,
   )
 
-  expect(html).toContain(`style="width:${width}px"`)
-  expect(html).toContain('style="height:34px"')
-  expect(html).toContain(`left:${width / 2}px`)
+  expect(html).toContain(`class="notch-shape" style="width:${width}px"`)
+  expect(html).toContain('style="height:34px;--camera:0px')
+})
+
+test.each([
+  [{ left: 110, width: 220, height: 38 }, '220px'],
+  [null, '0'],
+] as const)('a hidden notch island folds into the camera %j', (camera, width) => {
+  const html = renderToStaticMarkup(
+    <PillView
+      sessions={[]}
+      notice={null}
+      placement={{ kind: 'notch', layout: 'wide', camera }}
+      {...actions}
+    />,
+  )
+
+  expect(html).toContain('class="notch-surface" data-hidden="true"')
+  expect(html).toContain(`class="notch-shape" style="width:${width}"`)
 })
 
 const summary: DoneSummary = { words: 12345, costUsd: 0.034 }
@@ -326,10 +342,11 @@ for (const layout of ['corner', 'wide'] as const) {
 
       expect(html).toContain('data-hidden="false"')
       expect(html).toContain('aria-label="Pasted dictation summary"')
-      expect(html).toMatch(/notch-left"[^>]*><span class="notch-done"><svg[^]*<\/svg>Pasted</)
+      expect(html).toMatch(
+        /notch-left"><div class="notch-content"><span class="notch-done"><svg[^]*<\/svg>Pasted</,
+      )
       expect(html).toContain('class="notch-summary">12,345 words · $0.0340</span>')
-      expect(html).toContain(`class="notch-left" style="width:${wing}px"`)
-      expect(html).toContain(`class="notch-right" style="left:${hasCamera ? wing + 220 : wing}px"`)
+      expect(html).toContain(`--camera:${hasCamera ? 220 : 0}px;--text-room:${wing - 26}px`)
       expect(html).not.toContain('Confirm recording')
       expect(html).not.toContain('<canvas')
     })

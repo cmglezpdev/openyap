@@ -104,12 +104,12 @@ test.each([
 })
 
 test.each([
-  ['corner', { displayId: 1, left: 610, width: 220, height: 38 }, 500, 440, 70],
-  ['wide', { displayId: 1, left: 610, width: 220, height: 38 }, 460, 520, 70],
-  ['corner', null, 610, 220, 66],
-  ['wide', null, 570, 300, 66],
+  ['corner', { displayId: 1, left: 610, width: 220, height: 38 }, 492, 456, 70],
+  ['wide', { displayId: 1, left: 610, width: 220, height: 38 }, 452, 536, 70],
+  ['corner', null, 602, 236, 66],
+  ['wide', null, 562, 316, 66],
 ] as const)(
-  'notch %s geometry is top flush and reserves animation room',
+  'notch %s geometry is top flush and reserves room for the corner curves and animation',
   async (layout, notch, x, width, height) => {
     const { notchBounds } = await import('./position')
     const display = { x: -1440, y: -900, width: 1440, height: 900 }
