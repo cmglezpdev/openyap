@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.0](https://github.com/cmglezpdev/openyap/compare/v0.4.1...v0.5.0) (2026-12-06)
+
+
+### Features
+
+* **hotkeys:** add optional shortcuts that open History, Analytics and Settings ([#77](https://github.com/cmglezpdev/openyap/issues/77)) ([dc666f2](https://github.com/cmglezpdev/openyap/commit/dc666f213471bec6605575b1ebd10f83494eaef4))
+
 ## [0.4.1](https://github.com/cmglezpdev/openyap/compare/v0.4.0...v0.4.1) (2026-12-05)
 
 
