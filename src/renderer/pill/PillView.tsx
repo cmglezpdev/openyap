@@ -1,7 +1,11 @@
-import { useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
-import type { CSSProperties, PointerEvent, Ref } from 'react'
+import { useCallback, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
+import type { CSSProperties, HTMLAttributes, PointerEvent, Ref } from 'react'
 import {
   barCount,
+  notchLayouts,
+  notchStripHeight,
+  notchContentHeight,
+  notchIslandWidth,
   capsuleSize,
   indicators,
   noticeExpanded,
@@ -11,11 +15,15 @@ import {
   presentationOf,
   processingLabels,
 } from '@shared/pill'
-import type { PillNotice, Presentation } from '@shared/pill'
+import type { PillNotice, Presentation, PillPlacement } from '@shared/pill'
+import { recordedSeconds } from '@shared/session'
 import type { Session } from '@shared/session'
+import { Tape } from './Tape'
 
 type Props = {
   sessions: readonly Session[]
+  placement?: PillPlacement
+  level?: () => number
   barsRef?: Ref<HTMLDivElement>
   notice: PillNotice | null
   configured: boolean
@@ -27,6 +35,8 @@ type Props = {
   onDragMove: (delta: { dx: number; dy: number }) => void
   onDragEnd: () => void
 }
+
+type Hover = Pick<HTMLAttributes<HTMLDivElement>, 'onPointerMove' | 'onPointerLeave'>
 
 type Gesture = { x: number; y: number; phase: 'pressed' | 'dragging' }
 
@@ -66,15 +76,34 @@ function Alert() {
   )
 }
 
-function Notice({ notice, expanded }: { notice: PillNotice; expanded: boolean }) {
+function Notice({
+  notice,
+  expanded,
+  width = noticeWidth,
+  icon = true,
+}: {
+  notice: PillNotice
+  expanded: boolean
+  width?: number
+  icon?: boolean
+}) {
   const text = useRef<HTMLParagraphElement>(null)
   const [clipped, setClipped] = useState(false)
 
   // Measured on one line with the hint absent. If the text is cut then, it stays cut with the hint.
+  // The island's width animates, so the line is measured again whenever its box changes.
   useLayoutEffect(() => {
     const element = text.current
 
-    if (element && !expanded) setClipped(element.scrollWidth > element.clientWidth)
+    if (!element || expanded) return
+
+    const measure = (): void => setClipped(element.scrollWidth > element.clientWidth)
+    const observer = new ResizeObserver(measure)
+
+    measure()
+    observer.observe(element)
+
+    return () => observer.disconnect()
   }, [expanded])
 
   return (
@@ -83,11 +112,11 @@ function Notice({ notice, expanded }: { notice: PillNotice; expanded: boolean })
       role={notice.kind === 'error' ? 'alert' : 'status'}
       data-expanded={expanded}
       style={{
-        maxWidth: noticeWidth,
-        ['--text-height' as string]: `${noticeTextHeight(notice, true)}px`,
+        maxWidth: width,
+        ['--text-height' as string]: `${noticeTextHeight(notice, true, width)}px`,
       }}
     >
-      {notice.kind === 'error' && <Alert />}
+      {icon && notice.kind === 'error' && <Alert />}
       <p ref={text}>{notice.message}</p>
       {clipped && !expanded && <span className="notice-more">more</span>}
     </div>
@@ -170,8 +199,211 @@ function Content({
   }
 }
 
+function durationText(seconds: number): string {
+  const total = Math.max(0, Math.floor(seconds))
+
+  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`
+}
+
+const wholeSeconds = (startedAt: number): number =>
+  Math.max(0, Math.floor((Date.now() - startedAt) / 1000))
+
+// Ticks on the recording's own second boundaries, so the timer reads what the frozen length will
+// read when the user confirms.
+function Elapsed({ startedAt }: { startedAt: number }) {
+  const watch = useCallback(
+    (notify: () => void) => {
+      let timer: ReturnType<typeof setTimeout>
+
+      function tick(): void {
+        notify()
+        timer = setTimeout(tick, 1000 - ((Date.now() - startedAt) % 1000))
+      }
+
+      timer = setTimeout(tick, 1000 - ((Date.now() - startedAt) % 1000))
+
+      return () => {
+        clearTimeout(timer)
+      }
+    },
+    [startedAt],
+  )
+
+  const seconds = useSyncExternalStore(
+    watch,
+    () => wholeSeconds(startedAt),
+    () => 0,
+  )
+
+  return (
+    <span className="notch-elapsed" aria-label="Recording duration">
+      {durationText(seconds)}
+    </span>
+  )
+}
+
+const silent = (): number => 0
+
+// The outer margin plus the gap to the camera on each wing that fits its text.
+const notchWingPadding = 26
+
+function NotchIsland({
+  placement,
+  sessions,
+  notice,
+  expanded,
+  hidden,
+  level,
+  pointer,
+  onCancel,
+  onToggle,
+}: Pick<Props, 'sessions' | 'notice' | 'hidden' | 'onCancel' | 'onToggle'> & {
+  placement: Extract<PillPlacement, { kind: 'notch' }>
+  expanded: boolean
+  level(): number
+  pointer: Hover
+}) {
+  const presentation = presentationOf(sessions)
+  const recording = sessions.find((session) => session.state === 'recording')
+  const layout = notchLayouts[placement.layout]
+  const height = placement.camera?.height ?? notchStripHeight
+  const full = notchIslandWidth(placement)
+  const camera = placement.camera?.width ?? 0
+  const leftContent = useRef<HTMLDivElement>(null)
+  const rightContent = useRef<HTMLDivElement>(null)
+  const [fit, setFit] = useState<number | null>(null)
+  const [last, setLast] = useState(notice)
+
+  const processing =
+    presentation.kind === 'processing'
+      ? sessions.find((session) => session.id === presentation.id)
+      : undefined
+
+  const recorded = processing ? recordedSeconds(processing) : null
+  const invisible = hidden || (presentation.kind === 'idle' && notice === null)
+
+  // What showed last stays while the island folds away, so it leaves with the island.
+  if (!invisible && notice !== last) setLast(notice)
+
+  const shown = invisible ? last : notice
+
+  useLayoutEffect(() => {
+    const left = leftContent.current
+    const right = rightContent.current
+
+    if (!left || !right) return
+
+    const observer = new ResizeObserver(() => {
+      setFit(Math.max(left.offsetWidth, right.offsetWidth))
+    })
+
+    observer.observe(left)
+    observer.observe(right)
+
+    return () => {
+      observer.disconnect()
+    }
+  }, [])
+
+  // Recording and notices use the layout's width. Status and summary fold the wings to fit their text.
+  const wing = (full - camera) / 2
+
+  const width = invisible
+    ? camera
+    : recording || shown || fit === null
+      ? full
+      : camera + 2 * Math.min(wing, fit + notchWingPadding)
+
+  return (
+    <div
+      className="notch-surface"
+      data-hidden={invisible}
+      aria-hidden={invisible}
+      inert={invisible}
+    >
+      <div className="notch-shape" style={{ width }}>
+        <div
+          className="notch-island"
+          data-layout={placement.layout}
+          data-presentation={presentation.kind}
+          {...pointer}
+        >
+          <div
+            className="notch-row"
+            style={{ height, ['--camera' as string]: `${camera}px` }}
+            role="group"
+            aria-label={recording ? 'Recording controls' : 'Dictation status'}
+          >
+            {recording && (
+              <>
+                <div className="notch-wave" data-behind-camera={layout.tapeBehindCamera}>
+                  <Tape level={level} />
+                </div>
+                <span className="notch-recording-dot" aria-label="Recording" role="img" />
+              </>
+            )}
+            <div className="notch-left">
+              <div className="notch-content" ref={leftContent}>
+                {presentation.kind === 'processing' && (
+                  <>
+                    <span className="notch-status" role="status">
+                      {presentation.label}
+                    </span>
+                    <Working />
+                  </>
+                )}
+                {presentation.kind === 'idle' && shown && (
+                  <span className="notch-notice-label" data-kind={shown.kind}>
+                    {shown.kind === 'error' && <Alert />}
+                    {shown.kind === 'error' ? 'Failed' : 'Setup'}
+                  </span>
+                )}
+              </div>
+            </div>
+            <div className="notch-right">
+              <div className="notch-content" ref={rightContent}>
+                {recording && (
+                  <>
+                    <Elapsed key={recording.id} startedAt={recording.startedAt} />
+                    <button className="control" aria-label="Cancel recording" onClick={onCancel}>
+                      <Cross />
+                    </button>
+                    <button className="control" aria-label="Confirm recording" onClick={onToggle}>
+                      <Check />
+                    </button>
+                  </>
+                )}
+                {recorded !== null && (
+                  <span className="notch-elapsed" aria-label="Recording duration">
+                    {durationText(recorded)}
+                  </span>
+                )}
+              </div>
+            </div>
+          </div>
+          <div className="notch-drawer" data-open={shown !== null && !invisible}>
+            <div>
+              {shown && (
+                <Notice
+                  key={`${shown.kind}:${shown.message}`}
+                  notice={shown}
+                  expanded={expanded}
+                  width={full}
+                  icon={false}
+                />
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 export function PillView({
   sessions,
+  placement = { kind: 'floating' },
+  level = silent,
   barsRef,
   notice,
   configured,
@@ -186,7 +418,15 @@ export function PillView({
   const gesture = useRef<Gesture | null>(null)
   const [hovered, setHovered] = useState(false)
 
+  const [showing, setShowing] = useState(notice !== null)
+
   if (hidden && hovered) setHovered(false)
+
+  // As in main, a pointer resting where the user clicked ✓ does not open a notice that appears under it.
+  if (showing !== (notice !== null)) {
+    setShowing(notice !== null)
+    if (notice !== null) setHovered(false)
+  }
 
   const presentation = presentationOf(sessions)
   const active = sessions.filter((session) => indicators[session.state].kind !== 'idle')
@@ -212,7 +452,42 @@ export function PillView({
     notice !== null &&
     noticeExpanded(
       notice,
-      !hidden && hovered && room >= pillWindowSize(presentation, notice, true).height,
+      !hidden &&
+        hovered &&
+        room >=
+          (placement.kind === 'notch'
+            ? notchContentHeight(placement, notice, true)
+            : pillWindowSize(presentation, notice, true).height),
+    )
+
+  // A window that resizes under a still pointer gets leave and enter from macOS. Only a pointer that
+  // moves counts as hovering, so a notice that appears where the user clicked ✓ still leaves on time.
+  const pointer: Hover = {
+    onPointerMove(event) {
+      if (hidden || hovered || (event.movementX === 0 && event.movementY === 0)) return
+
+      setHovered(true)
+      onHover(true)
+    },
+    onPointerLeave() {
+      setHovered(false)
+      onHover(false)
+    },
+  }
+
+  if (placement.kind === 'notch')
+    return (
+      <NotchIsland
+        placement={placement}
+        sessions={sessions}
+        notice={notice}
+        expanded={expanded}
+        hidden={hidden}
+        level={level}
+        onToggle={onToggle}
+        onCancel={onCancel}
+        pointer={pointer}
+      />
     )
 
   function finish(event: PointerEvent<HTMLDivElement>, cancelled = false): void {
@@ -232,16 +507,7 @@ export function PillView({
       data-hidden={hidden}
       aria-hidden={hidden}
       inert={hidden}
-      onPointerEnter={() => {
-        if (hidden) return
-
-        setHovered(true)
-        onHover(true)
-      }}
-      onPointerLeave={() => {
-        setHovered(false)
-        onHover(false)
-      }}
+      {...pointer}
     >
       {notice && (
         <Notice key={`${notice.kind}:${notice.message}`} notice={notice} expanded={expanded} />

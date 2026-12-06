@@ -445,3 +445,216 @@ body,
     color: #a8a8a8 !important;
   }
 }
+
+#root:has(.notch-surface) {
+  padding: 0;
+  justify-content: flex-start;
+}
+/* Shown, the island grows out of the camera sideways, then opens a notice below. Hidden, it folds the
+   notice, then shrinks back into the camera, where the screen has no pixels. */
+.notch-surface {
+  --ease: cubic-bezier(0.32, 0.72, 0, 1);
+
+  width: 100%;
+  height: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+}
+.notch-surface[data-hidden='true'] {
+  pointer-events: none;
+}
+.notch-shape {
+  position: relative;
+  flex-shrink: 0;
+  transition: width 380ms var(--ease);
+}
+.notch-surface[data-hidden='true'] .notch-shape {
+  transition-delay: 160ms;
+}
+/* Where the island meets the top of the screen, the corners curve outward like the notch. The window
+   leaves notchFillet in src/shared/pill.ts on each side for them. */
+.notch-shape::before,
+.notch-shape::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  width: 8px;
+  height: 8px;
+  transition: opacity 200ms ease;
+}
+.notch-shape::before {
+  left: -8px;
+  background: radial-gradient(circle at 0 100%, transparent 7.5px, #000 8px);
+}
+.notch-shape::after {
+  right: -8px;
+  background: radial-gradient(circle at 100% 100%, transparent 7.5px, #000 8px);
+}
+.notch-surface[data-hidden='true'] .notch-shape::before,
+.notch-surface[data-hidden='true'] .notch-shape::after {
+  opacity: 0;
+  transition-delay: 380ms;
+}
+.notch-island {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 0 0 12px 12px;
+  background: #000;
+  color: #ededed;
+  font:
+    500 12px -apple-system,
+    BlinkMacSystemFont,
+    sans-serif;
+  user-select: none;
+}
+.notch-row {
+  position: relative;
+  flex-shrink: 0;
+  width: 100%;
+}
+.notch-row > * {
+  transition: opacity 180ms ease 140ms;
+}
+.notch-surface[data-hidden='true'] .notch-row > * {
+  opacity: 0;
+  transition-duration: 120ms;
+  transition-delay: 0ms;
+}
+.notch-drawer {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 240ms var(--ease);
+}
+.notch-drawer[data-open='true'] {
+  grid-template-rows: 1fr;
+  transition-delay: 200ms;
+}
+.notch-drawer > div {
+  min-height: 0;
+  overflow: hidden;
+}
+.notch-wave {
+  position: absolute;
+  top: 8px;
+  bottom: 8px;
+  left: 22px;
+  right: calc(50% + var(--camera) / 2 + 6px);
+}
+.notch-wave[data-behind-camera='true'] {
+  left: 12px;
+  /* The elapsed time and both buttons. The fade at the end of the tape runs into the time. */
+  right: 96px;
+}
+.notch-tape {
+  display: block;
+  width: 100%;
+  height: 100%;
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 40px,
+    #000 calc(100% - 24px),
+    transparent
+  );
+}
+.notch-recording-dot {
+  position: absolute;
+  left: 10px;
+  top: calc(50% - 2.5px);
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #f34e57;
+}
+.notch-left,
+.notch-right {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  width: calc(50% - var(--camera) / 2);
+  display: flex;
+  align-items: center;
+}
+.notch-left {
+  left: 0;
+  padding-left: 14px;
+}
+.notch-right {
+  right: 0;
+  justify-content: flex-end;
+  padding-right: 14px;
+}
+.notch-island[data-presentation='recording'] .notch-right {
+  padding-right: 8px;
+}
+.notch-content {
+  flex-shrink: 0;
+  width: max-content;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.notch-right .notch-content {
+  gap: 4px;
+}
+.notch-right .control {
+  width: 22px;
+  height: 22px;
+  padding: 5px;
+  transform: none;
+  background: #242424;
+}
+.notch-right .control:hover {
+  background: #444;
+}
+.notch-elapsed {
+  min-width: 34px;
+  text-align: right;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.notch-status {
+  white-space: nowrap;
+  color: #c4c4c4;
+}
+.notch-island .pill-notice {
+  width: 100%;
+  padding: 0 14px 10px;
+  border: 0;
+  border-radius: 0;
+  background: #000;
+  color: #d6d6d6;
+  font-weight: 400;
+  box-shadow: none;
+  animation: none;
+}
+.notch-notice-label {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 600;
+  white-space: nowrap;
+  color: #c4c4c4;
+}
+.notch-notice-label[data-kind='error'] {
+  color: #ff6b6b;
+}
+.notch-notice-label svg {
+  width: 13px;
+  height: 13px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+}
+.notch-left .working i {
+  animation: bounce 900ms var(--out) infinite alternate;
+}
+.notch-left .working i:nth-child(2) {
+  animation-delay: 120ms;
+}
+.notch-left .working i:nth-child(3) {
+  animation-delay: 240ms;
+}

@@ -1158,7 +1158,7 @@ test('pill preferences round trip through IPC and dragged positions appear as cu
       hideIdlePill: false,
     })
 
-    for (const pillPosition of ['left', 'center', 'right']) {
+    for (const pillPosition of ['notch', 'left', 'center', 'right']) {
       expect(await handleAppRequest(handlers, 'savePillPosition', { pillPosition })).toMatchObject({
         ok: true,
         value: { pillPosition, hideIdlePill: false },
@@ -1185,6 +1185,19 @@ test('pill preferences round trip through IPC and dragged positions appear as cu
       pillPosition: { x: 120, y: 500 },
       hideIdlePill: true,
     })
+
+    for (const notchLayout of ['wide', 'corner']) {
+      expect(await handleAppRequest(handlers, 'saveNotchLayout', { notchLayout })).toMatchObject({
+        ok: true,
+        value: { notchLayout },
+      })
+
+      expect((await createSettingsStore(directory)).get().notchLayout).toBe(notchLayout)
+    }
+
+    expect(
+      await handleAppRequest(handlers, 'saveNotchLayout', { notchLayout: 'custom' }),
+    ).toMatchObject({ ok: false })
 
     for (const pillPosition of ['custom', 'top', null, { x: 1, y: 2 }]) {
       expect(await handleAppRequest(handlers, 'savePillPosition', { pillPosition })).toMatchObject({
