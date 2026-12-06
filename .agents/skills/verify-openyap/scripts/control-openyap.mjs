@@ -159,7 +159,9 @@ async function daemon(name, options) {
     'OPENYAP_GATEWAY_KEY',
   ])
     delete env[key]
-  if (!options.realPlatform) env.OPENYAP_PLATFORM = 'clipboard-only'
+  // --real-platform also drops a clipboard-only override inherited from the shell.
+  if (options.realPlatform) delete env.OPENYAP_PLATFORM
+  else env.OPENYAP_PLATFORM = 'clipboard-only'
 
   env.OPENYAP_ACCESSIBILITY = options.accessibility
   env.OPENYAP_MICROPHONE = options.microphone
@@ -357,7 +359,9 @@ async function daemon(name, options) {
         appProcessAlive: alive(pid),
         ownsUserData: info.userData === userData,
         runsThisCheckout: info.appPath === repo,
-        clipboardOnly: info.platform === 'clipboard-only',
+        platformAsLaunched: options.realPlatform
+          ? info.platform === undefined
+          : info.platform === 'clipboard-only',
         pillWindowOpen: windows.includes(titles.pill),
         buildMatchesLaunch: build.built === state.builtAt,
         buildNotStale: !build.stale,
