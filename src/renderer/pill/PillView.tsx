@@ -17,6 +17,7 @@ import {
 } from '@shared/pill'
 import type { DoneSummary, PillNotice, Presentation, PillPlacement } from '@shared/pill'
 import { money } from '@shared/money'
+import { recordedSeconds } from '@shared/session'
 import type { Session } from '@shared/session'
 import { Tape } from './Tape'
 
@@ -263,6 +264,12 @@ function NotchIsland({
         .join(' · ')
     : ''
 
+  const processing =
+    presentation.kind === 'processing'
+      ? sessions.find((session) => session.id === presentation.id)
+      : undefined
+
+  const recorded = processing ? recordedSeconds(processing) : null
   const invisible = hidden || (presentation.kind === 'idle' && notice === null && !done)
 
   return (
@@ -346,6 +353,11 @@ function NotchIsland({
                   <Check />
                 </button>
               </>
+            )}
+            {recorded !== null && (
+              <span className="notch-elapsed" aria-label="Recording duration">
+                {durationText(recorded)}
+              </span>
             )}
           </div>
         </div>

@@ -50,6 +50,7 @@ test('usage round trips unknown and zero costs, survives restart, and joins only
       id: session,
       seq: 1,
       startedAt: 1,
+      stoppedAt: 1001,
       state: 'delivered',
       audioPath: 'removed.webm',
       rawText: 'private dictation',

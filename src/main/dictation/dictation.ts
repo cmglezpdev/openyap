@@ -118,7 +118,7 @@ export function createDictation(deps: {
 
       if (!recording) return { ok: false, reason: 'not-recording' }
 
-      dispatch({ type: 'stopped', audioPath })
+      dispatch({ type: 'stopped', audioPath, stoppedAt: Date.now() })
       void process(recording.id, audioPath)
 
       return { ok: true, id: recording.id }

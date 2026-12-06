@@ -59,6 +59,7 @@ export function seedUsage(directory: string, count = 10000) {
           id,
           seq: index,
           startedAt: at.getTime(),
+          stoppedAt: at.getTime() + 1000,
           state: 'delivered',
           audioPath: 'seeded.webm',
           rawText: 'Seeded dictation',

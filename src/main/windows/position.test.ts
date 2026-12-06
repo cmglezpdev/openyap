@@ -1,4 +1,5 @@
 import { expect, test } from 'vitest'
+import type { SessionId } from '@shared/session'
 import { pillPosition, pillSize, sizeStep } from './position'
 
 const primary = { x: 0, y: 25, width: 1440, height: 875 }
@@ -75,7 +76,12 @@ test('each label resize keeps the capsule bottom at the saved anchor', async () 
   for (const status of Object.values(processingLabels)) {
     const bounds = pillBoundsFromAnchor(
       anchor,
-      pillWindowSize({ kind: 'processing', state: 'transcribing', ...status }),
+      pillWindowSize({
+        kind: 'processing',
+        id: 'session' as SessionId,
+        state: 'transcribing',
+        ...status,
+      }),
       [primary],
       primary,
     )
