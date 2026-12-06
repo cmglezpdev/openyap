@@ -55,7 +55,7 @@ Preconditions: Run `pnpm build`, `$C launch`, `$C doctor`, and `$C configure-mod
 - Menus restore focus after closing. Wait for their content to unmount before another keyboard action. Let Undo settle with shell.
 - Copy writes to the system clipboard. Check with `$C clipboard --equals` and avoid simultaneous dictation delivery.
 - Add inputs keep focus after adding. Escape clears that input. Find a word never adds on Enter.
-- Search keeps all words in matching sections, with matches first and other chips dimmed. Sections without a match disappear. Folded sections stay folded during search.
+- Search keeps all words in matching sections, with matches first and other chips dimmed. Sections without a match disappear. While searching, a folded section with a match opens. Clearing the search folds it again.
 - Selection and arrow navigation use visible chips in open sections. Folded words cannot receive keyboard focus or join a new range.
 - Duplicate matching ignores case. A word over 100 characters or a 1001st word is refused under the destination section.
 - The recipe fills lists and presses Enter. It does not paste through the clipboard. `src/renderer/app/dictionary/words.test.ts` covers separators, global duplicates, limits, section search ordering, and save rollback.

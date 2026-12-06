@@ -108,7 +108,8 @@ function DictionaryBoard({ initial }: { initial: DictionarySection[] }) {
   const nodes = useRef(new Map<string, HTMLDivElement>())
   const needle = query.trim()
   const shownSections = sortSections(sections, order, needle)
-  const shown = dictionaryWords(shownSections.filter((section) => !folded.includes(section.id)))
+  const isFolded = (id: string) => !needle && folded.includes(id)
+  const shown = dictionaryWords(shownSections.filter((section) => !isFolded(section.id)))
   const noMatch = !!words.length && !!needle && !shownSections.length
   const listRef = useFlip<HTMLDivElement>(JSON.stringify(shown))
   const selection = selected.filter((word) => shown.includes(word))
@@ -437,7 +438,7 @@ function DictionaryBoard({ initial }: { initial: DictionarySection[] }) {
                 {shownSections.map((section) => (
                   <Collapsible
                     key={section.id}
-                    open={!folded.includes(section.id)}
+                    open={!isFolded(section.id)}
                     onOpenChange={(open) => setOpen(section.id, open)}
                   >
                     <div role="group" aria-label={section.name}>
