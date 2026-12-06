@@ -1,13 +1,15 @@
 import type { HotkeyEvent } from '@shared/hotkeys'
 import type { CaptureCommand, PillEvents } from '@shared/ipc'
-import { presentationOf } from '@shared/pill'
-import type { PillNotice } from '@shared/pill'
+import { doneSummary, presentationOf } from '@shared/pill'
+import type { DoneSummary, PillNotice } from '@shared/pill'
 import type { Dictation } from '@main/dictation/dictation'
 import { createRecorder } from '@main/dictation/recorder'
 import { createHotkeySession } from '@main/hotkeys/session'
 import type { SettingsStore } from '@main/storage/settings'
+import type { Usage } from '@main/storage/usage'
 
 export const noticeLifetimeMs = 6000
+export const summaryLifetimeMs = 2000
 
 const setupNotice: PillNotice = {
   kind: 'setup',
@@ -16,7 +18,7 @@ const setupNotice: PillNotice = {
 
 export type PillSnapshot = Pick<
   PillEvents,
-  'sessions' | 'notice' | 'configured' | 'recordingSound' | 'hidden'
+  'sessions' | 'summary' | 'notice' | 'configured' | 'recordingSound' | 'hidden'
 >
 
 function createNoticeQueue(publish: () => void) {
@@ -88,12 +90,23 @@ function createNoticeQueue(publish: () => void) {
 export function createCaptureController(deps: {
   dictation: Dictation
   settings: Pick<SettingsStore, 'get' | 'subscribe'>
+  forSession: Usage['forSession']
   pasteLast(): Promise<void>
   sendCommand(command: CaptureCommand): void
   saveAudio: Parameters<typeof createRecorder>[0]['saveAudio']
   publish(snapshot: PillSnapshot): void
 }) {
   const notices = createNoticeQueue(publish)
+  let summary: DoneSummary | null = null
+  let summaryTimer: ReturnType<typeof setTimeout> | null = null
+
+  function clearSummary(): void {
+    if (summaryTimer !== null) clearTimeout(summaryTimer)
+
+    summaryTimer = null
+    summary = null
+  }
+
   let replay: Promise<void> | null = null
   let quitting = false
   let hidden = false
@@ -108,12 +121,14 @@ export function createCaptureController(deps: {
     hidden =
       (settings.pillPosition === 'notch' || settings.hideIdlePill) &&
       presentationOf(sessions).kind === 'idle' &&
-      notice === null
+      notice === null &&
+      summary === null
 
     if (hidden) notices.hover(false, !configured())
 
     deps.publish({
       sessions,
+      summary,
       notice,
       hidden,
       configured: configured(),
@@ -140,7 +155,17 @@ export function createCaptureController(deps: {
 
       if (session.state === last?.state) continue
       if (session.state === 'failed') notices.push({ kind: 'error', message: session.error })
+      if (session.state === 'recording') clearSummary()
       if (session.state !== 'delivered') continue
+      if (deps.settings.get().pillPosition === 'notch') {
+        clearSummary()
+        summary = doneSummary(deps.forSession(session.id))
+
+        summaryTimer = setTimeout(() => {
+          clearSummary()
+          publish()
+        }, summaryLifetimeMs)
+      }
       if (session.cleanupError !== null) {
         notices.push({
           kind: 'error',
@@ -153,6 +178,8 @@ export function createCaptureController(deps: {
   })
 
   const offSettings = deps.settings.subscribe(() => {
+    if (deps.settings.get().pillPosition !== 'notch') clearSummary()
+
     if (configured()) notices.dropSetup()
 
     publish()
@@ -234,6 +261,7 @@ export function createCaptureController(deps: {
     captureFailed: recorder.captureFailed,
     loaded: publish,
     dispose(): void {
+      clearSummary()
       notices.dispose()
       offSessions()
       offSettings()

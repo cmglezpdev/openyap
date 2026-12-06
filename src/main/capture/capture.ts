@@ -155,11 +155,12 @@ export function connectCapture(
   const controller = createCaptureController({
     dictation,
     settings,
+    forSession: usage.forSession,
     pasteLast: () => pasteLast({ history, deliver }),
     sendCommand: (command) => {
       sendPill(pill, 'captureCommand', command)
     },
-    publish({ sessions, notice, configured, recordingSound, hidden }) {
+    publish({ sessions, summary, notice, configured, recordingSound, hidden }) {
       for (const session of sessions) {
         const name = `openyap:ready:${session.id}`
 
@@ -183,6 +184,7 @@ export function connectCapture(
       sendPill(pill, 'hidden', hidden)
       sendPill(pill, 'sessions', sessions)
       sendPill(pill, 'notice', notice)
+      sendPill(pill, 'summary', summary)
       sendPill(pill, 'configured', configured)
       sendPill(pill, 'recordingSound', recordingSound)
     },

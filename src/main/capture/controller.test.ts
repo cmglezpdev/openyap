@@ -3,7 +3,8 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, expect, test, vi } from 'vitest'
 import { keyRef } from '@shared/settings'
-import { createCaptureController, noticeLifetimeMs } from './controller'
+import { proxyUsageRow } from '@shared/usage.fixture'
+import { createCaptureController, noticeLifetimeMs, summaryLifetimeMs } from './controller'
 import type { PillSnapshot } from './controller'
 import { createDictation } from '@main/dictation/dictation'
 import { createSettingsStore } from '@main/storage/settings'
@@ -22,6 +23,7 @@ async function harness(
     cleanupError?: string
     deliveryError?: string
     deliver?: Parameters<typeof createDictation>[0]['deliver']
+    forSession?: Parameters<typeof createCaptureController>[0]['forSession']
     pasteLast?: () => Promise<void>
   } = {},
 ) {
@@ -72,6 +74,7 @@ async function harness(
   const controller = createCaptureController({
     dictation,
     settings,
+    forSession: options.forSession ?? (() => []),
     saveAudio,
     pasteLast: options.pasteLast ?? (async () => {}),
     sendCommand,
@@ -103,17 +106,24 @@ async function harness(
 
       controller.toggle()
 
+      const finished = new Promise<void>((resolve) => {
+        const off = dictation.subscribe((state) => {
+          const current = state.sessions.find((item) => item.id === session.id)
+
+          if (current?.state !== 'delivered' && current?.state !== 'failed') return
+
+          off()
+          resolve()
+        })
+      })
+
       await controller.captureFinished({
         id: session.id,
         audio: new Uint8Array([1]),
         mimeType: 'audio/webm;codecs=opus',
       })
 
-      await vi.waitFor(() =>
-        expect(
-          ['delivered', 'failed'].includes(dictation.getState().sessions.at(-1)?.state ?? ''),
-        ).toBe(true),
-      )
+      await finished
     },
   }
 }
@@ -706,7 +716,7 @@ test.each([false, true])(
       ).toBe(true)
     }
 
-    expect(h.snapshots.at(-1)).toMatchObject({ hidden: true, notice: null })
+    expect(h.snapshots.at(-1)).toMatchObject({ hidden: false, notice: null })
     await h.settings.update({ pillPosition: 'center' })
     expect(h.snapshots.at(-1)?.hidden).toBe(hideIdlePill)
   },
@@ -722,4 +732,89 @@ test('notch setup notices reveal the island and hide it again after dismissal', 
   expect(h.snapshots.at(-1)).toMatchObject({ hidden: false, notice: { kind: 'setup' } })
   vi.advanceTimersByTime(noticeLifetimeMs)
   expect(h.snapshots.at(-1)).toMatchObject({ hidden: true, notice: null })
+})
+
+test.each(['notch', 'center'] as const)(
+  'delivery shows a summary only in %s placement when notch is selected',
+  async (pillPosition) => {
+    const h = await harness()
+
+    await h.settings.update({ pillPosition })
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    await h.record()
+
+    expect(h.snapshots.at(-1)?.summary).toEqual(
+      pillPosition === 'notch' ? { words: null, seconds: null, costUsd: null } : null,
+    )
+
+    expect(h.snapshots.at(-1)?.hidden).toBe(false)
+    vi.advanceTimersByTime(summaryLifetimeMs - 1)
+    expect(h.snapshots.at(-1)?.hidden).toBe(false)
+    vi.advanceTimersByTime(1)
+    expect(h.snapshots.at(-1)?.summary).toBeNull()
+    expect(h.snapshots.at(-1)?.hidden).toBe(pillPosition === 'notch')
+  },
+)
+
+test('notch summary reads the delivered session usage and clears immediately on a new recording', async () => {
+  const forSession = vi.fn<Parameters<typeof createCaptureController>[0]['forSession']>(
+    (sessionId) => [{ ...proxyUsageRow, id: 1, sessionId }],
+  )
+
+  const h = await harness({ forSession })
+
+  await h.settings.update({ pillPosition: 'notch' })
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+  await h.record()
+  expect(forSession).toHaveBeenCalledWith(h.dictation.getState().sessions[0]?.id)
+  expect(h.snapshots.at(-1)?.summary).toEqual({ words: 5, seconds: 12.5, costUsd: 0.0006 })
+  h.controller.toggle()
+  expect(h.snapshots.at(-1)).toMatchObject({ summary: null, hidden: false })
+  vi.advanceTimersByTime(summaryLifetimeMs)
+  expect(h.snapshots.at(-1)).toMatchObject({ summary: null, hidden: false })
+})
+
+test('leaving notch clears the summary and returning does not restore it', async () => {
+  const h = await harness()
+
+  await h.settings.update({ pillPosition: 'notch' })
+  await h.record()
+  await h.settings.update({ pillPosition: 'center' })
+  expect(h.snapshots.at(-1)?.summary).toBeNull()
+  await h.settings.update({ pillPosition: 'notch' })
+  expect(h.snapshots.at(-1)).toMatchObject({ summary: null, hidden: true })
+})
+
+test('notices remain visible below a summary and outlive it', async () => {
+  const h = await harness({ cleanupError: 'Offline' })
+
+  await h.settings.update({ pillPosition: 'notch' })
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+  await h.record()
+  expect(h.snapshots.at(-1)).toMatchObject({ hidden: false, notice: { kind: 'error' } })
+  expect(h.snapshots.at(-1)?.summary).not.toBeNull()
+  vi.advanceTimersByTime(summaryLifetimeMs)
+
+  expect(h.snapshots.at(-1)).toMatchObject({
+    summary: null,
+    hidden: false,
+    notice: { kind: 'error' },
+  })
+
+  vi.advanceTimersByTime(noticeLifetimeMs - summaryLifetimeMs)
+  expect(h.snapshots.at(-1)).toMatchObject({ summary: null, hidden: true, notice: null })
+})
+
+test('closing the controller cancels the summary timeout', async () => {
+  const h = await harness()
+
+  await h.settings.update({ pillPosition: 'notch' })
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+  await h.record()
+  h.controller.dispose()
+
+  const count = h.snapshots.length
+
+  vi.advanceTimersByTime(summaryLifetimeMs)
+  expect(h.snapshots).toHaveLength(count)
 })

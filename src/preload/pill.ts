@@ -35,6 +35,7 @@ contextBridge.exposeInMainWorld('openyap', {
   onCaptureCommand: on('captureCommand'),
   onSessions: on('sessions'),
   onNotice: on('notice'),
+  onSummary: on('summary'),
   onConfigured: on('configured'),
   onHidden: on('hidden'),
   onPlacement: on('placement'),
