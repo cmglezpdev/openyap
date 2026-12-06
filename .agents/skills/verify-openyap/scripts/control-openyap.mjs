@@ -31,6 +31,7 @@ const titles = { main: 'OpenYap', settings: 'OpenYap', pill: 'OpenYap Pill' }
 
 const booleans = new Set([
   'visible',
+  'real-platform',
   'force',
   'full-page',
   'enabled',
@@ -158,7 +159,7 @@ async function daemon(name, options) {
     'OPENYAP_GATEWAY_KEY',
   ])
     delete env[key]
-  env.OPENYAP_PLATFORM = 'clipboard-only'
+  if (!options.realPlatform) env.OPENYAP_PLATFORM = 'clipboard-only'
   env.OPENYAP_ACCESSIBILITY = options.accessibility
   env.OPENYAP_MICROPHONE = options.microphone
   if (options.visible) delete env.OPENYAP_BACKGROUND
@@ -1252,6 +1253,7 @@ const usage = `control-openyap <command> [--instance default] [flags]
   launch   [--visible] [--accessibility granted|denied] [--microphone not-determined|granted|denied|restricted]
            [--provider-delay ms] [--model-count 2-1000] [--raw-text t] [--final-text t] [--transcription-error msg] [--cleanup-error msg]
            --visible shows the windows and lets them take focus. Permissions default to granted.
+           --real-platform uses the Swift helper: real notch measurements, real paste and global hotkeys.
            The fake provider returns "hello open yap" and "Hello OpenYap." by default. An error flag makes
            that call fail with HTTP 400. --provider-delay delays every provider POST.
   provider [--transcription-error msg] [--cleanup-error msg] [--raw-text t] [--final-text t] [--clear]
@@ -1377,6 +1379,7 @@ async function launch(name, args) {
     if (args[flag] !== undefined) provider[option] = args[flag]
   const options = {
     visible: Boolean(args.visible),
+    realPlatform: Boolean(args['real-platform']),
     accessibility: args.accessibility ?? 'granted',
     microphone: args.microphone ?? 'granted',
     provider,
