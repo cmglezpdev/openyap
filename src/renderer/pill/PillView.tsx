@@ -320,7 +320,7 @@ function NotchIsland({
               <Working />
             </div>
           )}
-          {presentation.kind === 'idle' && notice && (
+          {presentation.kind === 'idle' && notice && !done && (
             <div className="notch-left" style={{ width: left }}>
               <span className="notch-notice-label" data-kind={notice.kind}>
                 {notice.kind === 'error' && <Alert />}
