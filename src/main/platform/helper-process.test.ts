@@ -429,3 +429,48 @@ test('a media request cannot accept a paste reply', async () => {
   await expect(media).rejects.toThrow('does not match its media request')
   helper.dispose()
 })
+
+test('notches returns validated measurements without requiring accessibility', async () => {
+  const process = fake()
+  const helper = createHelperProcess({ spawn: () => process.child })
+  const result = helper.notches()
+  const notches = [{ displayId: 1, left: 610, width: 220, height: 38 }]
+
+  expect(sent(process)).toEqual([{ id: 1, command: 'notches' }])
+  process.child.stdout.write(JSON.stringify({ id: 1, ok: true, notches }) + '\n')
+  await expect(result).resolves.toEqual(notches)
+  helper.dispose()
+})
+
+test.each([
+  { id: 1, ok: true, notches: [{ displayId: 1, left: 0, width: -1, height: 38 }] },
+  { id: 1, ok: true },
+  { id: 1, ok: false, error: { code: 'unknown-command', message: 'Unsupported' } },
+])('unavailable or malformed notch measurements fall back to a strip: %j', async (reply) => {
+  const process = fake()
+  const helper = createHelperProcess({ spawn: () => process.child })
+  const result = helper.notches()
+
+  process.child.stdout.write(JSON.stringify(reply) + '\n')
+  await expect(result).resolves.toEqual([])
+  helper.dispose()
+})
+
+test('a missing notch reply times out to a strip and a late reply leaves paste working', async () => {
+  vi.useFakeTimers()
+
+  const process = fake()
+  const helper = createHelperProcess({ spawn: () => process.child })
+  const result = helper.notches()
+
+  await vi.advanceTimersByTimeAsync(1000)
+  await expect(result).resolves.toEqual([])
+  process.child.stdout.write(JSON.stringify({ id: 1, ok: true, notches: [] }) + '\n')
+
+  const paste = helper.paste('Still works')
+
+  process.reply(2)
+  await expect(paste).resolves.toEqual({ result: target, read: true })
+  helper.dispose()
+  vi.useRealTimers()
+})

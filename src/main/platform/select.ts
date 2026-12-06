@@ -5,12 +5,18 @@ import { createMacosPlatform } from './macos'
 import type { Platform } from './platform'
 
 export function createPlatform(getRules: () => readonly ProjectRule[] = () => []): Platform {
-  if (env.OPENYAP_PLATFORM === 'clipboard-only')
+  if (env.OPENYAP_PLATFORM === 'clipboard-only' || process.platform !== 'darwin')
     return {
+      async notches() {
+        return []
+      },
       async paste(text) {
         await clipboard.writeText(text)
 
         return {
+          async notches() {
+            return []
+          },
           read: true,
           target: {
             bundleId: 'test.clipboard',

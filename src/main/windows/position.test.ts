@@ -96,3 +96,30 @@ test.each([
 
   expect(pillPosition(dock, [left, offset], offset)).toEqual({ x: x + 200, y: 205 })
 })
+
+test.each([
+  ['corner', { displayId: 1, left: 610, width: 220, height: 38 }, 500, 440, 50],
+  ['wide', { displayId: 1, left: 610, width: 220, height: 38 }, 460, 520, 50],
+  ['corner', null, 610, 220, 46],
+  ['wide', null, 570, 300, 46],
+] as const)(
+  'notch %s geometry is top flush and reserves animation room',
+  async (layout, notch, x, width, height) => {
+    const { notchBounds } = await import('./position')
+    const display = { x: -1440, y: -900, width: 1440, height: 900 }
+
+    expect(notchBounds({ layout, display, notch, contentHeight: 0 })).toEqual({
+      x: x - 1440,
+      y: -900,
+      width,
+      height,
+    })
+
+    expect(notchBounds({ layout, display, notch, contentHeight: 220 })).toEqual({
+      x: x - 1440,
+      y: -900,
+      width,
+      height: 232,
+    })
+  },
+)

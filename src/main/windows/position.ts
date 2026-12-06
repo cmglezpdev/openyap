@@ -1,4 +1,6 @@
-import type { Settings } from '@shared/settings'
+import type { Settings, NotchLayout } from '@shared/settings'
+import type { Notch } from '@shared/pill'
+import { notchLayouts, notchStripHeight, notchAnimationMargin } from '@shared/pill'
 import { pillWindowSize, windowMargin } from '@shared/pill'
 
 type Rectangle = { x: number; y: number; width: number; height: number }
@@ -80,4 +82,28 @@ export function sizeStep(
   }
 
   return { now, later: now.width === wanted.width && now.height === wanted.height ? null : wanted }
+}
+
+export function notchBounds({
+  layout,
+  display,
+  notch,
+  contentHeight,
+}: {
+  layout: NotchLayout
+  display: Rectangle
+  notch: Notch | null
+  contentHeight: number
+}): Rectangle {
+  const sizes = notchLayouts[layout]
+  const width = notch ? notch.width + 2 * sizes.wing : sizes.strip
+
+  return {
+    x: Math.round(display.x + (notch ? notch.left - sizes.wing : (display.width - width) / 2)),
+    y: display.y,
+    width: Math.ceil(width),
+    height: Math.ceil(
+      Math.max(notch?.height ?? notchStripHeight, contentHeight) + notchAnimationMargin,
+    ),
+  }
 }

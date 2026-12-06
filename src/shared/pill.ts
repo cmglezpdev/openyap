@@ -1,5 +1,35 @@
 import { z } from 'zod'
 import type { Session, SessionId } from './session'
+import type { NotchLayout } from './settings'
+
+export type Notch = { displayId: number; left: number; width: number; height: number }
+
+export type PillPlacement =
+  | { kind: 'floating' }
+  | {
+      kind: 'notch'
+      layout: NotchLayout
+      camera: { left: number; width: number; height: number } | null
+    }
+
+export const notchLayouts = {
+  corner: { wing: 110, strip: 220, tapeBehindCamera: false },
+  wide: { wing: 150, strip: 300, tapeBehindCamera: true },
+} satisfies Record<NotchLayout, { wing: number; strip: number; tapeBehindCamera: boolean }>
+
+export const notchStripHeight = 34
+export const notchAnimationMargin = 12
+
+export function notchContentHeight(
+  placement: Extract<PillPlacement, { kind: 'notch' }>,
+  notice: PillNotice | null,
+  hovered: boolean,
+): number {
+  return (
+    (placement.camera?.height ?? notchStripHeight) +
+    (notice ? noticeHeight(notice, noticeExpanded(notice, hovered)) : 0)
+  )
+}
 
 export const pillNotice = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('error'), message: z.string() }).strict(),
