@@ -1,5 +1,5 @@
-import { app, systemPreferences } from 'electron'
-import type { BrowserWindow, WebContents } from 'electron'
+import { app, session, systemPreferences } from 'electron'
+import type { BrowserWindow, Session, WebContents } from 'electron'
 
 export function installPermissions(pill: BrowserWindow, getMain: () => BrowserWindow | null): void {
   const contents = pill.webContents
@@ -23,14 +23,22 @@ export function installPermissions(pill: BrowserWindow, getMain: () => BrowserWi
   const copies = (sender: WebContents | null, permission: string): boolean =>
     permission === 'clipboard-sanitized-write' && sender !== contents
 
-  contents.session.setPermissionCheckHandler(
-    (sender, permission, _origin, details) =>
-      (copies(sender, permission) || (permission === 'media' && details.mediaType === 'audio')) &&
-      details.isMainFrame &&
-      trusted(sender, details.requestingUrl ?? ''),
-  )
+  const check: Parameters<Session['setPermissionCheckHandler']>[0] = (
+    sender,
+    permission,
+    _origin,
+    details,
+  ) =>
+    (copies(sender, permission) || (permission === 'media' && details.mediaType === 'audio')) &&
+    details.isMainFrame &&
+    trusted(sender, details.requestingUrl ?? '')
 
-  contents.session.setPermissionRequestHandler((sender, permission, callback, details) => {
+  const request: Parameters<Session['setPermissionRequestHandler']>[0] = (
+    sender,
+    permission,
+    callback,
+    details,
+  ) => {
     if (copies(sender, permission)) {
       callback(details.isMainFrame && trusted(sender, details.requestingUrl))
 
@@ -57,5 +65,11 @@ export function installPermissions(pill: BrowserWindow, getMain: () => BrowserWi
     } else {
       callback(true)
     }
-  })
+  }
+
+  // The pill has its own session, and the app window uses the default one.
+  for (const target of [contents.session, session.defaultSession]) {
+    target.setPermissionCheckHandler(check)
+    target.setPermissionRequestHandler(request)
+  }
 }

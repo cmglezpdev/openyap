@@ -233,7 +233,7 @@ test.each([
   ['cleaning', 'Cleaning up'],
   ['delivering', 'Pasting'],
 ] as const)(
-  'notch %s displays its status on the right without recording controls',
+  'notch %s displays its status on the right and working dots on the left',
   (state, label) => {
     const html = renderToStaticMarkup(
       <PillView
@@ -246,6 +246,7 @@ test.each([
 
     expect(html).toContain(`role="status">${label}`)
     expect(html).toContain('notch-right')
+    expect(html).toMatch(/notch-left".*class="working"/)
     expect(html).not.toContain('Confirm recording')
     expect(html).not.toContain('<canvas')
   },
