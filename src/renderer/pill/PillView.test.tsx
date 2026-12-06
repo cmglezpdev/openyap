@@ -184,3 +184,105 @@ test('an error notice starts collapsed and a setup hint shows in full', () => {
   expect(error).not.toContain('notice-more')
   expect(setup).toContain('data-expanded="true"')
 })
+
+const notchPlacement = {
+  kind: 'notch',
+  layout: 'corner',
+  camera: { left: 110, width: 220, height: 38 },
+} as const
+
+test('notch idle is invisible even when hidden was not supplied by main yet', () => {
+  const html = renderToStaticMarkup(
+    <PillView sessions={[]} notice={null} placement={notchPlacement} {...actions} />,
+  )
+
+  expect(html).toContain('data-hidden="true"')
+  expect(html).toContain('aria-hidden="true"')
+  expect(html).not.toContain('Start recording')
+  expect(html).not.toContain('idle-dots')
+  expect(html).not.toContain('<canvas')
+})
+
+test.each(['corner', 'wide'] as const)(
+  'notch %s recording has a tape, elapsed time, and both recording controls',
+  (layout) => {
+    const html = renderToStaticMarkup(
+      <PillView
+        sessions={[cases.recording.session]}
+        notice={null}
+        placement={{ ...notchPlacement, layout }}
+        {...actions}
+      />,
+    )
+
+    expect(html).toContain('data-hidden="false"')
+    expect(html).toContain('Live microphone audio tape')
+    expect(html).toContain('aria-label="Recording"')
+    expect(html).toContain('aria-label="Recording duration"')
+    expect(html).toContain('0:00')
+    expect(html).toContain('aria-label="Cancel recording"')
+    expect(html).toContain('aria-label="Confirm recording"')
+    expect(html).toContain(`data-behind-camera="${layout === 'wide'}"`)
+    expect(html).not.toContain('capsule')
+  },
+)
+
+test.each([
+  ['transcribing', 'Transcribing'],
+  ['cleaning', 'Cleaning up'],
+  ['delivering', 'Pasting'],
+] as const)(
+  'notch %s displays its status on the right without recording controls',
+  (state, label) => {
+    const html = renderToStaticMarkup(
+      <PillView
+        sessions={[cases[state].session]}
+        notice={null}
+        placement={notchPlacement}
+        {...actions}
+      />,
+    )
+
+    expect(html).toContain(`role="status">${label}`)
+    expect(html).toContain('notch-right')
+    expect(html).not.toContain('Confirm recording')
+    expect(html).not.toContain('<canvas')
+  },
+)
+
+test.each(['error', 'setup'] as const)(
+  'notch %s notice reveals the island and grows below the camera',
+  (kind) => {
+    const html = renderToStaticMarkup(
+      <PillView
+        sessions={[]}
+        notice={{ kind, message: 'Choose a speech to text model first.' }}
+        placement={notchPlacement}
+        {...actions}
+      />,
+    )
+
+    expect(html).toContain('data-hidden="false"')
+    expect(html).toContain('Choose a speech to text model first.')
+    expect(html).toContain(`role="${kind === 'error' ? 'alert' : 'status'}"`)
+    expect(html).toContain(`data-expanded="${kind === 'setup'}"`)
+    expect(html).not.toContain('idle-dots')
+  },
+)
+
+test.each([
+  ['corner', 220],
+  ['wide', 300],
+] as const)('notch %s without a camera renders a fixed %s point strip', (layout, width) => {
+  const html = renderToStaticMarkup(
+    <PillView
+      sessions={[cases.recording.session]}
+      notice={null}
+      placement={{ kind: 'notch', layout, camera: null }}
+      {...actions}
+    />,
+  )
+
+  expect(html).toContain(`width:${width}px;height:34px`)
+  expect(html).toContain(`left:${width / 2}px`)
+})

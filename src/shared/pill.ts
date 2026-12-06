@@ -18,7 +18,8 @@ export const notchLayouts = {
 } satisfies Record<NotchLayout, { wing: number; strip: number; tapeBehindCamera: boolean }>
 
 export const notchStripHeight = 34
-export const notchAnimationMargin = 12
+// A ten-line notice can overshoot its 178-point growth by 29 points during the spring.
+export const notchAnimationMargin = 32
 
 export function notchContentHeight(
   placement: Extract<PillPlacement, { kind: 'notch' }>,
@@ -27,7 +28,13 @@ export function notchContentHeight(
 ): number {
   return (
     (placement.camera?.height ?? notchStripHeight) +
-    (notice ? noticeHeight(notice, noticeExpanded(notice, hovered)) : 0)
+    (notice
+      ? noticeHeight(
+          notice,
+          noticeExpanded(notice, hovered),
+          Math.min(noticeWidth, notchLayouts[placement.layout].strip),
+        )
+      : 0)
   )
 }
 
@@ -47,10 +54,18 @@ const noticeExpandedLines = 10
 // never shorter than the text. Real text takes fewer lines and the extra room stays transparent.
 const noticeCharsPerLine = 28
 
-const noticeLines = (message: string): number =>
+const noticeLines = (message: string, width: number): number =>
   message
     .split('\n')
-    .reduce((lines, line) => lines + Math.max(1, Math.ceil(line.length / noticeCharsPerLine)), 0)
+    .reduce(
+      (lines, line) =>
+        lines +
+        Math.max(
+          1,
+          Math.ceil(line.length / Math.min(noticeCharsPerLine, Math.floor((width - 44) / 10))),
+        ),
+      0,
+    )
 
 // A setup hint is short and always shows in full. An error shows one line until the pointer is over
 // the pill, then up to ten lines, and scrolls past that.
@@ -58,11 +73,16 @@ export const noticeExpanded = (notice: PillNotice, hovered: boolean): boolean =>
   notice.kind === 'setup' || hovered
 
 // The tallest the text may grow. The notice scrolls past it, so it never outgrows the window.
-export const noticeTextHeight = (notice: PillNotice, expanded: boolean): number =>
-  (expanded ? Math.min(noticeExpandedLines, noticeLines(notice.message)) : 1) * noticeLineHeight
+export const noticeTextHeight = (
+  notice: PillNotice,
+  expanded: boolean,
+  width = noticeWidth,
+): number =>
+  (expanded ? Math.min(noticeExpandedLines, noticeLines(notice.message, width)) : 1) *
+  noticeLineHeight
 
-export const noticeHeight = (notice: PillNotice, expanded: boolean): number =>
-  noticeTextHeight(notice, expanded) + noticeChrome
+export const noticeHeight = (notice: PillNotice, expanded: boolean, width = noticeWidth): number =>
+  noticeTextHeight(notice, expanded, width) + noticeChrome
 
 // Electron Chromium on macOS: inline letter spans at 500 13px with the capsule font stack
 // measure 77.203125 / 73.4296875 / 46.1171875px (verify driver: pill-layout). Add 15px

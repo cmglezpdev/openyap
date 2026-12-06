@@ -121,6 +121,16 @@ function setPillSize(pill: BrowserWindow, size: Size): void {
         display.workArea,
       )
 
+  const current = pill.getBounds()
+
+  if (
+    current.x === bounds.x &&
+    current.y === bounds.y &&
+    current.width === bounds.width &&
+    current.height === bounds.height
+  )
+    return
+
   pill.setBounds(bounds, false)
 }
 

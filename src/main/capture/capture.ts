@@ -201,10 +201,8 @@ export function connectCapture(
   let appliedPosition = settings.get().pillPosition
   let appliedLayout = settings.get().notchLayout
 
-  // Only a preset moves the pill. A point comes from a drag, which has already put the pill there.
   const offPosition = settings.subscribe(({ pillPosition, notchLayout }) => {
     const changed = pillPosition !== appliedPosition
-
     const layoutChanged = notchLayout !== appliedLayout
 
     appliedPosition = pillPosition
@@ -223,6 +221,7 @@ export function connectCapture(
   const displaysChanged = (): void => {
     if (settings.get().pillPosition !== 'notch') return
 
+    fitPill()
     void measureNotches()
   }
 

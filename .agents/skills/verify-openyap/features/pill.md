@@ -54,3 +54,35 @@ Preconditions:
 - Hide when idle prevents clicking the pill to start. Use the primed tray toggle; global hotkeys are not driven by this instance. With both providers delayed 6000 ms, delivery needs a timeout longer than the default 10000 ms. The delivered count is cumulative.
 - Long provider errors are cut at 200 characters. This recipe proves the displayed error expands; it does not prove a 900-character capture error scrolls or that no animation frame clips. Hovering `[data-hidden]` or the main Settings link did not collapse the notice. The -200 px drag above did, and also moves the pill.
 - Real microphone denial is not proven. `$C set-microphone --value denied --instance analytics` changes the reported system status, but the fake microphone continued recording and no Microphone blocked alert appeared. Denying the capture itself is not offered by the driver. Silent capture and disconnected-microphone notices were not driven either; no command changes the fake tone or stops its device.
+
+## Notch placement
+
+`pill-notch` merges the active pill with the primary display's top edge. Idle is always hidden and click-through. Corner has 110-point wings, Wide has 150-point wings. Only Wide draws the tape behind the camera. Displays without a notch use a 220-point Corner strip or a 300-point Wide strip, both 34 points tall.
+
+### Isolated strip recipe
+
+The clipboard-only platform returns no notch measurements. This recipe proves the strip fallback, settings, recording controls, status, and notices. It does not prove camera alignment or native mouse pass-through.
+
+1. Run `$C launch --instance notch --provider-delay 6000`, `$C doctor --instance notch`, and `$C configure-models --instance notch`.
+2. Open Settings and choose Off under Sound. Start a recording from the floating pill, wait with `$C wait-audio --instance notch`, then cancel. This primes the tray toggle used while the notch is hidden.
+3. Run `$C click --role link --name Settings --instance notch` and `$C click --section Pill --role radio --name Notch --instance notch`.
+4. Run `$C settings --instance notch`. Expect `pillPosition: notch` and `notchLayout: corner`. The Notch layout row shows Corner and Wide. Hide when idle is absent. `$C wait --window pill --css .notch-surface --attr-is data-hidden=true --instance notch` passes.
+5. Run `$C tray --id toggle --instance notch`, then `$C wait-audio --instance notch`. Capture `$C screenshot --window pill --path pill/notch-corner-recording.png --instance notch` and an ARIA snapshot. Expect a red dot, moving tape on the left, elapsed time, Cancel recording, and Confirm recording on the right. The island is 220 × 34 points. `$C windows --instance notch` reports the primary display's top y and a transparent area below the island for animation.
+6. Run `$C click --section Pill --role radio --name Wide --instance notch`. Capture `pill/notch-wide-recording.png`. The island is 300 points wide and the tape spans the strip beneath the controls. Settings reports `notchLayout: wide`.
+7. Confirm from the pill. Wait for `Transcribing`, then `Cleaning up` on the pill's status role. Capture each state. After delivery, wait for `.notch-surface` with `data-hidden=true`. Check sessions, provider requests, retained audio, and clipboard fingerprints as in the other pill recipes.
+8. Set a long provider error with `$C provider --transcription-error "The transcription provider rejected this recording because the configured service is temporarily unavailable. Please check your provider settings, retain this recording, and try the request again later." --instance notch`. Start from the tray, wait for audio, and confirm. Wait for the alert. Capture its single-line state, hover `.notch-island`, then capture the expanded text below the top row. The island grows downward and folds back after dismissal. Repeat with Corner to check wrapping in the narrower strip.
+9. Switch back to Center. The floating capsule returns to the bottom and Hide when idle returns to Settings. Check the saved position, then `$C stop --instance notch`.
+
+### Native display follow-up
+
+Rebuild the helper with `node scripts/build-helper.mjs`. Read its measurements with:
+
+```sh
+printf '%s\n' '{"id":1,"command":"notches"}' | native/macos-helper/.build/release/openyap-helper
+```
+
+This needs access to the macOS display service. The development Mac reports display 1, left 790, width 220, and height 38, in points. A sandbox without display access can return an empty list.
+
+In an isolated instance using the real macOS platform, choose Notch and record through a user action. Capture both layouts at screen scale. Corner must leave the camera empty, with tape only in the left wing and controls only in the right. Wide must carry the tape behind the camera while all controls stay to its right. The black island starts at `display.bounds.y`, including full-screen Spaces. Check that idle clicks reach menu-bar items and that dragging an active island does not move it or save a custom position.
+
+While Notch is selected, close and reopen the lid or connect and disconnect a display. Confirm that the pill follows the primary display and updates its camera geometry or strip fallback. Repeat during a notice. Keep before-and-after bounds, screenshots, settings, and the helper reply. The background clipboard-only driver cannot prove these native display and pointer behaviors; report them as unverified unless driven separately.

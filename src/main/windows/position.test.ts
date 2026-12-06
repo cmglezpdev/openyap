@@ -98,10 +98,10 @@ test.each([
 })
 
 test.each([
-  ['corner', { displayId: 1, left: 610, width: 220, height: 38 }, 500, 440, 50],
-  ['wide', { displayId: 1, left: 610, width: 220, height: 38 }, 460, 520, 50],
-  ['corner', null, 610, 220, 46],
-  ['wide', null, 570, 300, 46],
+  ['corner', { displayId: 1, left: 610, width: 220, height: 38 }, 500, 440, 70],
+  ['wide', { displayId: 1, left: 610, width: 220, height: 38 }, 460, 520, 70],
+  ['corner', null, 610, 220, 66],
+  ['wide', null, 570, 300, 66],
 ] as const)(
   'notch %s geometry is top flush and reserves animation room',
   async (layout, notch, x, width, height) => {
@@ -119,7 +119,7 @@ test.each([
       x: x - 1440,
       y: -900,
       width,
-      height: 232,
+      height: 252,
     })
   },
 )

@@ -2,6 +2,9 @@ import { useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
 import type { CSSProperties, PointerEvent, Ref } from 'react'
 import {
   barCount,
+  notchLayouts,
+  notchStripHeight,
+  notchContentHeight,
   capsuleSize,
   indicators,
   noticeExpanded,
@@ -11,11 +14,14 @@ import {
   presentationOf,
   processingLabels,
 } from '@shared/pill'
-import type { PillNotice, Presentation } from '@shared/pill'
+import type { PillNotice, Presentation, PillPlacement } from '@shared/pill'
 import type { Session } from '@shared/session'
+import { Tape } from './Tape'
 
 type Props = {
   sessions: readonly Session[]
+  placement?: PillPlacement
+  level?: () => number
   barsRef?: Ref<HTMLDivElement>
   notice: PillNotice | null
   configured: boolean
@@ -66,7 +72,15 @@ function Alert() {
   )
 }
 
-function Notice({ notice, expanded }: { notice: PillNotice; expanded: boolean }) {
+function Notice({
+  notice,
+  expanded,
+  width = noticeWidth,
+}: {
+  notice: PillNotice
+  expanded: boolean
+  width?: number
+}) {
   const text = useRef<HTMLParagraphElement>(null)
   const [clipped, setClipped] = useState(false)
 
@@ -83,8 +97,8 @@ function Notice({ notice, expanded }: { notice: PillNotice; expanded: boolean })
       role={notice.kind === 'error' ? 'alert' : 'status'}
       data-expanded={expanded}
       style={{
-        maxWidth: noticeWidth,
-        ['--text-height' as string]: `${noticeTextHeight(notice, true)}px`,
+        maxWidth: width,
+        ['--text-height' as string]: `${noticeTextHeight(notice, true, width)}px`,
       }}
     >
       {notice.kind === 'error' && <Alert />}
@@ -170,8 +184,129 @@ function Content({
   }
 }
 
+function watchSeconds(notify: () => void): () => void {
+  const timer = setInterval(notify, 250)
+
+  return () => {
+    clearInterval(timer)
+  }
+}
+
+function Elapsed({ startedAt }: { startedAt: number }) {
+  const now = useSyncExternalStore(
+    watchSeconds,
+    () => Math.floor(Date.now() / 250) * 250,
+    () => startedAt,
+  )
+
+  const seconds = Math.max(0, Math.floor((now - startedAt) / 1000))
+
+  return (
+    <span className="notch-elapsed" aria-label="Recording duration">
+      {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, '0')}
+    </span>
+  )
+}
+
+const silent = (): number => 0
+
+function NotchIsland({
+  placement,
+  sessions,
+  notice,
+  expanded,
+  hidden,
+  level,
+  onHover,
+  onCancel,
+  onToggle,
+}: Pick<Props, 'sessions' | 'notice' | 'hidden' | 'onHover' | 'onCancel' | 'onToggle'> & {
+  placement: Extract<PillPlacement, { kind: 'notch' }>
+  expanded: boolean
+  level(): number
+}) {
+  const presentation = presentationOf(sessions)
+  const recording = sessions.find((session) => session.state === 'recording')
+  const layout = notchLayouts[placement.layout]
+  const height = placement.camera?.height ?? notchStripHeight
+  const width = placement.camera ? placement.camera.width + 2 * layout.wing : layout.strip
+  const right = placement.camera ? placement.camera.left + placement.camera.width : width / 2
+  const left = placement.camera?.left ?? width / 2
+  const invisible = hidden || (presentation.kind === 'idle' && notice === null)
+
+  return (
+    <div
+      className="notch-surface"
+      data-hidden={invisible}
+      aria-hidden={invisible}
+      inert={invisible}
+      onPointerEnter={() => {
+        if (!invisible) onHover(true)
+      }}
+      onPointerLeave={() => {
+        onHover(false)
+      }}
+    >
+      <div
+        className="notch-island"
+        data-layout={placement.layout}
+        data-presentation={presentation.kind}
+        style={{ width, height: notchContentHeight(placement, notice, expanded) }}
+      >
+        <div
+          className="notch-row"
+          style={{ height }}
+          role="group"
+          aria-label={recording ? 'Recording controls' : 'Dictation status'}
+        >
+          {recording && (
+            <>
+              <div
+                className="notch-wave"
+                data-behind-camera={layout.tapeBehindCamera}
+                style={{ width: layout.tapeBehindCamera ? width - 24 : left - 28 }}
+              >
+                <Tape level={level} />
+              </div>
+              <span className="notch-recording-dot" aria-label="Recording" role="img" />
+            </>
+          )}
+          <div className="notch-right" style={{ left: right }}>
+            {recording && (
+              <>
+                <Elapsed key={recording.id} startedAt={recording.startedAt} />
+                <button className="control" aria-label="Cancel recording" onClick={onCancel}>
+                  <Cross />
+                </button>
+                <button className="control" aria-label="Confirm recording" onClick={onToggle}>
+                  <Check />
+                </button>
+              </>
+            )}
+            {presentation.kind === 'processing' && (
+              <span className="notch-status" role="status">
+                {presentation.label}
+              </span>
+            )}
+          </div>
+        </div>
+        {notice && (
+          <Notice
+            key={`${notice.kind}:${notice.message}`}
+            notice={notice}
+            expanded={expanded}
+            width={Math.min(noticeWidth, layout.strip)}
+          />
+        )}
+      </div>
+    </div>
+  )
+}
+
 export function PillView({
   sessions,
+  placement = { kind: 'floating' },
+  level = silent,
   barsRef,
   notice,
   configured,
@@ -212,7 +347,30 @@ export function PillView({
     notice !== null &&
     noticeExpanded(
       notice,
-      !hidden && hovered && room >= pillWindowSize(presentation, notice, true).height,
+      !hidden &&
+        hovered &&
+        room >=
+          (placement.kind === 'notch'
+            ? notchContentHeight(placement, notice, true)
+            : pillWindowSize(presentation, notice, true).height),
+    )
+
+  if (placement.kind === 'notch')
+    return (
+      <NotchIsland
+        placement={placement}
+        sessions={sessions}
+        notice={notice}
+        expanded={expanded}
+        hidden={hidden}
+        level={level}
+        onToggle={onToggle}
+        onCancel={onCancel}
+        onHover={(value) => {
+          setHovered(value)
+          onHover(value)
+        }}
+      />
     )
 
   function finish(event: PointerEvent<HTMLDivElement>, cancelled = false): void {
