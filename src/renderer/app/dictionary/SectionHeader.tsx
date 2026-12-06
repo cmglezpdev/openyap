@@ -127,7 +127,12 @@ export function SectionHeader({
     >
       <CollapsibleTrigger
         render={
-          <Button variant="section-toggle" size="icon-xs" aria-label={`Toggle ${section.name}`} />
+          <Button
+            variant="section-toggle"
+            size="icon-xs"
+            aria-label={`Toggle ${section.name}`}
+            data-section-toggle={section.id}
+          />
         }
       >
         <ChevronRightIcon />

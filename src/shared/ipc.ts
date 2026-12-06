@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import type { RecordingSound } from './sounds'
-import type { PillNotice, PillPlacement } from './pill'
+import type { DoneSummary, PillNotice, PillPlacement } from './pill'
 import { sessionId } from './session'
 import type { Session, SessionId } from './session'
 
@@ -44,6 +44,7 @@ export type Payload<K extends Intent> = z.infer<(typeof intents)[K]>
 export type PillEvents = {
   captureCommand: CaptureCommand
   sessions: readonly Session[]
+  summary: DoneSummary | null
   notice: PillNotice | null
   placement: PillPlacement
   hidden: boolean
@@ -55,6 +56,7 @@ export const events = [
   'captureCommand',
   'sessions',
   'notice',
+  'summary',
   'configured',
   'hidden',
   'placement',

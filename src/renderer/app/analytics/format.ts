@@ -1,4 +1,5 @@
 import { format } from 'date-fns'
+import { money } from '@shared/money'
 import type { CalendarMetric } from '@/analytics/domain/activity'
 import type { NumberKey, NumberRange } from '@/analytics/domain/filters'
 import type { Metric } from '@/analytics/domain/totals'
@@ -20,15 +21,6 @@ export const plural = (value: number, noun: string): string =>
   `${integer(value)} ${noun}${Math.round(value) === 1 ? '' : 's'}`
 
 export const percent = (value: number): string => `${Math.round(value * 100)}%`
-
-/** Four decimals below a dollar, and two digits that matter below a tenth of a cent. */
-export function money(value: number): string {
-  if (value === 0) return '$0.00'
-  if (value >= 1) return `$${fixed(value, 2)}`
-  if (value >= 0.001) return `$${fixed(value, 4)}`
-
-  return `$${fixed(value, Math.min(8, 1 - Math.floor(Math.log10(value))))}`
-}
 
 export const moneyExact = (value: number | null): string =>
   value === null ? 'Not recorded' : `$${fixed(value, 8).replace(/0{1,6}$/, '')}`

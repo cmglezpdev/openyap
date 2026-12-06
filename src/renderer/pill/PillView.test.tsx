@@ -4,6 +4,7 @@ import { intents } from '@shared/ipc'
 import type { Session, SessionId } from '@shared/session'
 import { PillView } from './PillView'
 import { presentationOf, processingLabels } from '@shared/pill'
+import type { DoneSummary } from '@shared/pill'
 
 const id = intents.captureFailed.parse({
   id: '00000000-0000-4000-8000-000000000001',
@@ -301,7 +302,7 @@ test.each([
   )
 
   expect(html).toContain(`class="notch-shape" style="width:${width}px"`)
-  expect(html).toContain('style="height:34px;--camera:0px"')
+  expect(html).toContain('style="height:34px;--camera:0px')
 })
 
 test.each([
@@ -319,4 +320,106 @@ test.each([
 
   expect(html).toContain('class="notch-surface" data-hidden="true"')
   expect(html).toContain(`class="notch-shape" style="width:${width}"`)
+})
+
+const summary: DoneSummary = { words: 12345, costUsd: 0.034 }
+
+for (const layout of ['corner', 'wide'] as const) {
+  for (const hasCamera of [false, true]) {
+    test(`notch ${layout} summary with camera ${hasCamera} stays in its wings`, () => {
+      const wing = layout === 'corner' ? 110 : 150
+      const camera = hasCamera ? { left: wing, width: 220, height: 38 } : null
+
+      const html = renderToStaticMarkup(
+        <PillView
+          sessions={[cases.delivered.session]}
+          notice={null}
+          summary={summary}
+          placement={{ kind: 'notch', layout, camera }}
+          {...actions}
+        />,
+      )
+
+      expect(html).toContain('data-hidden="false"')
+      expect(html).toContain('aria-label="Pasted dictation summary"')
+
+      expect(html).toMatch(
+        /notch-left"><div class="notch-content"><span class="notch-done"><svg[^]*<\/svg>Pasted</,
+      )
+
+      expect(html).toContain('class="notch-summary">12,345 words · $0.0340</span>')
+      expect(html).toContain(`--camera:${hasCamera ? 220 : 0}px;--text-room:${wing - 26}px`)
+      expect(html).not.toContain('Confirm recording')
+      expect(html).not.toContain('<canvas')
+    })
+  }
+}
+
+test.each([
+  [{ words: 1, costUsd: 0 }, '1 word · $0.00'],
+  [{ words: null, costUsd: 0.0021 }, '$0.0021'],
+  [{ words: 250, costUsd: null }, '250 words'],
+  [{ words: null, costUsd: null }, ''],
+] satisfies [DoneSummary, string][])('notch summary %j omits unknown parts', (summary, right) => {
+  const html = renderToStaticMarkup(
+    <PillView
+      sessions={[]}
+      notice={null}
+      summary={summary}
+      placement={notchPlacement}
+      {...actions}
+    />,
+  )
+
+  expect(html).toContain('data-hidden="false"')
+  expect(html).toContain('Pasted</span>')
+  if (right) expect(html).toContain(`class="notch-summary">${right}</span>`)
+  else expect(html).not.toContain('notch-summary')
+
+  expect(html).not.toContain('null')
+})
+
+test('a notch summary leaves notices visible below the row', () => {
+  const html = renderToStaticMarkup(
+    <PillView
+      sessions={[]}
+      summary={summary}
+      notice={{ kind: 'error', message: 'Cleanup was unavailable' }}
+      placement={notchPlacement}
+      {...actions}
+    />,
+  )
+
+  expect(html).toContain('12,345 words · $0.0340')
+  expect(html).toContain('role="alert"')
+  expect(html).toContain('Cleanup was unavailable')
+})
+
+test.each(['recording', 'transcribing'] as const)(
+  'notch %s takes precedence over a summary',
+  (state) => {
+    const html = renderToStaticMarkup(
+      <PillView
+        sessions={[cases[state].session]}
+        summary={summary}
+        notice={null}
+        placement={notchPlacement}
+        {...actions}
+      />,
+    )
+
+    expect(html).not.toContain('Pasted')
+    expect(html).not.toContain('12,345 words')
+    expect(html).toContain(state === 'recording' ? 'Confirm recording' : 'Transcribing')
+  },
+)
+
+test('the floating pill does not render a done summary', () => {
+  const html = renderToStaticMarkup(
+    <PillView sessions={[]} summary={summary} notice={null} {...actions} />,
+  )
+
+  expect(html).not.toContain('Pasted')
+  expect(html).not.toContain('12,345 words')
+  expect(html).toContain('Start recording')
 })
