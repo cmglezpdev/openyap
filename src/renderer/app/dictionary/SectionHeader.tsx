@@ -1,8 +1,16 @@
 import { useId, useRef, useState } from 'react'
-import { CheckIcon, MoreHorizontalIcon, PencilIcon, Trash2Icon, XIcon } from 'lucide-react'
+import {
+  CheckIcon,
+  ChevronRightIcon,
+  MoreHorizontalIcon,
+  PencilIcon,
+  Trash2Icon,
+  XIcon,
+} from 'lucide-react'
 import type { DictionarySection } from '@shared/settings'
 import { generalSectionId } from '@shared/settings'
 import { Button } from '@/components/ui/button'
+import { CollapsibleTrigger } from '@/components/ui/collapsible'
 import { Input } from '@/components/ui/input'
 import { FieldError } from '@/components/ui/field'
 import {
@@ -91,6 +99,13 @@ export function SectionHeader({
 
   return (
     <div className="mb-2 flex min-h-7 items-center gap-2">
+      <CollapsibleTrigger
+        render={
+          <Button variant="section-toggle" size="icon-xs" aria-label={`Toggle ${section.name}`} />
+        }
+      >
+        <ChevronRightIcon />
+      </CollapsibleTrigger>
       {editing ? (
         <SectionNameEditor
           name={section.name}

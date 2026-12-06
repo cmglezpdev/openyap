@@ -89,6 +89,14 @@ export function sortWords(words: readonly string[], order: Order, query = '') {
   ]
 }
 
+export function sortSections(sections: readonly DictionarySection[], order: Order, query = '') {
+  const needle = plain(query)
+
+  return sections
+    .filter((section) => !needle || section.words.some((word) => plain(word).includes(needle)))
+    .map((section) => ({ ...section, words: sortWords(section.words, order, query) }))
+}
+
 export function renameWord(sections: readonly DictionarySection[], from: string, text: string) {
   const words = dictionaryWords(sections)
   const word = normalizeWord(text)
