@@ -139,3 +139,20 @@ export function restoreWords(
 
   return next
 }
+
+export function restoreSection(
+  sections: readonly DictionarySection[],
+  section: DictionarySection,
+  index: number,
+) {
+  if (sections.some((item) => item.id === section.id)) return [...sections]
+
+  const next = [...sections]
+
+  next.splice(Math.min(index, next.length), 0, { ...section, words: [] })
+
+  return restoreWords(
+    next,
+    section.words.map((word, at) => ({ sectionId: section.id, word, index: at })),
+  )
+}

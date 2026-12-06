@@ -37,7 +37,15 @@ import {
 } from '@/components/ui/alert-dialog'
 import { BoardChip } from './BoardChip'
 import { dictionaryQueue } from './save-queue'
-import { addWords, renameWord, sortSections, wordProblem, removeWords, restoreWords } from './words'
+import {
+  addWords,
+  renameWord,
+  sortSections,
+  wordProblem,
+  removeWords,
+  restoreSection,
+  restoreWords,
+} from './words'
 import type { Order } from './words'
 
 const preference = 'openyap.dictionary.order'
@@ -105,12 +113,13 @@ function DictionaryBoard({ initial }: { initial: DictionarySection[] }) {
   const anchor = useRef('')
   const input = useRef<HTMLInputElement>(null)
   const board = useRef<HTMLDivElement>(null)
+  const background = useRef<HTMLDivElement>(null)
   const nodes = useRef(new Map<string, HTMLDivElement>())
   const needle = query.trim()
   const shownSections = sortSections(sections, order, needle)
   const isFolded = (id: string) => !needle && folded.includes(id)
   const shown = dictionaryWords(shownSections.filter((section) => !isFolded(section.id)))
-  const noMatch = !!words.length && !!needle && !shownSections.length
+  const noMatch = !!needle && !shownSections.length
   const listRef = useFlip<HTMLDivElement>(JSON.stringify(shown))
   const selection = selected.filter((word) => shown.includes(word))
 
@@ -243,16 +252,7 @@ function DictionaryBoard({ initial }: { initial: DictionarySection[] }) {
     toast(`Deleted ${section.name}`, {
       action: {
         label: 'Undo',
-        onClick: () =>
-          queue.change((latest) => {
-            if (latest.some((item) => item.id === section.id)) return [...latest]
-
-            const next = [...latest]
-
-            next.splice(Math.min(index, next.length), 0, section)
-
-            return next
-          }),
+        onClick: () => queue.change((latest) => restoreSection(latest, section, index)),
       },
     })
   }
@@ -400,13 +400,12 @@ function DictionaryBoard({ initial }: { initial: DictionarySection[] }) {
           data-testid="dictionary-board"
           className={`min-h-0 flex-1 overflow-auto px-4 pt-4.5 pb-6`}
           onClick={(event) => {
-            if (event.target === event.currentTarget) setSelected([])
+            if (event.target === event.currentTarget || event.target === background.current)
+              setSelected([])
           }}
         >
-          <div className="flex min-h-full flex-col">
-            {sections.length === 1 && !words.length ? (
-              <EmptyDictionary onAdd={() => add('Claude Code', generalSectionId)} />
-            ) : noMatch ? (
+          <div ref={background} className="flex min-h-full flex-col">
+            {noMatch ? (
               <Empty>
                 <EmptyHeader>
                   <EmptyDescription>No words match “{needle}”</EmptyDescription>
@@ -427,6 +426,8 @@ function DictionaryBoard({ initial }: { initial: DictionarySection[] }) {
                   </Button>
                 </EmptyContent>
               </Empty>
+            ) : sections.length === 1 && !words.length ? (
+              <EmptyDictionary onAdd={() => add('Claude Code', generalSectionId)} />
             ) : (
               <div
                 ref={listRef}

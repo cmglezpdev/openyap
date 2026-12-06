@@ -6,6 +6,7 @@ import {
   parseWords,
   renameWord,
   removeWords,
+  restoreSection,
   restoreWords,
   sortSections,
   sortWords,
@@ -119,6 +120,19 @@ describe('dictionary words', () => {
     expect(restoreWords(general(['Zod']), [{ sectionId: 'work', word: 'Zod', index: 0 }])).toEqual(
       general(['Zod']),
     )
+  })
+
+  it('restores a deleted section without taking back words added since', () => {
+    const work = { id: 'work', name: 'Work', words: ['OpenYap', 'Zod'] }
+    const later = [...general([]), { id: 'notes', name: 'Notes', words: ['openyap'] }]
+
+    expect(restoreSection(later, work, 1)).toEqual([
+      ...general([]),
+      { ...work, words: ['Zod'] },
+      { id: 'notes', name: 'Notes', words: ['openyap'] },
+    ])
+
+    expect(restoreSection([...general([]), work], work, 0)).toEqual([...general([]), work])
   })
 })
 
