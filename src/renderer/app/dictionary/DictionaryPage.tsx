@@ -731,7 +731,7 @@ function SectionDropTarget({
       role="group"
       aria-label={section.name}
       data-drop-target={isOver}
-      className="rounded-lg transition-colors data-[drop-target=true]:bg-accent/60 data-[drop-target=true]:ring-2 data-[drop-target=true]:ring-ring"
+      className="-m-2 rounded-lg p-2 transition-colors data-[drop-target=true]:bg-accent/60 data-[drop-target=true]:ring-2 data-[drop-target=true]:ring-ring"
     >
       {children}
     </div>
