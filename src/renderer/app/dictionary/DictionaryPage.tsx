@@ -463,10 +463,16 @@ function DictionaryBoard({ initial }: { initial: DictionarySection[] }) {
   }
 
   function moveFromMenu(targets: string[], toSectionId: string) {
+    const staying = queue.getSnapshot().find((section) => section.id === toSectionId)?.words ?? []
+
+    const moved = targets.filter((word) => !staying.includes(word))
+
+    if (!moved.length) return
+
     move(targets, toSectionId)
 
     requestAnimationFrame(() => {
-      const word = targets.find((item) => nodes.current.has(item))
+      const word = moved.find((item) => nodes.current.has(item))
 
       if (word) focusWord(word)
       else {
