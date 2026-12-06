@@ -1,6 +1,27 @@
 import { z } from 'zod'
+import type { UsageRecord } from './usage'
 import type { Session, SessionId } from './session'
 import type { NotchLayout } from './settings'
+
+export type DoneSummary = { words: number | null; costUsd: number | null }
+
+// Words count the text that was pasted. A cleanup reply that was rejected still costs money, but the
+// raw transcript went out in its place.
+export function doneSummary(
+  records: readonly Pick<UsageRecord, 'kind' | 'words' | 'costUsd'>[],
+  { cleaned }: { cleaned: boolean },
+): DoneSummary {
+  const transcription = records.find((record) => record.kind === 'transcription')
+  const cleanup = cleaned ? records.find((record) => record.kind === 'cleanup') : undefined
+
+  return {
+    words: (cleanup ?? transcription)?.words ?? null,
+    costUsd:
+      records.length === 0 || records.some((record) => record.costUsd === null)
+        ? null
+        : records.reduce((sum, record) => sum + (record.costUsd ?? 0), 0),
+  }
+}
 
 export type Notch = { displayId: number; left: number; width: number; height: number }
 

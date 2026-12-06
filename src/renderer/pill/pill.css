@@ -658,3 +658,29 @@ body,
 .notch-left .working i:nth-child(3) {
   animation-delay: 240ms;
 }
+.notch-done {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 600;
+  color: #5ad17a;
+}
+.notch-done svg {
+  width: 12px;
+  height: 12px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+/* At most the layout's wing, then an ellipsis. */
+.notch-summary {
+  display: block;
+  max-width: var(--text-room);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #c4c4c4;
+  font-variant-numeric: tabular-nums;
+}

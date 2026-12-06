@@ -1,12 +1,6 @@
+import { money } from '@shared/money'
 import { expect, test } from 'vitest'
-import {
-  clock,
-  metricFormat,
-  minutes,
-  money,
-  moneyExact,
-  numberRangeText,
-} from '@/analytics/format'
+import { clock, metricFormat, minutes, moneyExact, numberRangeText } from '@/analytics/format'
 import { modelName } from '@/analytics/models'
 
 test('money shows the digits that matter', () => {

@@ -1,8 +1,8 @@
 import type { DatabaseSync } from 'node:sqlite'
 import { z } from 'zod'
-import { newUsageRecord, usageEntry } from '@shared/usage'
+import { newUsageRecord, usageEntry, usageRecord } from '@shared/usage'
 import type { SessionId } from '@shared/session'
-import type { NewUsageRecord, UsageEntry } from '@shared/usage'
+import type { NewUsageRecord, UsageEntry, UsageRecord } from '@shared/usage'
 
 export type Usage = ReturnType<typeof createUsage>
 
@@ -63,6 +63,18 @@ export function createUsage(db: DatabaseSync) {
       ).run(sessionId)
 
       changed()
+    },
+    forSession(sessionId: SessionId): UsageRecord[] {
+      return z.array(usageRecord).parse(
+        db
+          .prepare(
+            `SELECT id, session_id AS sessionId, kind, created_at AS createdAt,
+          provider, model, text, elapsed_ms AS elapsedMs, audio_seconds AS audioSeconds,
+          input_tokens AS inputTokens, output_tokens AS outputTokens, cost_usd AS costUsd, words
+          FROM usage WHERE session_id = ? ORDER BY id`,
+          )
+          .all(sessionId),
+      )
     },
     list(): UsageEntry[] {
       return z.array(usageEntry).parse(
