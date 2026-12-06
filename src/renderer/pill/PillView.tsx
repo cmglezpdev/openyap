@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
-import type { CSSProperties, PointerEvent, Ref } from 'react'
+import type { CSSProperties, HTMLAttributes, PointerEvent, Ref } from 'react'
 import {
   barCount,
   notchLayouts,
@@ -35,6 +35,8 @@ type Props = {
   onDragMove: (delta: { dx: number; dy: number }) => void
   onDragEnd: () => void
 }
+
+type Hover = Pick<HTMLAttributes<HTMLDivElement>, 'onPointerMove' | 'onPointerLeave'>
 
 type Gesture = { x: number; y: number; phase: 'pressed' | 'dragging' }
 
@@ -230,13 +232,14 @@ function NotchIsland({
   expanded,
   hidden,
   level,
-  onHover,
+  pointer,
   onCancel,
   onToggle,
-}: Pick<Props, 'sessions' | 'notice' | 'hidden' | 'onHover' | 'onCancel' | 'onToggle'> & {
+}: Pick<Props, 'sessions' | 'notice' | 'hidden' | 'onCancel' | 'onToggle'> & {
   placement: Extract<PillPlacement, { kind: 'notch' }>
   expanded: boolean
   level(): number
+  pointer: Hover
 }) {
   const presentation = presentationOf(sessions)
   const recording = sessions.find((session) => session.state === 'recording')
@@ -266,12 +269,7 @@ function NotchIsland({
         data-layout={placement.layout}
         data-presentation={presentation.kind}
         style={{ width }}
-        onPointerEnter={() => {
-          if (!invisible) onHover(true)
-        }}
-        onPointerLeave={() => {
-          onHover(false)
-        }}
+        {...pointer}
       >
         <div
           className="notch-row"
@@ -402,6 +400,21 @@ export function PillView({
             : pillWindowSize(presentation, notice, true).height),
     )
 
+  // A window that resizes under a still pointer gets leave and enter from macOS. Only a pointer that
+  // moves counts as hovering, so a notice that appears where the user clicked ✓ still leaves on time.
+  const pointer: Hover = {
+    onPointerMove(event) {
+      if (hidden || hovered || (event.movementX === 0 && event.movementY === 0)) return
+
+      setHovered(true)
+      onHover(true)
+    },
+    onPointerLeave() {
+      setHovered(false)
+      onHover(false)
+    },
+  }
+
   if (placement.kind === 'notch')
     return (
       <NotchIsland
@@ -413,10 +426,7 @@ export function PillView({
         level={level}
         onToggle={onToggle}
         onCancel={onCancel}
-        onHover={(value) => {
-          setHovered(value)
-          onHover(value)
-        }}
+        pointer={pointer}
       />
     )
 
@@ -437,16 +447,7 @@ export function PillView({
       data-hidden={hidden}
       aria-hidden={hidden}
       inert={hidden}
-      onPointerEnter={() => {
-        if (hidden) return
-
-        setHovered(true)
-        onHover(true)
-      }}
-      onPointerLeave={() => {
-        setHovered(false)
-        onHover(false)
-      }}
+      {...pointer}
     >
       {notice && (
         <Notice key={`${notice.kind}:${notice.message}`} notice={notice} expanded={expanded} />
