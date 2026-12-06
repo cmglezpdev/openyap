@@ -213,6 +213,28 @@ describe('dictionary words', () => {
 
     expect(restoreSection([...general([]), work], work, 0)).toEqual([...general([]), work])
   })
+
+  it('renames a restored section whose name was taken since it was deleted', () => {
+    const work = { id: 'work', name: 'Work', words: ['Zod'] }
+
+    const later = [
+      ...general([]),
+      { id: 'new-work', name: 'work', words: [] },
+      { id: 'other', name: 'Work 2', words: [] },
+    ]
+
+    expect(restoreSection(later, work, 1)).toEqual([
+      ...general([]),
+      { ...work, name: 'Work 3' },
+      ...later.slice(1),
+    ])
+
+    const long = { id: 'long', name: 'L'.repeat(40), words: [] }
+
+    expect(restoreSection([...general([]), { ...long, id: 'taken' }], long, 1)[1]?.name).toBe(
+      `${'L'.repeat(38)} 2`,
+    )
+  })
 })
 
 it('rolls back only failed changes before replaying later section and word edits', async () => {
