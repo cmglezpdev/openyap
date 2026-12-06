@@ -227,9 +227,22 @@ function DictionaryBoard({ initial }: { initial: DictionarySection[] }) {
         })
       })
 
-      result = boxSelection(initial, touched, mode)
-      setSelected(result)
-      setBox(nextBox)
+      const next = boxSelection(initial, touched, mode)
+
+      if (next.length !== result.length || next.some((word, index) => word !== result[index])) {
+        result = next
+        setSelected(next)
+      }
+
+      setBox((current) =>
+        current &&
+        current.left === nextBox.left &&
+        current.top === nextBox.top &&
+        current.right === nextBox.right &&
+        current.bottom === nextBox.bottom
+          ? current
+          : nextBox,
+      )
     }
 
     function scroll(time: number) {
@@ -273,6 +286,8 @@ function DictionaryBoard({ initial }: { initial: DictionarySection[] }) {
 
     finishBox.current = () => finish(true)
     event.preventDefault()
+
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
     scroller.setPointerCapture(pointerId)
 
     const options = { signal: listeners.signal }
