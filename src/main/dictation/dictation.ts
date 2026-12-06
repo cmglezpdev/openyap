@@ -16,7 +16,8 @@ export type CommandResult =
 
 export type Dictation = {
   start(): CommandResult
-  stop(audioPath: string): CommandResult
+  // stoppedAt is when the user stopped, before the audio was saved.
+  stop(audioPath: string, stoppedAt?: number): CommandResult
   cancel(): CommandResult
   close(): Promise<void>
   getState(): DictationState
@@ -113,12 +114,12 @@ export function createDictation(deps: {
 
       return { ok: true, id }
     },
-    stop(audioPath) {
+    stop(audioPath, stoppedAt = Date.now()) {
       const recording = state.sessions.find((session) => session.state === 'recording')
 
       if (!recording) return { ok: false, reason: 'not-recording' }
 
-      dispatch({ type: 'stopped', audioPath, stoppedAt: Date.now() })
+      dispatch({ type: 'stopped', audioPath, stoppedAt })
       void process(recording.id, audioPath)
 
       return { ok: true, id: recording.id }
