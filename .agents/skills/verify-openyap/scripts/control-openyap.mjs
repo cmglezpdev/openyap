@@ -654,6 +654,61 @@ async function daemon(name, options) {
 
       return {}
     },
+    async 'box-drag'(a) {
+      const app = await page(a.window)
+      let x = Number(a.x)
+      let y = Number(a.y)
+
+      if (a.x === undefined || a.y === undefined) {
+        const target = locate(app, a)
+
+        await target.scrollIntoViewIfNeeded()
+
+        const bounds = await target.boundingBox()
+
+        if (!bounds) throw new Error('Box drag target is missing')
+
+        x = bounds.x + Number(a['offset-x'] ?? bounds.width / 2)
+        y = bounds.y + Number(a['offset-y'] ?? bounds.height / 2)
+      }
+
+      const dx = Number(a.dx ?? 0)
+      const dy = Number(a.dy ?? 0)
+      const steps = Number(a.steps ?? 16)
+      const hold = Number(a['hold-ms'] ?? 0)
+
+      if (
+        ![x, y, dx, dy, steps, hold].every(Number.isFinite) ||
+        steps < 1 ||
+        hold < 0 ||
+        hold > 10000
+      )
+        throw new Error('Use finite coordinates, positive steps, and hold-ms between 0 and 10000')
+
+      await app.mouse.move(x, y)
+      await app.mouse.down()
+
+      try {
+        await app.mouse.move(x + dx, y + dy, { steps })
+        if (hold) await wait(hold)
+        if (a['over-path']) await commands.screenshot({ window: a.window, path: a['over-path'] })
+
+        const selected = await app
+          .locator('[role=option][aria-selected=true]')
+          .evaluateAll((elements) => elements.map((element) => element.getAttribute('aria-label')))
+
+        if (a['key-before-up']) await app.keyboard.press(a['key-before-up'])
+
+        return {
+          from: { x, y },
+          to: { x: x + dx, y: y + dy },
+          selected,
+          ...(a['over-path'] ? { path: out(a['over-path']) } : {}),
+        }
+      } finally {
+        await app.mouse.up()
+      }
+    },
     async 'drag-to'(a) {
       const app = await page(a.window)
       const source = locate(app, a)
@@ -1338,6 +1393,8 @@ const usage = `control-openyap <command> [--instance default] [flags]
   wait-audio      the pill recorder has an audible fake-microphone signal
   drag            --dx <px> --dy <px>   drag the pill capsule
   drag-to         [target] --to-role <role> --to-name <name> [--over-path file.png]
+  box-drag        --x N --y N (or [target] --offset-x N --offset-y N) --dx N --dy N
+                  [--steps 16] [--hold-ms N] [--over-path file.png] [--key-before-up Escape]
                   drag inside the app with intermediate pointer moves; prefix destination target flags with --to-
                   --over-path captures the held drag before release, including the highlighted section
   shell                              inspect shell bounds, theme, sidebar and chart hover
