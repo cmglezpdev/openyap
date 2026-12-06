@@ -446,17 +446,17 @@ test.each([
   { id: 1, ok: true, notches: [{ displayId: 1, left: 0, width: -1, height: 38 }] },
   { id: 1, ok: true },
   { id: 1, ok: false, error: { code: 'unknown-command', message: 'Unsupported' } },
-])('unavailable or malformed notch measurements fall back to a strip: %j', async (reply) => {
+])('unavailable or malformed notch measurements are unknown: %j', async (reply) => {
   const process = fake()
   const helper = createHelperProcess({ spawn: () => process.child })
   const result = helper.notches()
 
   process.child.stdout.write(JSON.stringify(reply) + '\n')
-  await expect(result).resolves.toEqual([])
+  await expect(result).resolves.toBeNull()
   helper.dispose()
 })
 
-test('a missing notch reply times out to a strip and a late reply leaves paste working', async () => {
+test('a missing notch reply times out as unknown and a late reply leaves paste working', async () => {
   vi.useFakeTimers()
 
   const process = fake()
@@ -464,7 +464,7 @@ test('a missing notch reply times out to a strip and a late reply leaves paste w
   const result = helper.notches()
 
   await vi.advanceTimersByTimeAsync(1000)
-  await expect(result).resolves.toEqual([])
+  await expect(result).resolves.toBeNull()
   process.child.stdout.write(JSON.stringify({ id: 1, ok: true, notches: [] }) + '\n')
 
   const paste = helper.paste('Still works')

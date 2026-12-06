@@ -80,7 +80,7 @@ type Pasted = { result: z.infer<typeof pasteResult>; read: boolean }
 type Pending = { id: number; reject(error: Error): void } & (
   | { command: 'paste'; text: string; resolve(value: Pasted): void }
   | { command: 'settle'; resolve(): void }
-  | { command: 'notches'; resolve(value: readonly Notch[]): void }
+  | { command: 'notches'; resolve(value: readonly Notch[] | null): void }
   | { command: 'media'; action: 'pause' | 'play'; resolve(): void }
 )
 
@@ -289,21 +289,21 @@ export function createHelperProcess({
   }
 
   return {
-    async notches(): Promise<readonly Notch[]> {
+    async notches(): Promise<readonly Notch[] | null> {
       let timer: ReturnType<typeof setTimeout> | undefined
 
       try {
-        return await request<readonly Notch[]>((handlers) => {
+        return await request<readonly Notch[] | null>((handlers) => {
           timer = setTimeout(() => {
             pending.delete(handlers.id)
             expired.add(handlers.id)
-            handlers.resolve([])
+            handlers.resolve(null)
           }, 1000)
 
           return { ...handlers, command: 'notches' }
         })
       } catch {
-        return []
+        return null
       } finally {
         clearTimeout(timer)
       }
