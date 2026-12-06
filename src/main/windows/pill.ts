@@ -44,6 +44,8 @@ export function createPill(settings: Settings): BrowserWindow {
     show: false,
     webPreferences: {
       preload: join(__dirname, '../preload/pill.js'),
+      // Chromium shares zoom per origin. With the app window's session, zooming the app window would scale the pill past its fixed window and clip it.
+      partition: 'pill',
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
