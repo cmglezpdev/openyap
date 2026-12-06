@@ -181,3 +181,30 @@ test('cancel while stop is pending preserves the confirmed audio', async () => {
   await h.recorder.captureFinished(h.audio)
   expect(h.dictation.getState().sessions[0]?.state).toBe('transcribing')
 })
+
+test('the session keeps the time the user stopped, not the time the audio finished saving', async () => {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(1_000)
+
+  const h = setup()
+
+  vi.setSystemTime(13_400)
+  h.recorder.toggle()
+
+  const saving = Promise.withResolvers<string>()
+
+  h.saveAudio.mockReturnValue(saving.promise)
+
+  const finished = h.recorder.captureFinished(h.audio)
+
+  vi.setSystemTime(14_100)
+  saving.resolve('/recordings/one.webm')
+  await finished
+  vi.useRealTimers()
+
+  expect(h.dictation.getState().sessions[0]).toMatchObject({
+    state: 'transcribing',
+    startedAt: 1_000,
+    stoppedAt: 13_400,
+  })
+})
