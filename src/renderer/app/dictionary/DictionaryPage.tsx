@@ -675,6 +675,11 @@ function DictionaryBoard({ initial }: { initial: DictionarySection[] }) {
                 <span role="status" className="text-xs text-muted-foreground">
                   <CountUp value={words.length} /> {words.length === 1 ? 'word' : 'words'}
                 </span>
+                {words.length > 1 && (
+                  <span className="flex items-center gap-1 text-xs text-muted-foreground">
+                    <Kbd>⌘</Kbd> click to select, <Kbd>⇧</Kbd> click for a range
+                  </span>
+                )}
                 <span className="flex-1" />
                 {words.length >= 8 && (
                   <ToggleGroup
