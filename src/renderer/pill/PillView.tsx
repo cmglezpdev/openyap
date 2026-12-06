@@ -5,6 +5,7 @@ import {
   notchLayouts,
   notchStripHeight,
   notchContentHeight,
+  notchIslandWidth,
   capsuleSize,
   indicators,
   noticeExpanded,
@@ -78,10 +79,12 @@ function Notice({
   notice,
   expanded,
   width = noticeWidth,
+  icon = true,
 }: {
   notice: PillNotice
   expanded: boolean
   width?: number
+  icon?: boolean
 }) {
   const text = useRef<HTMLParagraphElement>(null)
   const [clipped, setClipped] = useState(false)
@@ -103,7 +106,7 @@ function Notice({
         ['--text-height' as string]: `${noticeTextHeight(notice, true, width)}px`,
       }}
     >
-      {notice.kind === 'error' && <Alert />}
+      {icon && notice.kind === 'error' && <Alert />}
       <p ref={text}>{notice.message}</p>
       {clipped && !expanded && <span className="notice-more">more</span>}
     </div>
@@ -244,7 +247,7 @@ function NotchIsland({
   const recording = sessions.find((session) => session.state === 'recording')
   const layout = notchLayouts[placement.layout]
   const height = placement.camera?.height ?? notchStripHeight
-  const width = placement.camera ? placement.camera.width + 2 * layout.wing : layout.strip
+  const width = notchIslandWidth(placement)
   const right = placement.camera ? placement.camera.left + placement.camera.width : width / 2
   const left = placement.camera?.left ?? width / 2
   const done = presentation.kind === 'idle' ? summary : null
@@ -317,6 +320,14 @@ function NotchIsland({
               <Working />
             </div>
           )}
+          {presentation.kind === 'idle' && notice && (
+            <div className="notch-left" style={{ width: left }}>
+              <span className="notch-notice-label" data-kind={notice.kind}>
+                {notice.kind === 'error' && <Alert />}
+                {notice.kind === 'error' ? 'Failed' : 'Setup'}
+              </span>
+            </div>
+          )}
           <div className="notch-right" style={{ left: right }}>
             {done && (
               <span className="notch-summary">
@@ -346,7 +357,8 @@ function NotchIsland({
             key={`${notice.kind}:${notice.message}`}
             notice={notice}
             expanded={expanded}
-            width={Math.min(noticeWidth, layout.strip)}
+            width={width}
+            icon={false}
           />
         )}
       </div>
