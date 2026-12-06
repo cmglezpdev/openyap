@@ -304,8 +304,8 @@ test('an error arriving under a resting pointer dismisses on time, and only a fr
   vi.advanceTimersByTime(1)
   expect(h.snapshots.at(-1)?.notice).toBeNull()
 
+  // The pointer never left. Its next move holds the notice.
   failCapture(h, 'Network down')
-  h.controller.hover(false)
   h.controller.hover(true)
   vi.advanceTimersByTime(noticeLifetimeMs * 2)
   expect(h.snapshots.at(-1)?.notice).toEqual({ kind: 'error', message: 'Network down' })

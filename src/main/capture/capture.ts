@@ -177,7 +177,8 @@ export function connectCapture(
         pillHidden = hidden
         setPillHidden(pill, hidden)
       }
-      if (hidden) hovered = false
+      // A notice that appears under a resting pointer draws collapsed, so the window is sized that way too.
+      if (hidden || (notice && !shown.notice)) hovered = false
 
       shown = { sessions, notice, hidden }
       fitPill()
@@ -203,7 +204,12 @@ export function connectCapture(
   let appliedLayout = settings.get().notchLayout
 
   const offPosition = settings.subscribe(({ pillPosition, notchLayout }) => {
-    const changed = pillPosition !== appliedPosition
+    // Each write hands over a fresh clone, so a saved custom spot is compared by value.
+    const changed =
+      typeof pillPosition === 'string' || typeof appliedPosition === 'string'
+        ? pillPosition !== appliedPosition
+        : pillPosition.x !== appliedPosition.x || pillPosition.y !== appliedPosition.y
+
     const layoutChanged = notchLayout !== appliedLayout
 
     appliedPosition = pillPosition
