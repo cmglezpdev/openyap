@@ -120,7 +120,7 @@ export function SectionHeader({
       className="mb-2 flex min-h-7 cursor-grab items-center gap-2 data-[drag-disabled=true]:cursor-auto"
       aria-describedby={drag.attributes['aria-describedby']}
       onPointerDown={(event) => {
-        if (editing) return
+        if (editing || !event.currentTarget.contains(event.target as Node)) return
 
         drag.listeners?.onPointerDown?.(event)
       }}
