@@ -7,6 +7,8 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
+        dashed: "border-dashed border-border text-muted-foreground hover:border-input hover:bg-foreground/4 hover:text-foreground",
+        "section-toggle": "text-muted-foreground hover:bg-muted/50 hover:text-foreground [&_svg]:transition-transform aria-expanded:[&_svg]:rotate-90",
         checklist: "w-full justify-start gap-2 text-left border-transparent px-2 text-muted-foreground hover:bg-selected aria-[current=step]:bg-selected aria-[current=step]:text-foreground",
         default: "bg-primary text-primary-foreground hover:bg-primary/80",
         outline:
