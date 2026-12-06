@@ -25,7 +25,7 @@ export type PillSnapshot = Pick<
 function createNoticeQueue(publish: () => void) {
   let queue: PillNotice[] = []
   let hovered = false
-  // Only a pointer that enters while a notice shows holds it. One resting where the user clicked ✓ does not.
+  // Only a pointer that moves while a notice shows holds it. One resting where the user clicked ✓ does not.
   let held = false
   let hoverSetup = false
   let timer: ReturnType<typeof setTimeout> | null = null
@@ -57,6 +57,8 @@ function createNoticeQueue(publish: () => void) {
       queue.push(notice)
 
       if (queue.length === 1) {
+        // The renderer forgets the hover when a notice appears, and so does the queue, so the next move holds it.
+        hovered = false
         held = false
         startTimer()
         publish()

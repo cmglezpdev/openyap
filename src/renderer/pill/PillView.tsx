@@ -93,10 +93,19 @@ function Notice({
   const [clipped, setClipped] = useState(false)
 
   // Measured on one line with the hint absent. If the text is cut then, it stays cut with the hint.
+  // The island's width animates, so the line is measured again whenever its box changes.
   useLayoutEffect(() => {
     const element = text.current
 
-    if (element && !expanded) setClipped(element.scrollWidth > element.clientWidth)
+    if (!element || expanded) return
+
+    const measure = (): void => setClipped(element.scrollWidth > element.clientWidth)
+    const observer = new ResizeObserver(measure)
+
+    measure()
+    observer.observe(element)
+
+    return () => observer.disconnect()
   }, [expanded])
 
   return (
