@@ -46,10 +46,7 @@ test('transcription on Gateway and cleanup on a custom base URL work in the same
           model: 'cleanup-model',
         },
       },
-      dictionary: [
-        { id: 'general', name: 'General', words: ['OpenYap'] },
-        { id: 'work', name: 'Private section label', words: ['CMG'] },
-      ],
+      dictionary: ['OpenYap'],
     })
 
     const recorded: NewUsageRecord[] = []
@@ -117,8 +114,6 @@ test('transcription on Gateway and cleanup on a custom base URL work in the same
     expect(recorded[0]?.sessionId).toBe(recorded[1]?.sessionId)
     expect(recorded.every((row) => row.elapsedMs !== null && row.elapsedMs > 0)).toBe(true)
     expect(cleanup.requests[0]?.body).toContain('OpenYap')
-    expect(cleanup.requests[0]?.body).toContain('CMG')
-    expect(cleanup.requests[0]?.body).not.toContain('Private section label')
     await settings.update({ models: { transcription: null, cleanup: null } })
     dictation.start()
     dictation.stop('kept.webm')
