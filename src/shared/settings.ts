@@ -12,7 +12,9 @@ export const keyRef = z.custom<KeyRef>(
 export const theme = z.enum(['gradient', 'graphite', 'noise'])
 export type Theme = z.infer<typeof theme>
 
-export const pillDock = z.enum(['left', 'center', 'right'])
+export const pillDock = z.enum(['left', 'center', 'right', 'notch'])
+export const notchLayout = z.enum(['corner', 'wide'])
+export type NotchLayout = z.infer<typeof notchLayout>
 
 export const providerKind = z.enum(['openai-compatible', 'gateway'])
 export const modelRole = z.enum(['transcription', 'cleanup'])
@@ -77,6 +79,7 @@ export const settingsSchema = z
       (value) => value ?? 'center',
       z.union([pillDock, z.object({ x: z.number().int(), y: z.number().int() }).strict()]),
     ),
+    notchLayout: notchLayout.default('corner'),
     hideIdlePill: z.boolean().default(false),
     models: z
       .object({

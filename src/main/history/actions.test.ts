@@ -67,6 +67,7 @@ async function harness(
     id,
     seq: 1,
     startedAt: 123,
+    stoppedAt: 1123,
     state: 'delivered',
     audioPath: 'kept.wav',
     rawText: 'old raw',
@@ -192,7 +193,14 @@ function failedRow(
   step: 'transcribing' | 'delivering' = 'transcribing',
   cleanupError: string | null = null,
 ) {
-  const base = { id: h.id, seq: 1, startedAt: 123, audioPath: 'kept.wav', error: 'offline' }
+  const base = {
+    id: h.id,
+    seq: 1,
+    startedAt: 123,
+    stoppedAt: 1123,
+    audioPath: 'kept.wav',
+    error: 'offline',
+  }
 
   h.history.record(
     step === 'transcribing'
@@ -327,6 +335,7 @@ test('a row interrupted during cleanup is retried from the transcript it already
     id: h.id,
     seq: 1,
     startedAt: 123,
+    stoppedAt: 1123,
     audioPath: 'kept.wav',
     state: 'cleaning',
     rawText: 'paid raw',
@@ -424,6 +433,7 @@ test('actions refuse missing rows, unavailable actions and delivered success', a
     id: h.id,
     seq: 1,
     startedAt: 123,
+    stoppedAt: 1123,
     state: 'delivering',
     audioPath: 'kept.wav',
     rawText: 'raw',

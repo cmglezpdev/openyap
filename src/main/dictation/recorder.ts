@@ -5,7 +5,7 @@ import type { Dictation } from './dictation'
 type Phase =
   | { type: 'idle' }
   | { type: 'capturing'; id: SessionId }
-  | { type: 'stopping'; id: SessionId; result: 'pending' | 'saving' }
+  | { type: 'stopping'; id: SessionId; stoppedAt: number; result: 'pending' | 'saving' }
 
 export function createRecorder(deps: {
   dictation: Dictation
@@ -40,7 +40,7 @@ export function createRecorder(deps: {
   function stop(id: SessionId): void {
     if (phase.type !== 'capturing' || phase.id !== id) return
 
-    phase = { type: 'stopping', id, result: 'pending' }
+    phase = { type: 'stopping', id, stoppedAt: Date.now(), result: 'pending' }
     deps.sendCommand({ type: 'stop', id })
   }
 
@@ -63,14 +63,16 @@ export function createRecorder(deps: {
     async captureFinished(input: CaptureFinished): Promise<void> {
       if (phase.type !== 'stopping' || phase.id !== input.id || phase.result !== 'pending') return
 
-      phase = { type: 'stopping', id: input.id, result: 'saving' }
+      const { stoppedAt } = phase
+
+      phase = { type: 'stopping', id: input.id, stoppedAt, result: 'saving' }
 
       try {
         const audioPath = await deps.saveAudio(input)
 
         if (phase.type !== 'stopping' || phase.id !== input.id) return
 
-        deps.dictation.stop(audioPath)
+        deps.dictation.stop(audioPath, stoppedAt)
         phase = { type: 'idle' }
       } catch {
         captureFailed({ id: input.id, error: 'Could not save audio' })

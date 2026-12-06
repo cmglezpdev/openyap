@@ -155,3 +155,14 @@ test('legacy settings gain anonymous usage defaults without losing preferences',
   ])
     expect(settingsSchema.safeParse({ telemetry: invalid }).success).toBe(false)
 })
+
+test('notch settings parse and older settings get the corner layout', () => {
+  expect(settingsSchema.parse({})).toMatchObject({ notchLayout: 'corner', pillPosition: 'center' })
+
+  expect(settingsSchema.parse({ pillPosition: 'notch', notchLayout: 'wide' })).toMatchObject({
+    pillPosition: 'notch',
+    notchLayout: 'wide',
+  })
+
+  expect(settingsSchema.safeParse({ notchLayout: 'custom' }).success).toBe(false)
+})

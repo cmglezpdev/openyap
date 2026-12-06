@@ -16,6 +16,7 @@ import {
   modelRole,
   providerKind,
   pillDock,
+  notchLayout,
   settingsSchema,
 } from './settings'
 import { maxAudioBytes } from './ipc'
@@ -44,6 +45,7 @@ export const settingsView = z
     telemetry: z.boolean(),
     pillPosition: z.union([pillDock, z.literal('custom')]),
     hideIdlePill: z.boolean(),
+    notchLayout,
     theme: settingsSchema.shape.theme.removeDefault(),
     sidebarOpen: z.boolean(),
     cleanupPrompt: settingsSchema.shape.cleanupPrompt,
@@ -183,6 +185,10 @@ export const requests = {
   getTelemetryPreview: { input: z.undefined(), output: telemetryBatch },
   savePillPosition: {
     input: z.object({ pillPosition: pillDock }).strict(),
+    output: settingsView,
+  },
+  saveNotchLayout: {
+    input: z.object({ notchLayout }).strict(),
     output: settingsView,
   },
   saveHideIdlePill: {

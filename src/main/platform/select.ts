@@ -7,6 +7,9 @@ import type { Platform } from './platform'
 export function createPlatform(getRules: () => readonly ProjectRule[] = () => []): Platform {
   if (env.OPENYAP_PLATFORM === 'clipboard-only')
     return {
+      async notches() {
+        return []
+      },
       async paste(text) {
         await clipboard.writeText(text)
 

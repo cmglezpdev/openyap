@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { expect, test } from 'vitest'
 import { intents } from '@shared/ipc'
-import type { Session } from '@shared/session'
+import type { Session, SessionId } from '@shared/session'
 import { PillView } from './PillView'
 import { presentationOf, processingLabels } from '@shared/pill'
 
@@ -14,6 +14,7 @@ const base = {
   id,
   seq: 1,
   startedAt: 10,
+  stoppedAt: 12_010,
   audioPath: 'one.webm',
   rawText: 'raw',
   finalText: 'final',
@@ -110,10 +111,10 @@ test('presentation is idle for terminal sessions and gives recording priority ov
 test('presentation labels the oldest processing session by sequence rather than array order', () => {
   expect(
     presentationOf([
-      { ...cases.ready.session, seq: 3 },
-      { ...cases.cleaning.session, seq: 1 },
+      { ...cases.ready.session, id: 'ready' as SessionId, seq: 3 },
+      { ...cases.cleaning.session, id: 'cleaning' as SessionId, seq: 1 },
     ]),
-  ).toEqual({ kind: 'processing', state: 'cleaning', ...processingLabels.cleaning })
+  ).toEqual({ kind: 'processing', id: 'cleaning', state: 'cleaning', ...processingLabels.cleaning })
 
   const labels = {
     transcribing: processingLabels.transcribing,
@@ -127,7 +128,12 @@ test('presentation labels the oldest processing session by sequence rather than 
 
     if (!fixture) throw new Error(`Missing ${state}`)
 
-    expect(presentationOf([fixture.session])).toEqual({ kind: 'processing', state, ...label })
+    expect(presentationOf([fixture.session])).toEqual({
+      kind: 'processing',
+      id: fixture.session.id,
+      state,
+      ...label,
+    })
   }
 })
 
@@ -183,4 +189,134 @@ test('an error notice starts collapsed and a setup hint shows in full', () => {
   expect(error).toContain('data-expanded="false"')
   expect(error).not.toContain('notice-more')
   expect(setup).toContain('data-expanded="true"')
+})
+
+const notchPlacement = {
+  kind: 'notch',
+  layout: 'corner',
+  camera: { left: 110, width: 220, height: 38 },
+} as const
+
+test('notch idle is invisible even when hidden was not supplied by main yet', () => {
+  const html = renderToStaticMarkup(
+    <PillView sessions={[]} notice={null} placement={notchPlacement} {...actions} />,
+  )
+
+  expect(html).toContain('data-hidden="true"')
+  expect(html).toContain('aria-hidden="true"')
+  expect(html).not.toContain('Start recording')
+  expect(html).not.toContain('idle-dots')
+  expect(html).not.toContain('<canvas')
+})
+
+test.each(['corner', 'wide'] as const)(
+  'notch %s recording has a tape, elapsed time, and both recording controls',
+  (layout) => {
+    const html = renderToStaticMarkup(
+      <PillView
+        sessions={[cases.recording.session]}
+        notice={null}
+        placement={{ ...notchPlacement, layout }}
+        {...actions}
+      />,
+    )
+
+    expect(html).toContain('data-hidden="false"')
+    expect(html).toContain('Live microphone audio tape')
+    expect(html).toContain('aria-label="Recording"')
+    expect(html).toContain('aria-label="Recording duration"')
+    expect(html).toContain('0:00')
+    expect(html).toContain('aria-label="Cancel recording"')
+    expect(html).toContain('aria-label="Confirm recording"')
+    expect(html).toContain(`data-behind-camera="${layout === 'wide'}"`)
+    expect(html).not.toContain('capsule')
+  },
+)
+
+test.each([
+  ['transcribing', 'Transcribing'],
+  ['cleaning', 'Cleaning up'],
+  ['delivering', 'Pasting'],
+] as const)(
+  'notch %s shows its status with working dots on the left and the recording length on the right',
+  (state, label) => {
+    const html = renderToStaticMarkup(
+      <PillView
+        sessions={[cases[state].session]}
+        notice={null}
+        placement={notchPlacement}
+        {...actions}
+      />,
+    )
+
+    expect(html).toMatch(
+      new RegExp(
+        `notch-left"><div class="notch-content"><span class="notch-status" role="status">${label}</span><span class="working"`,
+      ),
+    )
+
+    expect(html).toMatch(
+      /notch-right"><div class="notch-content"><span class="notch-elapsed" aria-label="Recording duration">0:12<\/span><\/div>/,
+    )
+
+    expect(html).not.toContain('Confirm recording')
+    expect(html).not.toContain('<canvas')
+  },
+)
+
+test.each(['error', 'setup'] as const)(
+  'notch %s notice reveals the island and grows below the camera',
+  (kind) => {
+    const html = renderToStaticMarkup(
+      <PillView
+        sessions={[]}
+        notice={{ kind, message: 'Choose a speech to text model first.' }}
+        placement={notchPlacement}
+        {...actions}
+      />,
+    )
+
+    expect(html).toContain('data-hidden="false"')
+    expect(html).toContain('Choose a speech to text model first.')
+    expect(html).toContain(`role="${kind === 'error' ? 'alert' : 'status'}"`)
+    expect(html).toContain(`data-expanded="${kind === 'setup'}"`)
+    expect(html).toContain(`>${kind === 'error' ? 'Failed' : 'Setup'}</span>`)
+    expect(html.match(/aria-label="Error"/g)?.length ?? 0).toBe(kind === 'error' ? 1 : 0)
+    expect(html).toContain('max-width:440px')
+    expect(html).not.toContain('idle-dots')
+  },
+)
+
+test.each([
+  ['corner', 220],
+  ['wide', 300],
+] as const)('notch %s without a camera renders a fixed %s point strip', (layout, width) => {
+  const html = renderToStaticMarkup(
+    <PillView
+      sessions={[cases.recording.session]}
+      notice={null}
+      placement={{ kind: 'notch', layout, camera: null }}
+      {...actions}
+    />,
+  )
+
+  expect(html).toContain(`class="notch-shape" style="width:${width}px"`)
+  expect(html).toContain('style="height:34px;--camera:0px"')
+})
+
+test.each([
+  [{ left: 110, width: 220, height: 38 }, '220px'],
+  [null, '0'],
+] as const)('a hidden notch island folds into the camera %j', (camera, width) => {
+  const html = renderToStaticMarkup(
+    <PillView
+      sessions={[]}
+      notice={null}
+      placement={{ kind: 'notch', layout: 'wide', camera }}
+      {...actions}
+    />,
+  )
+
+  expect(html).toContain('class="notch-surface" data-hidden="true"')
+  expect(html).toContain(`class="notch-shape" style="width:${width}"`)
 })
