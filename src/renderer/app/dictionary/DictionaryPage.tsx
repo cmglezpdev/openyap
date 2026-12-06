@@ -462,7 +462,10 @@ function DictionaryBoard({ initial }: { initial: DictionarySection[] }) {
                     variant="secondary"
                     disabled={!!wordProblem(needle)}
                     onClick={() => {
-                      if (!add(needle, generalSectionId)) {
+                      const error = add(needle, generalSectionId)
+
+                      if (error) toast.error(error)
+                      else {
                         setQuery('')
                         setOpen(generalSectionId, true)
                       }
