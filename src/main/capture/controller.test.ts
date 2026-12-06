@@ -303,18 +303,24 @@ test('hover pauses the head and leaving gives it a fresh lifetime before the nex
   expect(h.snapshots.at(-1)?.notice).toBeNull()
 })
 
-test('an error arriving over an already hovered pill waits for leave before its lifetime starts', async () => {
+test('an error arriving under a resting pointer dismisses on time, and only a fresh hover holds it', async () => {
   const h = await harness()
 
   vi.useFakeTimers()
   h.controller.hover(true)
   failCapture(h, 'Microphone blocked')
-  vi.advanceTimersByTime(noticeLifetimeMs * 2)
-  expect(h.snapshots.at(-1)?.notice).toEqual({ kind: 'error', message: 'Microphone blocked' })
-  h.controller.hover(false)
   vi.advanceTimersByTime(noticeLifetimeMs - 1)
   expect(h.snapshots.at(-1)?.notice).toEqual({ kind: 'error', message: 'Microphone blocked' })
   vi.advanceTimersByTime(1)
+  expect(h.snapshots.at(-1)?.notice).toBeNull()
+
+  failCapture(h, 'Network down')
+  h.controller.hover(false)
+  h.controller.hover(true)
+  vi.advanceTimersByTime(noticeLifetimeMs * 2)
+  expect(h.snapshots.at(-1)?.notice).toEqual({ kind: 'error', message: 'Network down' })
+  h.controller.hover(false)
+  vi.advanceTimersByTime(noticeLifetimeMs)
   expect(h.snapshots.at(-1)?.notice).toBeNull()
 })
 
@@ -744,7 +750,7 @@ test.each(['notch', 'center'] as const)(
     await h.record()
 
     expect(h.snapshots.at(-1)?.summary).toEqual(
-      pillPosition === 'notch' ? { words: null, seconds: null, costUsd: null } : null,
+      pillPosition === 'notch' ? { words: null, costUsd: null } : null,
     )
 
     expect(h.snapshots.at(-1)?.hidden).toBe(false)
@@ -767,7 +773,7 @@ test('notch summary reads the delivered session usage and clears immediately on 
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
   await h.record()
   expect(forSession).toHaveBeenCalledWith(h.dictation.getState().sessions[0]?.id)
-  expect(h.snapshots.at(-1)?.summary).toEqual({ words: 5, seconds: 12.5, costUsd: 0.0006 })
+  expect(h.snapshots.at(-1)?.summary).toEqual({ words: 5, costUsd: 0.0006 })
   h.controller.toggle()
   expect(h.snapshots.at(-1)).toMatchObject({ summary: null, hidden: false })
   vi.advanceTimersByTime(summaryLifetimeMs)

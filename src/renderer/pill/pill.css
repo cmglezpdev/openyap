@@ -556,7 +556,6 @@ body,
   display: flex;
   align-items: center;
   gap: 5px;
-  padding-left: 6px;
   font-weight: 600;
   white-space: nowrap;
   color: #c4c4c4;
@@ -580,18 +579,34 @@ body,
   height: 100%;
   display: flex;
   align-items: center;
-  padding: 0 8px;
+  gap: 6px;
+  padding: 0 8px 0 14px;
+}
+.notch-done {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 600;
+  color: #5ad17a;
+}
+.notch-done svg {
+  width: 12px;
+  height: 12px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 .notch-summary {
   display: block;
   min-width: 0;
+  padding-right: 6px;
+  color: #c4c4c4;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
-}
-.notch-left .working {
-  padding-left: 4px;
 }
 .notch-left .working i {
   animation: bounce 900ms var(--out) infinite alternate;

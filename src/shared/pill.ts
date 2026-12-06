@@ -3,17 +3,16 @@ import type { UsageRecord } from './usage'
 import type { Session, SessionId } from './session'
 import type { NotchLayout } from './settings'
 
-export type DoneSummary = { words: number | null; seconds: number | null; costUsd: number | null }
+export type DoneSummary = { words: number | null; costUsd: number | null }
 
 export function doneSummary(
-  records: readonly Pick<UsageRecord, 'kind' | 'words' | 'audioSeconds' | 'costUsd'>[],
+  records: readonly Pick<UsageRecord, 'kind' | 'words' | 'costUsd'>[],
 ): DoneSummary {
   const transcription = records.find((record) => record.kind === 'transcription')
   const cleanup = records.find((record) => record.kind === 'cleanup')
 
   return {
     words: (cleanup ?? transcription)?.words ?? null,
-    seconds: transcription?.audioSeconds ?? null,
     costUsd:
       records.length === 0 || records.some((record) => record.costUsd === null)
         ? null

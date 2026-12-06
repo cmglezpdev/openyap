@@ -257,7 +257,7 @@ function NotchIsland({
         done.words === null
           ? null
           : `${done.words.toLocaleString('en-US')} ${done.words === 1 ? 'word' : 'words'}`,
-        done.seconds === null ? null : durationText(done.seconds),
+        done.costUsd === null ? null : money(done.costUsd),
       ]
         .filter((part) => part !== null)
         .join(' · ')
@@ -296,9 +296,12 @@ function NotchIsland({
                 : 'Dictation status'
           }
         >
-          {done && details && (
+          {done && (
             <div className="notch-left" style={{ width: left }}>
-              <span className="notch-summary">{details}</span>
+              <span className="notch-done">
+                <Check />
+                Pasted
+              </span>
             </div>
           )}
           {recording && (
@@ -317,6 +320,9 @@ function NotchIsland({
           )}
           {presentation.kind === 'processing' && (
             <div className="notch-left" style={{ width: left }}>
+              <span className="notch-status" role="status">
+                {presentation.label}
+              </span>
               <Working />
             </div>
           )}
@@ -329,11 +335,7 @@ function NotchIsland({
             </div>
           )}
           <div className="notch-right" style={{ left: right }}>
-            {done && (
-              <span className="notch-summary">
-                {done.costUsd === null ? 'Pasted' : `${money(done.costUsd)} · Pasted`}
-              </span>
-            )}
+            {details && <span className="notch-summary">{details}</span>}
             {recording && (
               <>
                 <Elapsed key={recording.id} startedAt={recording.startedAt} />
@@ -344,11 +346,6 @@ function NotchIsland({
                   <Check />
                 </button>
               </>
-            )}
-            {presentation.kind === 'processing' && (
-              <span className="notch-status" role="status">
-                {presentation.label}
-              </span>
             )}
           </div>
         </div>
@@ -385,7 +382,15 @@ export function PillView({
   const gesture = useRef<Gesture | null>(null)
   const [hovered, setHovered] = useState(false)
 
+  const [showing, setShowing] = useState(notice !== null)
+
   if (hidden && hovered) setHovered(false)
+
+  // As in main, a pointer resting where the user clicked ✓ does not open a notice that appears under it.
+  if (showing !== (notice !== null)) {
+    setShowing(notice !== null)
+    if (notice !== null) setHovered(false)
+  }
 
   const presentation = presentationOf(sessions)
   const active = sessions.filter((session) => indicators[session.state].kind !== 'idle')

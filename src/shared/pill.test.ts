@@ -62,30 +62,27 @@ test('a narrow notch strip reserves enough room for its wrapped notice and folds
 const transcription = {
   kind: 'transcription',
   words: 250,
-  audioSeconds: 15,
   costUsd: 0.03,
 } as const
 
-const cleanup = { kind: 'cleanup', words: 240, audioSeconds: null, costUsd: 0.004 } as const
+const cleanup = { kind: 'cleanup', words: 240, costUsd: 0.004 } as const
 
 test('done summary prefers cleanup words and sums the full session cost', () => {
-  expect(doneSummary([transcription, cleanup])).toEqual({ words: 240, seconds: 15, costUsd: 0.034 })
-  expect(doneSummary([transcription])).toEqual({ words: 250, seconds: 15, costUsd: 0.03 })
+  expect(doneSummary([transcription, cleanup])).toEqual({ words: 240, costUsd: 0.034 })
+  expect(doneSummary([transcription])).toEqual({ words: 250, costUsd: 0.03 })
 })
 
 test('done summary never reports a partial cost or replaces unknown cleanup words', () => {
   expect(doneSummary([transcription, { ...cleanup, words: null, costUsd: null }])).toEqual({
     words: null,
-    seconds: 15,
     costUsd: null,
   })
 
-  expect(doneSummary([{ ...transcription, words: null, audioSeconds: null, costUsd: 0 }])).toEqual({
+  expect(doneSummary([{ ...transcription, words: null, costUsd: 0 }])).toEqual({
     words: null,
-    seconds: null,
     costUsd: 0,
   })
 
-  expect(doneSummary([cleanup])).toEqual({ words: 240, seconds: null, costUsd: 0.004 })
-  expect(doneSummary([])).toEqual({ words: null, seconds: null, costUsd: null })
+  expect(doneSummary([cleanup])).toEqual({ words: 240, costUsd: 0.004 })
+  expect(doneSummary([])).toEqual({ words: null, costUsd: null })
 })
