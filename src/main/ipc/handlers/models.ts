@@ -1,3 +1,4 @@
+import { dictionaryWords } from '@shared/settings'
 import { bindingFor, keyMatches } from '@shared/key-binding'
 import type { KeyRef, Settings } from '@shared/settings'
 import type { Providers } from '@main/providers'
@@ -165,7 +166,7 @@ export function createModelsHandlers({
         clean(providers[config.provider]({ apiKey, baseUrl: config.baseUrl }), config.model, {
           rawText: text,
           prompt,
-          dictionary,
+          dictionary: dictionaryWords(dictionary),
         }),
       )
 

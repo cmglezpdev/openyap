@@ -1,3 +1,6 @@
+import { dictionaryWords, generalSectionId } from '@shared/settings'
+import type { DictionarySection } from '@shared/settings'
+
 export const WORD_LIMIT = 1000
 export const CHARACTER_LIMIT = 100
 export type Order = 'new' | 'az'
@@ -23,7 +26,12 @@ export function wordProblem(word: string): string {
   return ''
 }
 
-export function addWords(words: readonly string[], text: string) {
+export function addWords(
+  sections: readonly DictionarySection[],
+  text: string,
+  sectionId = generalSectionId,
+) {
+  const words = dictionaryWords(sections)
   const entries = parseWords(text)
   const seen = new Set(words.map(fold))
   const added: string[] = []
@@ -53,7 +61,13 @@ export function addWords(words: readonly string[], text: string) {
       ? 'Enter a word'
       : skipped.join(', ')
 
-  return { words: [...words, ...added], added, message }
+  return {
+    words: sections.map((section) =>
+      section.id === sectionId ? { ...section, words: [...section.words, ...added] } : section,
+    ),
+    added,
+    message,
+  }
 }
 
 const collator = new Intl.Collator('en', { sensitivity: 'base', numeric: true })
@@ -70,7 +84,8 @@ export function sortWords(words: readonly string[], order: Order, query = '') {
   ]
 }
 
-export function renameWord(words: readonly string[], from: string, text: string) {
+export function renameWord(sections: readonly DictionarySection[], from: string, text: string) {
+  const words = dictionaryWords(sections)
   const word = normalizeWord(text)
   const error = wordProblem(word)
   const existing = words.find((item) => item !== from && fold(item) === fold(word))
@@ -78,5 +93,36 @@ export function renameWord(words: readonly string[], from: string, text: string)
   if (error || existing)
     return { ok: false, error: error || `${existing} is already here` } as const
 
-  return { ok: true, words: words.map((item) => (item === from ? word : item)), word } as const
+  return {
+    ok: true,
+    words: sections.map((section) => ({
+      ...section,
+      words: section.words.map((item) => (item === from ? word : item)),
+    })),
+    word,
+  } as const
+}
+
+export function removeWords(sections: readonly DictionarySection[], gone: readonly string[]) {
+  return sections.map((section) => ({
+    ...section,
+    words: section.words.filter((word) => !gone.includes(word)),
+  }))
+}
+
+export function restoreWords(
+  sections: readonly DictionarySection[],
+  positions: { sectionId: string; word: string; index: number }[],
+) {
+  const next = sections.map((section) => ({ ...section, words: [...section.words] }))
+
+  for (const { sectionId, word, index } of positions) {
+    const section = next.find((item) => item.id === sectionId)
+    const words = dictionaryWords(next)
+
+    if (section && words.length < WORD_LIMIT && !words.some((item) => fold(item) === fold(word)))
+      section.words.splice(Math.min(index, section.words.length), 0, word)
+  }
+
+  return next
 }

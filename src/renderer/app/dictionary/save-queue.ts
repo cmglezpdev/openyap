@@ -1,6 +1,8 @@
-type Result = { ok: true; words: string[] } | { ok: false; error: string }
+import type { DictionarySection } from '@shared/settings'
 
-export type Change = (words: readonly string[]) => string[]
+type Result = { ok: true; words: DictionarySection[] } | { ok: false; error: string }
+
+export type Change = (words: readonly DictionarySection[]) => DictionarySection[]
 
 // Each failed edit is removed, then later edits are replayed on the last saved list.
 export function dictionaryQueue({
@@ -8,8 +10,8 @@ export function dictionaryQueue({
   save,
   onError,
 }: {
-  initial: string[]
-  save: (words: string[]) => Promise<Result>
+  initial: DictionarySection[]
+  save: (words: DictionarySection[]) => Promise<Result>
   onError: (error: string) => void
 }) {
   let committed = initial

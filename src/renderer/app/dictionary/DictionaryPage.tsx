@@ -1,3 +1,5 @@
+import { dictionaryWords } from '@shared/settings'
+import type { DictionarySection } from '@shared/settings'
 import { useRef, useState, useSyncExternalStore } from 'react'
 import type { KeyboardEvent } from 'react'
 import { CornerDownLeftIcon, InfoIcon, PlusIcon, Trash2Icon, XIcon } from 'lucide-react'
@@ -29,7 +31,8 @@ import {
   renameWord,
   sortWords,
   wordProblem,
-  WORD_LIMIT,
+  removeWords,
+  restoreWords,
 } from './words'
 import type { Order } from './words'
 
@@ -43,7 +46,7 @@ export function DictionaryPage() {
   return <DictionaryBoard initial={context.settings.dictionary} />
 }
 
-function DictionaryBoard({ initial }: { initial: string[] }) {
+function DictionaryBoard({ initial }: { initial: DictionarySection[] }) {
   const { settings, save } = useSettings()
 
   const [queue] = useState(() =>
@@ -66,7 +69,8 @@ function DictionaryBoard({ initial }: { initial: string[] }) {
     }),
   )
 
-  const words = useSyncExternalStore(queue.subscribe, queue.getSnapshot)
+  const sections = useSyncExternalStore(queue.subscribe, queue.getSnapshot)
+  const words = dictionaryWords(sections)
   const [query, setQuery] = useState('')
   const [error, setError] = useState('')
 
@@ -134,13 +138,15 @@ function DictionaryBoard({ initial }: { initial: string[] }) {
   function remove(gone: string[]) {
     const previous = queue.getSnapshot()
 
-    const positions = previous.flatMap((word, index) =>
-      gone.includes(word) ? [{ word, index }] : [],
+    const positions = previous.flatMap((section) =>
+      section.words.flatMap((word, index) =>
+        gone.includes(word) ? [{ sectionId: section.id, word, index }] : [],
+      ),
     )
 
     if (!positions.length) return
 
-    queue.change((latest) => latest.filter((word) => !gone.includes(word)))
+    queue.change((latest) => removeWords(latest, gone))
     setSelected([])
 
     toast(
@@ -151,16 +157,7 @@ function DictionaryBoard({ initial }: { initial: string[] }) {
         icon: <Trash2Icon className="size-4" />,
         action: {
           label: 'Undo',
-          onClick: () =>
-            queue.change((latest) => {
-              const next = [...latest]
-
-              for (const { word, index } of positions)
-                if (next.length < WORD_LIMIT && !next.some((item) => fold(item) === fold(word)))
-                  next.splice(Math.min(index, next.length), 0, word)
-
-              return next
-            }),
+          onClick: () => queue.change((latest) => restoreWords(latest, positions)),
         },
       },
     )

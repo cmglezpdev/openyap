@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { addWords, parseWords, renameWord, sortWords } from './words'
+import { dictionaryWords } from '@shared/settings'
+import type { DictionarySection } from '@shared/settings'
+import { addWords, parseWords, renameWord, removeWords, restoreWords, sortWords } from './words'
 import { dictionaryQueue } from './save-queue'
+
+const general = (words: string[]): DictionarySection[] => [
+  { id: 'general', name: 'General', words },
+]
+
+const grouped = () => [...general(['OpenYap']), { id: 'work', name: 'Work', words: ['Zod'] }]
 
 describe('dictionary words', () => {
   it('parses lists while preserving spaces inside names', () => {
@@ -12,22 +20,30 @@ describe('dictionary words', () => {
     ])
   })
 
-  it('adds valid entries, folds duplicates, and reports every skipped entry', () => {
-    const result = addWords(['OpenYap'], ` openyap, Zod; zod; ${'a'.repeat(101)}`)
+  it('adds into the chosen section and detects duplicates across sections', () => {
+    const result = addWords(grouped(), ` openyap, Vercel; zod; ${'a'.repeat(101)}`, 'work')
 
-    expect(result.words).toEqual(['OpenYap', 'Zod'])
+    expect(result.words).toEqual([
+      ...general(['OpenYap']),
+      { id: 'work', name: 'Work', words: ['Zod', 'Vercel'] },
+    ])
+
     expect(result.message).toBe('Added 1 word, 2 already there, 1 too long')
-    expect(addWords([], 'a'.repeat(100)).added).toHaveLength(1)
-    expect(addWords([], ' \n ').message).toBe('Enter a word')
-    expect(addWords(['Güines'], 'Gu\u0308ines').added).toHaveLength(0)
+    expect(addWords(general([]), 'a'.repeat(100)).added).toHaveLength(1)
+    expect(addWords(general([]), ' \n ').message).toBe('Enter a word')
+    expect(addWords(general(['Güines']), 'Gu\u0308ines').added).toHaveLength(0)
   })
 
-  it('stops at 1000 without dropping the entries already saved', () => {
-    const words = Array.from({ length: 999 }, (_, i) => `Word ${i}`)
-    const result = addWords(words, 'One, Two')
+  it('stops at 1000 across sections without dropping saved entries', () => {
+    const sections = [
+      ...general(Array.from({ length: 998 }, (_, i) => `Word ${i}`)),
+      { id: 'work', name: 'Work', words: ['Zod'] },
+    ]
 
-    expect(result.words).toHaveLength(1000)
-    expect(result.words.at(-1)).toBe('One')
+    const result = addWords(sections, 'One, Two', 'work')
+
+    expect(dictionaryWords(result.words)).toHaveLength(1000)
+    expect(result.words.at(-1)?.words).toEqual(['Zod', 'One'])
     expect(result.message).toBe('Added 1 word, 1 over the limit of 1000')
   })
 
@@ -39,28 +55,47 @@ describe('dictionary words', () => {
     expect(words[0]).toBe('Zod')
   })
 
-  it('validates inline edits and preserves the insertion order', () => {
-    expect(renameWord(['Zod', 'OpenYap'], 'Zod', ' openyap ').ok).toBe(false)
-    expect(renameWord(['Zod'], 'Zod', '').ok).toBe(false)
+  it('validates edits across sections and keeps the word in its section', () => {
+    expect(renameWord(grouped(), 'Zod', ' openyap ').ok).toBe(false)
+    expect(renameWord(grouped(), 'Zod', '').ok).toBe(false)
 
-    expect(renameWord(['Zod', 'OpenYap'], 'Zod', ' Claude  Code ')).toEqual({
+    expect(renameWord(grouped(), 'Zod', ' Claude  Code ')).toEqual({
       ok: true,
-      words: ['Claude Code', 'OpenYap'],
+      words: [...general(['OpenYap']), { id: 'work', name: 'Work', words: ['Claude Code'] }],
       word: 'Claude Code',
     })
   })
+
+  it('removes across sections and restores words to their section and index', () => {
+    const sections = grouped()
+    const removed = removeWords(sections, ['OpenYap', 'Zod'])
+
+    expect(dictionaryWords(removed)).toEqual([])
+
+    expect(
+      restoreWords(removed, [
+        { sectionId: 'general', word: 'OpenYap', index: 0 },
+        { sectionId: 'work', word: 'Zod', index: 0 },
+      ]),
+    ).toEqual(sections)
+
+    expect(restoreWords(general(['Zod']), [{ sectionId: 'work', word: 'Zod', index: 0 }])).toEqual(
+      general(['Zod']),
+    )
+  })
 })
 
-it('serializes replacements and rolls back only failed changes before replaying later edits', async () => {
-  const requests: string[][] = []
+it('rolls back only failed changes before replaying later section and word edits', async () => {
+  const requests: DictionarySection[][] = []
 
-  const replies: ((reply: { ok: true; words: string[] } | { ok: false; error: string }) => void)[] =
-    []
+  const replies: ((
+    reply: { ok: true; words: DictionarySection[] } | { ok: false; error: string },
+  ) => void)[] = []
 
   const errors: string[] = []
 
   const queue = dictionaryQueue({
-    initial: ['Original'],
+    initial: general(['Original']),
     save: (words) => {
       requests.push(words)
 
@@ -69,20 +104,20 @@ it('serializes replacements and rolls back only failed changes before replaying 
     onError: (error) => errors.push(error),
   })
 
-  queue.change((words) => addWords(words, 'First').words)
-  queue.change((words) => addWords(words, 'Second').words)
-  queue.change((words) => words.filter((word) => word !== 'Original'))
-  expect(queue.getSnapshot()).toEqual(['First', 'Second'])
-  expect(requests).toEqual([['Original', 'First']])
+  queue.change((sections) => [...sections, { id: 'work', name: 'Work', words: [] }])
+  queue.change((sections) => addWords(sections, 'Second').words)
+  queue.change((sections) => removeWords(sections, ['Original']))
+  expect(dictionaryWords(queue.getSnapshot())).toEqual(['Second'])
+  expect(requests[0]).toEqual([...general(['Original']), { id: 'work', name: 'Work', words: [] }])
   replies[0]?.({ ok: false, error: 'Disk failed' })
   await Promise.resolve()
   expect(errors).toEqual(['Disk failed'])
-  expect(requests[1]).toEqual(['Original', 'Second'])
-  expect(queue.getSnapshot()).toEqual(['Second'])
-  replies[1]?.({ ok: true, words: ['Original', 'Second'] })
+  expect(requests[1]).toEqual(general(['Original', 'Second']))
+  expect(queue.getSnapshot()).toEqual(general(['Second']))
+  replies[1]?.({ ok: true, words: general(['Original', 'Second']) })
   await Promise.resolve()
-  expect(requests[2]).toEqual(['Second'])
-  replies[2]?.({ ok: true, words: ['Second'] })
+  expect(requests[2]).toEqual(general(['Second']))
+  replies[2]?.({ ok: true, words: general(['Second']) })
   await Promise.resolve()
-  expect(queue.getSnapshot()).toEqual(['Second'])
+  expect(queue.getSnapshot()).toEqual(general(['Second']))
 })

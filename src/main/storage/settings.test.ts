@@ -2,7 +2,7 @@ import { mkdtemp, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promis
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { expect, test } from 'vitest'
-import { parseSettings, settingsSchema, keyRef } from '@shared/settings'
+import { dictionaryWords, parseSettings, settingsSchema, keyRef } from '@shared/settings'
 import { createSettingsStore } from './settings'
 
 const defaults = settingsSchema.parse({})
@@ -25,7 +25,7 @@ const customSettings = settingsSchema.parse({
     },
   },
   cleanupPrompt: 'Keep my wording.',
-  dictionary: ['OpenYap', 'CMG'],
+  dictionary: [{ id: 'general', name: 'General', words: ['OpenYap', 'CMG'] }],
   hotkeys: {
     toggle: { kind: 'chord', keyCode: 0, modifiers: ['command'] },
     hold: { kind: 'modifier', keyCode: 60 },
@@ -139,7 +139,10 @@ test('serialized position and model updates preserve every settings field and su
     } as const
 
     await Promise.all([
-      store.update({ models: { transcription: config, cleanup: null }, dictionary: ['OpenYap'] }),
+      store.update({
+        models: { transcription: config, cleanup: null },
+        dictionary: [{ id: 'general', name: 'General', words: ['OpenYap'] }],
+      }),
       store.update({ pillPosition: { x: -50, y: 30 } }),
       store.update({ cleanupPrompt: 'Fix punctuation.' }),
     ])
@@ -154,12 +157,12 @@ test('serialized position and model updates preserve every settings field and su
       ...defaults,
       pillPosition: { x: -50, y: 30 },
       models: { transcription: config, cleanup: null },
-      dictionary: ['OpenYap'],
+      dictionary: [{ id: 'general', name: 'General', words: ['OpenYap'] }],
       cleanupPrompt: 'Fix punctuation.',
     })
 
-    store.get().dictionary.push('mutation')
-    expect(store.get().dictionary).toEqual(['OpenYap'])
+    store.get().dictionary[0]?.words.push('mutation')
+    expect(dictionaryWords(store.get().dictionary)).toEqual(['OpenYap'])
   } finally {
     await rm(directory, { recursive: true, force: true })
   }
@@ -199,27 +202,41 @@ test('a failed settings write leaves memory and subscribers unchanged and later 
   try {
     const store = await createSettingsStore(directory)
 
-    await store.update({ dictionary: ['saved'] })
+    await store.update({ dictionary: [{ id: 'general', name: 'General', words: ['saved'] }] })
 
     const seen: string[][] = []
 
     store.subscribe((value) => {
-      seen.push(value.dictionary)
+      seen.push(dictionaryWords(value.dictionary))
     })
 
     await rm(join(directory, 'settings.json'))
     await mkdir(join(directory, 'settings.json'))
-    await expect(store.update({ dictionary: ['lost'] })).rejects.toThrow()
-    expect(store.get().dictionary).toEqual(['saved'])
+
+    await expect(
+      store.update({ dictionary: [{ id: 'general', name: 'General', words: ['lost'] }] }),
+    ).rejects.toThrow()
+
+    expect(dictionaryWords(store.get().dictionary)).toEqual(['saved'])
     expect(seen).toEqual([])
     await rm(join(directory, 'settings.json'), { recursive: true })
 
     await Promise.all([
-      store.update((current) => ({ dictionary: [...current.dictionary, 'first'] })),
-      store.update((current) => ({ dictionary: [...current.dictionary, 'second'] })),
+      store.update((current) => ({
+        dictionary: current.dictionary.map((section) => ({
+          ...section,
+          words: [...section.words, 'first'],
+        })),
+      })),
+      store.update((current) => ({
+        dictionary: current.dictionary.map((section) => ({
+          ...section,
+          words: [...section.words, 'second'],
+        })),
+      })),
     ])
 
-    expect((await createSettingsStore(directory)).get().dictionary).toEqual([
+    expect(dictionaryWords((await createSettingsStore(directory)).get().dictionary)).toEqual([
       'saved',
       'first',
       'second',
@@ -247,7 +264,7 @@ test('a hand-edited prompt or dictionary beyond the editor limits keeps every ot
     ...defaults,
     pauseMedia: false,
     cleanupPrompt: '',
-    dictionary: ['x'.repeat(200), ''],
+    dictionary: [{ id: 'general', name: 'General', words: ['x'.repeat(200), ''] }],
   }
 
   expect(parseSettings(JSON.stringify(settings))).toEqual(settings)
@@ -269,7 +286,7 @@ test.each([{}, { pillPosition: null }, { pillPosition: { x: -900, y: 120 } }])(
       expect(store.get()).toMatchObject({
         pillPosition: legacy.pillPosition ?? 'center',
         hideIdlePill: false,
-        dictionary: ['keep me'],
+        dictionary: [{ id: 'general', name: 'General', words: ['keep me'] }],
       })
 
       expect(await readdir(directory)).toEqual(['settings.json'])
@@ -278,7 +295,7 @@ test.each([{}, { pillPosition: null }, { pillPosition: { x: -900, y: 120 } }])(
       expect((await createSettingsStore(directory)).get()).toMatchObject({
         pillPosition: 'right',
         hideIdlePill: true,
-        dictionary: ['keep me'],
+        dictionary: [{ id: 'general', name: 'General', words: ['keep me'] }],
       })
     } finally {
       await rm(directory, { recursive: true, force: true })

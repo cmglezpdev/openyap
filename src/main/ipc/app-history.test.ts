@@ -142,9 +142,12 @@ test('app settings save a trimmed prompt, exact deduplicated dictionary and proj
 
   expect(
     await handleAppRequest(h.handlers, 'saveDictionary', {
-      dictionary: ['  OpenYap ', 'OpenYap', 'openyap'],
+      dictionary: [{ id: 'general', name: 'General', words: ['  OpenYap ', 'OpenYap', 'openyap'] }],
     }),
-  ).toMatchObject({ ok: true, value: { dictionary: ['OpenYap', 'openyap'] } })
+  ).toMatchObject({
+    ok: true,
+    value: { dictionary: [{ id: 'general', name: 'General', words: ['OpenYap'] }] },
+  })
 
   expect(
     await handleAppRequest(h.handlers, 'saveProjectRules', {
@@ -154,7 +157,7 @@ test('app settings save a trimmed prompt, exact deduplicated dictionary and proj
 
   expect((await createSettingsStore(h.directory)).get()).toMatchObject({
     cleanupPrompt: 'Fix punctuation.',
-    dictionary: ['OpenYap', 'openyap'],
+    dictionary: [{ id: 'general', name: 'General', words: ['OpenYap'] }],
     projectRules: [{ bundleId: 'app', pattern: '* — {project}' }],
   })
 
@@ -163,7 +166,11 @@ test('app settings save a trimmed prompt, exact deduplicated dictionary and proj
       await handleAppRequest(h.handlers, 'saveCleanupPrompt', { cleanupPrompt: input }),
     ).toMatchObject({ ok: false })
   for (const dictionary of [[''], ['x'.repeat(101)], Array.from({ length: 1001 }, () => 'word')])
-    expect(await handleAppRequest(h.handlers, 'saveDictionary', { dictionary })).toMatchObject({
+    expect(
+      await handleAppRequest(h.handlers, 'saveDictionary', {
+        dictionary: [{ id: 'general', name: 'General', words: dictionary }],
+      }),
+    ).toMatchObject({
       ok: false,
     })
 

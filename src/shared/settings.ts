@@ -71,6 +71,41 @@ export const modelConfig = z.discriminatedUnion('provider', [
 export const defaultCleanupPrompt =
   'Clean up this dictated text. Fix punctuation, capitalization, and obvious transcription mistakes. Preserve the meaning and language. Return only the cleaned text.'
 
+export const generalSectionId = 'general'
+
+export const dictionarySection = z
+  .object({
+    id: z.string(),
+    name: z.string(),
+    words: z.array(z.string()),
+  })
+  .strict()
+
+export type DictionarySection = z.infer<typeof dictionarySection>
+
+export function dictionaryWords(sections: readonly DictionarySection[]): string[] {
+  return sections.flatMap((section) => section.words)
+}
+
+const generalSection = () => ({ id: generalSectionId, name: 'General', words: [] })
+
+const dictionary = z.preprocess(
+  (value) => {
+    if (value === undefined) return [generalSection()]
+    if (Array.isArray(value) && value.every((word) => typeof word === 'string'))
+      return [{ ...generalSection(), words: value }]
+
+    return value
+  },
+  z
+    .array(dictionarySection)
+    .transform((sections) =>
+      sections.some((section) => section.id === generalSectionId)
+        ? sections
+        : [generalSection(), ...sections],
+    ),
+)
+
 export const settingsSchema = z
   .object({
     pillPosition: z.preprocess(
@@ -86,7 +121,7 @@ export const settingsSchema = z
       .strict()
       .default({ transcription: null, cleanup: null }),
     cleanupPrompt: z.string().default(defaultCleanupPrompt),
-    dictionary: z.array(z.string()).default([]),
+    dictionary,
     projectRules: z.array(projectRule).default([]),
     hotkeys: hotkeysSchema.default(defaultHotkeys),
     recordingSound: recordingSound.default(defaultRecordingSound),
