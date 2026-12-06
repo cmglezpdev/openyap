@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.0](https://github.com/cmglezpdev/openyap/compare/v0.6.0...v0.7.0) (2026-12-06)
+
+
+### Features
+
+* **dictionary:** group words into sections ([#91](https://github.com/cmglezpdev/openyap/issues/91)) ([7751ebc](https://github.com/cmglezpdev/openyap/commit/7751ebc6cd39a3c3bdf939e953afbcd1707aff6d))
+
 ## [0.6.0](https://github.com/cmglezpdev/openyap/compare/v0.5.0...v0.6.0) (2026-12-06)
 
 
