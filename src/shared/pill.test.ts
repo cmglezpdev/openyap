@@ -66,23 +66,33 @@ const transcription = {
 } as const
 
 const cleanup = { kind: 'cleanup', words: 240, costUsd: 0.004 } as const
+const cleaned = { cleaned: true }
 
 test('done summary prefers cleanup words and sums the full session cost', () => {
-  expect(doneSummary([transcription, cleanup])).toEqual({ words: 240, costUsd: 0.034 })
-  expect(doneSummary([transcription])).toEqual({ words: 250, costUsd: 0.03 })
+  expect(doneSummary([transcription, cleanup], cleaned)).toEqual({ words: 240, costUsd: 0.034 })
+  expect(doneSummary([transcription], cleaned)).toEqual({ words: 250, costUsd: 0.03 })
 })
 
 test('done summary never reports a partial cost or replaces unknown cleanup words', () => {
-  expect(doneSummary([transcription, { ...cleanup, words: null, costUsd: null }])).toEqual({
-    words: null,
-    costUsd: null,
-  })
+  expect(doneSummary([transcription, { ...cleanup, words: null, costUsd: null }], cleaned)).toEqual(
+    {
+      words: null,
+      costUsd: null,
+    },
+  )
 
-  expect(doneSummary([{ ...transcription, words: null, costUsd: 0 }])).toEqual({
+  expect(doneSummary([{ ...transcription, words: null, costUsd: 0 }], cleaned)).toEqual({
     words: null,
     costUsd: 0,
   })
 
-  expect(doneSummary([cleanup])).toEqual({ words: 240, costUsd: 0.004 })
-  expect(doneSummary([])).toEqual({ words: null, costUsd: null })
+  expect(doneSummary([cleanup], cleaned)).toEqual({ words: 240, costUsd: 0.004 })
+  expect(doneSummary([], cleaned)).toEqual({ words: null, costUsd: null })
+})
+
+test('done summary counts the raw transcript when cleanup was rejected, and still charges for it', () => {
+  expect(doneSummary([transcription, { ...cleanup, words: 0 }], { cleaned: false })).toEqual({
+    words: 250,
+    costUsd: 0.034,
+  })
 })

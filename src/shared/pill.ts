@@ -5,11 +5,14 @@ import type { NotchLayout } from './settings'
 
 export type DoneSummary = { words: number | null; costUsd: number | null }
 
+// Words count the text that was pasted. A cleanup reply that was rejected still costs money, but the
+// raw transcript went out in its place.
 export function doneSummary(
   records: readonly Pick<UsageRecord, 'kind' | 'words' | 'costUsd'>[],
+  { cleaned }: { cleaned: boolean },
 ): DoneSummary {
   const transcription = records.find((record) => record.kind === 'transcription')
-  const cleanup = records.find((record) => record.kind === 'cleanup')
+  const cleanup = cleaned ? records.find((record) => record.kind === 'cleanup') : undefined
 
   return {
     words: (cleanup ?? transcription)?.words ?? null,

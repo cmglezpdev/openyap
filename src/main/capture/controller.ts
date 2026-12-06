@@ -166,7 +166,10 @@ export function createCaptureController(deps: {
       if (session.state !== 'delivered') continue
       if (deps.settings.get().pillPosition === 'notch') {
         clearSummary()
-        summary = doneSummary(deps.forSession(session.id))
+
+        summary = doneSummary(deps.forSession(session.id), {
+          cleaned: session.cleanupError === null,
+        })
 
         summaryTimer = setTimeout(() => {
           clearSummary()

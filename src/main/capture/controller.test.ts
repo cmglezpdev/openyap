@@ -780,6 +780,21 @@ test('notch summary reads the delivered session usage and clears immediately on 
   expect(h.snapshots.at(-1)).toMatchObject({ summary: null, hidden: false })
 })
 
+test('a rejected cleanup counts the pasted raw transcript but still charges the cleanup call', async () => {
+  const h = await harness({
+    cleanupError: 'Cleanup returned no text',
+    forSession: (sessionId) => [
+      { ...proxyUsageRow, id: 1, sessionId },
+      { ...proxyUsageRow, id: 2, sessionId, kind: 'cleanup', words: 0, costUsd: 0.0004 },
+    ],
+  })
+
+  await h.settings.update({ pillPosition: 'notch' })
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+  await h.record()
+  expect(h.snapshots.at(-1)?.summary).toEqual({ words: 5, costUsd: 0.001 })
+})
+
 test('leaving notch clears the summary and returning does not restore it', async () => {
   const h = await harness()
 
