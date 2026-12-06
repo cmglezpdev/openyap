@@ -17,7 +17,11 @@ export function SettingsPage({ accessibility }: Pick<Permissions, 'accessibility
     <div className="mt-2.5 grid gap-10">
       <General openAtLogin={settings.openAtLogin} />
       <Appearance value={settings.theme} />
-      <Pill position={settings.pillPosition} hideIdle={settings.hideIdlePill} />
+      <Pill
+        position={settings.pillPosition}
+        hideIdle={settings.hideIdlePill}
+        layout={settings.notchLayout}
+      />
       <Hotkeys hotkeys={settings.hotkeys} accessibility={accessibility} />
       <Sound sound={settings.recordingSound} pauseMedia={settings.pauseMedia} />
       <Projects rules={settings.projectRules} />

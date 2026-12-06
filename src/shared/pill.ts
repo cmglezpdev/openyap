@@ -1,5 +1,45 @@
 import { z } from 'zod'
 import type { Session, SessionId } from './session'
+import type { NotchLayout } from './settings'
+
+export type Notch = { displayId: number; left: number; width: number; height: number }
+
+export type PillPlacement =
+  | { kind: 'floating' }
+  | {
+      kind: 'notch'
+      layout: NotchLayout
+      camera: { left: number; width: number; height: number } | null
+    }
+
+export const notchLayouts = {
+  corner: { wing: 110, strip: 220, tapeBehindCamera: false },
+  wide: { wing: 150, strip: 300, tapeBehindCamera: true },
+} satisfies Record<NotchLayout, { wing: number; strip: number; tapeBehindCamera: boolean }>
+
+export const notchStripHeight = 34
+// The outward curve at each top corner of the island. Keep equal to the .notch-shape corners in pill.css.
+export const notchFillet = 8
+// A ten-line notice can overshoot its 178-point growth by 29 points during the spring.
+export const notchAnimationMargin = 32
+
+export const notchIslandWidth = (placement: Extract<PillPlacement, { kind: 'notch' }>): number =>
+  placement.camera
+    ? placement.camera.width + 2 * notchLayouts[placement.layout].wing
+    : notchLayouts[placement.layout].strip
+
+export function notchContentHeight(
+  placement: Extract<PillPlacement, { kind: 'notch' }>,
+  notice: PillNotice | null,
+  hovered: boolean,
+): number {
+  return (
+    (placement.camera?.height ?? notchStripHeight) +
+    (notice
+      ? noticeHeight(notice, noticeExpanded(notice, hovered), notchIslandWidth(placement))
+      : 0)
+  )
+}
 
 export const pillNotice = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('error'), message: z.string() }).strict(),
@@ -17,10 +57,18 @@ const noticeExpandedLines = 10
 // never shorter than the text. Real text takes fewer lines and the extra room stays transparent.
 const noticeCharsPerLine = 28
 
-const noticeLines = (message: string): number =>
+const noticeLines = (message: string, width: number): number =>
   message
     .split('\n')
-    .reduce((lines, line) => lines + Math.max(1, Math.ceil(line.length / noticeCharsPerLine)), 0)
+    .reduce(
+      (lines, line) =>
+        lines +
+        Math.max(
+          1,
+          Math.ceil(line.length / Math.min(noticeCharsPerLine, Math.floor((width - 44) / 10))),
+        ),
+      0,
+    )
 
 // A setup hint is short and always shows in full. An error shows one line until the pointer is over
 // the pill, then up to ten lines, and scrolls past that.
@@ -28,11 +76,16 @@ export const noticeExpanded = (notice: PillNotice, hovered: boolean): boolean =>
   notice.kind === 'setup' || hovered
 
 // The tallest the text may grow. The notice scrolls past it, so it never outgrows the window.
-export const noticeTextHeight = (notice: PillNotice, expanded: boolean): number =>
-  (expanded ? Math.min(noticeExpandedLines, noticeLines(notice.message)) : 1) * noticeLineHeight
+export const noticeTextHeight = (
+  notice: PillNotice,
+  expanded: boolean,
+  width = noticeWidth,
+): number =>
+  (expanded ? Math.min(noticeExpandedLines, noticeLines(notice.message, width)) : 1) *
+  noticeLineHeight
 
-export const noticeHeight = (notice: PillNotice, expanded: boolean): number =>
-  noticeTextHeight(notice, expanded) + noticeChrome
+export const noticeHeight = (notice: PillNotice, expanded: boolean, width = noticeWidth): number =>
+  noticeTextHeight(notice, expanded, width) + noticeChrome
 
 // Electron Chromium on macOS: inline letter spans at 500 13px with the capsule font stack
 // measure 77.203125 / 73.4296875 / 46.1171875px (verify driver: pill-layout). Add 15px
@@ -78,7 +131,7 @@ export const indicators: Record<Session['state'], Indicator> = {
 export type Presentation =
   | { kind: 'idle' }
   | { kind: 'recording'; id: SessionId }
-  | ({ kind: 'processing'; state: Session['state'] } & ProcessingLabel)
+  | ({ kind: 'processing'; id: SessionId; state: Session['state'] } & ProcessingLabel)
 
 export function presentationOf(sessions: readonly Session[]): Presentation {
   const active = sessions.filter((session) => indicators[session.state].kind !== 'idle')
@@ -94,7 +147,7 @@ export function presentationOf(sessions: readonly Session[]): Presentation {
   const indicator = oldest && indicators[oldest.state]
 
   return oldest && indicator?.kind === 'processing'
-    ? { kind: 'processing', state: oldest.state, ...indicator.status }
+    ? { kind: 'processing', id: oldest.id, state: oldest.state, ...indicator.status }
     : { kind: 'idle' }
 }
 

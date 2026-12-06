@@ -10,7 +10,7 @@ export const initialState: DictationState = { sessions: [], nextSeq: 1 }
 
 export type SessionEvent =
   | { type: 'started'; id: SessionId; startedAt: number }
-  | { type: 'stopped'; audioPath: string }
+  | { type: 'stopped'; audioPath: string; stoppedAt: number }
   | { type: 'cancelled' }
   | { type: 'transcribed'; id: SessionId; rawText: string }
   | { type: 'cleaned'; id: SessionId; finalText: string; cleanupError: string | null }
@@ -53,7 +53,14 @@ function updateSession(session: Session, event: SessionEvent): Session | null {
   switch (session.state) {
     case 'recording':
       if (event.type === 'stopped') {
-        return { id, seq, startedAt, state: 'transcribing', audioPath: event.audioPath }
+        return {
+          id,
+          seq,
+          startedAt,
+          stoppedAt: event.stoppedAt,
+          state: 'transcribing',
+          audioPath: event.audioPath,
+        }
       }
       if (event.type === 'cancelled') return { id, seq, startedAt, state: 'cancelled' }
 

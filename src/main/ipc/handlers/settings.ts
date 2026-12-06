@@ -24,6 +24,7 @@ export function createSettingsHandlers({
   | 'saveOpenAtLogin'
   | 'saveTelemetry'
   | 'savePillPosition'
+  | 'saveNotchLayout'
   | 'saveHideIdlePill'
   | 'saveTheme'
   | 'saveSidebarOpen'
@@ -69,6 +70,11 @@ export function createSettingsHandlers({
     },
     async savePillPosition({ pillPosition }) {
       await settings.update({ pillPosition })
+
+      return getSettings()
+    },
+    async saveNotchLayout({ notchLayout }) {
+      await settings.update({ notchLayout })
 
       return getSettings()
     },

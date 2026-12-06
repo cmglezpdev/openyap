@@ -409,6 +409,12 @@ async function daemon(name, options) {
         : {}
     },
     async hover(a) {
+      if (a.x !== undefined) {
+        await (await page(a.window)).mouse.move(Number(a.x), Number(a.y ?? 0))
+
+        return {}
+      }
+
       await locate(await page(a.window), a).hover({ timeout: timeout(a), force: Boolean(a.force) })
 
       return {}
@@ -1323,6 +1329,7 @@ const usage = `control-openyap <command> [--instance default] [flags]
                 --timeout ms (default 10000) applies to every command that waits for an element.
   click | hover   [--force]   click also takes [--button left|right --click-count n] [--observe-css selector --samples n --path file.json]
                   --observe-css clicks, then samples the matching elements as measure does
+  hover --x px --y px   move the pointer to a point of --window instead of a target. A point outside it leaves every element
   scroll          --dx px --dy px   wheel at the pointer in the selected window
   fill            --value <text>
   select          --value <option value> | --option-label <label>

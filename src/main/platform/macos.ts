@@ -33,6 +33,7 @@ export function createMacosPlatform(getRules: () => readonly ProjectRule[] = () 
       }
     },
     settle: helper.settle,
+    notches: helper.notches,
     mediaPlaying,
     async media(action) {
       performance.mark(`openyap:media-send:${action}`)

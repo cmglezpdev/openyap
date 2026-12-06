@@ -293,18 +293,24 @@ test('hover pauses the head and leaving gives it a fresh lifetime before the nex
   expect(h.snapshots.at(-1)?.notice).toBeNull()
 })
 
-test('an error arriving over an already hovered pill waits for leave before its lifetime starts', async () => {
+test('an error arriving under a resting pointer dismisses on time, and only a fresh hover holds it', async () => {
   const h = await harness()
 
   vi.useFakeTimers()
   h.controller.hover(true)
   failCapture(h, 'Microphone blocked')
-  vi.advanceTimersByTime(noticeLifetimeMs * 2)
-  expect(h.snapshots.at(-1)?.notice).toEqual({ kind: 'error', message: 'Microphone blocked' })
-  h.controller.hover(false)
   vi.advanceTimersByTime(noticeLifetimeMs - 1)
   expect(h.snapshots.at(-1)?.notice).toEqual({ kind: 'error', message: 'Microphone blocked' })
   vi.advanceTimersByTime(1)
+  expect(h.snapshots.at(-1)?.notice).toBeNull()
+
+  // The pointer never left. Its next move holds the notice.
+  failCapture(h, 'Network down')
+  h.controller.hover(true)
+  vi.advanceTimersByTime(noticeLifetimeMs * 2)
+  expect(h.snapshots.at(-1)?.notice).toEqual({ kind: 'error', message: 'Network down' })
+  h.controller.hover(false)
+  vi.advanceTimersByTime(noticeLifetimeMs)
   expect(h.snapshots.at(-1)?.notice).toBeNull()
 })
 
@@ -686,6 +692,42 @@ test('quitting waits for a replay in flight and refuses new ones', async () => {
 
   h.controller.hotkey({ action: 'pasteLast', phase: 'down', at: 1 })
   expect(pasteLast).toHaveBeenCalledOnce()
+})
+
+test.each([false, true])(
+  'notch idle stays hidden with hideIdlePill %s and active sessions stay visible',
+  async (hideIdlePill) => {
+    const h = await harness()
+
+    await h.settings.update({ pillPosition: 'notch', hideIdlePill })
+    h.controller.loaded()
+    expect(h.snapshots.at(-1)?.hidden).toBe(true)
+    await h.record()
+
+    for (const state of ['recording', 'transcribing', 'cleaning', 'ready', 'delivering']) {
+      expect(
+        h.snapshots
+          .filter((snapshot) => snapshot.sessions.some((session) => session.state === state))
+          .every((snapshot) => !snapshot.hidden),
+      ).toBe(true)
+    }
+
+    expect(h.snapshots.at(-1)).toMatchObject({ hidden: true, notice: null })
+    await h.settings.update({ pillPosition: 'center' })
+    expect(h.snapshots.at(-1)?.hidden).toBe(hideIdlePill)
+  },
+)
+
+test('notch setup notices reveal the island and hide it again after dismissal', async () => {
+  const h = await harness({ configured: false })
+
+  await h.settings.update({ pillPosition: 'notch' })
+  vi.useFakeTimers()
+  expect(h.snapshots.at(-1)?.hidden).toBe(true)
+  h.controller.toggle()
+  expect(h.snapshots.at(-1)).toMatchObject({ hidden: false, notice: { kind: 'setup' } })
+  vi.advanceTimersByTime(noticeLifetimeMs)
+  expect(h.snapshots.at(-1)).toMatchObject({ hidden: true, notice: null })
 })
 
 test('page hotkeys leave capture, an active hold and replay untouched', async () => {

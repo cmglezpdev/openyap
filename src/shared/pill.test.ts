@@ -42,3 +42,19 @@ test('the notice text never grows past the room the window reserves for it', () 
     }
   }
 })
+
+test('a narrow notch strip reserves enough room for its wrapped notice and folds back', async () => {
+  const { notchContentHeight } = await import('./pill')
+  const placement = { kind: 'notch', layout: 'corner', camera: null } as const
+  const setup = { kind: 'setup', message: 'Choose a speech to text model first.' } as const
+
+  expect(notchContentHeight(placement, null, false)).toBe(34)
+  expect(notchContentHeight(placement, setup, false)).toBe(34 + noticeHeight(setup, true, 220))
+
+  expect(notchContentHeight(placement, setup, false)).toBeGreaterThan(
+    34 + noticeHeight(setup, true),
+  )
+
+  expect(notchContentHeight(placement, error(long), false)).toBe(34 + 34)
+  expect(notchContentHeight(placement, error(long), true)).toBe(34 + 178)
+})
