@@ -22,8 +22,8 @@ About shows the app icon, version and build date, update status, project and aut
 Preconditions: Build, `$C launch`, `$C doctor`, and `$C configure-models`.
 
 - **Settings entry.** `$C click --role link --name Settings`, then `$C hover --role button --name "See what is sent"` and `$C wait --role button --name "See what is sent" --in-viewport`. Capture `$C screenshot --path about/settings-entry.png` and `$C snapshot --section About --path about/settings-entry.aria.txt`. The row has a small app icon, version and build date, and a chevron. Share anonymous usage and See what is sent remain beneath it.
-- **Page.** `$C click --role link --name "About OpenYap" --loose`, then `$C wait --role heading --name About`. `$C snapshot --path about/page.aria.txt` lists the OpenYap and Author groups, eight link buttons, and MIT License. `$C attr --css '[data-slot="sidebar-footer"] a[href="#settings"]' --attr aria-current` returns `page`. `$C count --css '[aria-label="Main"] a[href="#about"]'` returns `0`.
-- **Development update state.** `$C wait --section "About OpenYap" --role button --name "Check for updates" --disabled` passes and `$C text --section About` includes Updates are off in development builds. The version line has no build number.
+- **Page.** `$C click --role link --name "About OpenYap" --loose`, then `$C wait --role heading --name About`. `$C snapshot --path about/page.aria.txt` lists the OpenYap and Author regions (`--section OpenYap` and `--section Author`), eight link buttons, and MIT License. `$C attr --css '[data-slot="sidebar-footer"] a[href="#settings"]' --attr aria-current` returns `page`. `$C count --css '[aria-label="Main"] a[href="#about"]'` returns `0`.
+- **Development update state.** `$C wait --section "About OpenYap" --role button --name "Check for updates" --disabled` passes and `$C text --section "About OpenYap"` includes Updates are off in development builds. The version line has no build number.
 - **Return.** `$C click --css 'header a[href="#settings"]'`, then `$C wait --role heading --name Settings`.
 - **Themes.** In Settings, `$C click --section Appearance --role radio --name Graphite`, then open About from its row. `$C wait --css html --attr-is data-theme=graphite`, `$C screenshot --path about/graphite.png`. Return through the breadcrumb and repeat for Noise and Gradient. Capture `$C settings` after each selection.
 - **Tray entry.** Start then cancel recording from the pill to capture a tray rebuild, then `$C tray`. Its final group is About OpenYap and Quit OpenYap. `$C close-window`, `$C tray --id about`, `$C wait --role heading --name About`, and `$C windows` prove it reopens the page.
@@ -32,6 +32,7 @@ Preconditions: Build, `$C launch`, `$C doctor`, and `$C configure-models`.
 
 ## Gotchas
 
+- Pages stay mounted, so `--section About` on the About page reads the hidden Settings section of that name. Scope the page with `--section "About OpenYap"`.
 - Settings remains the active sidebar link on About. Scope sidebar assertions to its footer because the breadcrumb is also named Settings.
 - Link buttons deliberately send a registered ID over IPC, never a renderer-provided URL. Unit tests verify destinations and rejection of unknown IDs. Clicking these controls launches real external apps, so the isolated visual run does not click them.
 - Renderer screenshots cannot capture native tray or application menus in the invisible background instance. Keep the driver menu output as evidence.

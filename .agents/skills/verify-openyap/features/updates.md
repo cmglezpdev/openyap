@@ -1,6 +1,6 @@
 # Updates
 
-The sidebar update button lets a user check for a release, read its changelog, install it, follow download progress, and retry an error. Settings' About section shows the installed version and another check control. Development builds explain why updates are off.
+The sidebar update button lets a user check for a release, read its changelog, install it, follow download progress, and retry an error. The About page, opened from Settings, shows the installed version, the update status, and another check control. Development builds explain why updates are off.
 
 ## Sub-features
 
