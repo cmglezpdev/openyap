@@ -16,6 +16,7 @@ import {
   processingLabels,
 } from '@shared/pill'
 import type { PillNotice, Presentation, PillPlacement } from '@shared/pill'
+import { recordedSeconds } from '@shared/session'
 import type { Session } from '@shared/session'
 import { Tape } from './Tape'
 
@@ -195,6 +196,12 @@ function watchSeconds(notify: () => void): () => void {
   }
 }
 
+function durationText(seconds: number): string {
+  const total = Math.max(0, Math.floor(seconds))
+
+  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`
+}
+
 function Elapsed({ startedAt }: { startedAt: number }) {
   const now = useSyncExternalStore(
     watchSeconds,
@@ -206,7 +213,7 @@ function Elapsed({ startedAt }: { startedAt: number }) {
 
   return (
     <span className="notch-elapsed" aria-label="Recording duration">
-      {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, '0')}
+      {durationText(seconds)}
     </span>
   )
 }
@@ -238,6 +245,13 @@ function NotchIsland({
   const width = notchIslandWidth(placement)
   const right = placement.camera ? placement.camera.left + placement.camera.width : width / 2
   const left = placement.camera?.left ?? width / 2
+
+  const processing =
+    presentation.kind === 'processing'
+      ? sessions.find((session) => session.id === presentation.id)
+      : undefined
+
+  const recorded = processing ? recordedSeconds(processing) : null
   const invisible = hidden || (presentation.kind === 'idle' && notice === null)
 
   return (
@@ -306,6 +320,11 @@ function NotchIsland({
                   <Check />
                 </button>
               </>
+            )}
+            {recorded !== null && (
+              <span className="notch-elapsed" aria-label="Recording duration">
+                {durationText(recorded)}
+              </span>
             )}
           </div>
         </div>

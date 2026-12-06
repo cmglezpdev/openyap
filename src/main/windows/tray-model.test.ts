@@ -22,7 +22,10 @@ describe('tray menu', () => {
     ])
 
     expect(
-      trayModel([{ ...base, state: 'cleaning', audioPath: 'a', rawText: 'hi' }], defaultHotkeys)[0],
+      trayModel(
+        [{ ...base, stoppedAt: 2, state: 'cleaning', audioPath: 'a', rawText: 'hi' }],
+        defaultHotkeys,
+      )[0],
     ).toEqual([
       { id: 'toggle', label: 'Start Dictation', enabled: true, accelerator: 'Alt+D' },
       { id: 'status', label: 'Cleaning up…', enabled: false },

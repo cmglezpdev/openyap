@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { expect, test } from 'vitest'
 import { intents } from '@shared/ipc'
-import type { Session } from '@shared/session'
+import type { Session, SessionId } from '@shared/session'
 import { PillView } from './PillView'
 import { presentationOf, processingLabels } from '@shared/pill'
 
@@ -14,6 +14,7 @@ const base = {
   id,
   seq: 1,
   startedAt: 10,
+  stoppedAt: 12_010,
   audioPath: 'one.webm',
   rawText: 'raw',
   finalText: 'final',
@@ -110,10 +111,10 @@ test('presentation is idle for terminal sessions and gives recording priority ov
 test('presentation labels the oldest processing session by sequence rather than array order', () => {
   expect(
     presentationOf([
-      { ...cases.ready.session, seq: 3 },
-      { ...cases.cleaning.session, seq: 1 },
+      { ...cases.ready.session, id: 'ready' as SessionId, seq: 3 },
+      { ...cases.cleaning.session, id: 'cleaning' as SessionId, seq: 1 },
     ]),
-  ).toEqual({ kind: 'processing', state: 'cleaning', ...processingLabels.cleaning })
+  ).toEqual({ kind: 'processing', id: 'cleaning', state: 'cleaning', ...processingLabels.cleaning })
 
   const labels = {
     transcribing: processingLabels.transcribing,
@@ -127,7 +128,12 @@ test('presentation labels the oldest processing session by sequence rather than 
 
     if (!fixture) throw new Error(`Missing ${state}`)
 
-    expect(presentationOf([fixture.session])).toEqual({ kind: 'processing', state, ...label })
+    expect(presentationOf([fixture.session])).toEqual({
+      kind: 'processing',
+      id: fixture.session.id,
+      state,
+      ...label,
+    })
   }
 })
 
@@ -231,26 +237,32 @@ test.each([
   ['transcribing', 'Transcribing'],
   ['cleaning', 'Cleaning up'],
   ['delivering', 'Pasting'],
-] as const)('notch %s shows its status with working dots on the left wing', (state, label) => {
-  const html = renderToStaticMarkup(
-    <PillView
-      sessions={[cases[state].session]}
-      notice={null}
-      placement={notchPlacement}
-      {...actions}
-    />,
-  )
+] as const)(
+  'notch %s shows its status with working dots on the left and the recording length on the right',
+  (state, label) => {
+    const html = renderToStaticMarkup(
+      <PillView
+        sessions={[cases[state].session]}
+        notice={null}
+        placement={notchPlacement}
+        {...actions}
+      />,
+    )
 
-  expect(html).toMatch(
-    new RegExp(
-      `notch-left"[^>]*><span class="notch-status" role="status">${label}</span><span class="working"`,
-    ),
-  )
+    expect(html).toMatch(
+      new RegExp(
+        `notch-left"[^>]*><span class="notch-status" role="status">${label}</span><span class="working"`,
+      ),
+    )
 
-  expect(html).toMatch(/notch-right"[^>]*><\/div>/)
-  expect(html).not.toContain('Confirm recording')
-  expect(html).not.toContain('<canvas')
-})
+    expect(html).toMatch(
+      /notch-right"[^>]*><span class="notch-elapsed" aria-label="Recording duration">0:12<\/span><\/div>/,
+    )
+
+    expect(html).not.toContain('Confirm recording')
+    expect(html).not.toContain('<canvas')
+  },
+)
 
 test.each(['error', 'setup'] as const)(
   'notch %s notice reveals the island and grows below the camera',

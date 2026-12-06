@@ -129,7 +129,7 @@ export const indicators: Record<Session['state'], Indicator> = {
 export type Presentation =
   | { kind: 'idle' }
   | { kind: 'recording'; id: SessionId }
-  | ({ kind: 'processing'; state: Session['state'] } & ProcessingLabel)
+  | ({ kind: 'processing'; id: SessionId; state: Session['state'] } & ProcessingLabel)
 
 export function presentationOf(sessions: readonly Session[]): Presentation {
   const active = sessions.filter((session) => indicators[session.state].kind !== 'idle')
@@ -145,7 +145,7 @@ export function presentationOf(sessions: readonly Session[]): Presentation {
   const indicator = oldest && indicators[oldest.state]
 
   return oldest && indicator?.kind === 'processing'
-    ? { kind: 'processing', state: oldest.state, ...indicator.status }
+    ? { kind: 'processing', id: oldest.id, state: oldest.state, ...indicator.status }
     : { kind: 'idle' }
 }
 
