@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { noticeExpanded, noticeHeight, noticeTextHeight, pillWindowSize } from './pill'
+import { doneSummary, noticeExpanded, noticeHeight, noticeTextHeight, pillWindowSize } from './pill'
 import type { PillNotice } from './pill'
 
 const idle = { kind: 'idle' } as const
@@ -57,4 +57,42 @@ test('a narrow notch strip reserves enough room for its wrapped notice and folds
 
   expect(notchContentHeight(placement, error(long), false)).toBe(34 + 34)
   expect(notchContentHeight(placement, error(long), true)).toBe(34 + 178)
+})
+
+const transcription = {
+  kind: 'transcription',
+  words: 250,
+  costUsd: 0.03,
+} as const
+
+const cleanup = { kind: 'cleanup', words: 240, costUsd: 0.004 } as const
+const cleaned = { cleaned: true }
+
+test('done summary prefers cleanup words and sums the full session cost', () => {
+  expect(doneSummary([transcription, cleanup], cleaned)).toEqual({ words: 240, costUsd: 0.034 })
+  expect(doneSummary([transcription], cleaned)).toEqual({ words: 250, costUsd: 0.03 })
+})
+
+test('done summary never reports a partial cost or replaces unknown cleanup words', () => {
+  expect(doneSummary([transcription, { ...cleanup, words: null, costUsd: null }], cleaned)).toEqual(
+    {
+      words: null,
+      costUsd: null,
+    },
+  )
+
+  expect(doneSummary([{ ...transcription, words: null, costUsd: 0 }], cleaned)).toEqual({
+    words: null,
+    costUsd: 0,
+  })
+
+  expect(doneSummary([cleanup], cleaned)).toEqual({ words: 240, costUsd: 0.004 })
+  expect(doneSummary([], cleaned)).toEqual({ words: null, costUsd: null })
+})
+
+test('done summary counts the raw transcript when cleanup was rejected, and still charges for it', () => {
+  expect(doneSummary([transcription, { ...cleanup, words: 0 }], { cleaned: false })).toEqual({
+    words: 250,
+    costUsd: 0.034,
+  })
 })
