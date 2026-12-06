@@ -255,6 +255,24 @@ function DictionaryBoard({ initial }: { initial: DictionarySection[] }) {
     )
   }
 
+  function moveFromMenu(targets: string[], toSectionId: string) {
+    move(targets, toSectionId)
+
+    requestAnimationFrame(() => {
+      const word = targets.find((item) => nodes.current.has(item))
+
+      if (word) focusWord(word)
+      else {
+        const toggle = board.current?.querySelector<HTMLElement>(
+          `[data-section-toggle="${CSS.escape(toSectionId)}"]`,
+        )
+
+        if (toggle) toggle.focus()
+        else input.current?.focus()
+      }
+    })
+  }
+
   function rename(from: string, to: string, refocus: boolean) {
     const result = renameWord(queue.getSnapshot(), from, to)
 
@@ -558,7 +576,7 @@ function DictionaryBoard({ initial }: { initial: DictionarySection[] }) {
                                     : [word]
                                 }
                                 destinations={sections.filter((item) => item.id !== section.id)}
-                                onMove={move}
+                                onMove={moveFromMenu}
                                 tabIndex={-1}
                                 register={(node) => {
                                   if (node) {

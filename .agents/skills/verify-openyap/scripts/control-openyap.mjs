@@ -678,6 +678,14 @@ async function daemon(name, options) {
 
       if (!from || !to) throw new Error('Drag source or destination is missing')
 
+      const pressesSource = await source.evaluate(
+        (element, [x, y]) => element.contains(document.elementFromPoint(x, y)),
+        [from.x + from.width / 2, from.y + from.height / 2],
+      )
+
+      if (!pressesSource)
+        throw new Error('The source is off screen once the destination is visible. Resize first')
+
       await app.mouse.move(from.x + from.width / 2, from.y + from.height / 2)
       await app.mouse.down()
 
