@@ -283,6 +283,7 @@ test.each([
     />,
   )
 
-  expect(html).toContain(`width:${width}px;height:34px`)
+  expect(html).toContain(`style="width:${width}px"`)
+  expect(html).toContain('style="height:34px"')
   expect(html).toContain(`left:${width / 2}px`)
 })

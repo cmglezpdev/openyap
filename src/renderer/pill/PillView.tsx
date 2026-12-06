@@ -210,6 +210,9 @@ function Elapsed({ startedAt }: { startedAt: number }) {
 
 const silent = (): number => 0
 
+// Elapsed time and both buttons, with their padding. The wide tape ends where they start.
+const notchControlsWidth = 104
+
 function NotchIsland({
   placement,
   sessions,
@@ -240,18 +243,18 @@ function NotchIsland({
       data-hidden={invisible}
       aria-hidden={invisible}
       inert={invisible}
-      onPointerEnter={() => {
-        if (!invisible) onHover(true)
-      }}
-      onPointerLeave={() => {
-        onHover(false)
-      }}
     >
       <div
         className="notch-island"
         data-layout={placement.layout}
         data-presentation={presentation.kind}
-        style={{ width, height: notchContentHeight(placement, notice, expanded) }}
+        style={{ width }}
+        onPointerEnter={() => {
+          if (!invisible) onHover(true)
+        }}
+        onPointerLeave={() => {
+          onHover(false)
+        }}
       >
         <div
           className="notch-row"
@@ -264,7 +267,9 @@ function NotchIsland({
               <div
                 className="notch-wave"
                 data-behind-camera={layout.tapeBehindCamera}
-                style={{ width: layout.tapeBehindCamera ? width - 24 : left - 28 }}
+                style={{
+                  width: layout.tapeBehindCamera ? width - 12 - notchControlsWidth : left - 28,
+                }}
               >
                 <Tape level={level} />
               </div>

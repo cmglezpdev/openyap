@@ -5,13 +5,8 @@ import type { SettingsView } from '@shared/app-ipc'
 import { ItemGroup } from '@/components/ui/item'
 import { RadioGroup } from '@/components/ui/radio-group'
 import { Switch } from '@/components/ui/switch'
-import {
-  PillDockOption,
-  SoundOption,
-  Saved,
-  SettingsRow,
-  SettingsSection,
-} from '@/components/ui/settings'
+import { PillDockOption, Saved, SettingsRow, SettingsSection } from '@/components/ui/settings'
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { useSettings } from '@/settings/settings-context'
 import { useSaved } from './use-saved'
 
@@ -114,17 +109,19 @@ export function Pill({
             description="Choose the width and where the waveform runs."
             saved={<Saved visible={layoutSaved.visible} />}
             control={
-              <RadioGroup
+              <ToggleGroup
+                variant="segmented"
+                size="xs"
                 aria-label="Notch layout"
-                value={layout}
+                value={[layout]}
                 disabled={layoutSaving}
-                onValueChange={(value) => {
+                onValueChange={([value]) => {
                   void saveLayout(value)
                 }}
               >
-                <SoundOption value="corner">Corner</SoundOption>
-                <SoundOption value="wide">Wide</SoundOption>
-              </RadioGroup>
+                <ToggleGroupItem value="corner">Corner</ToggleGroupItem>
+                <ToggleGroupItem value="wide">Wide</ToggleGroupItem>
+              </ToggleGroup>
             }
           />
         ) : (

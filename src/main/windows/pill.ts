@@ -35,6 +35,8 @@ export function createPill(settings: Settings): BrowserWindow {
     type: 'panel',
     focusable: false,
     frame: false,
+    // With rounded corners macOS keeps the window below the menu bar, so the notch island could not reach the top edge.
+    roundedCorners: false,
     transparent: true,
     hasShadow: false,
     resizable: false,
