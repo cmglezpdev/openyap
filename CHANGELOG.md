@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.6.0](https://github.com/cmglezpdev/openyap/compare/v0.5.0...v0.6.0) (2026-12-06)
+
+
+### Features
+
+* **pill:** add a Notch position that merges the pill with the top of the screen ([#78](https://github.com/cmglezpdev/openyap/issues/78)) ([28eb424](https://github.com/cmglezpdev/openyap/commit/28eb4249a3addba35a3a386acfad59ea3e30a4fd))
+* **pill:** show words, time and cost in the notch after a paste ([#81](https://github.com/cmglezpdev/openyap/issues/81)) ([41bef90](https://github.com/cmglezpdev/openyap/commit/41bef90c75fb279222f25dc6c20854c404a3f9ec))
+
 ## [0.5.0](https://github.com/cmglezpdev/openyap/compare/v0.4.1...v0.5.0) (2026-12-06)
 
 
