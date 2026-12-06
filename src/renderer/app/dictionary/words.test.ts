@@ -3,6 +3,7 @@ import { dictionaryWords } from '@shared/settings'
 import type { DictionarySection } from '@shared/settings'
 import {
   addWords,
+  moveSectionToGeneral,
   moveWords,
   parseWords,
   renameWord,
@@ -12,6 +13,7 @@ import {
   sortSections,
   sortWords,
   undoMove,
+  undoSectionMove,
 } from './words'
 import { dictionaryQueue } from './save-queue'
 
@@ -212,6 +214,58 @@ describe('dictionary words', () => {
     ])
 
     expect(restoreSection([...general([]), work], work, 0)).toEqual([...general([]), work])
+  })
+
+  it('deletes a section while appending its words to General in saved order', () => {
+    const work = { id: 'work', name: 'Work', words: ['Zod', 'Cursor', 'Vercel'] }
+    const notes = { id: 'notes', name: 'Notes', words: ['Notebook'] }
+
+    const sections = [...general(['OpenYap', 'Claude Code']), work, notes]
+
+    expect(moveSectionToGeneral(sections, 'work')).toEqual([
+      ...general(['OpenYap', 'Claude Code', 'Zod', 'Cursor', 'Vercel']),
+      notes,
+    ])
+
+    expect(sections).toEqual([...general(['OpenYap', 'Claude Code']), work, notes])
+  })
+
+  it('undoes a section move with its original section index and word order', () => {
+    const work = { id: 'work', name: 'Work', words: ['Zod', 'Cursor', 'Vercel'] }
+
+    const sections = [
+      ...general(['OpenYap']),
+      work,
+      { id: 'notes', name: 'Notes', words: ['Notebook'] },
+    ]
+
+    expect(undoSectionMove(moveSectionToGeneral(sections, 'work'), work, 1)).toEqual(sections)
+  })
+
+  it('undoes a section move without reclaiming words moved elsewhere or deleted since', () => {
+    const work = { id: 'work', name: 'Work', words: ['Zod', 'Cursor', 'Vercel', 'Katana'] }
+
+    const sections = [
+      ...general(['OpenYap']),
+      work,
+      { id: 'notes', name: 'Notes', words: ['Notebook'] },
+    ]
+
+    const moved = moveSectionToGeneral(sections, 'work')
+    const later = removeWords(moveWords(moved, ['Cursor'], 'notes'), ['Vercel'])
+
+    expect(undoSectionMove(later, work, 1)).toEqual([
+      ...general(['OpenYap']),
+      { ...work, words: ['Zod', 'Katana'] },
+      { id: 'notes', name: 'Notes', words: ['Notebook', 'Cursor'] },
+    ])
+  })
+
+  it('leaves unknown sections and permanent General alone when deleting with a move', () => {
+    const sections = grouped()
+
+    expect(moveSectionToGeneral(sections, 'missing')).toEqual(sections)
+    expect(moveSectionToGeneral(sections, 'general')).toEqual(sections)
   })
 })
 
