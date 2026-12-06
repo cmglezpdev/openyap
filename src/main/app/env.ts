@@ -1,4 +1,5 @@
 import { microphoneAccess } from '@shared/app-ipc'
+import { isAbsolute } from 'node:path'
 import { app } from 'electron'
 import { z } from 'zod'
 
@@ -10,6 +11,11 @@ const flag = z.literal('1', { error: 'must be 1' })
 const variables = {
   // Dev only. electron-vite sets it to the dev server that serves the renderer.
   ELECTRON_RENDERER_URL: { schema: z.url({ error: 'must be a URL' }), packaged: false },
+  // Dev only. `pnpm dev` points it at the checkout's own folder for settings.json and secrets.json.
+  OPENYAP_CONFIG_DIR: {
+    schema: z.string().refine(isAbsolute, { error: 'must be an absolute path' }),
+    packaged: false,
+  },
   // Test only. `1` keeps the app from taking focus, showing a Dock icon or drawing on screen.
   OPENYAP_BACKGROUND: { schema: flag, packaged: true },
   // Test only. `1` prints when the main window is ready to show, then quits. perf:cold-start reads it.

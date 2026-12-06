@@ -1,6 +1,6 @@
 {
   "name": "openyap",
-  "version": "0.4.1",
+  "version": "0.5.0",
   "private": true,
   "description": "An open source macOS dictation app",
   "license": "MIT",
@@ -10,7 +10,7 @@
     "node": "26.x"
   },
   "scripts": {
-    "dev": "node scripts/build-helper.mjs && electron-vite dev",
+    "dev": "node scripts/build-helper.mjs && node scripts/dev.mjs",
     "build": "node scripts/build-helper.mjs && electron-vite build",
     "dist": "pnpm build && electron-builder --mac --publish never",
     "icons": "env -u ELECTRON_RUN_AS_NODE electron scripts/build-icons.mjs",
