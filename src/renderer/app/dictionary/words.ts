@@ -32,6 +32,11 @@ export function addWords(
   sectionId = generalSectionId,
 ) {
   const words = dictionaryWords(sections)
+
+  const destination = sections.some((section) => section.id === sectionId)
+    ? sectionId
+    : generalSectionId
+
   const entries = parseWords(text)
   const seen = new Set(words.map(fold))
   const added: string[] = []
@@ -63,7 +68,7 @@ export function addWords(
 
   return {
     words: sections.map((section) =>
-      section.id === sectionId ? { ...section, words: [...section.words, ...added] } : section,
+      section.id === destination ? { ...section, words: [...section.words, ...added] } : section,
     ),
     added,
     message,

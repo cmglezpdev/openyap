@@ -121,3 +121,7 @@ it('rolls back only failed changes before replaying later section and word edits
   await Promise.resolve()
   expect(queue.getSnapshot()).toEqual(general(['Second']))
 })
+
+it('keeps an add in General when its queued section creation was rejected', () => {
+  expect(addWords(general([]), 'OpenYap', 'rejected-section').words).toEqual(general(['OpenYap']))
+})

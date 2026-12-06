@@ -5,12 +5,13 @@ import { CheckIcon, ChevronsUpDownIcon } from 'lucide-react'
 
 const Select = SelectPrimitive.Root
 
-function SelectValue({ className, ...props }: SelectPrimitive.Value.Props) {
+function SelectValue({ className, variant = 'default', ...props }: SelectPrimitive.Value.Props & { variant?: 'default' | 'truncate' }) {
   return (
     <SelectPrimitive.Value
       data-slot="select-value"
       className={cn(
-        'flex min-w-0 flex-1 items-center gap-2 text-left data-placeholder:text-muted-foreground',
+        'min-w-0 flex-1 items-center gap-2 text-left data-placeholder:text-muted-foreground',
+        variant === 'truncate' ? 'block truncate' : 'flex',
         className
       )}
       {...props}
@@ -33,16 +34,18 @@ function SelectChevron() {
 function SelectTrigger({
   className,
   size = 'default',
+  variant = 'default',
   children,
   ...props
 }: SelectPrimitive.Trigger.Props & {
   size?: 'sm' | 'default'
+  variant?: 'default' | 'input-group'
 }) {
   return (
     <SelectPrimitive.Trigger
       data-slot="select-trigger"
       data-size={size}
-      className={cn(selectTriggerClassName, className)}
+      className={cn(selectTriggerClassName, variant === 'input-group' && 'max-w-40 border-0 bg-transparent dark:bg-transparent', className)}
       {...props}
     >
       {children}

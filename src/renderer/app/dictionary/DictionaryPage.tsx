@@ -1,4 +1,4 @@
-import { dictionaryWords } from '@shared/settings'
+import { dictionaryWords, generalSectionId } from '@shared/settings'
 import type { DictionarySection } from '@shared/settings'
 import { useRef, useState, useSyncExternalStore } from 'react'
 import type { KeyboardEvent } from 'react'
@@ -21,6 +21,24 @@ import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { CountUp } from '@/components/motion'
 import { useFlip } from '@/lib/motion'
 import { useSettings } from '@/settings/settings-context'
+import { SectionHeader, SectionNameEditor } from './SectionHeader'
+import {
+  Select,
+  SelectTrigger,
+  SelectValue,
+  SelectContent,
+  SelectItem,
+} from '@/components/ui/select'
+import {
+  AlertDialog,
+  AlertDialogContent,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogCancel,
+  AlertDialogAction,
+} from '@/components/ui/alert-dialog'
 import { BoardChip } from './BoardChip'
 import { dictionaryQueue } from './save-queue'
 import {
@@ -71,6 +89,14 @@ function DictionaryBoard({ initial }: { initial: DictionarySection[] }) {
 
   const sections = useSyncExternalStore(queue.subscribe, queue.getSnapshot)
   const words = dictionaryWords(sections)
+  const [pickedSection, setPickedSection] = useState(generalSectionId)
+
+  const sectionId = sections.some((section) => section.id === pickedSection)
+    ? pickedSection
+    : generalSectionId
+
+  const [creating, setCreating] = useState(false)
+  const [deleting, setDeleting] = useState<DictionarySection | null>(null)
   const [query, setQuery] = useState('')
   const [error, setError] = useState('')
 
@@ -86,7 +112,13 @@ function DictionaryBoard({ initial }: { initial: DictionarySection[] }) {
   const nodes = useRef(new Map<string, HTMLDivElement>())
   const text = query.trim()
   const needle = isList(text) ? '' : text
-  const shown = sortWords(words, order, needle)
+
+  const shownSections = sections.map((section) => ({
+    ...section,
+    words: sortWords(section.words, order, needle),
+  }))
+
+  const shown = dictionaryWords(shownSections)
   const hits = words.filter((word) => plain(word).includes(plain(needle)))
   const noMatch = !!words.length && !!needle && !hits.length
   const duplicate = words.find((word) => fold(word) === fold(text))
@@ -120,7 +152,7 @@ function DictionaryBoard({ initial }: { initial: DictionarySection[] }) {
   }
 
   function add(textToAdd = query) {
-    const result = addWords(queue.getSnapshot(), textToAdd)
+    const result = addWords(queue.getSnapshot(), textToAdd, sectionId)
 
     if (!result.added.length) {
       setError(result.message)
@@ -128,7 +160,7 @@ function DictionaryBoard({ initial }: { initial: DictionarySection[] }) {
       return
     }
 
-    queue.change((latest) => addWords(latest, textToAdd).words)
+    queue.change((latest) => addWords(latest, textToAdd, sectionId).words)
     setQuery('')
     setError('')
     toast.success(result.message)
@@ -178,6 +210,47 @@ function DictionaryBoard({ initial }: { initial: DictionarySection[] }) {
     }
 
     return ''
+  }
+
+  function saveSection(id: string, name: string, create = false) {
+    const change = (latest: readonly DictionarySection[]) =>
+      create
+        ? [...latest, { id, name, words: [] }]
+        : latest.map((section) => (section.id === id ? { ...section, name } : section))
+
+    const result = requests.saveDictionary.input.safeParse({
+      dictionary: change(queue.getSnapshot()),
+    })
+
+    if (!result.success) return result.error.issues[0]?.message ?? 'Invalid section'
+
+    queue.change(change)
+    setCreating(false)
+
+    return ''
+  }
+
+  function deleteSection(section: DictionarySection) {
+    const index = queue.getSnapshot().findIndex((item) => item.id === section.id)
+
+    queue.change((latest) => latest.filter((item) => item.id !== section.id))
+    setDeleting(null)
+
+    toast(`Deleted ${section.name}`, {
+      action: {
+        label: 'Undo',
+        onClick: () =>
+          queue.change((latest) => {
+            if (latest.some((item) => item.id === section.id)) return [...latest]
+
+            const next = [...latest]
+
+            next.splice(Math.min(index, next.length), 0, section)
+
+            return next
+          }),
+      },
+    })
   }
 
   function toggle(word: string) {
@@ -311,6 +384,10 @@ function DictionaryBoard({ initial }: { initial: DictionarySection[] }) {
                 }}
                 onKeyDown={(event) => {
                   if (event.nativeEvent.isComposing) return
+                  if (event.key === 'Enter') {
+                    event.preventDefault()
+                    add()
+                  }
                   if (event.key === 'Escape') {
                     event.stopPropagation()
                     setQuery('')
@@ -330,6 +407,26 @@ function DictionaryBoard({ initial }: { initial: DictionarySection[] }) {
                   }
                 }}
               />
+              <InputGroupAddon align="inline-end">
+                <Select
+                  value={sectionId}
+                  onValueChange={(value) => {
+                    if (value) setPickedSection(value)
+                  }}
+                  items={sections.map((section) => ({ value: section.id, label: section.name }))}
+                >
+                  <SelectTrigger size="sm" variant="input-group" aria-label="Add to section">
+                    <SelectValue variant="truncate" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {sections.map((section) => (
+                      <SelectItem key={section.id} value={section.id}>
+                        {section.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </InputGroupAddon>
               {!!text && (
                 <InputGroupAddon align="inline-end">
                   <span className="text-xs font-normal">
@@ -350,6 +447,19 @@ function DictionaryBoard({ initial }: { initial: DictionarySection[] }) {
             </p>
           )}
         </div>
+        <div className="flex items-center gap-2 border-b px-4 py-2">
+          {creating ? (
+            <SectionNameEditor
+              onSave={(name) => saveSection(crypto.randomUUID(), name, true)}
+              onCancel={() => setCreating(false)}
+            />
+          ) : (
+            <Button variant="ghost" size="sm" onClick={() => setCreating(true)}>
+              <PlusIcon />
+              New section
+            </Button>
+          )}
+        </div>
         <div
           ref={board}
           data-testid="dictionary-board"
@@ -358,7 +468,7 @@ function DictionaryBoard({ initial }: { initial: DictionarySection[] }) {
             if (event.target === event.currentTarget) setSelected([])
           }}
         >
-          {!words.length ? (
+          {sections.length === 1 && !words.length ? (
             <EmptyDictionary onAdd={() => add('Claude Code')} />
           ) : noMatch ? (
             <Empty className="min-h-full">
@@ -378,48 +488,72 @@ function DictionaryBoard({ initial }: { initial: DictionarySection[] }) {
               role="listbox"
               aria-label="Dictionary words"
               aria-multiselectable="true"
-              className="relative flex flex-wrap gap-2"
+              className="relative flex flex-col gap-6"
             >
-              {shown.map((word) => (
-                <BoardChip
-                  key={word}
-                  word={word}
-                  query={needle}
-                  selected={selection.includes(word)}
-                  targets={selection.length > 1 && selection.includes(word) ? selection : [word]}
-                  tabIndex={-1}
-                  register={(node) => {
-                    if (node) {
-                      nodes.current.set(word, node)
+              {shownSections.map((section) => (
+                <div key={section.id} role="group" aria-label={section.name}>
+                  <SectionHeader
+                    section={section}
+                    onRename={(name) => saveSection(section.id, name)}
+                    onDelete={() => {
+                      const original = queue.getSnapshot().find((item) => item.id === section.id)
 
-                      node.tabIndex =
-                        word === (shown.includes(focused.current) ? focused.current : shown[0])
-                          ? 0
-                          : -1
-                    } else nodes.current.delete(word)
-                  }}
-                  onFocus={() => {
-                    focused.current = word
-                    for (const [other, node] of nodes.current)
-                      node.tabIndex = other === word ? 0 : -1
-                  }}
-                  onClick={(event) => {
-                    focusWord(word)
-                    if (event.shiftKey) range(word)
-                    else if (event.metaKey || event.ctrlKey || selection.length) toggle(word)
-                    else anchor.current = word
-                  }}
-                  onKeyDown={(event) => keydown(event, word)}
-                  onCopy={(list) => void copy(list)}
-                  onDelete={remove}
-                  onRemove={() => remove([word])}
-                  onRename={(to, refocus) => rename(word, to, refocus)}
-                />
+                      if (original) {
+                        if (original.words.length) setDeleting(original)
+                        else deleteSection(original)
+                      }
+                    }}
+                  />
+                  {!section.words.length && (
+                    <p className="text-sm text-muted-foreground">No words yet</p>
+                  )}
+                  <div className="flex flex-wrap gap-2">
+                    {section.words.map((word) => (
+                      <BoardChip
+                        key={word}
+                        word={word}
+                        query={needle}
+                        selected={selection.includes(word)}
+                        targets={
+                          selection.length > 1 && selection.includes(word) ? selection : [word]
+                        }
+                        tabIndex={-1}
+                        register={(node) => {
+                          if (node) {
+                            nodes.current.set(word, node)
+
+                            node.tabIndex =
+                              word ===
+                              (shown.includes(focused.current) ? focused.current : shown[0])
+                                ? 0
+                                : -1
+                          } else nodes.current.delete(word)
+                        }}
+                        onFocus={() => {
+                          focused.current = word
+                          for (const [other, node] of nodes.current)
+                            node.tabIndex = other === word ? 0 : -1
+                        }}
+                        onClick={(event) => {
+                          focusWord(word)
+                          if (event.shiftKey) range(word)
+                          else if (event.metaKey || event.ctrlKey || selection.length) toggle(word)
+                          else anchor.current = word
+                        }}
+                        onKeyDown={(event) => keydown(event, word)}
+                        onCopy={(list) => void copy(list)}
+                        onDelete={remove}
+                        onRemove={() => remove([word])}
+                        onRename={(to, refocus) => rename(word, to, refocus)}
+                      />
+                    ))}
+                  </div>
+                </div>
               ))}
             </div>
           )}
         </div>
-        {!!words.length && (
+        {(!!words.length || sections.length > 1) && (
           <div className="flex h-11 shrink-0 items-center gap-2 border-t pr-2.5 pl-4">
             {selection.length ? (
               <>
@@ -472,6 +606,33 @@ function DictionaryBoard({ initial }: { initial: DictionarySection[] }) {
           </div>
         )}
       </Card>
+      <AlertDialog
+        open={!!deleting}
+        onOpenChange={(open) => {
+          if (!open) setDeleting(null)
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              Delete {deleting?.name} and its {deleting?.words.length}{' '}
+              {deleting?.words.length === 1 ? 'word' : 'words'}?
+            </AlertDialogTitle>
+            <AlertDialogDescription>You can undo this after deleting.</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              variant="destructive"
+              onClick={() => {
+                if (deleting) deleteSection(deleting)
+              }}
+            >
+              Delete section
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   )
 }
