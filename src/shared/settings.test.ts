@@ -177,3 +177,14 @@ test('dictionary migrates old words and salvages an old file without dropping an
     work,
   ])
 })
+
+test('notch settings parse and older settings get the corner layout', () => {
+  expect(settingsSchema.parse({})).toMatchObject({ notchLayout: 'corner', pillPosition: 'center' })
+
+  expect(settingsSchema.parse({ pillPosition: 'notch', notchLayout: 'wide' })).toMatchObject({
+    pillPosition: 'notch',
+    notchLayout: 'wide',
+  })
+
+  expect(settingsSchema.safeParse({ notchLayout: 'custom' }).success).toBe(false)
+})

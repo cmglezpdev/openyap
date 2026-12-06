@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import type { RecordingSound } from './sounds'
-import type { PillNotice } from './pill'
+import type { PillNotice, PillPlacement } from './pill'
 import { sessionId } from './session'
 import type { Session, SessionId } from './session'
 
@@ -45,6 +45,7 @@ export type PillEvents = {
   captureCommand: CaptureCommand
   sessions: readonly Session[]
   notice: PillNotice | null
+  placement: PillPlacement
   hidden: boolean
   configured: boolean
   recordingSound: RecordingSound
@@ -56,6 +57,7 @@ export const events = [
   'notice',
   'configured',
   'hidden',
+  'placement',
   'recordingSound',
 ] as const satisfies readonly (keyof PillEvents)[]
 

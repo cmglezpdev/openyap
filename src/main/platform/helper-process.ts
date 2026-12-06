@@ -1,6 +1,7 @@
 import { createInterface } from 'node:readline'
 import type { Readable, Writable } from 'node:stream'
 import { z } from 'zod'
+import type { Notch } from '@shared/pill'
 import { hotkeyEventSchema } from '@shared/hotkeys'
 import type { HotkeyAction, HotkeyEvent, Hotkeys } from '@shared/hotkeys'
 
@@ -13,7 +14,25 @@ export const pasteResult = z
   })
   .strict()
 
+export const notchReply = z
+  .object({
+    id: z.number().int(),
+    ok: z.literal(true),
+    notches: z.array(
+      z
+        .object({
+          displayId: z.number().int(),
+          left: z.number().finite().nonnegative(),
+          width: z.number().finite().positive(),
+          height: z.number().finite().positive(),
+        })
+        .strict(),
+    ),
+  })
+  .strict()
+
 const reply = z.union([
+  notchReply,
   z
     .object({ id: z.number().int(), ok: z.literal(true), read: z.boolean(), result: pasteResult })
     .strict(),
@@ -61,6 +80,7 @@ type Pasted = { result: z.infer<typeof pasteResult>; read: boolean }
 type Pending = { id: number; reject(error: Error): void } & (
   | { command: 'paste'; text: string; resolve(value: Pasted): void }
   | { command: 'settle'; resolve(): void }
+  | { command: 'notches'; resolve(value: readonly Notch[] | null): void }
   | { command: 'media'; action: 'pause' | 'play'; resolve(): void }
 )
 
@@ -83,6 +103,7 @@ export function createHelperProcess({
   let restarts = 0
   const pending = new Map<number, Pending>()
   const acks = new Set<number>()
+  const expired = new Set<number>()
   const listeners = new Set<(event: HotkeyEvent) => void>()
   const down = new Set<HotkeyAction>()
 
@@ -133,6 +154,7 @@ export function createHelperProcess({
       case 'media':
         write(state.child, { id, command, action: request.action })
         break
+      case 'notches':
       case 'settle':
         write(state.child, { id, command })
         break
@@ -178,6 +200,7 @@ export function createHelperProcess({
 
           return
         }
+        if (value.id !== null && expired.delete(value.id)) return
         if (value.id !== null && acks.delete(value.id)) {
           if (!value.ok)
             throw new Error(`Hotkeys rejected: ${value.error.code}: ${value.error.message}`)
@@ -188,7 +211,11 @@ export function createHelperProcess({
         const request = value.id === null ? undefined : pending.get(value.id)
 
         if (!request) throw new Error(`Unexpected helper reply id ${value.id}`)
-        if (value.ok && 'result' in value !== (request.command === 'paste'))
+        if (
+          value.ok &&
+          ('result' in value !== (request.command === 'paste') ||
+            'notches' in value !== (request.command === 'notches'))
+        )
           throw new Error(`Reply ${value.id} does not match its ${request.command} request`)
 
         pending.delete(request.id)
@@ -196,7 +223,9 @@ export function createHelperProcess({
         if (!value.ok) request.reject(new Error(`${value.error.code}: ${value.error.message}`))
         else {
           restarts = 0
-          if (request.command !== 'paste') request.resolve()
+          if (request.command === 'notches') {
+            if ('notches' in value) request.resolve(value.notches)
+          } else if (request.command !== 'paste') request.resolve()
           else if ('result' in value) request.resolve({ result: value.result, read: value.read })
         }
       } catch (error) {
@@ -260,6 +289,25 @@ export function createHelperProcess({
   }
 
   return {
+    async notches(): Promise<readonly Notch[] | null> {
+      let timer: ReturnType<typeof setTimeout> | undefined
+
+      try {
+        return await request<readonly Notch[] | null>((handlers) => {
+          timer = setTimeout(() => {
+            pending.delete(handlers.id)
+            expired.add(handlers.id)
+            handlers.resolve(null)
+          }, 1000)
+
+          return { ...handlers, command: 'notches' }
+        })
+      } catch {
+        return null
+      } finally {
+        clearTimeout(timer)
+      }
+    },
     paste: (text: string) =>
       request<Pasted>((handlers) => ({ ...handlers, command: 'paste', text })),
     // Resolves once the target read the last paste, or the helper stopped waiting for it.

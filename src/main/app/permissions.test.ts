@@ -1,13 +1,19 @@
-import { BrowserWindow, systemPreferences } from 'electron'
+import { BrowserWindow, session, systemPreferences } from 'electron'
 import type { Session } from 'electron'
 import { expect, test, vi } from 'vitest'
 import { installPermissions } from './permissions'
 
 vi.mock('electron', () => {
-  const session = { setPermissionCheckHandler: vi.fn(), setPermissionRequestHandler: vi.fn() }
+  const handlers = () => ({
+    setPermissionCheckHandler: vi.fn(),
+    setPermissionRequestHandler: vi.fn(),
+  })
+
+  const session = handlers()
 
   return {
     app: { commandLine: { hasSwitch: () => false } },
+    session: { defaultSession: handlers() },
     systemPreferences: { askForMediaAccess: vi.fn(async () => true) },
     BrowserWindow: class {
       isDestroyed = () => false
@@ -192,4 +198,18 @@ test('macOS microphone requests ask for media access and return refusals and err
   } finally {
     Object.defineProperty(process, 'platform', { value: platform })
   }
+})
+
+test('the app window session gets the same handlers as the pill session', () => {
+  vi.mocked(session.defaultSession.setPermissionCheckHandler).mockClear()
+  vi.mocked(session.defaultSession.setPermissionRequestHandler).mockClear()
+
+  const { pill, check, request } = setup()
+
+  expect(session.defaultSession).not.toBe(pill.webContents.session)
+  expect(vi.mocked(session.defaultSession.setPermissionCheckHandler).mock.calls[0]?.[0]).toBe(check)
+
+  expect(vi.mocked(session.defaultSession.setPermissionRequestHandler).mock.calls[0]?.[0]).toBe(
+    request,
+  )
 })

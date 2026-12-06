@@ -113,6 +113,18 @@ func dispatchHotkeys(_ request: Request) {
 
 @MainActor func dispatch(_ request: Request, reply: @escaping ([String: Any]) -> Void) {
     switch request.command {
+    case "notches":
+        let notches: [[String: Any]] = NSScreen.screens.compactMap { screen in
+            guard screen.safeAreaInsets.top > 0,
+                  let left = screen.auxiliaryTopLeftArea,
+                  let right = screen.auxiliaryTopRightArea,
+                  let id = screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber else { return nil }
+            return ["displayId": id.intValue,
+                    "left": left.maxX - screen.frame.minX,
+                    "width": right.minX - left.maxX,
+                    "height": screen.safeAreaInsets.top]
+        }
+        reply(["id": request.id, "ok": true, "notches": notches])
     case "settle":
         // A busy target may still hold the Command+V of an unread paste. A clipboard write now would make that keystroke paste the new text.
         let remaining = provider.map { $0.postedAt.addingTimeInterval(unreadHold).timeIntervalSinceNow } ?? 0

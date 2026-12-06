@@ -8,7 +8,7 @@ import { isPageAction } from '@main/hotkeys/pages'
 import { createHotkeySession } from '@main/hotkeys/session'
 import type { SettingsStore } from '@main/storage/settings'
 
-export const noticeLifetimeMs = 6000
+export const noticeLifetimeMs = 3000
 
 const setupNotice: PillNotice = {
   kind: 'setup',
@@ -23,6 +23,8 @@ export type PillSnapshot = Pick<
 function createNoticeQueue(publish: () => void) {
   let queue: PillNotice[] = []
   let hovered = false
+  // Only a pointer that moves while a notice shows holds it. One resting where the user clicked ✓ does not.
+  let held = false
   let hoverSetup = false
   let timer: ReturnType<typeof setTimeout> | null = null
   const head = (): PillNotice | null => queue[0] ?? null
@@ -35,7 +37,7 @@ function createNoticeQueue(publish: () => void) {
 
   function startTimer(): void {
     clearTimer()
-    if (head() && !hovered) timer = setTimeout(dismissHead, noticeLifetimeMs)
+    if (head() && !held) timer = setTimeout(dismissHead, noticeLifetimeMs)
   }
 
   function dismissHead(): void {
@@ -53,6 +55,9 @@ function createNoticeQueue(publish: () => void) {
       queue.push(notice)
 
       if (queue.length === 1) {
+        // The renderer forgets the hover when a notice appears, and so does the queue, so the next move holds it.
+        hovered = false
+        held = false
         startTimer()
         publish()
       }
@@ -72,6 +77,7 @@ function createNoticeQueue(publish: () => void) {
       if (hovered === value) return
 
       hovered = value
+      held = value
 
       if (hovered && unconfigured && !head()) {
         queue.push(setupNotice)
@@ -106,7 +112,11 @@ export function createCaptureController(deps: {
     const notice = notices.head()
     const settings = deps.settings.get()
 
-    hidden = settings.hideIdlePill && presentationOf(sessions).kind === 'idle' && notice === null
+    hidden =
+      (settings.pillPosition === 'notch' || settings.hideIdlePill) &&
+      presentationOf(sessions).kind === 'idle' &&
+      notice === null
+
     if (hidden) notices.hover(false, !configured())
 
     deps.publish({
