@@ -11,6 +11,7 @@ import {
   restoreWords,
   sortSections,
   sortWords,
+  undoMove,
 } from './words'
 import { dictionaryQueue } from './save-queue'
 
@@ -171,9 +172,33 @@ describe('dictionary words', () => {
       { sectionId: 'work', word: 'Fourth', index: 1 },
     ]
 
-    const moved = moveWords(sections, words, 'notes')
+    expect(undoMove(moveWords(sections, words, 'notes'), positions, 'notes')).toEqual(sections)
+  })
 
-    expect(restoreWords(removeWords(moved, words), positions)).toEqual(sections)
+  it('keeps a moved word when its source section is gone before undo', () => {
+    const positions = [{ sectionId: 'work', word: 'Katana', index: 0 }]
+
+    const moved = moveWords(
+      [...general([]), { id: 'work', name: 'Work', words: ['Katana'] }],
+      ['Katana'],
+      'general',
+    )
+
+    const sourceDeleted = moved.filter((section) => section.id !== 'work')
+
+    expect(undoMove(sourceDeleted, positions, 'general')).toEqual(general(['Katana']))
+  })
+
+  it('leaves a moved word alone when it left the destination before undo', () => {
+    const positions = [{ sectionId: 'general', word: 'Zod', index: 0 }]
+
+    const later = [
+      ...general([]),
+      { id: 'work', name: 'Work', words: [] },
+      { id: 'notes', name: 'Notes', words: ['Zod'] },
+    ]
+
+    expect(undoMove(later, positions, 'work')).toEqual(later)
   })
 
   it('restores a deleted section without taking back words added since', () => {

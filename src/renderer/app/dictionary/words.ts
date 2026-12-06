@@ -158,6 +158,27 @@ export function restoreWords(
   return next
 }
 
+export function undoMove(
+  sections: readonly DictionarySection[],
+  positions: { sectionId: string; word: string; index: number }[],
+  toSectionId: string,
+) {
+  const destination = sections.find((section) => section.id === toSectionId)
+
+  const back = positions.filter(
+    ({ sectionId, word }) =>
+      destination?.words.includes(word) && sections.some((section) => section.id === sectionId),
+  )
+
+  return restoreWords(
+    removeWords(
+      sections,
+      back.map(({ word }) => word),
+    ),
+    back,
+  )
+}
+
 export function restoreSection(
   sections: readonly DictionarySection[],
   section: DictionarySection,

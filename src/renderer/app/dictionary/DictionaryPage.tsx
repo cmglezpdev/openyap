@@ -56,6 +56,7 @@ import {
   removeWords,
   restoreSection,
   restoreWords,
+  undoMove,
 } from './words'
 import type { Order } from './words'
 
@@ -248,8 +249,7 @@ function DictionaryBoard({ initial }: { initial: DictionarySection[] }) {
         icon: <FolderInputIcon className="size-4" />,
         action: {
           label: 'Undo',
-          onClick: () =>
-            queue.change((latest) => restoreWords(removeWords(latest, moved), positions)),
+          onClick: () => queue.change((latest) => undoMove(latest, positions, toSectionId)),
         },
       },
     )
