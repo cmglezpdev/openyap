@@ -11,8 +11,8 @@ import type { CollisionDetection, Modifier } from '@dnd-kit/core'
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { dictionaryWords, generalSectionId } from '@shared/settings'
 import type { DictionarySection } from '@shared/settings'
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
-import type { KeyboardEvent } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
+import type { KeyboardEvent, PointerEvent } from 'react'
 import { SearchIcon, InfoIcon, PlusIcon, FolderInputIcon, Trash2Icon, XIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import { requests } from '@shared/app-ipc'
@@ -20,6 +20,7 @@ import { Alert, AlertAction, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { WordTag } from '@/components/ui/word-tag'
+import { SelectionBox } from '@/components/ui/selection-box'
 import { Kbd } from '@/components/ui/kbd'
 import { SectionAddWord } from './SectionAddWord'
 import {
@@ -63,6 +64,8 @@ import {
   undoSectionMove,
 } from './words'
 import type { Order } from './words'
+import { boxSelection, intersects, rectangle } from './box-select'
+import type { BoxMode, Rectangle } from './box-select'
 
 const preference = 'openyap.dictionary.order'
 const foldedPreference = 'openyap.dictionary.folded'
@@ -164,7 +167,9 @@ function DictionaryBoard({ initial }: { initial: DictionarySection[] }) {
   const anchor = useRef('')
   const input = useRef<HTMLInputElement>(null)
   const board = useRef<HTMLDivElement>(null)
-  const background = useRef<HTMLDivElement>(null)
+  const [box, setBox] = useState<Rectangle | null>(null)
+  const finishBox = useRef<(() => void) | null>(null)
+  const suppressClick = useRef(false)
   const nodes = useRef(new Map<string, HTMLDivElement>())
   const needle = query.trim()
   const shownSections = sortSections(sections, order, needle)
@@ -172,6 +177,199 @@ function DictionaryBoard({ initial }: { initial: DictionarySection[] }) {
   const shown = dictionaryWords(shownSections.filter((section) => !isFolded(section.id)))
   const noMatch = !!needle && !shownSections.length
   const selection = selected.filter((word) => shown.includes(word))
+  const selectable = useRef(shown)
+
+  useLayoutEffect(() => {
+    selectable.current = shown
+  })
+
+  useEffect(() => () => finishBox.current?.(), [])
+
+  function startBox(event: PointerEvent<HTMLDivElement>) {
+    suppressClick.current = false
+
+    if (
+      event.button !== 0 ||
+      !event.isPrimary ||
+      !(event.target instanceof Element) ||
+      event.target.closest(
+        '[data-slot="word-tag"], [data-section-header], button, input, textarea, a, [role="menu"], [contenteditable]',
+      )
+    )
+      return
+
+    const scroller = event.currentTarget
+    const pointerId = event.pointerId
+    const initial = [...selected]
+
+    const mode: BoxMode =
+      event.metaKey || event.ctrlKey ? 'toggle' : event.shiftKey ? 'add' : 'replace'
+
+    const origin = { x: event.clientX, y: event.clientY }
+    let pointer = origin
+    let active = false
+    let result = initial
+    let frame = 0
+    let previousTime = 0
+    const listeners = new AbortController()
+
+    const point = () => {
+      const bounds = scroller.getBoundingClientRect()
+
+      return {
+        x:
+          Math.max(bounds.left, Math.min(pointer.x, bounds.right)) -
+          bounds.left +
+          scroller.scrollLeft,
+        y:
+          Math.max(bounds.top, Math.min(pointer.y, bounds.bottom)) -
+          bounds.top +
+          scroller.scrollTop,
+      }
+    }
+
+    const start = point()
+
+    function update() {
+      if (!active) return
+
+      const nextBox = rectangle(start, point())
+      const bounds = scroller.getBoundingClientRect()
+
+      const touched = selectable.current.filter((word) => {
+        const node = nodes.current.get(word)
+
+        if (!node) return false
+
+        const chip = node.getBoundingClientRect()
+
+        return intersects(nextBox, {
+          left: chip.left - bounds.left + scroller.scrollLeft,
+          right: chip.right - bounds.left + scroller.scrollLeft,
+          top: chip.top - bounds.top + scroller.scrollTop,
+          bottom: chip.bottom - bounds.top + scroller.scrollTop,
+        })
+      })
+
+      const next = boxSelection(initial, touched, mode)
+
+      if (next.length !== result.length || next.some((word, index) => word !== result[index])) {
+        result = next
+        setSelected(next)
+      }
+
+      setBox((current) =>
+        current &&
+        current.left === nextBox.left &&
+        current.top === nextBox.top &&
+        current.right === nextBox.right &&
+        current.bottom === nextBox.bottom
+          ? current
+          : nextBox,
+      )
+    }
+
+    function scroll(time: number) {
+      const bounds = scroller.getBoundingClientRect()
+      const edge = 32
+
+      const direction =
+        pointer.y < bounds.top + edge
+          ? -Math.min(1, (bounds.top + edge - pointer.y) / edge)
+          : pointer.y > bounds.bottom - edge
+            ? Math.min(1, (pointer.y - bounds.bottom + edge) / edge)
+            : 0
+
+      if (previousTime && pointer.x >= bounds.left && pointer.x <= bounds.right)
+        scroller.scrollTop += direction * Math.min(time - previousTime, 32) * 0.6
+
+      previousTime = time
+      update()
+      frame = requestAnimationFrame(scroll)
+    }
+
+    function finish(cancel = false) {
+      listeners.abort()
+      cancelAnimationFrame(frame)
+      finishBox.current = null
+      if (scroller.hasPointerCapture(pointerId)) scroller.releasePointerCapture(pointerId)
+
+      setBox(null)
+      suppressClick.current = active
+
+      if (cancel) setSelected(initial)
+      else if (!active) setSelected([])
+
+      if (!active) return
+
+      // Edge scrolling can carry the first selected chip out of view, so focus
+      // the first one still visible. preventScroll keeps the scroll position.
+      const kept = selectable.current.filter((item) => (cancel ? initial : result).includes(item))
+      const view = scroller.getBoundingClientRect()
+
+      const visible = kept.find((item) => {
+        const chip = nodes.current.get(item)?.getBoundingClientRect()
+
+        return chip && chip.top >= view.top && chip.bottom <= view.bottom
+      })
+
+      if (kept[0]) anchor.current = visible ?? kept[0]
+      if (visible) nodes.current.get(visible)?.focus({ preventScroll: true })
+    }
+
+    finishBox.current = () => finish(true)
+    event.preventDefault()
+
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
+
+    scroller.setPointerCapture(pointerId)
+
+    const options = { signal: listeners.signal }
+
+    scroller.addEventListener(
+      'pointermove',
+      (move) => {
+        if (!(move instanceof globalThis.PointerEvent)) return
+        if (move.pointerId !== pointerId) return
+
+        pointer = { x: move.clientX, y: move.clientY }
+
+        if (!active && Math.hypot(pointer.x - origin.x, pointer.y - origin.y) >= 4) {
+          active = true
+          frame = requestAnimationFrame(scroll)
+        }
+
+        update()
+      },
+      options,
+    )
+
+    scroller.addEventListener(
+      'pointerup',
+      (up) => {
+        if (!(up instanceof globalThis.PointerEvent)) return
+        if (up.pointerId === pointerId) finish()
+      },
+      options,
+    )
+
+    scroller.addEventListener('pointercancel', () => finish(true), options)
+    scroller.addEventListener('lostpointercapture', () => finish(true), options)
+    scroller.addEventListener('scroll', update, options)
+    window.addEventListener('blur', () => finish(true), options)
+
+    window.addEventListener(
+      'keydown',
+      (key) => {
+        if (key.key !== 'Escape') return
+
+        key.preventDefault()
+        key.stopImmediatePropagation()
+        finish(true)
+      },
+      { ...options, capture: true },
+    )
+  }
 
   useEffect(() => {
     function find(event: globalThis.KeyboardEvent) {
@@ -520,13 +718,27 @@ function DictionaryBoard({ initial }: { initial: DictionarySection[] }) {
         <div
           ref={board}
           data-testid="dictionary-board"
-          className={`min-h-0 flex-1 overflow-auto px-4 pt-4.5 pb-6`}
-          onClick={(event) => {
-            if (event.target === event.currentTarget || event.target === background.current)
-              setSelected([])
+          className="relative min-h-0 flex-1 overflow-auto px-4 pt-4.5 pb-6"
+          onPointerDown={startBox}
+          onClickCapture={(event) => {
+            if (!suppressClick.current) return
+
+            suppressClick.current = false
+            event.preventDefault()
+            event.stopPropagation()
           }}
         >
-          <div ref={background} className="flex min-h-full flex-col">
+          {box && (
+            <SelectionBox
+              style={{
+                left: box.left,
+                top: box.top,
+                width: box.right - box.left,
+                height: box.bottom - box.top,
+              }}
+            />
+          )}
+          <div className="flex min-h-full flex-col">
             {noMatch ? (
               <Empty>
                 <EmptyHeader>
@@ -819,7 +1031,7 @@ function DictionaryBoard({ initial }: { initial: DictionarySection[] }) {
                 </span>
                 {words.length > 1 && (
                   <span className="flex items-center gap-1 text-xs text-muted-foreground">
-                    <Kbd>⌘</Kbd> click to select, <Kbd>⇧</Kbd> click for a range
+                    Drag to select · <Kbd>⌘</Kbd> click · <Kbd>⇧</Kbd> range
                   </span>
                 )}
                 <span className="flex-1" />
