@@ -1,12 +1,17 @@
+import { useDraggable } from '@dnd-kit/core'
+import type { DictionarySection } from '@shared/settings'
 import { useRef, useState } from 'react'
 import type { KeyboardEvent, ReactNode } from 'react'
-import { CopyIcon, PencilIcon, Trash2Icon, XIcon } from 'lucide-react'
+import { CopyIcon, FolderInputIcon, PencilIcon, Trash2Icon, XIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuShortcut,
+  DropdownMenuSub,
+  DropdownMenuSubTrigger,
+  DropdownMenuSubContent,
 } from '@/components/ui/dropdown-menu'
 import { FieldError } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
@@ -48,6 +53,7 @@ export function BoardChip({
   query,
   selected,
   targets,
+  destinations,
   tabIndex,
   register,
   onFocus,
@@ -56,6 +62,7 @@ export function BoardChip({
   onCopy,
   onDelete,
   onRemove,
+  onMove,
   onRename,
 }: {
   word: string
@@ -63,6 +70,7 @@ export function BoardChip({
   selected: boolean
   /** The words that the menu acts on. */
   targets: string[]
+  destinations: Pick<DictionarySection, 'id' | 'name'>[]
   tabIndex: number
   register: (node: HTMLDivElement | null) => void
   onFocus: () => void
@@ -71,10 +79,17 @@ export function BoardChip({
   onCopy: (words: string[]) => void
   onDelete: (words: string[]) => void
   onRemove: () => void
+  onMove: (words: string[], sectionId: string) => void
   onRename: (text: string, refocus: boolean) => string
 }) {
   const [editing, setEditing] = useState(false)
   const [menu, setMenu] = useState<'closed' | 'open' | 'closing'>('closed')
+
+  const { setNodeRef, listeners, attributes, isDragging } = useDraggable({
+    id: word,
+    disabled: editing || menu !== 'closed',
+  })
+
   const editNext = useRef(false)
   const [text, setText] = useState(word)
   const [error, setError] = useState('')
@@ -112,7 +127,14 @@ export function BoardChip({
         ref={(element) => {
           node.current = element
           register(element)
+          setNodeRef(element)
         }}
+        onPointerDown={(event) => {
+          if (event.target instanceof HTMLElement && event.target.closest('button, input')) return
+
+          listeners?.onPointerDown?.(event)
+        }}
+        aria-describedby={attributes['aria-describedby']}
         role="option"
         aria-label={word}
         aria-selected={selected}
@@ -132,14 +154,18 @@ export function BoardChip({
         }}
         onKeyDown={(event) => {
           if (event.target !== event.currentTarget) return
-          if (event.key === 'Enter' || event.key === 'F2') {
+          if (event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10')) {
+            event.preventDefault()
+            editNext.current = false
+            setMenu('open')
+          } else if (event.key === 'Enter' || event.key === 'F2') {
             event.preventDefault()
             startEdit()
           } else onKeyDown(event)
         }}
         selected={selected}
         editing={editing}
-        dimmed={!hit}
+        dimmed={!hit || isDragging}
       >
         {editing ? (
           <>
@@ -239,6 +265,21 @@ export function BoardChip({
               <CopyIcon />
               {targets.length === 1 ? 'Copy' : `Copy ${targets.length} words`}
             </DropdownMenuItem>
+            {!!destinations.length && (
+              <DropdownMenuSub>
+                <DropdownMenuSubTrigger>
+                  <FolderInputIcon />
+                  Move to
+                </DropdownMenuSubTrigger>
+                <DropdownMenuSubContent>
+                  {destinations.map((section) => (
+                    <DropdownMenuItem key={section.id} onClick={() => onMove(targets, section.id)}>
+                      {section.name}
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuSubContent>
+              </DropdownMenuSub>
+            )}
             <DropdownMenuItem variant="destructive" onClick={() => onDelete(targets)}>
               <Trash2Icon />
               {targets.length === 1 ? 'Delete' : `Delete ${targets.length} words`}

@@ -1,13 +1,23 @@
+import {
+  DndContext,
+  DragOverlay,
+  PointerSensor,
+  pointerWithin,
+  useDroppable,
+  useSensor,
+  useSensors,
+} from '@dnd-kit/core'
 import { dictionaryWords, generalSectionId } from '@shared/settings'
 import type { DictionarySection } from '@shared/settings'
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
-import type { KeyboardEvent } from 'react'
-import { SearchIcon, InfoIcon, PlusIcon, Trash2Icon, XIcon } from 'lucide-react'
+import type { KeyboardEvent, ReactNode } from 'react'
+import { SearchIcon, InfoIcon, PlusIcon, FolderInputIcon, Trash2Icon, XIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import { requests } from '@shared/app-ipc'
 import { Alert, AlertAction, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
+import { WordTag } from '@/components/ui/word-tag'
 import { Kbd } from '@/components/ui/kbd'
 import { Collapsible, CollapsibleContent } from '@/components/ui/collapsible'
 import { SectionAddWord } from './SectionAddWord'
@@ -39,12 +49,14 @@ import { BoardChip } from './BoardChip'
 import { dictionaryQueue } from './save-queue'
 import {
   addWords,
+  moveWords,
   renameWord,
   sortSections,
   wordProblem,
   removeWords,
   restoreSection,
   restoreWords,
+  undoMove,
 } from './words'
 import type { Order } from './words'
 
@@ -84,6 +96,8 @@ function DictionaryBoard({ initial }: { initial: DictionarySection[] }) {
 
   const sections = useSyncExternalStore(queue.subscribe, queue.getSnapshot)
   const words = dictionaryWords(sections)
+  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }))
+  const [dragging, setDragging] = useState<{ word: string; targets: string[] } | null>(null)
   const [creating, setCreating] = useState(false)
   const [deleting, setDeleting] = useState<DictionarySection | null>(null)
   const [query, setQuery] = useState('')
@@ -120,7 +134,7 @@ function DictionaryBoard({ initial }: { initial: DictionarySection[] }) {
   const isFolded = (id: string) => !needle && folded.includes(id)
   const shown = dictionaryWords(shownSections.filter((section) => !isFolded(section.id)))
   const noMatch = !!needle && !shownSections.length
-  const listRef = useFlip<HTMLDivElement>(JSON.stringify(shown))
+  const listRef = useFlip<HTMLDivElement>(JSON.stringify(shownSections))
   const selection = selected.filter((word) => shown.includes(word))
 
   useEffect(() => {
@@ -206,6 +220,63 @@ function DictionaryBoard({ initial }: { initial: DictionarySection[] }) {
         },
       },
     )
+  }
+
+  function move(targets: string[], toSectionId: string) {
+    const previous = queue.getSnapshot()
+    const destination = previous.find((section) => section.id === toSectionId)
+
+    const positions = previous.flatMap((section) =>
+      section.id === toSectionId
+        ? []
+        : section.words.flatMap((word, index) =>
+            targets.includes(word) ? [{ sectionId: section.id, word, index }] : [],
+          ),
+    )
+
+    if (!destination || !positions.length) return
+
+    const moved = positions.map(({ word }) => word)
+
+    queue.change((latest) => moveWords(latest, moved, toSectionId))
+    setSelected([])
+
+    toast(
+      positions.length === 1
+        ? `Moved ${positions[0]?.word} to ${destination.name}`
+        : `Moved ${positions.length} words to ${destination.name}`,
+      {
+        icon: <FolderInputIcon className="size-4" />,
+        action: {
+          label: 'Undo',
+          onClick: () => queue.change((latest) => undoMove(latest, positions, toSectionId)),
+        },
+      },
+    )
+  }
+
+  function moveFromMenu(targets: string[], toSectionId: string) {
+    const staying = queue.getSnapshot().find((section) => section.id === toSectionId)?.words ?? []
+
+    const moved = targets.filter((word) => !staying.includes(word))
+
+    if (!moved.length) return
+
+    move(targets, toSectionId)
+
+    requestAnimationFrame(() => {
+      const word = moved.find((item) => nodes.current.has(item))
+
+      if (word) focusWord(word)
+      else {
+        const toggle = board.current?.querySelector<HTMLElement>(
+          `[data-section-toggle="${CSS.escape(toSectionId)}"]`,
+        )
+
+        if (toggle) toggle.focus()
+        else input.current?.focus()
+      }
+    })
   }
 
   function rename(from: string, to: string, refocus: boolean) {
@@ -432,89 +503,137 @@ function DictionaryBoard({ initial }: { initial: DictionarySection[] }) {
             ) : sections.length === 1 && !words.length ? (
               <EmptyDictionary onAdd={() => add('Claude Code', generalSectionId)} />
             ) : (
-              <div
-                ref={listRef}
-                role="listbox"
-                aria-label="Dictionary words"
-                aria-multiselectable="true"
-                className="relative flex flex-col gap-6"
+              <DndContext
+                sensors={sensors}
+                collisionDetection={pointerWithin}
+                accessibility={{
+                  announcements: {
+                    onDragStart: ({ active }) => `Picked up ${active.id}.`,
+                    onDragOver: ({ over }) => {
+                      const destination = sections.find((section) => section.id === over?.id)
+
+                      return destination ? `Move to ${destination.name}.` : 'Outside any section.'
+                    },
+                    onDragEnd: ({ active, over }) => {
+                      const destination = sections.find((section) => section.id === over?.id)
+
+                      return destination
+                        ? `Dropped ${active.id} on ${destination.name}.`
+                        : `Move cancelled for ${active.id}.`
+                    },
+                    onDragCancel: ({ active }) => `Move cancelled for ${active.id}.`,
+                  },
+                  screenReaderInstructions: {
+                    draggable:
+                      'To move a word with the keyboard, open its menu with Shift F10 and choose Move to.',
+                  },
+                }}
+                onDragStart={({ active }) => {
+                  const word = String(active.id)
+
+                  setDragging({ word, targets: selection.includes(word) ? selection : [word] })
+                }}
+                onDragCancel={() => setDragging(null)}
+                onDragEnd={({ over }) => {
+                  if (dragging && over) move(dragging.targets, String(over.id))
+
+                  setDragging(null)
+                }}
               >
-                {shownSections.map((section) => (
-                  <Collapsible
-                    key={section.id}
-                    open={!isFolded(section.id)}
-                    onOpenChange={(open) => setOpen(section.id, open)}
-                  >
-                    <div role="group" aria-label={section.name}>
-                      <SectionHeader
-                        section={sections.find((item) => item.id === section.id) ?? section}
-                        onRename={(name) => saveSection(section.id, name)}
-                        onDelete={() => {
-                          const original = queue
-                            .getSnapshot()
-                            .find((item) => item.id === section.id)
+                <div
+                  ref={listRef}
+                  role="listbox"
+                  aria-label="Dictionary words"
+                  aria-multiselectable="true"
+                  className="relative flex flex-col gap-6"
+                >
+                  {shownSections.map((section) => (
+                    <Collapsible
+                      key={section.id}
+                      open={!isFolded(section.id)}
+                      onOpenChange={(open) => setOpen(section.id, open)}
+                    >
+                      <SectionDropTarget section={section}>
+                        <SectionHeader
+                          section={sections.find((item) => item.id === section.id) ?? section}
+                          onRename={(name) => saveSection(section.id, name)}
+                          onDelete={() => {
+                            const original = queue
+                              .getSnapshot()
+                              .find((item) => item.id === section.id)
 
-                          if (original) {
-                            if (original.words.length) setDeleting(original)
-                            else deleteSection(original)
-                          }
-                        }}
-                      />
-                      <CollapsibleContent>
-                        <div className="flex flex-wrap gap-2">
-                          {section.words.map((word) => (
-                            <BoardChip
-                              key={word}
-                              word={word}
-                              query={needle}
-                              selected={selection.includes(word)}
-                              targets={
-                                selection.length > 1 && selection.includes(word)
-                                  ? selection
-                                  : [word]
-                              }
-                              tabIndex={-1}
-                              register={(node) => {
-                                if (node) {
-                                  nodes.current.set(word, node)
+                            if (original) {
+                              if (original.words.length) setDeleting(original)
+                              else deleteSection(original)
+                            }
+                          }}
+                        />
+                        <CollapsibleContent>
+                          <div className="flex flex-wrap gap-2">
+                            {section.words.map((word) => (
+                              <BoardChip
+                                key={word}
+                                word={word}
+                                query={needle}
+                                selected={selection.includes(word)}
+                                targets={
+                                  selection.length > 1 && selection.includes(word)
+                                    ? selection
+                                    : [word]
+                                }
+                                destinations={sections.filter((item) => item.id !== section.id)}
+                                onMove={moveFromMenu}
+                                tabIndex={-1}
+                                register={(node) => {
+                                  if (node) {
+                                    nodes.current.set(word, node)
 
-                                  node.tabIndex =
-                                    word ===
-                                    (shown.includes(focused.current) ? focused.current : shown[0])
-                                      ? 0
-                                      : -1
-                                } else nodes.current.delete(word)
-                              }}
-                              onFocus={() => {
-                                focused.current = word
-                                for (const [other, node] of nodes.current)
-                                  node.tabIndex = other === word ? 0 : -1
-                              }}
-                              onClick={(event) => {
-                                focusWord(word)
-                                if (event.shiftKey) range(word)
-                                else if (event.metaKey || event.ctrlKey || selection.length)
-                                  toggle(word)
-                                else anchor.current = word
-                              }}
-                              onKeyDown={(event) => keydown(event, word)}
-                              onCopy={(list) => void copy(list)}
-                              onDelete={remove}
-                              onRemove={() => remove([word])}
-                              onRename={(to, refocus) => rename(word, to, refocus)}
+                                    node.tabIndex =
+                                      word ===
+                                      (shown.includes(focused.current) ? focused.current : shown[0])
+                                        ? 0
+                                        : -1
+                                  } else nodes.current.delete(word)
+                                }}
+                                onFocus={() => {
+                                  focused.current = word
+                                  for (const [other, node] of nodes.current)
+                                    node.tabIndex = other === word ? 0 : -1
+                                }}
+                                onClick={(event) => {
+                                  focusWord(word)
+                                  if (event.shiftKey) range(word)
+                                  else if (event.metaKey || event.ctrlKey || selection.length)
+                                    toggle(word)
+                                  else anchor.current = word
+                                }}
+                                onKeyDown={(event) => keydown(event, word)}
+                                onCopy={(list) => void copy(list)}
+                                onDelete={remove}
+                                onRemove={() => remove([word])}
+                                onRename={(to, refocus) => rename(word, to, refocus)}
+                              />
+                            ))}
+                            <SectionAddWord
+                              section={section}
+                              words={words}
+                              onAdd={(text) => add(text, section.id)}
                             />
-                          ))}
-                          <SectionAddWord
-                            section={section}
-                            words={words}
-                            onAdd={(text) => add(text, section.id)}
-                          />
-                        </div>
-                      </CollapsibleContent>
-                    </div>
-                  </Collapsible>
-                ))}
-              </div>
+                          </div>
+                        </CollapsibleContent>
+                      </SectionDropTarget>
+                    </Collapsible>
+                  ))}
+                </div>
+                <DragOverlay dropAnimation={null}>
+                  {dragging && (
+                    <WordTag variant="overlay">
+                      <span className="truncate">{dragging.word}</span>
+                      <XIcon className="size-3.5" />
+                    </WordTag>
+                  )}
+                </DragOverlay>
+              </DndContext>
             )}
             <div className="mt-6">
               {creating ? (
@@ -620,6 +739,28 @@ function DictionaryBoard({ initial }: { initial: DictionarySection[] }) {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+    </div>
+  )
+}
+
+function SectionDropTarget({
+  section,
+  children,
+}: {
+  section: DictionarySection
+  children: ReactNode
+}) {
+  const { setNodeRef, isOver } = useDroppable({ id: section.id })
+
+  return (
+    <div
+      ref={setNodeRef}
+      role="group"
+      aria-label={section.name}
+      data-drop-target={isOver}
+      className="-m-2 rounded-lg p-2 transition-colors data-[drop-target=true]:bg-accent/60 data-[drop-target=true]:ring-2 data-[drop-target=true]:ring-ring"
+    >
+      {children}
     </div>
   )
 }
