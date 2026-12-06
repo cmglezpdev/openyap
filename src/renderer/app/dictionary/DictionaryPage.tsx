@@ -288,6 +288,7 @@ function DictionaryBoard({ initial }: { initial: DictionarySection[] }) {
     event.preventDefault()
 
     if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
+
     scroller.setPointerCapture(pointerId)
 
     const options = { signal: listeners.signal }
