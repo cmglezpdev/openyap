@@ -15,13 +15,15 @@ import {
   presentationOf,
   processingLabels,
 } from '@shared/pill'
-import type { PillNotice, Presentation, PillPlacement } from '@shared/pill'
+import type { DoneSummary, PillNotice, Presentation, PillPlacement } from '@shared/pill'
+import { money } from '@shared/money'
 import { recordedSeconds } from '@shared/session'
 import type { Session } from '@shared/session'
 import { Tape } from './Tape'
 
 type Props = {
   sessions: readonly Session[]
+  summary?: DoneSummary | null
   placement?: PillPlacement
   level?: () => number
   barsRef?: Ref<HTMLDivElement>
@@ -251,13 +253,14 @@ function NotchIsland({
   placement,
   sessions,
   notice,
+  summary,
   expanded,
   hidden,
   level,
   pointer,
   onCancel,
   onToggle,
-}: Pick<Props, 'sessions' | 'notice' | 'hidden' | 'onCancel' | 'onToggle'> & {
+}: Pick<Props, 'sessions' | 'notice' | 'summary' | 'hidden' | 'onCancel' | 'onToggle'> & {
   placement: Extract<PillPlacement, { kind: 'notch' }>
   expanded: boolean
   level(): number
@@ -272,7 +275,8 @@ function NotchIsland({
   const leftContent = useRef<HTMLDivElement>(null)
   const rightContent = useRef<HTMLDivElement>(null)
   const [fit, setFit] = useState<number | null>(null)
-  const [last, setLast] = useState(notice)
+  const done = presentation.kind === 'idle' ? (summary ?? null) : null
+  const [last, setLast] = useState({ notice, done })
 
   const processing =
     presentation.kind === 'processing'
@@ -280,12 +284,24 @@ function NotchIsland({
       : undefined
 
   const recorded = processing ? recordedSeconds(processing) : null
-  const invisible = hidden || (presentation.kind === 'idle' && notice === null)
+  const invisible = hidden || (presentation.kind === 'idle' && notice === null && done === null)
 
   // What showed last stays while the island folds away, so it leaves with the island.
-  if (!invisible && notice !== last) setLast(notice)
+  if (!invisible && (notice !== last.notice || done !== last.done)) setLast({ notice, done })
 
-  const shown = invisible ? last : notice
+  const shown = invisible ? last.notice : notice
+  const shownDone = invisible ? last.done : done
+
+  const details = shownDone
+    ? [
+        shownDone.words === null
+          ? null
+          : `${shownDone.words.toLocaleString('en-US')} ${shownDone.words === 1 ? 'word' : 'words'}`,
+        shownDone.costUsd === null ? null : money(shownDone.costUsd),
+      ]
+        .filter((part) => part !== null)
+        .join(' · ')
+    : ''
 
   useLayoutEffect(() => {
     const left = leftContent.current
@@ -330,9 +346,19 @@ function NotchIsland({
         >
           <div
             className="notch-row"
-            style={{ height, ['--camera' as string]: `${camera}px` }}
-            role="group"
-            aria-label={recording ? 'Recording controls' : 'Dictation status'}
+            style={{
+              height,
+              ['--camera' as string]: `${camera}px`,
+              ['--text-room' as string]: `${wing - notchWingPadding}px`,
+            }}
+            role={shownDone ? 'status' : 'group'}
+            aria-label={
+              recording
+                ? 'Recording controls'
+                : shownDone
+                  ? 'Pasted dictation summary'
+                  : 'Dictation status'
+            }
           >
             {recording && (
               <>
@@ -352,7 +378,13 @@ function NotchIsland({
                     <Working />
                   </>
                 )}
-                {presentation.kind === 'idle' && shown && (
+                {shownDone && (
+                  <span className="notch-done">
+                    <Check />
+                    Pasted
+                  </span>
+                )}
+                {presentation.kind === 'idle' && shown && !shownDone && (
                   <span className="notch-notice-label" data-kind={shown.kind}>
                     {shown.kind === 'error' && <Alert />}
                     {shown.kind === 'error' ? 'Failed' : 'Setup'}
@@ -373,6 +405,7 @@ function NotchIsland({
                     </button>
                   </>
                 )}
+                {details && <span className="notch-summary">{details}</span>}
                 {recorded !== null && (
                   <span className="notch-elapsed" aria-label="Recording duration">
                     {durationText(recorded)}
@@ -403,6 +436,7 @@ function NotchIsland({
 export function PillView({
   sessions,
   placement = { kind: 'floating' },
+  summary = null,
   level = silent,
   barsRef,
   notice,
@@ -481,6 +515,7 @@ export function PillView({
         placement={placement}
         sessions={sessions}
         notice={notice}
+        summary={summary}
         expanded={expanded}
         hidden={hidden}
         level={level}
