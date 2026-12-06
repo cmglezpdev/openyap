@@ -549,3 +549,25 @@ body,
   box-shadow: none;
   transform-origin: 50% 0;
 }
+
+.notch-left {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  padding: 0 8px;
+}
+.notch-left .working {
+  padding-left: 4px;
+}
+.notch-left .working i {
+  animation: bounce 900ms var(--out) infinite alternate;
+}
+.notch-left .working i:nth-child(2) {
+  animation-delay: 120ms;
+}
+.notch-left .working i:nth-child(3) {
+  animation-delay: 240ms;
+}

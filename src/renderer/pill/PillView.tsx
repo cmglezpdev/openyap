@@ -276,6 +276,11 @@ function NotchIsland({
               <span className="notch-recording-dot" aria-label="Recording" role="img" />
             </>
           )}
+          {presentation.kind === 'processing' && (
+            <div className="notch-left" style={{ width: left }}>
+              <Working />
+            </div>
+          )}
           <div className="notch-right" style={{ left: right }}>
             {recording && (
               <>
