@@ -24,6 +24,7 @@ const delivered = (overrides: Partial<Extract<Session, { state: 'delivered' }>> 
   id: id(),
   seq: 1,
   startedAt: 100,
+  stoppedAt: 1100,
   state: 'delivered',
   audioPath: 'kept.webm',
   rawText: 'spoken',
@@ -85,6 +86,7 @@ test('interrupted pipeline rows become failed after restart and an interrupted p
       id: ids[index] ?? id(),
       seq: index,
       startedAt: index,
+      stoppedAt: index + 1000,
       state,
       audioPath: 'kept.webm',
       rawText: 'raw',
@@ -247,7 +249,14 @@ test('dictated apps list each app once, with its latest name', async () => {
     }),
   )
 
-  history.record({ id: id(), seq: 1, startedAt: 4, state: 'transcribing', audioPath: 'kept.webm' })
+  history.record({
+    id: id(),
+    seq: 1,
+    startedAt: 4,
+    stoppedAt: 1004,
+    state: 'transcribing',
+    audioPath: 'kept.webm',
+  })
 
   expect(history.apps()).toEqual([
     { bundleId: target.bundleId, appName: 'Cursor' },
@@ -268,6 +277,7 @@ test('startup removes only recordings whose own row released them', async () => 
     id: id(),
     seq: 2,
     startedAt: 200,
+    stoppedAt: 1200,
     state: 'failed',
     step: 'transcribing',
     audioPath: 'kept.webm',
@@ -310,6 +320,7 @@ test('recordings named only by a history file that was moved aside are never rem
     id: id(),
     seq: 1,
     startedAt: 1,
+    stoppedAt: 1001,
     state: 'failed',
     step: 'transcribing',
     audioPath: 'kept.webm',
@@ -394,6 +405,7 @@ test('latest text skips hidden, unfinished and failed-transcription rows, and br
     id: id(),
     seq: 1,
     startedAt: 4,
+    stoppedAt: 1004,
     state: 'failed',
     step: 'transcribing',
     error: 'offline',
@@ -404,6 +416,7 @@ test('latest text skips hidden, unfinished and failed-transcription rows, and br
     id: id(),
     seq: 1,
     startedAt: 5,
+    stoppedAt: 1005,
     state: 'ready',
     audioPath: 'audio.webm',
     rawText: 'Ready.',
@@ -417,6 +430,7 @@ test('latest text skips hidden, unfinished and failed-transcription rows, and br
     id: id(),
     seq: 1,
     startedAt: 2,
+    stoppedAt: 1002,
     state: 'failed',
     step: 'delivering',
     error: 'denied',

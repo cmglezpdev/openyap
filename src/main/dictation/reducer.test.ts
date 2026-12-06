@@ -17,12 +17,28 @@ function apply(state: DictationState, event: SessionEvent): DictationState {
 
 const variants: Session[] = [
   { id: firstId, seq: 1, state: 'recording', startedAt: 10 },
-  { id: firstId, seq: 1, startedAt: 10, state: 'transcribing', audioPath: 'one.wav' },
-  { id: firstId, seq: 1, startedAt: 10, state: 'cleaning', audioPath: 'one.wav', rawText: 'raw' },
   {
     id: firstId,
     seq: 1,
     startedAt: 10,
+    stoppedAt: 1010,
+    state: 'transcribing',
+    audioPath: 'one.wav',
+  },
+  {
+    id: firstId,
+    seq: 1,
+    startedAt: 10,
+    stoppedAt: 1010,
+    state: 'cleaning',
+    audioPath: 'one.wav',
+    rawText: 'raw',
+  },
+  {
+    id: firstId,
+    seq: 1,
+    startedAt: 10,
+    stoppedAt: 1010,
     state: 'ready',
     audioPath: 'one.wav',
     rawText: 'raw',
@@ -33,6 +49,7 @@ const variants: Session[] = [
     id: firstId,
     seq: 1,
     startedAt: 10,
+    stoppedAt: 1010,
     state: 'delivering',
     audioPath: 'one.wav',
     rawText: 'raw',
@@ -43,6 +60,7 @@ const variants: Session[] = [
     id: firstId,
     seq: 1,
     startedAt: 10,
+    stoppedAt: 1010,
     state: 'delivered',
     audioPath: 'one.wav',
     rawText: 'raw',
@@ -55,6 +73,7 @@ const variants: Session[] = [
     id: firstId,
     seq: 1,
     startedAt: 10,
+    stoppedAt: 1010,
     state: 'failed',
     audioPath: 'one.wav',
     error: 'offline',
@@ -64,6 +83,7 @@ const variants: Session[] = [
     id: firstId,
     seq: 1,
     startedAt: 10,
+    stoppedAt: 1010,
     state: 'failed',
     audioPath: 'one.wav',
     error: 'offline',
@@ -75,7 +95,7 @@ const variants: Session[] = [
 ]
 
 const events: SessionEvent[] = [
-  { type: 'stopped', audioPath: 'one.wav' },
+  { type: 'stopped', audioPath: 'one.wav', stoppedAt: 1010 },
   { type: 'cancelled' },
   { type: 'transcribed', id: firstId, rawText: 'raw' },
   { type: 'cleaned', id: firstId, finalText: 'final', cleanupError: null },
@@ -164,7 +184,7 @@ test('the full lifecycle preserves paid text until delivery and retains audio an
 
   const lifecycle: SessionEvent[] = [
     { type: 'started', id: firstId, startedAt: 10 },
-    { type: 'stopped', audioPath: 'one.wav' },
+    { type: 'stopped', audioPath: 'one.wav', stoppedAt: 1010 },
     { type: 'transcribed', id: firstId, rawText: 'raw' },
     { type: 'cleaned', id: firstId, finalText: 'final', cleanupError: null },
   ]
@@ -175,6 +195,7 @@ test('the full lifecycle preserves paid text until delivery and retains audio an
     id: firstId,
     seq: 1,
     startedAt: 10,
+    stoppedAt: 1010,
     state: 'ready',
     audioPath: 'one.wav',
     rawText: 'raw',
@@ -196,6 +217,7 @@ test('the full lifecycle preserves paid text until delivery and retains audio an
       id: firstId,
       seq: 1,
       startedAt: 10,
+      stoppedAt: 1010,
       state: 'delivered',
       audioPath: 'one.wav',
       rawText: 'raw',
@@ -211,6 +233,7 @@ test('only the earliest unfinished session can start delivery', () => {
     id: secondId,
     seq: 2,
     startedAt: 10,
+    stoppedAt: 1010,
     state: 'ready',
     audioPath: 'two.wav',
     rawText: 'two',

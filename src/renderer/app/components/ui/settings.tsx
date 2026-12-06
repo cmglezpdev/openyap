@@ -311,10 +311,11 @@ export function PillDockOption({
         <span className="absolute inset-x-0 top-0 h-3 border-b bg-muted/40" />
         <span
           className={cn(
-            'absolute bottom-2 flex h-2.5 w-6 items-center justify-center gap-0.5 rounded-full bg-foreground/70 shadow-sm transition-[left,right,transform] duration-300 ease-spring',
-            dock === 'left' && 'left-2',
-            dock === 'center' && 'left-1/2 -translate-x-1/2',
-            dock === 'right' && 'right-2',
+            'absolute flex h-2.5 w-6 items-center justify-center gap-0.5 rounded-full bg-foreground/70 shadow-sm transition-[left,right,transform] duration-300 ease-spring',
+            dock === 'left' && 'bottom-2 left-2',
+            dock === 'center' && 'bottom-2 left-1/2 -translate-x-1/2',
+            dock === 'right' && 'bottom-2 right-2',
+            dock === 'notch' && 'top-0 left-1/2 h-2 w-8 -translate-x-1/2 rounded-none rounded-b-sm',
           )}
         >
           {[0, 1, 2].map((dot) => <i key={dot} className="size-0.5 rounded-full bg-background" />)}

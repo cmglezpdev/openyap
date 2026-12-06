@@ -1,4 +1,5 @@
 import { expect, test } from 'vitest'
+import type { SessionId } from '@shared/session'
 import { pillPosition, pillSize, sizeStep } from './position'
 
 const primary = { x: 0, y: 25, width: 1440, height: 875 }
@@ -75,7 +76,12 @@ test('each label resize keeps the capsule bottom at the saved anchor', async () 
   for (const status of Object.values(processingLabels)) {
     const bounds = pillBoundsFromAnchor(
       anchor,
-      pillWindowSize({ kind: 'processing', state: 'transcribing', ...status }),
+      pillWindowSize({
+        kind: 'processing',
+        id: 'session' as SessionId,
+        state: 'transcribing',
+        ...status,
+      }),
       [primary],
       primary,
     )
@@ -96,3 +102,30 @@ test.each([
 
   expect(pillPosition(dock, [left, offset], offset)).toEqual({ x: x + 200, y: 205 })
 })
+
+test.each([
+  ['corner', { displayId: 1, left: 610, width: 220, height: 38 }, 492, 456, 70],
+  ['wide', { displayId: 1, left: 610, width: 220, height: 38 }, 452, 536, 70],
+  ['corner', null, 602, 236, 66],
+  ['wide', null, 562, 316, 66],
+] as const)(
+  'notch %s geometry is top flush and reserves room for the corner curves and animation',
+  async (layout, notch, x, width, height) => {
+    const { notchBounds } = await import('./position')
+    const display = { x: -1440, y: -900, width: 1440, height: 900 }
+
+    expect(notchBounds({ layout, display, notch, contentHeight: 0 })).toEqual({
+      x: x - 1440,
+      y: -900,
+      width,
+      height,
+    })
+
+    expect(notchBounds({ layout, display, notch, contentHeight: 220 })).toEqual({
+      x: x - 1440,
+      y: -900,
+      width,
+      height: 252,
+    })
+  },
+)

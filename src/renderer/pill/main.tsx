@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import type { PillNotice } from '@shared/pill'
+import type { PillNotice, PillPlacement } from '@shared/pill'
 import type { Session } from '@shared/session'
 import { defaultRecordingSound } from '@shared/sounds'
 import type { RecordingSound } from '@shared/sounds'
@@ -11,6 +11,9 @@ import './pill.css'
 
 function Pill() {
   const [sessions, setSessions] = useState<readonly Session[]>([])
+  const [placement, setPlacement] = useState<PillPlacement>({ kind: 'floating' })
+  const level = useRef(0)
+  const readLevel = useCallback(() => level.current, [])
   const bars = useRef<HTMLDivElement>(null)
   const [notice, setNotice] = useState<PillNotice | null>(null)
   const [hidden, setHidden] = useState(true)
@@ -24,6 +27,8 @@ function Pill() {
     const capture = createCapture(
       api,
       (levels) => {
+        level.current = Math.max(0, ...levels)
+
         levels.forEach((level, index) => {
           bars.current?.style.setProperty(`--bar-${index}`, level.toFixed(4))
         })
@@ -34,6 +39,7 @@ function Pill() {
     const off = [
       api.onSessions(setSessions),
       api.onHidden(setHidden),
+      api.onPlacement(setPlacement),
       api.onCaptureCommand(capture.command),
       api.onNotice(setNotice),
       api.onConfigured(setConfigured),
@@ -56,6 +62,8 @@ function Pill() {
   return (
     <PillView
       sessions={sessions}
+      placement={placement}
+      level={readLevel}
       barsRef={bars}
       notice={notice}
       configured={configured}

@@ -9,42 +9,48 @@ export const sessionId = z.custom<SessionId>(
 
 type Base = { id: SessionId; seq: number; startedAt: number }
 
-export type Session = Base &
-  (
-    | { state: 'recording' }
-    | { state: 'transcribing'; audioPath: string }
-    | { state: 'cleaning'; audioPath: string; rawText: string }
-    | {
-        state: 'ready'
-        audioPath: string
-        rawText: string
-        finalText: string
-        cleanupError: string | null
-      }
-    | {
-        state: 'delivering'
-        audioPath: string
-        rawText: string
-        finalText: string
-        cleanupError: string | null
-      }
-    | {
-        state: 'delivered'
-        audioPath: string
-        rawText: string
-        finalText: string
-        cleanupError: string | null
-        target: DeliveryTarget
-      }
-    | { state: 'cancelled' }
-    | { state: 'failed'; audioPath: string; error: string; step: 'transcribing' }
-    | {
-        state: 'failed'
-        audioPath: string
-        error: string
-        step: 'delivering'
-        rawText: string
-        finalText: string
-        cleanupError: string | null
-      }
-  )
+// Every state after recording knows when the recording stopped.
+type Stopped = Base & { stoppedAt: number }
+
+export type Session =
+  | (Base & ({ state: 'recording' } | { state: 'cancelled' }))
+  | (Stopped &
+      (
+        | { state: 'transcribing'; audioPath: string }
+        | { state: 'cleaning'; audioPath: string; rawText: string }
+        | {
+            state: 'ready'
+            audioPath: string
+            rawText: string
+            finalText: string
+            cleanupError: string | null
+          }
+        | {
+            state: 'delivering'
+            audioPath: string
+            rawText: string
+            finalText: string
+            cleanupError: string | null
+          }
+        | {
+            state: 'delivered'
+            audioPath: string
+            rawText: string
+            finalText: string
+            cleanupError: string | null
+            target: DeliveryTarget
+          }
+        | { state: 'failed'; audioPath: string; error: string; step: 'transcribing' }
+        | {
+            state: 'failed'
+            audioPath: string
+            error: string
+            step: 'delivering'
+            rawText: string
+            finalText: string
+            cleanupError: string | null
+          }
+      ))
+
+export const recordedSeconds = (session: Session): number | null =>
+  'stoppedAt' in session ? (session.stoppedAt - session.startedAt) / 1000 : null
