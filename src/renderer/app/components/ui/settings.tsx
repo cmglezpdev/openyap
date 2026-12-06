@@ -315,7 +315,7 @@ export function PillDockOption({
             dock === 'left' && 'bottom-2 left-2',
             dock === 'center' && 'bottom-2 left-1/2 -translate-x-1/2',
             dock === 'right' && 'bottom-2 right-2',
-            dock === 'notch' && 'top-0 left-1/2 -translate-x-1/2 rounded-t-none',
+            dock === 'notch' && 'top-0 left-1/2 h-2 w-8 -translate-x-1/2 rounded-none rounded-b-sm',
           )}
         >
           {[0, 1, 2].map((dot) => <i key={dot} className="size-0.5 rounded-full bg-background" />)}
