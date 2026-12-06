@@ -235,8 +235,8 @@ function Elapsed({ startedAt }: { startedAt: number }) {
 
 const silent = (): number => 0
 
-// Elapsed time and both buttons, with their padding. The wide tape ends where they start.
-const notchControlsWidth = 104
+// The outer margin plus the gap to the camera on each wing that fits its text.
+const notchWingPadding = 26
 
 function NotchIsland({
   placement,
@@ -258,9 +258,12 @@ function NotchIsland({
   const recording = sessions.find((session) => session.state === 'recording')
   const layout = notchLayouts[placement.layout]
   const height = placement.camera?.height ?? notchStripHeight
-  const width = notchIslandWidth(placement)
-  const right = placement.camera ? placement.camera.left + placement.camera.width : width / 2
-  const left = placement.camera?.left ?? width / 2
+  const full = notchIslandWidth(placement)
+  const camera = placement.camera?.width ?? 0
+  const leftContent = useRef<HTMLDivElement>(null)
+  const rightContent = useRef<HTMLDivElement>(null)
+  const [fit, setFit] = useState<number | null>(null)
+  const [last, setLast] = useState(notice)
 
   const processing =
     presentation.kind === 'processing'
@@ -270,6 +273,38 @@ function NotchIsland({
   const recorded = processing ? recordedSeconds(processing) : null
   const invisible = hidden || (presentation.kind === 'idle' && notice === null)
 
+  // What showed last stays while the island folds away, so it leaves with the island.
+  if (!invisible && notice !== last) setLast(notice)
+
+  const shown = invisible ? last : notice
+
+  useLayoutEffect(() => {
+    const left = leftContent.current
+    const right = rightContent.current
+
+    if (!left || !right) return
+
+    const observer = new ResizeObserver(() => {
+      setFit(Math.max(left.offsetWidth, right.offsetWidth))
+    })
+
+    observer.observe(left)
+    observer.observe(right)
+
+    return () => {
+      observer.disconnect()
+    }
+  }, [])
+
+  // Recording and notices use the layout's width. Status and summary fold the wings to fit their text.
+  const wing = (full - camera) / 2
+
+  const width = invisible
+    ? camera
+    : recording || shown || fit === null
+      ? full
+      : camera + 2 * Math.min(wing, fit + notchWingPadding)
+
   return (
     <div
       className="notch-surface"
@@ -277,77 +312,80 @@ function NotchIsland({
       aria-hidden={invisible}
       inert={invisible}
     >
-      <div
-        className="notch-island"
-        data-layout={placement.layout}
-        data-presentation={presentation.kind}
-        style={{ width }}
-        {...pointer}
-      >
+      <div className="notch-shape" style={{ width }}>
         <div
-          className="notch-row"
-          style={{ height }}
-          role="group"
-          aria-label={recording ? 'Recording controls' : 'Dictation status'}
+          className="notch-island"
+          data-layout={placement.layout}
+          data-presentation={presentation.kind}
+          {...pointer}
         >
-          {recording && (
-            <>
-              <div
-                className="notch-wave"
-                data-behind-camera={layout.tapeBehindCamera}
-                style={{
-                  width: layout.tapeBehindCamera ? width - 12 - notchControlsWidth : left - 28,
-                }}
-              >
-                <Tape level={level} />
-              </div>
-              <span className="notch-recording-dot" aria-label="Recording" role="img" />
-            </>
-          )}
-          {presentation.kind === 'processing' && (
-            <div className="notch-left" style={{ width: left }}>
-              <span className="notch-status" role="status">
-                {presentation.label}
-              </span>
-              <Working />
-            </div>
-          )}
-          {presentation.kind === 'idle' && notice && (
-            <div className="notch-left" style={{ width: left }}>
-              <span className="notch-notice-label" data-kind={notice.kind}>
-                {notice.kind === 'error' && <Alert />}
-                {notice.kind === 'error' ? 'Failed' : 'Setup'}
-              </span>
-            </div>
-          )}
-          <div className="notch-right" style={{ left: right }}>
+          <div
+            className="notch-row"
+            style={{ height, ['--camera' as string]: `${camera}px` }}
+            role="group"
+            aria-label={recording ? 'Recording controls' : 'Dictation status'}
+          >
             {recording && (
               <>
-                <Elapsed key={recording.id} startedAt={recording.startedAt} />
-                <button className="control" aria-label="Cancel recording" onClick={onCancel}>
-                  <Cross />
-                </button>
-                <button className="control" aria-label="Confirm recording" onClick={onToggle}>
-                  <Check />
-                </button>
+                <div className="notch-wave" data-behind-camera={layout.tapeBehindCamera}>
+                  <Tape level={level} />
+                </div>
+                <span className="notch-recording-dot" aria-label="Recording" role="img" />
               </>
             )}
-            {recorded !== null && (
-              <span className="notch-elapsed" aria-label="Recording duration">
-                {durationText(recorded)}
-              </span>
-            )}
+            <div className="notch-left">
+              <div className="notch-content" ref={leftContent}>
+                {presentation.kind === 'processing' && (
+                  <>
+                    <span className="notch-status" role="status">
+                      {presentation.label}
+                    </span>
+                    <Working />
+                  </>
+                )}
+                {presentation.kind === 'idle' && shown && (
+                  <span className="notch-notice-label" data-kind={shown.kind}>
+                    {shown.kind === 'error' && <Alert />}
+                    {shown.kind === 'error' ? 'Failed' : 'Setup'}
+                  </span>
+                )}
+              </div>
+            </div>
+            <div className="notch-right">
+              <div className="notch-content" ref={rightContent}>
+                {recording && (
+                  <>
+                    <Elapsed key={recording.id} startedAt={recording.startedAt} />
+                    <button className="control" aria-label="Cancel recording" onClick={onCancel}>
+                      <Cross />
+                    </button>
+                    <button className="control" aria-label="Confirm recording" onClick={onToggle}>
+                      <Check />
+                    </button>
+                  </>
+                )}
+                {recorded !== null && (
+                  <span className="notch-elapsed" aria-label="Recording duration">
+                    {durationText(recorded)}
+                  </span>
+                )}
+              </div>
+            </div>
+          </div>
+          <div className="notch-drawer" data-open={shown !== null && !invisible}>
+            <div>
+              {shown && (
+                <Notice
+                  key={`${shown.kind}:${shown.message}`}
+                  notice={shown}
+                  expanded={expanded}
+                  width={full}
+                  icon={false}
+                />
+              )}
+            </div>
           </div>
         </div>
-        {notice && (
-          <Notice
-            key={`${notice.kind}:${notice.message}`}
-            notice={notice}
-            expanded={expanded}
-            width={width}
-            icon={false}
-          />
-        )}
       </div>
     </div>
   )

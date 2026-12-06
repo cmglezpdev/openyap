@@ -1,6 +1,6 @@
 import type { Settings, NotchLayout } from '@shared/settings'
 import type { Notch } from '@shared/pill'
-import { notchLayouts, notchStripHeight, notchAnimationMargin } from '@shared/pill'
+import { notchFillet, notchLayouts, notchStripHeight, notchAnimationMargin } from '@shared/pill'
 import { pillWindowSize, windowMargin } from '@shared/pill'
 
 type Rectangle = { x: number; y: number; width: number; height: number }
@@ -96,10 +96,13 @@ export function notchBounds({
   contentHeight: number
 }): Rectangle {
   const sizes = notchLayouts[layout]
-  const width = notch ? notch.width + 2 * sizes.wing : sizes.strip
+  const island = notch ? notch.width + 2 * sizes.wing : sizes.strip
+  const width = island + 2 * notchFillet
 
   return {
-    x: Math.round(display.x + (notch ? notch.left - sizes.wing : (display.width - width) / 2)),
+    x: Math.round(
+      display.x + (notch ? notch.left - sizes.wing - notchFillet : (display.width - width) / 2),
+    ),
     y: display.y,
     width: Math.ceil(width),
     height: Math.ceil(

@@ -18,6 +18,8 @@ export const notchLayouts = {
 } satisfies Record<NotchLayout, { wing: number; strip: number; tapeBehindCamera: boolean }>
 
 export const notchStripHeight = 34
+// The outward curve at each top corner of the island. Keep equal to the .notch-shape corners in pill.css.
+export const notchFillet = 8
 // A ten-line notice can overshoot its 178-point growth by 29 points during the spring.
 export const notchAnimationMargin = 32
 

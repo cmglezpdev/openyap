@@ -251,12 +251,12 @@ test.each([
 
     expect(html).toMatch(
       new RegExp(
-        `notch-left"[^>]*><span class="notch-status" role="status">${label}</span><span class="working"`,
+        `notch-left"><div class="notch-content"><span class="notch-status" role="status">${label}</span><span class="working"`,
       ),
     )
 
     expect(html).toMatch(
-      /notch-right"[^>]*><span class="notch-elapsed" aria-label="Recording duration">0:12<\/span><\/div>/,
+      /notch-right"><div class="notch-content"><span class="notch-elapsed" aria-label="Recording duration">0:12<\/span><\/div>/,
     )
 
     expect(html).not.toContain('Confirm recording')
@@ -300,7 +300,23 @@ test.each([
     />,
   )
 
-  expect(html).toContain(`style="width:${width}px"`)
-  expect(html).toContain('style="height:34px"')
-  expect(html).toContain(`left:${width / 2}px`)
+  expect(html).toContain(`class="notch-shape" style="width:${width}px"`)
+  expect(html).toContain('style="height:34px;--camera:0px"')
+})
+
+test.each([
+  [{ left: 110, width: 220, height: 38 }, '220px'],
+  [null, '0'],
+] as const)('a hidden notch island folds into the camera %j', (camera, width) => {
+  const html = renderToStaticMarkup(
+    <PillView
+      sessions={[]}
+      notice={null}
+      placement={{ kind: 'notch', layout: 'wide', camera }}
+      {...actions}
+    />,
+  )
+
+  expect(html).toContain('class="notch-surface" data-hidden="true"')
+  expect(html).toContain(`class="notch-shape" style="width:${width}"`)
 })
