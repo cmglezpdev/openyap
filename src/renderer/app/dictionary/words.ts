@@ -141,6 +141,24 @@ export function moveWords(
   )
 }
 
+export function moveSection(
+  sections: readonly DictionarySection[],
+  sectionId: string,
+  toIndex: number,
+): DictionarySection[] {
+  const fromIndex = sections.findIndex((section) => section.id === sectionId)
+  const destination = Math.max(0, Math.min(toIndex, sections.length - 1))
+  const next = [...sections]
+
+  if (fromIndex < 0 || fromIndex === destination) return next
+
+  const [section] = next.splice(fromIndex, 1)
+
+  if (section) next.splice(destination, 0, section)
+
+  return next
+}
+
 export function restoreWords(
   sections: readonly DictionarySection[],
   positions: { sectionId: string; word: string; index: number }[],
