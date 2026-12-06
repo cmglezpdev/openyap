@@ -49,6 +49,7 @@ import { BoardChip } from './BoardChip'
 import { dictionaryQueue } from './save-queue'
 import {
   addWords,
+  moveSectionToGeneral,
   moveWords,
   renameWord,
   sortSections,
@@ -57,11 +58,13 @@ import {
   restoreSection,
   restoreWords,
   undoMove,
+  undoSectionMove,
 } from './words'
 import type { Order } from './words'
 
 const preference = 'openyap.dictionary.order'
 const foldedPreference = 'openyap.dictionary.folded'
+type SectionDeletion = 'delete-words' | 'move-to-general'
 
 export function DictionaryPage() {
   const context = useSettings()
@@ -290,18 +293,33 @@ function DictionaryBoard({ initial }: { initial: DictionarySection[] }) {
     return ''
   }
 
-  function deleteSection(section: DictionarySection) {
+  function deleteSection(section: DictionarySection, deletion: SectionDeletion) {
     const index = queue.getSnapshot().findIndex((item) => item.id === section.id)
 
-    queue.change((latest) => latest.filter((item) => item.id !== section.id))
+    queue.change((latest) =>
+      deletion === 'move-to-general'
+        ? moveSectionToGeneral(latest, section.id)
+        : latest.filter((item) => item.id !== section.id),
+    )
+
     setDeleting(null)
 
-    toast(`Deleted ${section.name}`, {
-      action: {
-        label: 'Undo',
-        onClick: () => queue.change((latest) => restoreSection(latest, section, index)),
+    toast(
+      deletion === 'move-to-general'
+        ? `Deleted ${section.name}, moved ${section.words.length} ${section.words.length === 1 ? 'word' : 'words'} to General`
+        : `Deleted ${section.name}`,
+      {
+        action: {
+          label: 'Undo',
+          onClick: () =>
+            queue.change((latest) =>
+              deletion === 'move-to-general'
+                ? undoSectionMove(latest, section, index)
+                : restoreSection(latest, section, index),
+            ),
+        },
       },
-    })
+    )
   }
 
   function toggle(word: string) {
@@ -537,7 +555,7 @@ function DictionaryBoard({ initial }: { initial: DictionarySection[] }) {
 
                             if (original) {
                               if (original.words.length) setDeleting(original)
-                              else deleteSection(original)
+                              else deleteSection(original, 'delete-words')
                             }
                           }}
                         />
@@ -691,23 +709,32 @@ function DictionaryBoard({ initial }: { initial: DictionarySection[] }) {
           if (!open) setDeleting(null)
         }}
       >
-        <AlertDialogContent>
+        <AlertDialogContent size="lg">
           <AlertDialogHeader>
-            <AlertDialogTitle>
-              Delete {deleting?.name} and its {deleting?.words.length}{' '}
-              {deleting?.words.length === 1 ? 'word' : 'words'}?
-            </AlertDialogTitle>
-            <AlertDialogDescription>You can undo this after deleting.</AlertDialogDescription>
+            <AlertDialogTitle>Delete {deleting?.name}?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This section has {deleting?.words.length}{' '}
+              {deleting?.words.length === 1 ? 'word' : 'words'}. Move them to General or delete them
+              with the section. Either choice can be undone.
+            </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
             <AlertDialogAction
-              variant="destructive"
+              variant="outline"
               onClick={() => {
-                if (deleting) deleteSection(deleting)
+                if (deleting) deleteSection(deleting, 'move-to-general')
               }}
             >
-              Delete section
+              Move words to General
+            </AlertDialogAction>
+            <AlertDialogAction
+              variant="destructive"
+              onClick={() => {
+                if (deleting) deleteSection(deleting, 'delete-words')
+              }}
+            >
+              Delete {deleting?.words.length} {deleting?.words.length === 1 ? 'word' : 'words'}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
