@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useCallback, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
 import type { CSSProperties, HTMLAttributes, PointerEvent, Ref } from 'react'
 import {
   barCount,
@@ -192,28 +192,41 @@ function Content({
   }
 }
 
-function watchSeconds(notify: () => void): () => void {
-  const timer = setInterval(notify, 250)
-
-  return () => {
-    clearInterval(timer)
-  }
-}
-
 function durationText(seconds: number): string {
   const total = Math.max(0, Math.floor(seconds))
 
   return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`
 }
 
+const wholeSeconds = (startedAt: number): number =>
+  Math.max(0, Math.floor((Date.now() - startedAt) / 1000))
+
+// Ticks on the recording's own second boundaries, so the timer reads what the frozen length will
+// read when the user confirms.
 function Elapsed({ startedAt }: { startedAt: number }) {
-  const now = useSyncExternalStore(
-    watchSeconds,
-    () => Math.floor(Date.now() / 250) * 250,
-    () => startedAt,
+  const watch = useCallback(
+    (notify: () => void) => {
+      let timer: ReturnType<typeof setTimeout>
+
+      function tick(): void {
+        notify()
+        timer = setTimeout(tick, 1000 - ((Date.now() - startedAt) % 1000))
+      }
+
+      timer = setTimeout(tick, 1000 - ((Date.now() - startedAt) % 1000))
+
+      return () => {
+        clearTimeout(timer)
+      }
+    },
+    [startedAt],
   )
 
-  const seconds = Math.max(0, Math.floor((now - startedAt) / 1000))
+  const seconds = useSyncExternalStore(
+    watch,
+    () => wholeSeconds(startedAt),
+    () => 0,
+  )
 
   return (
     <span className="notch-elapsed" aria-label="Recording duration">
