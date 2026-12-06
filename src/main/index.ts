@@ -24,7 +24,7 @@ import { createApplicationMenu } from './windows/application-menu'
 import { createUpdater } from './updates/updater'
 import { createLoginItem } from './app/login-item'
 import { createTelemetry } from './telemetry/telemetry'
-import { posthogKey } from './app/env'
+import { env, posthogKey } from './app/env'
 
 app.dock?.hide()
 
@@ -34,7 +34,8 @@ void app.whenReady().then(async () => {
   nativeTheme.themeSource = 'dark'
 
   const userData = app.getPath('userData')
-  const settings = await createSettingsStore(userData)
+  const config = env.OPENYAP_CONFIG_DIR ?? userData
+  const settings = await createSettingsStore(config)
   const loginItem = createLoginItem()
   const platform = createPlatform(() => settings.get().projectRules)
 
@@ -74,7 +75,7 @@ void app.whenReady().then(async () => {
   })
 
   const pill = createPill(settings.get())
-  const secrets = createSecretStore({ directory: userData, cipher: safeStorageCipher })
+  const secrets = createSecretStore({ directory: config, cipher: safeStorageCipher })
 
   await secrets.migrateBindings(settings.get().models).catch((error) => {
     console.error('Migrating key bindings failed', error)

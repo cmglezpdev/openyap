@@ -10,7 +10,7 @@
     "node": "26.x"
   },
   "scripts": {
-    "dev": "node scripts/build-helper.mjs && electron-vite dev",
+    "dev": "node scripts/build-helper.mjs && node scripts/dev.mjs",
     "build": "node scripts/build-helper.mjs && electron-vite build",
     "dist": "pnpm build && electron-builder --mac --publish never",
     "icons": "env -u ELECTRON_RUN_AS_NODE electron scripts/build-icons.mjs",
