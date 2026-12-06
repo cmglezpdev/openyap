@@ -17,14 +17,14 @@ describe('tray menu', () => {
 
   it('shows recording and processing from the pill presentation', () => {
     expect(trayModel([{ ...base, state: 'recording' }], defaultHotkeys)[0]).toEqual([
-      { id: 'toggle', label: 'Stop Dictation', enabled: true },
+      { id: 'toggle', label: 'Stop Dictation', enabled: true, accelerator: 'Alt+D' },
       { id: 'status', label: 'Recording…', enabled: false },
     ])
 
     expect(
       trayModel([{ ...base, state: 'cleaning', audioPath: 'a', rawText: 'hi' }], defaultHotkeys)[0],
     ).toEqual([
-      { id: 'toggle', label: 'Start Dictation', enabled: true },
+      { id: 'toggle', label: 'Start Dictation', enabled: true, accelerator: 'Alt+D' },
       { id: 'status', label: 'Cleaning up…', enabled: false },
     ])
   })
@@ -63,6 +63,16 @@ test.each([
   },
 )
 
-test('an unset shortcut has no accelerator', () => {
+test('an unset shortcut or a lone modifier has no accelerator', () => {
   expect(acceleratorOf(null)).toBeUndefined()
+  expect(acceleratorOf({ kind: 'modifier', keyCode: 61 })).toBeUndefined()
+})
+
+test('the dictation item shows the Toggle chord, and nothing when Toggle is a lone modifier', () => {
+  expect(trayModel([], defaultHotkeys)[0]?.[0]?.accelerator).toBe('Alt+D')
+
+  expect(
+    trayModel([], { ...defaultHotkeys, toggle: { kind: 'modifier', keyCode: 61 } })[0]?.[0]
+      ?.accelerator,
+  ).toBeUndefined()
 })

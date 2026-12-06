@@ -1,5 +1,5 @@
 import { keyTable } from '@shared/hotkeys'
-import type { CancelShortcut, Hotkeys, Modifier } from '@shared/hotkeys'
+import type { Hotkeys, Modifier, Shortcut } from '@shared/hotkeys'
 import type { Session } from '@shared/session'
 import { presentationOf } from '@shared/pill'
 
@@ -43,8 +43,8 @@ const acceleratorKeys: Record<string, string> = {
   NumpadSubtract: 'numsub',
 }
 
-export function acceleratorOf(shortcut: CancelShortcut | null): string | undefined {
-  if (!shortcut) return undefined
+export function acceleratorOf(shortcut: Shortcut | null): string | undefined {
+  if (shortcut?.kind !== 'chord') return undefined
 
   const key = keyTable.find((key) => key.keyCode === shortcut.keyCode)
 
@@ -76,6 +76,7 @@ export function trayModel(sessions: readonly Session[], hotkeys: Hotkeys): TrayI
         id: 'toggle',
         label: presentation.kind === 'recording' ? 'Stop Dictation' : 'Start Dictation',
         enabled: true,
+        accelerator: acceleratorOf(hotkeys.toggle),
       },
       ...(presentation.kind === 'idle'
         ? []
