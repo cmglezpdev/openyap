@@ -143,12 +143,13 @@ export function connectCapture(
     if (settings.get().pillPosition !== 'notch') return
 
     const version = ++measurement
-    const measured = await platform.notches().catch(() => [])
+    const measured = await platform.notches().catch(() => null)
 
     if (version !== measurement || pill.isDestroyed() || settings.get().pillPosition !== 'notch')
       return
 
-    notches = measured
+    if (measured) notches = measured
+
     fitPill()
   }
 
