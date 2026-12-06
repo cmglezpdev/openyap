@@ -4,6 +4,7 @@ import { presentationOf } from '@shared/pill'
 import type { PillNotice } from '@shared/pill'
 import type { Dictation } from '@main/dictation/dictation'
 import { createRecorder } from '@main/dictation/recorder'
+import { isPageAction } from '@main/hotkeys/pages'
 import { createHotkeySession } from '@main/hotkeys/session'
 import type { SettingsStore } from '@main/storage/settings'
 
@@ -191,6 +192,8 @@ export function createCaptureController(deps: {
   return {
     toggle,
     hotkey(event: HotkeyEvent): void {
+      if (isPageAction(event.action)) return
+
       if (event.action === 'pasteLast') {
         if (
           event.phase !== 'down' ||

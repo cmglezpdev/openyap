@@ -2,6 +2,7 @@ import { join } from 'node:path'
 import { app, Menu, nativeImage, Tray } from 'electron'
 import type { Dictation } from '@main/dictation/dictation'
 import type { AppEventPayload } from '@shared/app-ipc'
+import type { SettingsStore } from '@main/storage/settings'
 import { background } from './background'
 import { trayModel } from './tray-model'
 
@@ -9,7 +10,9 @@ export function createTray({
   dictation,
   toggle,
   main,
+  settings,
 }: {
+  settings: Pick<SettingsStore, 'get' | 'subscribe'>
   dictation: Dictation
   toggle(): void
   main: {
@@ -29,7 +32,7 @@ export function createTray({
   let previous = ''
 
   const rebuild = (): void => {
-    const model = trayModel(dictation.getState().sessions)
+    const model = trayModel(dictation.getState().sessions, settings.get().hotkeys)
     const serialized = JSON.stringify(model)
 
     if (serialized === previous) return
@@ -42,6 +45,7 @@ export function createTray({
           ...(index === 0 ? [] : [{ type: 'separator' as const }]),
           ...group.map((item) => ({
             ...item,
+            registerAccelerator: false,
             click() {
               if (['about', 'settings', 'history', 'analytics'].includes(item.id))
                 performance.mark('openyap:main-window:open')
@@ -76,9 +80,11 @@ export function createTray({
   rebuild()
 
   const off = dictation.subscribe(rebuild)
+  const offSettings = settings.subscribe(rebuild)
 
   app.once('will-quit', () => {
     off()
+    offSettings()
     tray.destroy()
   })
 
