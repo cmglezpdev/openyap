@@ -1,3 +1,5 @@
+![OpenYap: Stop typing. Talk into any app. The pill records a dictation over the Analytics window.](docs/assets/banner.png)
+
 # OpenYap
 
 OpenYap is an open source dictation app for macOS. It turns speech into cleaned text and pastes it at the cursor.
@@ -41,7 +43,7 @@ pnpm build
 pnpm test:e2e
 ```
 
-The landing page in `site/` is a separate pnpm project with its own lockfile. Install it with `pnpm --dir site install --frozen-lockfile`, then run its tests with `pnpm test:site` and build it with `pnpm --dir site build`.
+The landing page in `site/` is a separate pnpm project with its own lockfile. Install it with `pnpm --dir site install --frozen-lockfile`, then run its tests with `pnpm test:site` and build it with `pnpm --dir site build`. `pnpm --dir site og` renders the link preview, `site/public/og.png`, and this README's banner, `docs/assets/banner.png`, from the page's Analytics film.
 
 `pnpm format` fixes what `pnpm lint` can fix. `pnpm test:e2e` runs the app in the background with invisible windows. Set `OPENYAP_E2E_VISIBLE=1` to watch them.
 
