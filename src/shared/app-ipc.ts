@@ -7,6 +7,8 @@ import { keyBinding } from './key-binding'
 import { hotkeysSchema } from './hotkeys'
 import { recordingSound } from './sounds'
 import {
+  dictionaryWords,
+  generalSectionId,
   baseUrl,
   cleanupPrompt,
   keyName,
@@ -238,13 +240,64 @@ export const requests = {
         dictionary: z
           .array(
             z
-              .string()
-              .trim()
-              .min(1, 'Enter a word')
-              .max(100, 'Keep each entry to 100 characters or fewer'),
+              .object({
+                id: z.string().min(1),
+                name: z
+                  .string()
+                  .trim()
+                  .min(1, 'Enter a section name')
+                  .max(40, 'Keep section names to 40 characters or fewer'),
+                words: z.array(
+                  z
+                    .string()
+                    .trim()
+                    .min(1, 'Enter a word')
+                    .max(100, 'Keep each entry to 100 characters or fewer'),
+                ),
+              })
+              .strict(),
           )
-          .max(1000, 'The dictionary holds up to 1000 entries')
-          .transform((words) => [...new Set(words)]),
+          .refine(
+            (sections) => dictionaryWords(sections).length <= 1000,
+            'The dictionary holds up to 1000 entries',
+          )
+          .refine(
+            (sections) => new Set(sections.map((section) => section.id)).size === sections.length,
+            'Section ids must be unique',
+          )
+          .refine(
+            (sections) =>
+              new Set(sections.map((section) => section.name.toLocaleLowerCase())).size ===
+              sections.length,
+            'A section with that name already exists',
+          )
+          .refine(
+            (sections) => sections.some((section) => section.id === generalSectionId),
+            'General is required',
+          )
+          .refine(
+            (sections) =>
+              sections.every(
+                (section) => section.id !== generalSectionId || section.name === 'General',
+              ),
+            'General cannot be renamed',
+          )
+          .transform((sections) => {
+            const seen = new Set<string>()
+
+            return sections.map((section) => ({
+              ...section,
+              words: section.words.filter((word) => {
+                const key = word.normalize('NFC').toLocaleLowerCase()
+
+                if (seen.has(key)) return false
+
+                seen.add(key)
+
+                return true
+              }),
+            }))
+          }),
       })
       .strict(),
     output: settingsView,
