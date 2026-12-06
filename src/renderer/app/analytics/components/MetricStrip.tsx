@@ -1,3 +1,4 @@
+import { money } from '@shared/money'
 import { memo } from 'react'
 import {
   ArrowDown,
@@ -14,15 +15,7 @@ import { sparkline } from '@/analytics/domain/timeline'
 import { change, metrics, shownTotal } from '@/analytics/domain/totals'
 import type { Metric, Totals } from '@/analytics/domain/totals'
 import type { AnalyticsView } from '@/analytics/domain/view'
-import {
-  clock,
-  integer,
-  metricFormat,
-  money,
-  moneyExact,
-  percent,
-  plural,
-} from '@/analytics/format'
+import { clock, integer, metricFormat, moneyExact, percent, plural } from '@/analytics/format'
 import { MetricGroup, MetricOption } from '@/components/ui/metric'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 

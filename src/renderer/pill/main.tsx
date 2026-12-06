@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import type { PillNotice, PillPlacement } from '@shared/pill'
+import type { DoneSummary, PillNotice, PillPlacement } from '@shared/pill'
 import type { Session } from '@shared/session'
 import { defaultRecordingSound } from '@shared/sounds'
 import type { RecordingSound } from '@shared/sounds'
@@ -15,6 +15,7 @@ function Pill() {
   const level = useRef(0)
   const readLevel = useCallback(() => level.current, [])
   const bars = useRef<HTMLDivElement>(null)
+  const [summary, setSummary] = useState<DoneSummary | null>(null)
   const [notice, setNotice] = useState<PillNotice | null>(null)
   const [hidden, setHidden] = useState(true)
   const [configured, setConfigured] = useState(false)
@@ -42,6 +43,7 @@ function Pill() {
       api.onPlacement(setPlacement),
       api.onCaptureCommand(capture.command),
       api.onNotice(setNotice),
+      api.onSummary(setSummary),
       api.onConfigured(setConfigured),
       api.onRecordingSound((value) => {
         sound = value
@@ -66,6 +68,7 @@ function Pill() {
       level={readLevel}
       barsRef={bars}
       notice={notice}
+      summary={summary}
       configured={configured}
       hidden={hidden}
       onHover={window.openyap.hover}

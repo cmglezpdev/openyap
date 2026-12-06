@@ -14,12 +14,14 @@ import {
   presentationOf,
   processingLabels,
 } from '@shared/pill'
-import type { PillNotice, Presentation, PillPlacement } from '@shared/pill'
+import type { DoneSummary, PillNotice, Presentation, PillPlacement } from '@shared/pill'
+import { money } from '@shared/money'
 import type { Session } from '@shared/session'
 import { Tape } from './Tape'
 
 type Props = {
   sessions: readonly Session[]
+  summary?: DoneSummary | null
   placement?: PillPlacement
   level?: () => number
   barsRef?: Ref<HTMLDivElement>
@@ -192,6 +194,12 @@ function watchSeconds(notify: () => void): () => void {
   }
 }
 
+function durationText(seconds: number): string {
+  const total = Math.max(0, Math.floor(seconds))
+
+  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`
+}
+
 function Elapsed({ startedAt }: { startedAt: number }) {
   const now = useSyncExternalStore(
     watchSeconds,
@@ -203,7 +211,7 @@ function Elapsed({ startedAt }: { startedAt: number }) {
 
   return (
     <span className="notch-elapsed" aria-label="Recording duration">
-      {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, '0')}
+      {durationText(seconds)}
     </span>
   )
 }
@@ -217,13 +225,17 @@ function NotchIsland({
   placement,
   sessions,
   notice,
+  summary,
   expanded,
   hidden,
   level,
   onHover,
   onCancel,
   onToggle,
-}: Pick<Props, 'sessions' | 'notice' | 'hidden' | 'onHover' | 'onCancel' | 'onToggle'> & {
+}: Pick<
+  Props,
+  'sessions' | 'notice' | 'summary' | 'hidden' | 'onHover' | 'onCancel' | 'onToggle'
+> & {
   placement: Extract<PillPlacement, { kind: 'notch' }>
   expanded: boolean
   level(): number
@@ -235,7 +247,20 @@ function NotchIsland({
   const width = placement.camera ? placement.camera.width + 2 * layout.wing : layout.strip
   const right = placement.camera ? placement.camera.left + placement.camera.width : width / 2
   const left = placement.camera?.left ?? width / 2
-  const invisible = hidden || (presentation.kind === 'idle' && notice === null)
+  const done = presentation.kind === 'idle' ? summary : null
+
+  const details = done
+    ? [
+        done.words === null
+          ? null
+          : `${done.words.toLocaleString('en-US')} ${done.words === 1 ? 'word' : 'words'}`,
+        done.seconds === null ? null : durationText(done.seconds),
+      ]
+        .filter((part) => part !== null)
+        .join(' · ')
+    : ''
+
+  const invisible = hidden || (presentation.kind === 'idle' && notice === null && !done)
 
   return (
     <div
@@ -259,9 +284,20 @@ function NotchIsland({
         <div
           className="notch-row"
           style={{ height }}
-          role="group"
-          aria-label={recording ? 'Recording controls' : 'Dictation status'}
+          role={done ? 'status' : 'group'}
+          aria-label={
+            recording
+              ? 'Recording controls'
+              : done
+                ? 'Pasted dictation summary'
+                : 'Dictation status'
+          }
         >
+          {done && details && (
+            <div className="notch-left" style={{ width: left }}>
+              <span className="notch-summary">{details}</span>
+            </div>
+          )}
           {recording && (
             <>
               <div
@@ -277,6 +313,11 @@ function NotchIsland({
             </>
           )}
           <div className="notch-right" style={{ left: right }}>
+            {done && (
+              <span className="notch-summary">
+                {done.costUsd === null ? 'Pasted' : `${money(done.costUsd)} · Pasted`}
+              </span>
+            )}
             {recording && (
               <>
                 <Elapsed key={recording.id} startedAt={recording.startedAt} />
@@ -311,6 +352,7 @@ function NotchIsland({
 export function PillView({
   sessions,
   placement = { kind: 'floating' },
+  summary = null,
   level = silent,
   barsRef,
   notice,
@@ -366,6 +408,7 @@ export function PillView({
         placement={placement}
         sessions={sessions}
         notice={notice}
+        summary={summary}
         expanded={expanded}
         hidden={hidden}
         level={level}
