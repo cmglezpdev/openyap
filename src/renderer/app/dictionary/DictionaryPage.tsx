@@ -300,13 +300,21 @@ function DictionaryBoard({ initial }: { initial: DictionarySection[] }) {
       if (cancel) setSelected(initial)
       else if (!active) setSelected([])
 
-      const kept = cancel ? initial : result
-      const word = selectable.current.find((item) => kept.includes(item))
+      if (!active) return
 
-      if (active && word) {
-        anchor.current = word
-        nodes.current.get(word)?.focus({ preventScroll: true })
-      }
+      // Edge scrolling can carry the first selected chip out of view, so focus
+      // the first one still visible. preventScroll keeps the scroll position.
+      const kept = selectable.current.filter((item) => (cancel ? initial : result).includes(item))
+      const view = scroller.getBoundingClientRect()
+
+      const visible = kept.find((item) => {
+        const chip = nodes.current.get(item)?.getBoundingClientRect()
+
+        return chip && chip.top >= view.top && chip.bottom <= view.bottom
+      })
+
+      if (kept[0]) anchor.current = visible ?? kept[0]
+      if (visible) nodes.current.get(visible)?.focus({ preventScroll: true })
     }
 
     finishBox.current = () => finish(true)
