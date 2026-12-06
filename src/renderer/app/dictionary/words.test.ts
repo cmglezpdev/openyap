@@ -3,6 +3,7 @@ import { dictionaryWords } from '@shared/settings'
 import type { DictionarySection } from '@shared/settings'
 import {
   addWords,
+  moveWords,
   parseWords,
   renameWord,
   removeWords,
@@ -120,6 +121,59 @@ describe('dictionary words', () => {
     expect(restoreWords(general(['Zod']), [{ sectionId: 'work', word: 'Zod', index: 0 }])).toEqual(
       general(['Zod']),
     )
+  })
+
+  it('moves one word to the end of its destination without changing the input', () => {
+    const sections = grouped()
+
+    expect(moveWords(sections, ['OpenYap'], 'work')).toEqual([
+      ...general([]),
+      { id: 'work', name: 'Work', words: ['Zod', 'OpenYap'] },
+    ])
+
+    expect(sections).toEqual(grouped())
+  })
+
+  it('moves words from two sections in their current order and leaves destination words in place', () => {
+    const sections = [
+      ...general(['First', 'Stay', 'Second']),
+      { id: 'work', name: 'Work', words: ['Third', 'Fourth'] },
+      { id: 'notes', name: 'Notes', words: ['Already', 'Last'] },
+    ]
+
+    expect(moveWords(sections, ['Fourth', 'Already', 'Second', 'First'], 'notes')).toEqual([
+      ...general(['Stay']),
+      { id: 'work', name: 'Work', words: ['Third'] },
+      { id: 'notes', name: 'Notes', words: ['Already', 'Last', 'First', 'Second', 'Fourth'] },
+    ])
+  })
+
+  it('does nothing for its own section, unknown words, or an unknown destination', () => {
+    const sections = grouped()
+
+    expect(moveWords(sections, ['OpenYap'], 'general')).toEqual(sections)
+    expect(moveWords(sections, ['Missing'], 'work')).toEqual(sections)
+    expect(moveWords(sections, ['OpenYap'], 'missing')).toEqual(sections)
+  })
+
+  it('undoes a move to restore the original sections and indexes', () => {
+    const sections = [
+      ...general(['First', 'Stay', 'Second']),
+      { id: 'work', name: 'Work', words: ['Third', 'Fourth'] },
+      { id: 'notes', name: 'Notes', words: ['Already'] },
+    ]
+
+    const words = ['First', 'Second', 'Fourth']
+
+    const positions = [
+      { sectionId: 'general', word: 'First', index: 0 },
+      { sectionId: 'general', word: 'Second', index: 2 },
+      { sectionId: 'work', word: 'Fourth', index: 1 },
+    ]
+
+    const moved = moveWords(sections, words, 'notes')
+
+    expect(restoreWords(removeWords(moved, words), positions)).toEqual(sections)
   })
 
   it('restores a deleted section without taking back words added since', () => {

@@ -123,6 +123,24 @@ export function removeWords(sections: readonly DictionarySection[], gone: readon
   }))
 }
 
+export function moveWords(
+  sections: readonly DictionarySection[],
+  words: readonly string[],
+  toSectionId: string,
+): DictionarySection[] {
+  if (!sections.some((section) => section.id === toSectionId)) return [...sections]
+
+  const moving = sections.flatMap((section) =>
+    section.id === toSectionId ? [] : section.words.filter((word) => words.includes(word)),
+  )
+
+  if (!moving.length) return [...sections]
+
+  return removeWords(sections, moving).map((section) =>
+    section.id === toSectionId ? { ...section, words: [...section.words, ...moving] } : section,
+  )
+}
+
 export function restoreWords(
   sections: readonly DictionarySection[],
   positions: { sectionId: string; word: string; index: number }[],
