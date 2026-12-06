@@ -9,6 +9,7 @@ const wordTagVariants = cva(
     variants: {
       variant: {
         default: "",
+        overlay: "pointer-events-none cursor-grabbing gap-2 shadow-md",
         add: "gap-1.5 border-dashed bg-transparent pr-3 text-muted-foreground focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/30 [&_svg]:size-3.5 [&_svg]:shrink-0",
       },
       selected: {
