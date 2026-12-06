@@ -16,7 +16,9 @@ const description =
 const site = Astro.site ?? Astro.url
 const url = new URL(Astro.url.pathname, site).href
 const image = new URL('/og.png', site).href
-const imageAlt = 'OpenYap: Stop typing. Talk into any app. The app window shows its Analytics page.'
+
+const imageAlt =
+  'OpenYap: Stop typing. Talk into any app. The pill records a dictation over the Analytics window.'
 
 const keywords = [
   'OpenYap',

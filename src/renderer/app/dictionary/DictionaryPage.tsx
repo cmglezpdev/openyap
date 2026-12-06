@@ -81,7 +81,22 @@ const dictionaryCollision: CollisionDetection = (args) => {
     (container) => container.data.current?.type === (sectionDrag ? 'section' : 'word-target'),
   )
 
-  return (sectionDrag ? closestCenter : pointerWithin)({ ...args, droppableContainers })
+  if (!sectionDrag) return pointerWithin({ ...args, droppableContainers })
+
+  // A tall section's center barely moves while its header is dragged, so the
+  // pointer picks the target. Keyboard drags have no pointer.
+  const pointer = args.pointerCoordinates
+
+  if (!pointer) return closestCenter({ ...args, droppableContainers })
+
+  const within = pointerWithin({ ...args, droppableContainers })
+
+  if (within.length) return within
+
+  const { x, y } = pointer
+  const collisionRect = { top: y, bottom: y, left: x, right: x, width: 0, height: 0 }
+
+  return closestCenter({ ...args, droppableContainers, collisionRect })
 }
 
 export function DictionaryPage() {
