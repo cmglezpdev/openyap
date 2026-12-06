@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.7.0](https://github.com/cmglezpdev/openyap/compare/v0.6.0...v0.7.0) (2026-12-06)
+
+
+### Features
+
+* **dictionary:** drag a word into another section ([#84](https://github.com/cmglezpdev/openyap/issues/84)) ([d491386](https://github.com/cmglezpdev/openyap/commit/d49138685ead83092ae0e533deb180ad7307ca51))
+* **dictionary:** group words into sections ([#91](https://github.com/cmglezpdev/openyap/issues/91)) ([7751ebc](https://github.com/cmglezpdev/openyap/commit/7751ebc6cd39a3c3bdf939e953afbcd1707aff6d))
+* **dictionary:** move a deleted section's words to General ([#85](https://github.com/cmglezpdev/openyap/issues/85)) ([bc90617](https://github.com/cmglezpdev/openyap/commit/bc90617937d67dcba3a8cfcdb1a32d940942107f))
+* **dictionary:** reorder sections by dragging their headers ([#86](https://github.com/cmglezpdev/openyap/issues/86)) ([91d9944](https://github.com/cmglezpdev/openyap/commit/91d9944586aac9481162cf22cb0836d7e2658312))
+* **dictionary:** select words by drawing a box ([#87](https://github.com/cmglezpdev/openyap/issues/87)) ([4777dc9](https://github.com/cmglezpdev/openyap/commit/4777dc936fd7b1ba47cb8ce26213cdc298d84424))
+
 ## [0.6.0](https://github.com/cmglezpdev/openyap/compare/v0.5.0...v0.6.0) (2026-12-06)
 
 
