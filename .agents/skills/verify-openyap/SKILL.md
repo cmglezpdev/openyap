@@ -50,6 +50,10 @@ The driver writes each run to `verify-artifacts/<instance>-<UTC timestamp>/`, wh
 - Check side effects beside what is visible: `sessions` for the delivered text and target, `requests` for what reached the provider, `files` for recordings, `settings` for what was saved, and `clipboard` before and after a delivery for the same SHA-256.
 - When the plan needs committed evidence, copy the files into `docs/evidence/` under the phase prefix that folder uses. Never commit `verify-artifacts/`.
 
+## Restart
+
+Run `$C restart --instance <name>` to close Electron and relaunch it with the same isolated user data and fake provider. The reply reports the old and new process ids. Run doctor afterward. This proves persistence across processes. A renderer reload alone does not.
+
 ## Stop
 
 Run `$C stop` after every run, including a failed one. Never use `pkill` or `killall` on Electron, because the user may have their own OpenYap or other Electron apps open.
