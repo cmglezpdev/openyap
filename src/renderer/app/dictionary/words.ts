@@ -3,6 +3,7 @@ import type { DictionarySection } from '@shared/settings'
 
 export const WORD_LIMIT = 1000
 export const CHARACTER_LIMIT = 100
+export const SECTION_NAME_LIMIT = 40
 export type Order = 'new' | 'az'
 
 export const fold = (text: string) => text.normalize('NFC').toLocaleLowerCase()
@@ -187,8 +188,13 @@ export function restoreSection(
   if (sections.some((item) => item.id === section.id)) return [...sections]
 
   const next = [...sections]
+  const taken = new Set(sections.map((item) => item.name.toLocaleLowerCase()))
+  let name = section.name
 
-  next.splice(Math.min(index, next.length), 0, { ...section, words: [] })
+  for (let copy = 2; taken.has(name.toLocaleLowerCase()); copy++)
+    name = `${section.name.slice(0, SECTION_NAME_LIMIT - ` ${copy}`.length).trimEnd()} ${copy}`
+
+  next.splice(Math.min(index, next.length), 0, { ...section, name, words: [] })
 
   return restoreWords(
     next,
