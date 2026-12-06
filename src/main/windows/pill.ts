@@ -3,8 +3,9 @@ import { BrowserWindow, screen } from 'electron'
 import type { Settings } from '@shared/settings'
 import { env } from '@main/app/env'
 import { background, showOverlay } from './background'
-import { pillBoundsFromAnchor, pillPosition, pillSize, sizeStep } from './position'
-import { sizeTransitionMs } from '@shared/pill'
+import { pillBoundsFromAnchor, pillPosition, pillSize, sizeStep, notchBounds } from './position'
+import type { Notch, PillPlacement } from '@shared/pill'
+import { notchAnimationMargin, sizeTransitionMs } from '@shared/pill'
 
 // The size transition plus a little time to settle.
 const shrinkDelayMs = sizeTransitionMs + 80
@@ -12,11 +13,19 @@ const shrinkDelayMs = sizeTransitionMs + 80
 const anchors = new WeakMap<BrowserWindow, { x: number; y: number }>()
 
 export function createPill(settings: Settings): BrowserWindow {
-  const position = pillPosition(
-    settings.pillPosition,
-    screen.getAllDisplays().map((display) => display.workArea),
-    screen.getPrimaryDisplay().workArea,
-  )
+  const position =
+    settings.pillPosition === 'notch'
+      ? notchBounds({
+          layout: settings.notchLayout,
+          display: screen.getPrimaryDisplay().bounds,
+          notch: null,
+          contentHeight: 0,
+        })
+      : pillPosition(
+          settings.pillPosition,
+          screen.getAllDisplays().map((display) => display.workArea),
+          screen.getPrimaryDisplay().workArea,
+        )
 
   const pill = new BrowserWindow({
     ...pillSize,
@@ -41,6 +50,8 @@ export function createPill(settings: Settings): BrowserWindow {
   })
 
   anchors.set(pill, position)
+  if (settings.pillPosition === 'notch') pill.setIgnoreMouseEvents(true)
+
   pill.setAlwaysOnTop(true, 'screen-saver')
 
   pill.setVisibleOnAllWorkspaces(true, {
@@ -74,24 +85,43 @@ export function loadPill(pill: BrowserWindow): void {
 
 type Size = { width: number; height: number }
 
+const placements = new WeakMap<
+  BrowserWindow,
+  { layout: Extract<PillPlacement, { kind: 'notch' }>['layout']; notch: Notch | null }
+>()
+
+export function setPillPlacement(
+  pill: BrowserWindow,
+  placement: PillPlacement,
+  notch: Notch | null,
+): void {
+  if (placement.kind === 'notch') placements.set(pill, { layout: placement.layout, notch })
+  else placements.delete(pill)
+}
+
 const shrinks = new WeakMap<BrowserWindow, { size: Size; timer: ReturnType<typeof setTimeout> }>()
 
 function setPillSize(pill: BrowserWindow, size: Size): void {
   if (pill.isDestroyed()) return
 
-  const bounds = pill.getBounds()
+  const placement = placements.get(pill)
+  const display = screen.getPrimaryDisplay()
 
-  if (bounds.width === size.width && bounds.height === size.height) return
+  const bounds = placement
+    ? notchBounds({
+        layout: placement.layout,
+        display: display.bounds,
+        notch: placement.notch,
+        contentHeight: size.height - notchAnimationMargin,
+      })
+    : pillBoundsFromAnchor(
+        savedPillPosition(pill),
+        size,
+        screen.getAllDisplays().map((display) => display.workArea),
+        display.workArea,
+      )
 
-  pill.setBounds(
-    pillBoundsFromAnchor(
-      savedPillPosition(pill),
-      size,
-      screen.getAllDisplays().map((display) => display.workArea),
-      screen.getPrimaryDisplay().workArea,
-    ),
-    false,
-  )
+  pill.setBounds(bounds, false)
 }
 
 // Grows at once and shrinks after the size transition, so no frame of the animation is clipped.
@@ -100,14 +130,22 @@ export function resizePill(pill: BrowserWindow, wanted: Size): void {
 
   const pending = shrinks.get(pill)
 
-  if (pending && pending.size.width === wanted.width && pending.size.height === wanted.height)
+  if (pending && pending.size.width === wanted.width && pending.size.height === wanted.height) {
+    setPillSize(pill, pill.getBounds())
+
     return
+  }
 
   if (pending) clearTimeout(pending.timer)
 
   shrinks.delete(pill)
 
-  const { now, later } = sizeStep(pill.getBounds(), wanted)
+  const current = pill.getBounds()
+
+  const { now, later } = sizeStep(
+    placements.has(pill) ? { width: wanted.width, height: current.height } : current,
+    wanted,
+  )
 
   setPillSize(pill, now)
   if (!later) return

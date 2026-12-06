@@ -105,7 +105,11 @@ export function createCaptureController(deps: {
     const notice = notices.head()
     const settings = deps.settings.get()
 
-    hidden = settings.hideIdlePill && presentationOf(sessions).kind === 'idle' && notice === null
+    hidden =
+      (settings.pillPosition === 'notch' || settings.hideIdlePill) &&
+      presentationOf(sessions).kind === 'idle' &&
+      notice === null
+
     if (hidden) notices.hover(false, !configured())
 
     deps.publish({

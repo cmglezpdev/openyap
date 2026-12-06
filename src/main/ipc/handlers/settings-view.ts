@@ -28,6 +28,7 @@ export function createSettingsView({
       sidebarOpen,
       pillPosition,
       hideIdlePill,
+      notchLayout,
     } = settings.get()
 
     return {
@@ -44,6 +45,7 @@ export function createSettingsView({
       projectRules,
       pillPosition: typeof pillPosition === 'string' ? pillPosition : 'custom',
       hideIdlePill,
+      notchLayout,
       keys,
     }
   }

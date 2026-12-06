@@ -58,6 +58,7 @@ contextBridge.exposeInMainWorld('openyapApp', {
   saveTelemetry: request('saveTelemetry'),
   getTelemetryPreview: request('getTelemetryPreview'),
   savePillPosition: request('savePillPosition'),
+  saveNotchLayout: request('saveNotchLayout'),
   saveHideIdlePill: request('saveHideIdlePill'),
   saveTheme: request('saveTheme'),
   saveSidebarOpen: request('saveSidebarOpen'),

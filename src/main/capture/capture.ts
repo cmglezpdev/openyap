@@ -1,6 +1,6 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { app, clipboard, ClipboardItem } from 'electron'
+import { app, clipboard, ClipboardItem, screen } from 'electron'
 import type { BrowserWindow } from 'electron'
 import { recordHistory } from '@main/storage/history'
 import type { Usage } from '@main/storage/usage'
@@ -19,10 +19,17 @@ import { recordingPath } from '@main/history/audio-files'
 import { registerPillIpc, sendPill } from '@main/ipc/pill-ipc'
 import { shutDown } from '@main/app/shutdown'
 import type { SettingsStore } from '@main/storage/settings'
-import { presentationOf, pillWindowSize } from '@shared/pill'
-import type { PillNotice } from '@shared/pill'
+import { presentationOf, pillWindowSize, notchContentHeight, notchLayouts } from '@shared/pill'
+import type { PillNotice, Notch, PillPlacement } from '@shared/pill'
 import type { Session } from '@shared/session'
-import { movePill, resizePill, savedPillPosition, setPillHidden } from '@main/windows/pill'
+import { notchBounds } from '@main/windows/position'
+import {
+  movePill,
+  resizePill,
+  savedPillPosition,
+  setPillHidden,
+  setPillPlacement,
+} from '@main/windows/pill'
 
 export function connectCapture(
   pill: BrowserWindow,
@@ -90,8 +97,59 @@ export function connectCapture(
   let hovered = false
   let pillHidden: boolean | undefined
 
+  let notches: readonly Notch[] = []
+  let measurement = 0
+
   const fitPill = (): void => {
-    resizePill(pill, pillWindowSize(presentationOf(shown.sessions), shown.notice, hovered))
+    if (pill.isDestroyed()) return
+
+    const current = settings.get()
+    const display = screen.getPrimaryDisplay()
+    const notch = notches.find((item) => item.displayId === display.id) ?? null
+
+    const placement: PillPlacement =
+      current.pillPosition === 'notch'
+        ? {
+            kind: 'notch',
+            layout: current.notchLayout,
+            camera: notch
+              ? {
+                  left: notchLayouts[current.notchLayout].wing,
+                  width: notch.width,
+                  height: notch.height,
+                }
+              : null,
+          }
+        : { kind: 'floating' }
+
+    setPillPlacement(pill, placement, notch)
+
+    resizePill(
+      pill,
+      placement.kind === 'notch'
+        ? notchBounds({
+            layout: placement.layout,
+            display: display.bounds,
+            notch,
+            contentHeight: notchContentHeight(placement, shown.notice, hovered),
+          })
+        : pillWindowSize(presentationOf(shown.sessions), shown.notice, hovered),
+    )
+
+    sendPill(pill, 'placement', placement)
+  }
+
+  const measureNotches = async (): Promise<void> => {
+    if (settings.get().pillPosition !== 'notch') return
+
+    const version = ++measurement
+    const measured = await platform.notches().catch(() => [])
+
+    if (version !== measurement || pill.isDestroyed() || settings.get().pillPosition !== 'notch')
+      return
+
+    notches = measured
+    fitPill()
   }
 
   const controller = createCaptureController({
@@ -141,14 +199,37 @@ export function connectCapture(
 
   let drag: { x: number; y: number } | null = null
   let appliedPosition = settings.get().pillPosition
+  let appliedLayout = settings.get().notchLayout
 
   // Only a preset moves the pill. A point comes from a drag, which has already put the pill there.
-  const offPosition = settings.subscribe(({ pillPosition }) => {
+  const offPosition = settings.subscribe(({ pillPosition, notchLayout }) => {
     const changed = pillPosition !== appliedPosition
 
+    const layoutChanged = notchLayout !== appliedLayout
+
     appliedPosition = pillPosition
-    if (changed && typeof pillPosition === 'string' && !drag) movePill(pill, pillPosition)
+    appliedLayout = notchLayout
+
+    if (pillPosition === 'notch') {
+      drag = null
+      if (changed) void measureNotches()
+      if (changed || layoutChanged) fitPill()
+    } else if (changed && !drag) {
+      movePill(pill, pillPosition)
+      fitPill()
+    }
   })
+
+  const displaysChanged = (): void => {
+    if (settings.get().pillPosition !== 'notch') return
+
+    void measureNotches()
+  }
+
+  screen.on('display-added', displaysChanged)
+  screen.on('display-removed', displaysChanged)
+  screen.on('display-metrics-changed', displaysChanged)
+  void measureNotches()
 
   registerPillIpc(pill, {
     toggle() {
@@ -164,6 +245,8 @@ export function connectCapture(
     captureFailed: controller.captureFailed,
     loaded: controller.loaded,
     dragStart() {
+      if (settings.get().pillPosition === 'notch') return
+
       drag = savedPillPosition(pill)
     },
     dragMove({ dx, dy }) {
@@ -207,6 +290,10 @@ export function connectCapture(
   const offHotkey = platform.onHotkey(controller.hotkey)
 
   pill.once('closed', () => {
+    measurement++
+    screen.removeListener('display-added', displaysChanged)
+    screen.removeListener('display-removed', displaysChanged)
+    screen.removeListener('display-metrics-changed', displaysChanged)
     offPosition()
     offHotkey()
     void media.dispose()
