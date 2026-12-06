@@ -5,6 +5,9 @@ import {
   defaultHotkeys,
   formatShortcut,
   hotkeyConflict,
+  hotkeyActions,
+  hotkeyAccepts,
+  hotkeyEventSchema,
   hotkeysSchema,
   keyTable,
   shortcutFromKeyboard,
@@ -94,12 +97,19 @@ test('a modifier used with another key never records alone', () => {
 test('identical shortcuts conflict and a modifier alone does not conflict with a chord that uses it', () => {
   const option = chord(2, 'option')
 
-  expect(hotkeyConflict({ pasteLast: null, cancel: null, toggle: option, hold: option })).toBe(
-    'Toggle and Hold cannot use the same shortcut.',
-  )
+  expect(
+    hotkeyConflict({
+      ...defaultHotkeys,
+      pasteLast: null,
+      cancel: null,
+      toggle: option,
+      hold: option,
+    }),
+  ).toBe('Toggle and Hold cannot use the same shortcut.')
 
   expect(
     hotkeyConflict({
+      ...defaultHotkeys,
       pasteLast: null,
       cancel: null,
       toggle: { kind: 'modifier', keyCode: 61 },
@@ -109,6 +119,7 @@ test('identical shortcuts conflict and a modifier alone does not conflict with a
 
   expect(
     hotkeyConflict({
+      ...defaultHotkeys,
       pasteLast: null,
       cancel: null,
       toggle: option,
@@ -118,6 +129,7 @@ test('identical shortcuts conflict and a modifier alone does not conflict with a
 
   expect(
     hotkeyConflict({
+      ...defaultHotkeys,
       pasteLast: null,
       cancel: null,
       toggle: option,
@@ -127,6 +139,7 @@ test('identical shortcuts conflict and a modifier alone does not conflict with a
 
   expect(
     hotkeyConflict({
+      ...defaultHotkeys,
       pasteLast: null,
       cancel: null,
       toggle: { kind: 'modifier', keyCode: 61 },
@@ -134,7 +147,16 @@ test('identical shortcuts conflict and a modifier alone does not conflict with a
     }),
   ).toBeNull()
 
-  expect(hotkeyConflict({ pasteLast: null, cancel: null, toggle: option, hold: null })).toBeNull()
+  expect(
+    hotkeyConflict({
+      ...defaultHotkeys,
+      pasteLast: null,
+      cancel: null,
+      toggle: option,
+      hold: null,
+    }),
+  ).toBeNull()
+
   expect(hotkeyConflict(defaultHotkeys)).toBeNull()
 })
 
@@ -164,6 +186,7 @@ test.each([
 
 test('settings default to Option+D and Right Option, and keep a saved binding', () => {
   expect(parseSettings('{}').hotkeys).toEqual({
+    ...defaultHotkeys,
     toggle: chord(2, 'option'),
     hold: { kind: 'modifier', keyCode: 61 },
     cancel: { kind: 'chord', keyCode: 53, modifiers: [] },
@@ -171,6 +194,7 @@ test('settings default to Option+D and Right Option, and keep a saved binding', 
   })
 
   const saved: Hotkeys = {
+    ...defaultHotkeys,
     pasteLast: null,
     cancel: null,
     toggle: null,
@@ -185,6 +209,7 @@ test('saved settings without Cancel migrate to Escape while explicit null stays 
   const legacy = { toggle: null, hold: chord(40, 'control', 'shift') }
 
   expect(parseSettings(JSON.stringify({ hotkeys: legacy })).hotkeys).toEqual({
+    ...defaultHotkeys,
     ...legacy,
     pasteLast: defaultHotkeys.pasteLast,
     cancel: defaultHotkeys.cancel,
@@ -211,16 +236,17 @@ test('Cancel permits bare keys and chords but rejects lone modifiers and invalid
 test('Cancel conflicts with matching Toggle or chord Hold, but not a lone modifier Hold', () => {
   const cancel = { kind: 'chord', keyCode: 53, modifiers: ['option'] } satisfies Shortcut
 
-  expect(hotkeyConflict({ pasteLast: null, toggle: cancel, hold: null, cancel })).toBe(
-    'Toggle and Cancel cannot use the same shortcut.',
-  )
+  expect(
+    hotkeyConflict({ ...defaultHotkeys, pasteLast: null, toggle: cancel, hold: null, cancel }),
+  ).toBe('Toggle and Cancel cannot use the same shortcut.')
 
-  expect(hotkeyConflict({ pasteLast: null, toggle: null, hold: cancel, cancel })).toBe(
-    'Hold and Cancel cannot use the same shortcut.',
-  )
+  expect(
+    hotkeyConflict({ ...defaultHotkeys, pasteLast: null, toggle: null, hold: cancel, cancel }),
+  ).toBe('Hold and Cancel cannot use the same shortcut.')
 
   expect(
     hotkeyConflict({
+      ...defaultHotkeys,
       pasteLast: null,
       toggle: null,
       hold: { kind: 'modifier', keyCode: 61 },
@@ -229,7 +255,13 @@ test('Cancel conflicts with matching Toggle or chord Hold, but not a lone modifi
   ).toBeNull()
 
   expect(
-    hotkeyConflict({ pasteLast: null, toggle: chord(53, 'shift'), hold: null, cancel }),
+    hotkeyConflict({
+      ...defaultHotkeys,
+      pasteLast: null,
+      toggle: chord(53, 'shift'),
+      hold: null,
+      cancel,
+    }),
   ).toBeNull()
 })
 
@@ -293,6 +325,7 @@ test.each([
 ] as const)('Paste last conflicts with %s', (action, label) => {
   expect(
     hotkeyConflict({
+      ...defaultHotkeys,
       toggle: null,
       hold: null,
       cancel: null,
@@ -333,4 +366,60 @@ test('saved settings without Paste last load it as null only when its default cl
   expect(parseSettings(JSON.stringify({ hotkeys: unrelated })).hotkeys.pasteLast).toEqual(
     defaultHotkeys.pasteLast,
   )
+})
+
+const pageActions = ['openHistory', 'openAnalytics', 'openSettings'] as const
+
+test('old settings without page shortcuts load them as unset', () => {
+  const oldHotkeys = {
+    toggle: defaultHotkeys.toggle,
+    hold: defaultHotkeys.hold,
+    cancel: defaultHotkeys.cancel,
+    pasteLast: defaultHotkeys.pasteLast,
+  }
+
+  const loaded = parseSettings(JSON.stringify({ hotkeys: oldHotkeys })).hotkeys
+
+  for (const action of pageActions) expect(loaded[action]).toBeNull()
+  expect(loaded).toEqual(defaultHotkeys)
+})
+
+test.each(pageActions)('%s conflicts with every other action', (action) => {
+  const empty: Hotkeys = {
+    ...defaultHotkeys,
+    toggle: null,
+    hold: null,
+    cancel: null,
+    pasteLast: null,
+  }
+
+  for (const other of hotkeyActions.filter((other) => other !== action)) {
+    expect(
+      hotkeyConflict({ ...empty, [action]: chord(4, 'control'), [other]: chord(4, 'control') }),
+    ).not.toBeNull()
+  }
+})
+
+test.each(pageActions)('%s accepts chords and rejects bare keys and lone modifiers', (action) => {
+  expect(hotkeyEventSchema.parse({ action, phase: 'down', at: 1 }).action).toBe(action)
+
+  expect(hotkeysSchema.parse({ ...defaultHotkeys, [action]: chord(4, 'control') })[action]).toEqual(
+    chord(4, 'control'),
+  )
+
+  for (const value of [chord(4), { kind: 'modifier', keyCode: 59 }])
+    expect(hotkeysSchema.safeParse({ ...defaultHotkeys, [action]: value }).success).toBe(false)
+
+  expect(shortcutFromKeyboard(press('KeyH'), null, hotkeyAccepts[action]).result?.ok).toBe(false)
+
+  const down = shortcutFromKeyboard(
+    press('ControlLeft', { ctrlKey: true }),
+    null,
+    hotkeyAccepts[action],
+  )
+
+  expect(
+    shortcutFromKeyboard(press('ControlLeft', {}, 'keyup'), down.lone, hotkeyAccepts[action]).result
+      ?.ok,
+  ).toBe(false)
 })

@@ -8,6 +8,7 @@ import { recordingPath, removeReleasedAudio } from './history/audio-files'
 import { createAppHandlers } from './ipc/app-handlers'
 import { providers } from './providers'
 import { connectCapture } from './capture/capture'
+import { createPageHotkeys } from './hotkeys/pages'
 import { createHotkeyConfig } from './hotkeys/config'
 import { createSecretStore } from './secrets/store'
 import { safeStorageCipher } from './secrets/safe-storage'
@@ -127,7 +128,11 @@ void app.whenReady().then(async () => {
   app.once('before-quit', historyManagement.flush)
 
   createApplicationMenu(main)
-  createTray({ dictation, toggle, main })
+  createTray({ dictation, toggle, main, settings })
+
+  const offPageHotkeys = createPageHotkeys({ platform, main })
+
+  app.once('will-quit', offPageHotkeys)
   loadPill(pill)
 
   registerAppIpc(

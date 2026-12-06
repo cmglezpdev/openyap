@@ -723,3 +723,31 @@ test('notch setup notices reveal the island and hide it again after dismissal', 
   vi.advanceTimersByTime(noticeLifetimeMs)
   expect(h.snapshots.at(-1)).toMatchObject({ hidden: true, notice: null })
 })
+
+test('page hotkeys leave capture, an active hold and replay untouched', async () => {
+  const pasteLast = vi.fn(async () => {})
+  const h = await harness({ pasteLast })
+
+  const pages = ['openHistory', 'openAnalytics', 'openSettings'] as const
+
+  for (const action of pages)
+    for (const phase of ['down', 'up', 'cancel'] as const)
+      h.controller.hotkey({ action, phase, at: 1 })
+
+  expect(h.dictation.getState().sessions).toEqual([])
+  expect(h.sendCommand).not.toHaveBeenCalled()
+
+  h.controller.hotkey({ action: 'hold', phase: 'down', at: 10 })
+
+  const recording = h.dictation.getState().sessions
+
+  expect(recording).toHaveLength(1)
+  expect(recording[0]?.state).toBe('recording')
+  for (const action of pages)
+    for (const phase of ['down', 'up', 'cancel'] as const)
+      h.controller.hotkey({ action, phase, at: 1000 })
+
+  expect(h.dictation.getState().sessions).toEqual(recording)
+  expect(h.sendCommand).toHaveBeenCalledTimes(1)
+  expect(pasteLast).not.toHaveBeenCalled()
+})

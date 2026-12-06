@@ -285,6 +285,8 @@ async function daemon(name, options) {
           id: item.id,
           label: item.label,
           enabled: item.enabled,
+          accelerator: item.accelerator ?? null,
+          registerAccelerator: item.registerAccelerator,
         }))
 
         if (id) {

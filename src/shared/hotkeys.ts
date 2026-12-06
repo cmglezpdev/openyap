@@ -8,14 +8,22 @@ export type Shortcut =
 
 export type CancelShortcut = { kind: 'chord'; keyCode: number; modifiers: Modifier[] }
 
+export const hotkeyActions = [
+  'toggle',
+  'hold',
+  'cancel',
+  'pasteLast',
+  'openHistory',
+  'openAnalytics',
+  'openSettings',
+] as const
+
+export type HotkeyAction = (typeof hotkeyActions)[number]
+
 export type Hotkeys = {
-  toggle: Shortcut | null
-  hold: Shortcut | null
-  cancel: CancelShortcut | null
-  pasteLast: CancelShortcut | null
+  [Action in HotkeyAction]: (Action extends 'toggle' | 'hold' ? Shortcut : CancelShortcut) | null
 }
 
-export type HotkeyAction = keyof Hotkeys
 export const holdCancelMs = 200
 export type HotkeyEvent = { action: HotkeyAction; phase: 'down' | 'up' | 'cancel'; at: number }
 
@@ -198,6 +206,9 @@ export const defaultHotkeys: Hotkeys = {
   hold: { kind: 'modifier', keyCode: 61 },
   cancel: { kind: 'chord', keyCode: 53, modifiers: [] },
   pasteLast: { kind: 'chord', keyCode: 9, modifiers: ['control', 'option'] },
+  openHistory: null,
+  openAnalytics: null,
+  openSettings: null,
 }
 
 export const hotkeysSchema = z
@@ -206,12 +217,15 @@ export const hotkeysSchema = z
     hold: shortcutSchema.nullable(),
     cancel: cancelShortcutSchema.nullable().default(defaultHotkeys.cancel),
     pasteLast: chordSchema(1).nullable().default(defaultHotkeys.pasteLast),
+    openHistory: chordSchema(1).nullable().default(null),
+    openAnalytics: chordSchema(1).nullable().default(null),
+    openSettings: chordSchema(1).nullable().default(null),
   })
   .strict() satisfies z.ZodType<Hotkeys>
 
 export const hotkeyEventSchema = z
   .object({
-    action: z.enum(['toggle', 'hold', 'cancel', 'pasteLast']),
+    action: z.enum(hotkeyActions),
     phase: z.enum(['down', 'up', 'cancel']),
     at: z.number(),
   })
@@ -236,6 +250,9 @@ export const hotkeyAccepts: Record<HotkeyAction, Accepts> = {
   hold: 'shortcut',
   cancel: 'key',
   pasteLast: 'chord',
+  openHistory: 'chord',
+  openAnalytics: 'chord',
+  openSettings: 'chord',
 }
 
 const loneModifierError: Record<Accepts, string | null> = {
@@ -311,22 +328,25 @@ const same = (a: Shortcut, b: Shortcut): boolean =>
   a.keyCode === b.keyCode &&
   (a.kind === 'modifier' || b.kind === 'modifier' || a.modifiers.join() === b.modifiers.join())
 
+const hotkeyLabels: Record<HotkeyAction, string> = {
+  toggle: 'Toggle',
+  hold: 'Hold',
+  cancel: 'Cancel',
+  pasteLast: 'Paste last',
+  openHistory: 'Open History',
+  openAnalytics: 'Open Analytics',
+  openSettings: 'Open Settings',
+}
+
 // A modifier alone and a chord that uses it do not conflict. The helper cancels the hold when another key goes down.
 export function hotkeyConflict(hotkeys: Hotkeys): string | null {
-  const actions: { action: HotkeyAction; label: string }[] = [
-    { action: 'toggle', label: 'Toggle' },
-    { action: 'hold', label: 'Hold' },
-    { action: 'cancel', label: 'Cancel' },
-    { action: 'pasteLast', label: 'Paste last' },
-  ]
-
-  for (const [index, first] of actions.entries()) {
-    for (const second of actions.slice(index + 1)) {
-      const a = hotkeys[first.action]
-      const b = hotkeys[second.action]
+  for (const [index, first] of hotkeyActions.entries()) {
+    for (const second of hotkeyActions.slice(index + 1)) {
+      const a = hotkeys[first]
+      const b = hotkeys[second]
 
       if (a && b && same(a, b))
-        return `${first.label} and ${second.label} cannot use the same shortcut.`
+        return `${hotkeyLabels[first]} and ${hotkeyLabels[second]} cannot use the same shortcut.`
     }
   }
 
