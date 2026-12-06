@@ -1,5 +1,8 @@
 import { useId, useRef, useState } from 'react'
+import type { useSortable } from '@dnd-kit/sortable'
 import {
+  ArrowDownIcon,
+  ArrowUpIcon,
   CheckIcon,
   ChevronRightIcon,
   MoreHorizontalIcon,
@@ -89,16 +92,39 @@ export function SectionHeader({
   section,
   onRename,
   onDelete,
+  onMoveUp,
+  onMoveDown,
+  first,
+  last,
+  drag,
+  dragDisabled,
 }: {
   section: DictionarySection
   onRename: (name: string) => string
   onDelete: () => void
+  onMoveUp: () => void
+  onMoveDown: () => void
+  first: boolean
+  last: boolean
+  drag: Pick<ReturnType<typeof useSortable>, 'setActivatorNodeRef' | 'listeners' | 'attributes'>
+  dragDisabled: boolean
 }) {
   const [editing, setEditing] = useState(false)
   const editNext = useRef(false)
 
   return (
-    <div className="mb-2 flex min-h-7 items-center gap-2">
+    <div
+      ref={drag.setActivatorNodeRef}
+      data-section-header={section.id}
+      data-drag-disabled={dragDisabled || editing}
+      className="mb-2 flex min-h-7 cursor-grab items-center gap-2 data-[drag-disabled=true]:cursor-auto"
+      aria-describedby={drag.attributes['aria-describedby']}
+      onPointerDown={(event) => {
+        if (editing || !event.currentTarget.contains(event.target as Node)) return
+
+        drag.listeners?.onPointerDown?.(event)
+      }}
+    >
       <CollapsibleTrigger
         render={
           <Button
@@ -148,6 +174,14 @@ export function SectionHeader({
                 <MoreHorizontalIcon />
               </DropdownMenuTrigger>
               <DropdownMenuContent finalFocus={() => (editNext.current ? false : true)}>
+                <DropdownMenuItem disabled={first} onClick={onMoveUp}>
+                  <ArrowUpIcon />
+                  Move up
+                </DropdownMenuItem>
+                <DropdownMenuItem disabled={last} onClick={onMoveDown}>
+                  <ArrowDownIcon />
+                  Move down
+                </DropdownMenuItem>
                 <DropdownMenuItem
                   onClick={() => {
                     editNext.current = true

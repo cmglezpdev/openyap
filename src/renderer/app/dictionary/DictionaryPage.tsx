@@ -3,14 +3,16 @@ import {
   DragOverlay,
   PointerSensor,
   pointerWithin,
-  useDroppable,
+  closestCenter,
   useSensor,
   useSensors,
 } from '@dnd-kit/core'
+import type { CollisionDetection } from '@dnd-kit/core'
+import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { dictionaryWords, generalSectionId } from '@shared/settings'
 import type { DictionarySection } from '@shared/settings'
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
-import type { KeyboardEvent, ReactNode } from 'react'
+import type { KeyboardEvent } from 'react'
 import { SearchIcon, InfoIcon, PlusIcon, FolderInputIcon, Trash2Icon, XIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import { requests } from '@shared/app-ipc'
@@ -19,7 +21,6 @@ import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { WordTag } from '@/components/ui/word-tag'
 import { Kbd } from '@/components/ui/kbd'
-import { Collapsible, CollapsibleContent } from '@/components/ui/collapsible'
 import { SectionAddWord } from './SectionAddWord'
 import {
   Empty,
@@ -32,9 +33,9 @@ import {
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { CountUp } from '@/components/motion'
-import { useFlip } from '@/lib/motion'
 import { useSettings } from '@/settings/settings-context'
-import { SectionHeader, SectionNameEditor } from './SectionHeader'
+import { SectionNameEditor } from './SectionHeader'
+import { SortableSection, sectionSortableId } from './SortableSection'
 import {
   AlertDialog,
   AlertDialogContent,
@@ -49,6 +50,7 @@ import { BoardChip } from './BoardChip'
 import { dictionaryQueue } from './save-queue'
 import {
   addWords,
+  moveSection,
   moveSectionToGeneral,
   moveWords,
   renameWord,
@@ -65,6 +67,19 @@ import type { Order } from './words'
 const preference = 'openyap.dictionary.order'
 const foldedPreference = 'openyap.dictionary.folded'
 type SectionDeletion = 'delete-words' | 'move-to-general'
+
+type Dragging =
+  { type: 'word'; word: string; targets: string[] } | { type: 'section'; sectionId: string }
+
+const dictionaryCollision: CollisionDetection = (args) => {
+  const sectionDrag = args.active.data.current?.type === 'section'
+
+  const droppableContainers = args.droppableContainers.filter(
+    (container) => container.data.current?.type === (sectionDrag ? 'section' : 'word-target'),
+  )
+
+  return (sectionDrag ? closestCenter : pointerWithin)({ ...args, droppableContainers })
+}
 
 export function DictionaryPage() {
   const context = useSettings()
@@ -100,7 +115,7 @@ function DictionaryBoard({ initial }: { initial: DictionarySection[] }) {
   const sections = useSyncExternalStore(queue.subscribe, queue.getSnapshot)
   const words = dictionaryWords(sections)
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }))
-  const [dragging, setDragging] = useState<{ word: string; targets: string[] } | null>(null)
+  const [dragging, setDragging] = useState<Dragging | null>(null)
   const [creating, setCreating] = useState(false)
   const [deleting, setDeleting] = useState<DictionarySection | null>(null)
   const [query, setQuery] = useState('')
@@ -137,7 +152,6 @@ function DictionaryBoard({ initial }: { initial: DictionarySection[] }) {
   const isFolded = (id: string) => !needle && folded.includes(id)
   const shown = dictionaryWords(shownSections.filter((section) => !isFolded(section.id)))
   const noMatch = !!needle && !shownSections.length
-  const listRef = useFlip<HTMLDivElement>(JSON.stringify(shownSections))
   const selection = selected.filter((word) => shown.includes(word))
 
   useEffect(() => {
@@ -517,128 +531,208 @@ function DictionaryBoard({ initial }: { initial: DictionarySection[] }) {
             ) : (
               <DndContext
                 sensors={sensors}
-                collisionDetection={pointerWithin}
+                collisionDetection={dictionaryCollision}
                 accessibility={{
                   announcements: {
-                    onDragStart: ({ active }) => `Picked up ${active.id}.`,
-                    onDragOver: ({ over }) => {
-                      const destination = sections.find((section) => section.id === over?.id)
+                    onDragStart: ({ active }) => {
+                      const section = sections.find(
+                        (item) => item.id === active.data.current?.sectionId,
+                      )
+
+                      return active.data.current?.type === 'section'
+                        ? `Picked up section ${section?.name}.`
+                        : `Picked up ${active.data.current?.word}.`
+                    },
+                    onDragOver: ({ active, over }) => {
+                      const destination = sections.find(
+                        (section) => section.id === over?.data.current?.sectionId,
+                      )
+
+                      if (active.data.current?.type === 'section') {
+                        const section = sections.find(
+                          (item) => item.id === active.data.current?.sectionId,
+                        )
+
+                        return destination
+                          ? `Moved ${section?.name} to position ${sections.indexOf(destination) + 1} of ${sections.length}.`
+                          : undefined
+                      }
 
                       return destination ? `Move to ${destination.name}.` : 'Outside any section.'
                     },
                     onDragEnd: ({ active, over }) => {
-                      const destination = sections.find((section) => section.id === over?.id)
+                      const destination = sections.find(
+                        (section) => section.id === over?.data.current?.sectionId,
+                      )
+
+                      if (active.data.current?.type === 'section') {
+                        const section = sections.find(
+                          (item) => item.id === active.data.current?.sectionId,
+                        )
+
+                        return destination
+                          ? `Dropped section ${section?.name} at position ${sections.indexOf(destination) + 1} of ${sections.length}.`
+                          : `Move cancelled for section ${section?.name}.`
+                      }
 
                       return destination
-                        ? `Dropped ${active.id} on ${destination.name}.`
-                        : `Move cancelled for ${active.id}.`
+                        ? `Dropped ${active.data.current?.word} on ${destination.name}.`
+                        : `Move cancelled for ${active.data.current?.word}.`
                     },
-                    onDragCancel: ({ active }) => `Move cancelled for ${active.id}.`,
+                    onDragCancel: ({ active }) => {
+                      const section = sections.find(
+                        (item) => item.id === active.data.current?.sectionId,
+                      )
+
+                      return active.data.current?.type === 'section'
+                        ? `Move cancelled for section ${section?.name}.`
+                        : `Move cancelled for ${active.data.current?.word}.`
+                    },
                   },
                   screenReaderInstructions: {
                     draggable:
-                      'To move a word with the keyboard, open its menu with Shift F10 and choose Move to.',
+                      'To move a word with the keyboard, open its menu with Shift F10 and choose Move to. To reorder a section, open its Actions menu and choose Move up or Move down.',
                   },
                 }}
                 onDragStart={({ active }) => {
-                  const word = String(active.id)
+                  if (active.data.current?.type === 'section') {
+                    setDragging({ type: 'section', sectionId: active.data.current.sectionId })
+                  } else if (active.data.current?.type === 'word') {
+                    const word: string = active.data.current.word
 
-                  setDragging({ word, targets: selection.includes(word) ? selection : [word] })
+                    setDragging({
+                      type: 'word',
+                      word,
+                      targets: selection.includes(word) ? selection : [word],
+                    })
+                  }
                 }}
                 onDragCancel={() => setDragging(null)}
                 onDragEnd={({ over }) => {
-                  if (dragging && over) move(dragging.targets, String(over.id))
+                  if (dragging?.type === 'section' && over?.data.current?.type === 'section') {
+                    const destinationId: string = over.data.current.sectionId
+
+                    if (!needle && destinationId !== dragging.sectionId)
+                      queue.change((latest) =>
+                        moveSection(
+                          latest,
+                          dragging.sectionId,
+                          latest.findIndex((section) => section.id === destinationId),
+                        ),
+                      )
+                  } else if (
+                    dragging?.type === 'word' &&
+                    over?.data.current?.type === 'word-target'
+                  ) {
+                    move(dragging.targets, over.data.current.sectionId)
+                  }
 
                   setDragging(null)
                 }}
               >
-                <div
-                  ref={listRef}
-                  role="listbox"
-                  aria-label="Dictionary words"
-                  aria-multiselectable="true"
-                  className="relative flex flex-col gap-6"
+                <SortableContext
+                  items={shownSections.map((section) => sectionSortableId(section.id))}
+                  strategy={verticalListSortingStrategy}
                 >
-                  {shownSections.map((section) => (
-                    <Collapsible
-                      key={section.id}
-                      open={!isFolded(section.id)}
-                      onOpenChange={(open) => setOpen(section.id, open)}
-                    >
-                      <SectionDropTarget section={section}>
-                        <SectionHeader
-                          section={sections.find((item) => item.id === section.id) ?? section}
-                          onRename={(name) => saveSection(section.id, name)}
-                          onDelete={() => {
-                            const original = queue
-                              .getSnapshot()
-                              .find((item) => item.id === section.id)
+                  <div
+                    role="listbox"
+                    aria-label="Dictionary words"
+                    aria-multiselectable="true"
+                    className="relative flex flex-col gap-6"
+                  >
+                    {shownSections.map((section) => (
+                      <SortableSection
+                        key={section.id}
+                        section={sections.find((item) => item.id === section.id) ?? section}
+                        wordOrder={JSON.stringify(section.words)}
+                        open={!isFolded(section.id)}
+                        onOpenChange={(open) => setOpen(section.id, open)}
+                        disabled={!!needle}
+                        first={sections[0]?.id === section.id}
+                        last={sections.at(-1)?.id === section.id}
+                        onMoveUp={() =>
+                          queue.change((latest) =>
+                            moveSection(
+                              latest,
+                              section.id,
+                              latest.findIndex((item) => item.id === section.id) - 1,
+                            ),
+                          )
+                        }
+                        onMoveDown={() =>
+                          queue.change((latest) =>
+                            moveSection(
+                              latest,
+                              section.id,
+                              latest.findIndex((item) => item.id === section.id) + 1,
+                            ),
+                          )
+                        }
+                        onRename={(name) => saveSection(section.id, name)}
+                        onDelete={() => {
+                          const original = queue
+                            .getSnapshot()
+                            .find((item) => item.id === section.id)
 
-                            if (original) {
-                              if (original.words.length) setDeleting(original)
-                              else deleteSection(original, 'delete-words')
+                          if (original) {
+                            if (original.words.length) setDeleting(original)
+                            else deleteSection(original, 'delete-words')
+                          }
+                        }}
+                      >
+                        {section.words.map((word) => (
+                          <BoardChip
+                            key={word}
+                            word={word}
+                            query={needle}
+                            selected={selection.includes(word)}
+                            targets={
+                              selection.length > 1 && selection.includes(word) ? selection : [word]
                             }
-                          }}
-                        />
-                        <CollapsibleContent>
-                          <div className="flex flex-wrap gap-2">
-                            {section.words.map((word) => (
-                              <BoardChip
-                                key={word}
-                                word={word}
-                                query={needle}
-                                selected={selection.includes(word)}
-                                targets={
-                                  selection.length > 1 && selection.includes(word)
-                                    ? selection
-                                    : [word]
-                                }
-                                destinations={sections.filter((item) => item.id !== section.id)}
-                                onMove={moveFromMenu}
-                                tabIndex={-1}
-                                register={(node) => {
-                                  if (node) {
-                                    nodes.current.set(word, node)
+                            destinations={sections.filter((item) => item.id !== section.id)}
+                            onMove={moveFromMenu}
+                            tabIndex={-1}
+                            register={(node) => {
+                              if (node) {
+                                nodes.current.set(word, node)
 
-                                    node.tabIndex =
-                                      word ===
-                                      (shown.includes(focused.current) ? focused.current : shown[0])
-                                        ? 0
-                                        : -1
-                                  } else nodes.current.delete(word)
-                                }}
-                                onFocus={() => {
-                                  focused.current = word
-                                  for (const [other, node] of nodes.current)
-                                    node.tabIndex = other === word ? 0 : -1
-                                }}
-                                onClick={(event) => {
-                                  focusWord(word)
-                                  if (event.shiftKey) range(word)
-                                  else if (event.metaKey || event.ctrlKey || selection.length)
-                                    toggle(word)
-                                  else anchor.current = word
-                                }}
-                                onKeyDown={(event) => keydown(event, word)}
-                                onCopy={(list) => void copy(list)}
-                                onDelete={remove}
-                                onRemove={() => remove([word])}
-                                onRename={(to, refocus) => rename(word, to, refocus)}
-                              />
-                            ))}
-                            <SectionAddWord
-                              section={section}
-                              words={words}
-                              onAdd={(text) => add(text, section.id)}
-                            />
-                          </div>
-                        </CollapsibleContent>
-                      </SectionDropTarget>
-                    </Collapsible>
-                  ))}
-                </div>
+                                node.tabIndex =
+                                  word ===
+                                  (shown.includes(focused.current) ? focused.current : shown[0])
+                                    ? 0
+                                    : -1
+                              } else nodes.current.delete(word)
+                            }}
+                            onFocus={() => {
+                              focused.current = word
+                              for (const [other, node] of nodes.current)
+                                node.tabIndex = other === word ? 0 : -1
+                            }}
+                            onClick={(event) => {
+                              focusWord(word)
+                              if (event.shiftKey) range(word)
+                              else if (event.metaKey || event.ctrlKey || selection.length)
+                                toggle(word)
+                              else anchor.current = word
+                            }}
+                            onKeyDown={(event) => keydown(event, word)}
+                            onCopy={(list) => void copy(list)}
+                            onDelete={remove}
+                            onRemove={() => remove([word])}
+                            onRename={(to, refocus) => rename(word, to, refocus)}
+                          />
+                        ))}
+                        <SectionAddWord
+                          section={section}
+                          words={words}
+                          onAdd={(text) => add(text, section.id)}
+                        />
+                      </SortableSection>
+                    ))}
+                  </div>
+                </SortableContext>
                 <DragOverlay dropAnimation={null}>
-                  {dragging && (
+                  {dragging?.type === 'word' && (
                     <WordTag variant="overlay">
                       <span className="truncate">{dragging.word}</span>
                       <XIcon className="size-3.5" />
@@ -765,28 +859,6 @@ function DictionaryBoard({ initial }: { initial: DictionarySection[] }) {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </div>
-  )
-}
-
-function SectionDropTarget({
-  section,
-  children,
-}: {
-  section: DictionarySection
-  children: ReactNode
-}) {
-  const { setNodeRef, isOver } = useDroppable({ id: section.id })
-
-  return (
-    <div
-      ref={setNodeRef}
-      role="group"
-      aria-label={section.name}
-      data-drop-target={isOver}
-      className="-m-2 rounded-lg p-2 transition-colors data-[drop-target=true]:bg-accent/60 data-[drop-target=true]:ring-2 data-[drop-target=true]:ring-ring"
-    >
-      {children}
     </div>
   )
 }

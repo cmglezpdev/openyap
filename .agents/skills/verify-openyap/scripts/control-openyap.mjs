@@ -322,6 +322,15 @@ async function daemon(name, options) {
 
       return { provider: options.provider }
     },
+    async restart() {
+      const previousPid = app.process().pid
+
+      await app.close()
+      await startApp()
+      await writeFile(statePath(name), JSON.stringify(state, null, 2))
+
+      return { previousPid, pid: app.process().pid, userData, artifacts }
+    },
     async doctor() {
       const build = await buildInfo()
       const pid = app.process().pid
@@ -1170,6 +1179,40 @@ async function daemon(name, options) {
     },
   }
 
+  async function startApp() {
+    app = await _electron.launch({
+      cwd: repo,
+      env,
+      args: [
+        '.',
+        `--user-data-dir=${userData}`,
+        '--mute-audio',
+        '--use-fake-device-for-media-stream',
+        '--use-fake-ui-for-media-stream',
+      ],
+    })
+
+    if ((await app.evaluate(({ app }) => app.getPath('userData'))) !== userData)
+      throw new Error('App data isolation failed')
+
+    state.appPid = app.process().pid
+
+    await app.evaluate(({ Tray }) => {
+      const set = Tray.prototype.setContextMenu
+
+      Tray.prototype.setContextMenu = function (menu) {
+        Reflect.set(globalThis, 'verifyTrayMenu', menu)
+
+        return set.call(this, menu)
+      }
+    })
+
+    await page('settings')
+    await observe()
+    // Ready means the Settings renderer answered: either onboarding or the Settings heading is on screen.
+    await expect((await page('settings')).locator('main')).toBeVisible()
+  }
+
   async function shutdown(reason) {
     if (stopping) return
 
@@ -1216,37 +1259,7 @@ async function daemon(name, options) {
   try {
     state.builtAt = (await buildInfo()).built
 
-    app = await _electron.launch({
-      cwd: repo,
-      env,
-      args: [
-        '.',
-        `--user-data-dir=${userData}`,
-        '--mute-audio',
-        '--use-fake-device-for-media-stream',
-        '--use-fake-ui-for-media-stream',
-      ],
-    })
-
-    if ((await app.evaluate(({ app }) => app.getPath('userData'))) !== userData)
-      throw new Error('App data isolation failed')
-
-    state.appPid = app.process().pid
-
-    await app.evaluate(({ Tray }) => {
-      const set = Tray.prototype.setContextMenu
-
-      Tray.prototype.setContextMenu = function (menu) {
-        Reflect.set(globalThis, 'verifyTrayMenu', menu)
-
-        return set.call(this, menu)
-      }
-    })
-
-    await page('settings')
-    await observe()
-    // Ready means the Settings renderer answered: either onboarding or the Settings heading is on screen.
-    await expect((await page('settings')).locator('main')).toBeVisible()
+    await startApp()
   } catch (error) {
     await shutdown(`launch failed: ${error}`)
 
@@ -1320,6 +1333,7 @@ const usage = `control-openyap <command> [--instance default] [flags]
   provider [--transcription-error msg] [--cleanup-error msg] [--raw-text t] [--final-text t] [--clear]
            change the running fake provider. --clear removes the errors and keeps the text
   doctor   read-only health report, exit 1 when the instance is not worth driving
+  restart  close and relaunch Electron with the same isolated user data and fake provider.
   stop     write final-state.json, close the app, delete the user-data directory, keep the artifacts.
            forced: true means the daemon died or hung: final-state.json may be missing or incomplete
   help     print this text

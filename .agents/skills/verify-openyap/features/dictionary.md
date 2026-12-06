@@ -1,6 +1,6 @@
 # Dictionary
 
-Dictionary keeps word chips in named sections. Add words through the dashed input at the end of each section. General is permanent. The top field searches across sections, and chevrons fold each section. Every edit saves at once for the cleanup model. Deletion and moves offer Undo. Drag chips onto section headers or word areas, or use Move to in the chip menu.
+Dictionary keeps word chips in named sections. Add words through the dashed input at the end of each section. General is permanent. The top field searches across sections, and chevrons fold each section. Every edit saves at once for the cleanup model. Deletion and word moves offer Undo. Drag section headers to reorder sections, or use Move up and Move down in a section menu. Section order saves at once without Undo. Drag chips onto section headers or word areas, or use Move to in the chip menu.
 
 ## Sub-features
 
@@ -13,6 +13,7 @@ Dictionary keeps word chips in named sections. Add words through the dashed inpu
 - `dictionary-move` moves a chip or its selection to another open or folded section by dragging or through the Move to menu, saves once, and offers Undo.
 - `dictionary-remove` deletes with the Delete key, chip menu, or Remove button. Undo restores the original section and insertion position.
 - `dictionary-sections` creates and renames sections inline, offers deletion with words or moving them to General, and undoes either choice.
+- `dictionary-reorder` reorders open or folded sections, including General, by their headers, saves the order across app restarts, and offers Move up and Move down in custom section menus. Search disables section dragging.
 - `dictionary-first-run` shows the Heard/Pasted illustration and an Add Claude Code button that adds to General. Typing in search on an empty dictionary offers Add to General.
 - `dictionary-notice` explains that no cleanup model is selected and links to Cleanup.
 
@@ -71,8 +72,23 @@ Preconditions: Start a fresh `$C launch --instance dictionary-section-delete`, r
 3. Reopen Delete and click Move words to General. Wait for Work count 0, then run settings. General contains Claude Code, OpenYap, Zod, Cursor, and Vercel in that order. Notes is unchanged. The toast says Deleted Work, moved 3 words to General. Capture dictionary/section-moved-to-general.png. Click Undo in that toast with `--force`, run shell, then settings. Work returns at its original index with its original words, and General returns to its baseline.
 4. Create Solo, add Katana, and delete Solo with Move words to General. The toast says Deleted Solo, moved 1 word to General. Undo and read settings. Delete empty Notes through its menu and confirm no alert dialog appears. Undo and read settings. Stop with `$C stop --instance dictionary-section-delete`.
 
+### Reorder sections
+
+Preconditions: Run `pnpm build`, `$C launch --instance dictionary-reorder`, `$C doctor --instance dictionary-reorder`, and `$C configure-models --instance dictionary-reorder`. Pass `--instance dictionary-reorder` to every command below. Resize with `$C resize --width 800 --height 540`. Open Dictionary and click Add Claude Code. Add `Katana, Shared term` to General. Create Work and Notes through New section. Add `Work term` to Work and `Notes term` to Notes. Use each section's add input and Enter, and wait for that input to clear. After every menu action, wait for `[data-slot=dropdown-menu-content]` count 0.
+
+1. Run `$C settings`. The saved order is General, Work, Notes. Capture `$C screenshot --path dictionary/reorder-before.png`.
+2. Drag with `$C drag-to --group Work --css '[data-section-header]' --to-group General --to-css '[data-section-header]' --over-path dictionary/section-mid-drag.png`. The held screenshot shows Work raised above General. Run settings. The order is Work, General, Notes, and every section keeps its words. Run `$C measure --css '[data-section-header]' --samples 12 --path dictionary/after-drop-geometry.json`. The headers stay at their new positions. Capture dictionary/section-reordered.png and dictionary/section-reordered.aria.txt with screenshot and snapshot.
+3. Run `$C restart`. This closes Electron and launches a new process with the same isolated user data. The reply has a new pid and the same userData path. Run doctor, resize to 800×540 again, open Dictionary, then run settings. Work is still first with Work term. Capture dictionary/reorder-after-restart.png.
+4. Open Actions for Work. `$C wait --role menuitem --name 'Move up' --disabled` passes. Capture dictionary/reorder-menu.png and dictionary/reorder-menu.aria.txt. Press Home, ArrowDown, then Enter to choose Move down. Home focuses the disabled Move up item. Wait for the menu to close. Settings show General, Work, Notes. Open Actions for Work again. Press Home then Enter to choose Move up. After the menu closes, settings show Work, General, Notes. Open Actions for Notes, check Move down is disabled, then Escape and wait for the menu to close. `$C wait --role button --name 'Actions for General' --count 0` passes.
+5. Click Toggle Work and wait for aria-expanded=false. Drag its folded header onto Notes with `$C drag-to --group Work --css '[data-section-header]' --to-group Notes --to-css '[data-section-header]' --over-path dictionary/folded-section-mid-drag.png`. Settings show General, Notes, Work, and Work keeps Work term. Toggle Work still has aria-expanded=false. Capture dictionary/folded-section-reordered.png.
+6. Drag General onto Notes with `$C drag-to --group General --css '[data-section-header]' --to-group Notes --to-css '[data-section-header]'`. Settings show Notes, General, Work. General keeps Claude Code, Katana, and Shared term. Drag folded Work onto Notes with the command from step 5. Settings show Work, Notes, General.
+7. Drag a word with `$C drag-to --role option --name Katana --to-role button --to-name 'Toggle Work' --over-path dictionary/word-after-section-reorder.png`. Settings still show Work, Notes, General. Work contains Work term then Katana, and General contains Claude Code then Shared term. Work stays folded. Click Toggle Work and wait for its add input. Capture dictionary/reordered-word-moved.png and dictionary/reordered-word-moved.aria.txt.
+8. Fill Find a word with `term`. All three sections remain visible. `$C wait --group Work --css '[data-section-header]' --attr-is data-drag-disabled=true` passes. Try the drag from step 2. Settings and section order stay Work, Notes, General. Click Find a word and press Escape. `$C wait --group Work --css '[data-section-header]' --attr-is data-drag-disabled=false` passes. Capture dictionary/reorder-search-cleared.png. Stop with `$C stop --instance dictionary-reorder`.
+
 ## Gotchas
 
+- General has no Actions menu. Drag its header, or move other sections past it through their menus.
+- Word sorting affects chips within each section. Section order comes from the saved dictionary array.
 - Menu items include shortcuts in their accessible names. Use `--loose` for Edit and Delete.
 - Menus restore focus after closing. Wait for their content to unmount before another keyboard action. Let Undo settle with shell.
 - Copy writes to the system clipboard. Check with `$C clipboard --equals` and avoid simultaneous dictation delivery.
