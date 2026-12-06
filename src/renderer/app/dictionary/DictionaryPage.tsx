@@ -7,7 +7,7 @@ import {
   useSensor,
   useSensors,
 } from '@dnd-kit/core'
-import type { CollisionDetection } from '@dnd-kit/core'
+import type { CollisionDetection, Modifier } from '@dnd-kit/core'
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { dictionaryWords, generalSectionId } from '@shared/settings'
 import type { DictionarySection } from '@shared/settings'
@@ -98,6 +98,10 @@ const dictionaryCollision: CollisionDetection = (args) => {
 
   return closestCenter({ ...args, droppableContainers, collisionRect })
 }
+
+// A dragged section moves only up and down, inside the board.
+const sectionsOnVerticalAxis: Modifier = ({ active, transform }) =>
+  active?.data.current?.type === 'section' ? { ...transform, x: 0 } : transform
 
 export function DictionaryPage() {
   const context = useSettings()
@@ -757,6 +761,7 @@ function DictionaryBoard({ initial }: { initial: DictionarySection[] }) {
               <DndContext
                 sensors={sensors}
                 collisionDetection={dictionaryCollision}
+                modifiers={[sectionsOnVerticalAxis]}
                 accessibility={{
                   announcements: {
                     onDragStart: ({ active }) => {
@@ -956,14 +961,15 @@ function DictionaryBoard({ initial }: { initial: DictionarySection[] }) {
                     ))}
                   </div>
                 </SortableContext>
-                <DragOverlay dropAnimation={null}>
-                  {dragging?.type === 'word' && (
+                {/* A mounted overlay stops a dragged section from following the pointer. */}
+                {dragging?.type === 'word' && (
+                  <DragOverlay dropAnimation={null}>
                     <WordTag variant="overlay">
                       <span className="truncate">{dragging.word}</span>
                       <XIcon className="size-3.5" />
                     </WordTag>
-                  )}
-                </DragOverlay>
+                  </DragOverlay>
+                )}
               </DndContext>
             )}
             <div className="mt-6">
