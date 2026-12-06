@@ -342,9 +342,11 @@ for (const layout of ['corner', 'wide'] as const) {
 
       expect(html).toContain('data-hidden="false"')
       expect(html).toContain('aria-label="Pasted dictation summary"')
+
       expect(html).toMatch(
         /notch-left"><div class="notch-content"><span class="notch-done"><svg[^]*<\/svg>Pasted</,
       )
+
       expect(html).toContain('class="notch-summary">12,345 words · $0.0340</span>')
       expect(html).toContain(`--camera:${hasCamera ? 220 : 0}px;--text-room:${wing - 26}px`)
       expect(html).not.toContain('Confirm recording')
