@@ -27,6 +27,7 @@ async function setup() {
 const idleHotkeys = { ...defaultHotkeys, cancel: null }
 
 const modifierOnly = {
+  ...defaultHotkeys,
   pasteLast: null,
   cancel: null,
   toggle: null,

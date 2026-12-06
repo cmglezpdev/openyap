@@ -12,7 +12,7 @@ import {
 import type { HotkeyAction, Hotkeys as HotkeyValues, Shortcut } from '@shared/hotkeys'
 import { Button } from '@/components/ui/button'
 import { FieldError } from '@/components/ui/field'
-import { ItemGroup } from '@/components/ui/item'
+import { ItemDescription, ItemGroup } from '@/components/ui/item'
 import { Alert, AlertDescription, AlertAction } from '@/components/ui/alert'
 import { Collapse } from '@/components/motion'
 import type { Permissions } from '@/onboarding/use-permissions'
@@ -29,32 +29,49 @@ import { useSaved } from './use-saved'
 const shortcutPrompt =
   'Press the shortcut, or Escape to cancel. Release a modifier on its own to use it alone.'
 
-const rows: { action: HotkeyAction; title: string; hint: string; prompt: string }[] = [
-  {
-    action: 'toggle',
+const chordPrompt = 'Press a key with at least one modifier, or Escape to cancel.'
+
+const rows: Record<HotkeyAction, { title: string; hint: string; prompt: string }> = {
+  toggle: {
     title: 'Toggle',
     hint: 'Press once to start recording and again to stop.',
     prompt: shortcutPrompt,
   },
-  {
-    action: 'hold',
+  hold: {
     title: 'Hold',
     hint: 'Record while you hold it. A tap shorter than 200 ms is ignored.',
     prompt: shortcutPrompt,
   },
-  {
-    action: 'pasteLast',
+  pasteLast: {
     title: 'Paste last',
     hint: 'Paste your last dictation again into the focused app.',
-    prompt: 'Press a key with at least one modifier, or Escape to cancel.',
+    prompt: chordPrompt,
   },
-  {
-    action: 'cancel',
+  cancel: {
     title: 'Cancel',
     hint: 'Discard the recording without pasting. Works only while recording.',
     prompt: 'Press a key with optional modifiers. Escape records Escape. Click the X to cancel.',
   },
-]
+  openHistory: {
+    title: 'Open History',
+    hint: 'Bring the OpenYap window forward on History.',
+    prompt: chordPrompt,
+  },
+  openAnalytics: {
+    title: 'Open Analytics',
+    hint: 'Bring the OpenYap window forward on Analytics.',
+    prompt: chordPrompt,
+  },
+  openSettings: {
+    title: 'Open Settings',
+    hint: 'Bring the OpenYap window forward on Settings.',
+    prompt: chordPrompt,
+  },
+}
+
+const hotkeyRows = Object.keys(rows)
+  .filter((action): action is HotkeyAction => Object.hasOwn(rows, action))
+  .map((action) => ({ action, ...rows[action] }))
 
 type LayoutMap = ReadonlyMap<string, string>
 type KeyboardApi = { keyboard?: { getLayoutMap(): Promise<LayoutMap> } }
@@ -227,7 +244,7 @@ export function Hotkeys({
         </Alert>
       )}
       <ItemGroup>
-        {rows.map(({ action, title, hint, prompt }) => {
+        {hotkeyRows.map(({ action, title, hint, prompt }) => {
           const shortcut = hotkeys[action]
           const listening = recording === action
           const text = shortcut ? formatShortcut(shortcut, layout) : 'Not set'
@@ -329,6 +346,10 @@ export function Hotkeys({
           )
         })}
       </ItemGroup>
+      <ItemDescription>
+        Saved chords work in every app and take over those keys elsewhere. Try Control + Option with
+        a letter, such as Control + Option + H.
+      </ItemDescription>
       <Collapse open={!isDefault}>
         <div className="mt-2 -ml-2">
           <Button

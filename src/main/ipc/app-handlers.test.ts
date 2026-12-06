@@ -483,10 +483,17 @@ test('saving hotkeys stores them, rejects a conflict with its message, and suspe
     const option: Shortcut = { kind: 'chord', keyCode: 40, modifiers: ['option'] }
 
     const saved = await handlers.saveHotkeys({
-      hotkeys: { pasteLast: null, toggle: option, hold: null, cancel: null },
+      hotkeys: { ...defaultHotkeys, pasteLast: null, toggle: option, hold: null, cancel: null },
     })
 
-    expect(saved.hotkeys).toEqual({ toggle: option, hold: null, cancel: null, pasteLast: null })
+    expect(saved.hotkeys).toEqual({
+      ...defaultHotkeys,
+      toggle: option,
+      hold: null,
+      cancel: null,
+      pasteLast: null,
+    })
+
     expect(settings.get().hotkeys).toEqual(saved.hotkeys)
 
     expect(
