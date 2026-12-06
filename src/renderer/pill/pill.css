@@ -556,7 +556,6 @@ body,
   display: flex;
   align-items: center;
   gap: 5px;
-  padding-left: 6px;
   font-weight: 600;
   white-space: nowrap;
   color: #c4c4c4;
@@ -580,10 +579,8 @@ body,
   height: 100%;
   display: flex;
   align-items: center;
-  padding: 0 8px;
-}
-.notch-left .working {
-  padding-left: 4px;
+  gap: 6px;
+  padding: 0 8px 0 14px;
 }
 .notch-left .working i {
   animation: bounce 900ms var(--out) infinite alternate;

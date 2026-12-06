@@ -231,25 +231,26 @@ test.each([
   ['transcribing', 'Transcribing'],
   ['cleaning', 'Cleaning up'],
   ['delivering', 'Pasting'],
-] as const)(
-  'notch %s displays its status on the right and working dots on the left',
-  (state, label) => {
-    const html = renderToStaticMarkup(
-      <PillView
-        sessions={[cases[state].session]}
-        notice={null}
-        placement={notchPlacement}
-        {...actions}
-      />,
-    )
+] as const)('notch %s shows its status with working dots on the left wing', (state, label) => {
+  const html = renderToStaticMarkup(
+    <PillView
+      sessions={[cases[state].session]}
+      notice={null}
+      placement={notchPlacement}
+      {...actions}
+    />,
+  )
 
-    expect(html).toContain(`role="status">${label}`)
-    expect(html).toContain('notch-right')
-    expect(html).toMatch(/notch-left".*class="working"/)
-    expect(html).not.toContain('Confirm recording')
-    expect(html).not.toContain('<canvas')
-  },
-)
+  expect(html).toMatch(
+    new RegExp(
+      `notch-left"[^>]*><span class="notch-status" role="status">${label}</span><span class="working"`,
+    ),
+  )
+
+  expect(html).toMatch(/notch-right"[^>]*><\/div>/)
+  expect(html).not.toContain('Confirm recording')
+  expect(html).not.toContain('<canvas')
+})
 
 test.each(['error', 'setup'] as const)(
   'notch %s notice reveals the island and grows below the camera',

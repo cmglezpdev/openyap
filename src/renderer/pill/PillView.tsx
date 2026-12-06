@@ -281,6 +281,9 @@ function NotchIsland({
           )}
           {presentation.kind === 'processing' && (
             <div className="notch-left" style={{ width: left }}>
+              <span className="notch-status" role="status">
+                {presentation.label}
+              </span>
               <Working />
             </div>
           )}
@@ -303,11 +306,6 @@ function NotchIsland({
                   <Check />
                 </button>
               </>
-            )}
-            {presentation.kind === 'processing' && (
-              <span className="notch-status" role="status">
-                {presentation.label}
-              </span>
             )}
           </div>
         </div>
@@ -343,7 +341,15 @@ export function PillView({
   const gesture = useRef<Gesture | null>(null)
   const [hovered, setHovered] = useState(false)
 
+  const [showing, setShowing] = useState(notice !== null)
+
   if (hidden && hovered) setHovered(false)
+
+  // As in main, a pointer resting where the user clicked ✓ does not open a notice that appears under it.
+  if (showing !== (notice !== null)) {
+    setShowing(notice !== null)
+    if (notice !== null) setHovered(false)
+  }
 
   const presentation = presentationOf(sessions)
   const active = sessions.filter((session) => indicators[session.state].kind !== 'idle')

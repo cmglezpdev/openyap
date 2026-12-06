@@ -1,6 +1,9 @@
 import { useEffect, useRef } from 'react'
 import { createTapeBuffer } from './tape-buffer'
 
+const barPitch = 4.5
+const barWidth = 3
+
 export function Tape({ level }: { level(): number }) {
   const canvas = useRef<HTMLCanvasElement>(null)
 
@@ -32,18 +35,14 @@ export function Tape({ level }: { level(): number }) {
       context.clearRect(0, 0, width, height)
       context.fillStyle = '#e6e6e6'
 
-      const levels = tape.read()
-      const step = width / levels.length
+      // A fixed pitch keeps bars the same size in every layout. A narrower tape shows fewer of the latest.
+      const levels = tape.read().slice(-Math.floor(width / barPitch))
+      const start = width - levels.length * barPitch
 
       levels.forEach((sample, index) => {
         const amplitude = 2 + sample * (height - 4)
 
-        context.fillRect(
-          index * step,
-          (height - amplitude) / 2,
-          Math.max(1, step * 0.65),
-          amplitude,
-        )
+        context.fillRect(start + index * barPitch, (height - amplitude) / 2, barWidth, amplitude)
       })
 
       frame = requestAnimationFrame(draw)
