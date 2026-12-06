@@ -160,6 +160,7 @@ async function daemon(name, options) {
   ])
     delete env[key]
   if (!options.realPlatform) env.OPENYAP_PLATFORM = 'clipboard-only'
+
   env.OPENYAP_ACCESSIBILITY = options.accessibility
   env.OPENYAP_MICROPHONE = options.microphone
   if (options.visible) delete env.OPENYAP_BACKGROUND
