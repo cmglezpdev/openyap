@@ -40,6 +40,8 @@ Use `--visible` only when the user asks to watch.
 - Pages stay mounted while hidden. Roles skip hidden pages, but `--label`, `--text` and `--css` do not, so start a CSS target on the main window with `.shell-page:not([hidden])`.
 - In the background the main window never takes focus. Assert `visible` in `$C windows`, not `focused`.
 - A main window page scrolls inside its card, and `screenshot --full-page` does not expand that scroll. Hover a control to bring it into view first.
+- For an app-window rectangle gesture, use `$C box-drag --x 224 --y 186 --dx 286 --dy 132 --over-path dictionary/box-held.png`. Coordinates are CSS pixels in the window. Instead of `--x` and `--y`, pass a target and `--offset-x` and `--offset-y` from its top-left corner. The driver moves in 16 steps, captures `--over-path` while held, then releases in a finally block. Use `--steps` to change the step count, `--hold-ms` to exercise edge scrolling, and `--key-before-up Escape` to cancel while held. Hold modifiers with `keydown` before the command and release them with `keyup` afterward. The reply's `selected` list is the ARIA selection while held, before an optional cancellation key.
+- Before footer screenshots or clicks, hover Find a word and wait for `[data-sonner-toast]` count 0. Hovering a toast pauses its dismissal and can cover footer controls.
 
 ## Proof
 
