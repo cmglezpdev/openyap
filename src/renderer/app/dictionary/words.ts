@@ -201,3 +201,25 @@ export function restoreSection(
     section.words.map((word, at) => ({ sectionId: section.id, word, index: at })),
   )
 }
+
+export function moveSectionToGeneral(sections: readonly DictionarySection[], sectionId: string) {
+  const section = sections.find((item) => item.id === sectionId)
+
+  if (!section || sectionId === generalSectionId) return [...sections]
+
+  return moveWords(sections, section.words, generalSectionId).filter(
+    (item) => item.id !== sectionId,
+  )
+}
+
+export function undoSectionMove(
+  sections: readonly DictionarySection[],
+  section: DictionarySection,
+  index: number,
+) {
+  return undoMove(
+    restoreSection(sections, { ...section, words: [] }, index),
+    section.words.map((word, at) => ({ sectionId: section.id, word, index: at })),
+    generalSectionId,
+  )
+}
