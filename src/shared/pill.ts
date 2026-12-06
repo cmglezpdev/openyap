@@ -21,6 +21,11 @@ export const notchStripHeight = 34
 // A ten-line notice can overshoot its 178-point growth by 29 points during the spring.
 export const notchAnimationMargin = 32
 
+export const notchIslandWidth = (placement: Extract<PillPlacement, { kind: 'notch' }>): number =>
+  placement.camera
+    ? placement.camera.width + 2 * notchLayouts[placement.layout].wing
+    : notchLayouts[placement.layout].strip
+
 export function notchContentHeight(
   placement: Extract<PillPlacement, { kind: 'notch' }>,
   notice: PillNotice | null,
@@ -29,11 +34,7 @@ export function notchContentHeight(
   return (
     (placement.camera?.height ?? notchStripHeight) +
     (notice
-      ? noticeHeight(
-          notice,
-          noticeExpanded(notice, hovered),
-          Math.min(noticeWidth, notchLayouts[placement.layout].strip),
-        )
+      ? noticeHeight(notice, noticeExpanded(notice, hovered), notchIslandWidth(placement))
       : 0)
   )
 }

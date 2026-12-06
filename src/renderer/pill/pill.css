@@ -543,11 +543,34 @@ body,
 }
 .notch-island .pill-notice {
   width: 100%;
+  padding: 0 14px 10px;
   border: 0;
   border-radius: 0;
   background: #000;
+  color: #d6d6d6;
+  font-weight: 400;
   box-shadow: none;
   transform-origin: 50% 0;
+}
+.notch-notice-label {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding-left: 6px;
+  font-weight: 600;
+  white-space: nowrap;
+  color: #c4c4c4;
+}
+.notch-notice-label[data-kind='error'] {
+  color: #ff6b6b;
+}
+.notch-notice-label svg {
+  width: 13px;
+  height: 13px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
 }
 
 .notch-left {

@@ -267,6 +267,9 @@ test.each(['error', 'setup'] as const)(
     expect(html).toContain('Choose a speech to text model first.')
     expect(html).toContain(`role="${kind === 'error' ? 'alert' : 'status'}"`)
     expect(html).toContain(`data-expanded="${kind === 'setup'}"`)
+    expect(html).toContain(`>${kind === 'error' ? 'Failed' : 'Setup'}</span>`)
+    expect(html.match(/aria-label="Error"/g)?.length ?? 0).toBe(kind === 'error' ? 1 : 0)
+    expect(html).toContain('max-width:440px')
     expect(html).not.toContain('idle-dots')
   },
 )
