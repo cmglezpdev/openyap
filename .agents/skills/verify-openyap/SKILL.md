@@ -50,7 +50,7 @@ The driver writes each run to `verify-artifacts/<instance>-<UTC timestamp>/`, wh
 - Drive the path a user takes: clicks, typed text, and key presses. Do not call `window.openyap` or `window.openyapApp` from the page, and do not edit `settings.json` to reach a state.
 - Capture the state under test while it holds, such as a screenshot while recording, and again after. A screenshot of the final screen alone is not proof.
 - Check side effects beside what is visible: `sessions` for the delivered text and target, `requests` for what reached the provider, `files` for recordings, `settings` for what was saved, and `clipboard` before and after a delivery for the same SHA-256.
-- When the plan needs committed evidence, copy the files into `docs/evidence/` under the phase prefix that folder uses. Never commit `verify-artifacts/`.
+- Never commit `verify-artifacts/` or other proof files. Report the proof instead.
 
 ## Restart
 

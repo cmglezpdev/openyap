@@ -1,6 +1,0 @@
-{"at":"2026-12-03T01:40:51.439Z","kind":"available","release":{"version":"0.0.2","notes":[{"title":"Features","items":["Install updates from the dashboard."]},{"title":"Fixes","items":["Flush history before restarting."]}]}}
-{"at":"2026-12-03T01:40:51.445Z","kind":"checking"}
-{"at":"2026-12-03T01:40:51.447Z","kind":"available","release":{"version":"0.0.2","notes":[{"title":"Features","items":["Install updates from the dashboard."]},{"title":"Fixes","items":["Flush history before restarting."]}]}}
-{"at":"2026-12-03T01:40:51.468Z","kind":"downloading","release":{"version":"0.0.2","notes":[{"title":"Features","items":["Install updates from the dashboard."]},{"title":"Fixes","items":["Flush history before restarting."]}]},"received":0,"total":0}
-{"at":"2026-12-03T01:40:51.633Z","kind":"downloading","release":{"version":"0.0.2","notes":[{"title":"Features","items":["Install updates from the dashboard."]},{"title":"Fixes","items":["Flush history before restarting."]}]},"received":117446966,"total":117446966}
-{"at":"2026-12-03T01:40:52.357Z","kind":"installing","release":{"version":"0.0.2","notes":[{"title":"Features","items":["Install updates from the dashboard."]},{"title":"Fixes","items":["Flush history before restarting."]}]}}

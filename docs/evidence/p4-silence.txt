@@ -1,7 +1,0 @@
-{
-  "threshold": 0.0001,
-  "thresholdDbFS": -80,
-  "defaultFakeDeviceTonePeak": 1,
-  "silentCapturePeak": 0,
-  "method": "The default fake microphone is acquired normally, then routed through a zero-gain Web Audio node. MediaRecorder and the AudioWorklet run unchanged. Electron sandbox stays enabled."
-}

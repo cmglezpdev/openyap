@@ -72,7 +72,7 @@ jobs:
             ${{ matrix.focus }}
 
             Review the whole pull request, `git diff BASE...HEAD`, because a newer push cancels a running
-            review and its commits would otherwise go unreviewed. Skip docs/prototypes/ and docs/evidence/.
+            review and its commits would otherwise go unreviewed. Skip docs/prototypes/.
 
             Before concluding, use Read to read every changed source file in full. Use Grep and Glob
             to find and read the callers and callees of every changed function, including unchanged code.

@@ -27,12 +27,12 @@ Each feature file starts with an H1 title and one paragraph on the user-visible 
 
 ## Features
 
-- [Main window shell](./shell.md) covers themes, sidebar pinning, edge and keyboard peek, page headers, and chart hover.
+- [Main window shell](./shell.md) covers themes, sidebar pinning, edge and keyboard peek, page headers, Open at login, and chart hover.
 - [Dictation](./dictation.md) covers record, confirm, transcription, cleanup, delivery, cancel, and overlapping recordings.
 - [Models and API keys](./model-settings.md) covers named keys, the key of a role, the model list, choosing, typing and removing a model.
 - [Hotkeys](./hotkeys.md) covers recording, rejecting, clearing, and persisting the Toggle, Hold, Cancel, Paste last, and optional page shortcuts, and cancelling the recorder with a click outside.
 - [Setup checklist](./onboarding.md) covers the intro, live permissions, required provider setup, a first dictation, and the banner after a revoke.
-- [Pill states and position](./pill.md) covers the disabled pill, setup and error notices, a long error, hiding while idle, and dragging the pill.
+- [Pill states and position](./pill.md) covers the disabled pill, setup and error notices, a long error, hiding while idle, dragging the pill, and the Notch position.
 - [History](./history.md) covers failed dictation retry, redo, copy, expand, live updates, and audio retention.
 - [Dictionary](./dictionary.md) covers words, section creation and deletion, word moves, and persistent section reordering.
 - [Prompt and test](./prompt.md) covers draft retention, save, reset, prompt tests and the test dictation.
@@ -45,4 +45,4 @@ Each feature file starts with an H1 title and one paragraph on the user-visible 
 - [Updates](./updates.md) covers the check, the changelog, install progress, both waits, restart, retries, and reaching the changelog while the sidebar peeks.
 - [Real paste, global hotkeys and media](./live.md) covers paste into TextEdit and Cursor, shortcuts pressed in another app, and Music pausing. It runs outside the isolated instance and takes keyboard focus, so ask the user first.
 
-No recipe drives Settings `General` (Open at login), the `Pill` section's `Position` radios, or `Replace key…` on an API key yet.
+[Main window shell](./shell.md) drives Settings `General` (Open at login), [pill.md](./pill.md) drives the `Position` radios, and [model-settings.md](./model-settings.md) drives `Replace key…`.

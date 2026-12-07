@@ -15,13 +15,13 @@ Dictionary keeps word chips in named sections. Add words through the dashed inpu
 - `dictionary-remove` deletes with the Delete key, chip menu, or Remove button. Undo restores the original section and insertion position.
 - `dictionary-sections` creates and renames sections inline, offers deletion with words or moving them to General, and undoes either choice.
 - `dictionary-reorder` reorders open or folded sections, including General, by their headers, saves the order across app restarts, and offers Move up and Move down in custom section menus. Search disables section dragging.
-- `dictionary-first-run` shows the Heard/Pasted illustration and an Add Claude Code button that adds to General. Typing in search on an empty dictionary offers Add to General.
+- `dictionary-first-run` shows the Heard/Pasted illustration and an Add Claude Code button that adds to General. A search with no match shows `No words match` and offers Add to General.
 - `dictionary-notice` explains that no cleanup model is selected and links to Cleanup.
 
 ## How to get to it (user POV)
 
 - Choose Dictionary in the sidebar.
-- Choose Choose model in the notice to leave for Cleanup.
+- Click Choose model in the notice to leave for Cleanup.
 
 ## Driving it with control-openyap
 
