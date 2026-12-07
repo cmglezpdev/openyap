@@ -1,7 +1,9 @@
 import { createServer } from 'node:http'
 import type { IncomingHttpHeaders } from 'node:http'
-import { isHosted } from '@shared/settings'
 import type { ProviderKind } from '@shared/settings'
+
+// The verify driver loads this file with plain Node, which cannot resolve @shared at runtime.
+const hosted = (kind: ProviderKind) => kind !== 'openai-compatible'
 
 export type ProviderRequest = {
   path: string
@@ -62,7 +64,7 @@ export async function providerServer(
 
     if (
       options.acceptedKey !== undefined &&
-      !(isHosted(kind) && route.endsWith('/models')) &&
+      !(hosted(kind) && route.endsWith('/models')) &&
       request.headers.authorization !== `Bearer ${options.acceptedKey}`
     ) {
       response.statusCode = 401
