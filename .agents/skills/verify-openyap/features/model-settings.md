@@ -47,6 +47,6 @@ Preconditions:
 ## Gotchas
 
 - Speech to text with no key, or with a gateway key, loads the public Vercel AI Gateway list over the network. The key itself is not sent.
-- An OpenRouter key always goes to `https://openrouter.ai/api/v1`, so the fake provider cannot stand in for it. Its list is public and loads over the network: speech models in Speech to text, priced per minute or per token, and chat models in Cleanup. Listing, cleanup and cost with a real key were not driven.
+- An OpenRouter key always goes to `https://openrouter.ai/api/v1`, so the fake provider cannot stand in for it. Its list is public and loads over the network: speech models in Speech to text, priced per minute or per token, and chat models in Cleanup. With a real key (driven 2026-12-06), Speech to text lists 33 models and Cleanup 464, and the Cleanup test bench runs a `:free` model and shows `free`. Audio needs at least $0.50 of OpenRouter balance, even for `:free` speech models, so a free account cannot dictate. Never `fill` a real key without scrubbing it from `actions.jsonl` afterward.
 - A key of another server has no model at first. The saved model stays in use until you choose one of the new server, and the page says so.
 - The fake provider names its second model `Cleanup`, so its radio is `Cleanup, Other, No price listed`.
