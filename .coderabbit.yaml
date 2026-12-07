@@ -51,8 +51,7 @@ reviews:
         could prove it.
 knowledge_base:
   code_guidelines:
-    # AGENTS.md, CLAUDE.md and every SKILL.md are read by default. These map each decision record
-    # to the code it governs.
+    # AGENTS.md, CLAUDE.md and every SKILL.md are read by default. These map a doc to the code it governs.
     filePatterns:
-      - files: 'docs/decisions/s6-telemetry.md'
+      - files: 'docs/telemetry.md'
         applyTo: 'src/main/telemetry/telemetry.ts,src/shared/telemetry.ts,site/scripts/**'
