@@ -65,8 +65,30 @@ PY
 
 ## Gotchas
 
-- `set-update` installs a stand-in updater. This proves the window's controls and messages, not a release feed, download, dictation wait, or actual restart. The check of the real updater is `scripts/verify-updater.mjs`. Its `prepare` mode only wraps the built `out/main/index.js` and runs no check. `accept` installs 0.0.2 from a local feed, and `reject` refuses 0.0.3 signed with another certificate. Both need a packaged 0.0.1 in `<folder>/install/OpenYap.app` and the newer zip and `latest-mac.yml` in `<folder>/feed`. The full command sequence, from `pnpm build` to the closing `pnpm build` that removes the wrapper, is under "Packaged builds" in `docs/evidence/s5-updater-main/README.md`.
+- `set-update` installs a stand-in updater. This proves the window's controls and messages, not a release feed, download, dictation wait, or actual restart. The check of the real updater is `scripts/verify-updater.mjs`. Its `prepare` mode only wraps the built `out/main/index.js` and runs no check. `accept` installs 0.0.2 from a local feed, and `reject` refuses 0.0.3 signed with another certificate. Both need a packaged 0.0.1 in `<folder>/install/OpenYap.app` and the newer zip and `latest-mac.yml` in `<folder>/feed`. The full command sequence is under "Real updater" below.
 - About keeps the accessible name `Check for updates` while checking. `$C wait --section "About OpenYap" --role button --name "Checking for updates" --disabled --instance updates` failed because that name belongs to the sidebar control.
 - Keyboard Escape did not reliably dismiss the changelog on the first press. After reaching Update and restart by Tab, `$C press --key Escape --instance updates` returned focus to OpenYap updates but `$C wait --role dialog --count 0 --instance updates` timed out. The dialog was still visible in `updates/keyboard-escape.png` and its ARIA snapshot. A second Escape closed it. Do not claim first-Escape dismissal is proven.
 - The fixture version is deliberately fixed. Compare the installed-version line with About, not with the fixture's release number. A reload reads the stand-in's installed version `0.1.0`.
 - `$C help --instance updates` exposes no clock or reduced-motion command. Relative-time rollover, the brief up-to-date tooltip, and reduced-motion spinner behavior from the former e2e suite were not driven in this recipe.
+
+## Real updater
+
+This builds 0.0.1, 0.0.2, and a 0.0.3 signed with another certificate in a scratch folder, then runs both checks. Nothing goes into `/Applications`. The closing `pnpm build` removes the wrapper that `prepare` adds.
+
+```sh
+D=/private/tmp/openyap-update-proof
+mkdir -p "$D/feed"
+printf '### Features\n* Install updates from the dashboard.\n### Fixes\n* Flush history before restarting.\n' > "$D/notes.txt"
+pnpm build
+node scripts/verify-updater.mjs "$D" prepare
+pnpm exec electron-builder --mac zip --publish never -c.extraMetadata.version=0.0.1 -c.releaseInfo.releaseNotesFile="$D/notes.txt"
+ditto dist/mac-arm64/OpenYap.app "$D/install/OpenYap.app"
+pnpm exec electron-builder --mac zip --publish never -c.extraMetadata.version=0.0.2 -c.releaseInfo.releaseNotesFile="$D/notes.txt"
+cp dist/OpenYap-0.0.2-arm64.zip dist/latest-mac.yml "$D/feed/"
+node scripts/verify-updater.mjs "$D" accept
+scripts/create-signing-cert.sh "$D/other-signing"
+OPENYAP_SIGNING_DIR="$D/other-signing" pnpm exec electron-builder --mac zip --publish never -c.extraMetadata.version=0.0.3 -c.releaseInfo.releaseNotesFile="$D/notes.txt"
+cp dist/OpenYap-0.0.3-arm64.zip dist/latest-mac.yml "$D/feed/"
+node scripts/verify-updater.mjs "$D" reject
+pnpm build
+```
