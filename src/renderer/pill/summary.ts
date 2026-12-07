@@ -1,4 +1,4 @@
-// Short forms keep the notch summary narrow: cents under a dollar, K and M from a thousand words.
+// Short forms keep the notch summary narrow: cents under a dollar, K and M from ten thousand words.
 
 const cents = new Intl.NumberFormat('en-US', { maximumSignificantDigits: 2 })
 
@@ -19,7 +19,7 @@ export function costText(usd: number): string {
 }
 
 export function wordsText(words: number): string {
-  const count = words < 1000 ? String(words) : thousands.format(words)
+  const count = words < 10_000 ? words.toLocaleString('en-US') : thousands.format(words)
 
   return `${count} ${words === 1 ? 'word' : 'words'}`
 }
