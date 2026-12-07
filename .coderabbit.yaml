@@ -16,10 +16,9 @@ reviews:
   pre_merge_checks:
     docstrings:
       mode: 'off'
-  # Prototypes are throwaway mockups that only need to look right, and evidence is captured output.
+  # Prototypes are throwaway mockups that only need to look right.
   path_filters:
     - '!docs/prototypes/**'
-    - '!docs/evidence/**'
   path_instructions:
     - path: 'src/main/dictation/**'
       instructions: >-
@@ -52,8 +51,7 @@ reviews:
         could prove it.
 knowledge_base:
   code_guidelines:
-    # AGENTS.md, CLAUDE.md and every SKILL.md are read by default. These map each decision record
-    # to the code it governs.
+    # AGENTS.md, CLAUDE.md and every SKILL.md are read by default. These map a doc to the code it governs.
     filePatterns:
-      - files: 'docs/decisions/s6-telemetry.md'
+      - files: 'docs/telemetry.md'
         applyTo: 'src/main/telemetry/telemetry.ts,src/shared/telemetry.ts,site/scripts/**'

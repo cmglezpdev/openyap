@@ -27,12 +27,12 @@ If no commit follows the first review, skip steps 3 and 4. If CodeRabbit answers
 
 ## What CodeRabbit reads
 
-CodeRabbit skips `docs/prototypes/` and `docs/evidence/`. It also skips images and lockfiles by default. It skips the pull requests that `/update-site-stats` opens, which change only `site/src/data/stats.json`.
+CodeRabbit skips `docs/prototypes/`. It also skips images and lockfiles by default. It skips the pull requests that `/update-site-stats` opens, which change only `site/src/data/stats.json`.
 
 It reads `AGENTS.md`, `CLAUDE.md`, and every `SKILL.md` as review rules without any setting. `.coderabbit.yaml` adds two kinds of focus:
 
 - `path_instructions` tell it what matters in a folder. Scripts get checked for wrong results and unsafe shell, not style. `site/scripts/` gets checked so that only sums and counts leave the database. Skill steps get checked for commands and paths that do not exist. `src/main/dictation/` gets held to the dictation promises that `src/main/dictation/model.test.ts` checks. `tests/e2e/` gets held to the list of proofs in `scripts/repo.test.ts`.
-- `knowledge_base.code_guidelines` maps each file in `docs/decisions/` to the code it governs. `scripts/repo.test.ts` fails when a decision record has no entry.
+- `knowledge_base.code_guidelines` maps `docs/telemetry.md` to the telemetry code. `scripts/repo.test.ts` fails when an entry names a missing file.
 
 ## Claude reviews every push
 

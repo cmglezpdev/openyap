@@ -18,7 +18,7 @@ OpenYap is self-signed and is not notarized by Apple. The script uses `curl`, wh
 
 ## Privacy
 
-OpenYap shares anonymous counts of requests, words, audio time, and cost, grouped by provider and model. It never sends your text or target apps through telemetry. OpenYap also sends one daily ping with its version and sharing state, even when sharing is off. The ping and the usage counts share one random install ID, which says nothing about you or your Mac. Turn usage sharing off or see the pending JSON in Settings → About. See the [telemetry decision](docs/decisions/s6-telemetry.md) for the full field list and retention rules.
+OpenYap shares anonymous counts of requests, words, audio time, and cost, grouped by provider and model. It never sends your text or target apps through telemetry. OpenYap also sends one daily ping with its version and sharing state, even when sharing is off. The ping and the usage counts share one random install ID, which says nothing about you or your Mac. Turn usage sharing off or see the pending JSON in Settings → About. See [telemetry](docs/telemetry.md) for the full field list and retention rules.
 
 ## Develop
 

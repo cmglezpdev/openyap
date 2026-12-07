@@ -32,7 +32,7 @@ Preconditions: `pnpm build` has run. The terminal that runs the script has Acces
 - **Shortcuts through the app.** `node scripts/live-hotkey.mjs`. It prints lines (a) to (e): toggle, hold, the recorder taking Option+D, and the cancelled short hold, then `PASS (c)` for the setup notice with no model.
 - **Shortcuts through the helper alone.** `node scripts/live-helper-hotkeys.mjs`. It prints one line per matching rule, each with `TextEdit text ""` or `nothing typed`, then the exit time of the helper after its parent is killed.
 - **Media.** `node scripts/live-media.mjs`. It prints lines (1) to (5) with Music's state and position read through AppleScript, then restores the state and position Music had before.
-- **Proof.** Keep the script's full output. It names what was real and what was replaced. Copy it under `docs/evidence/` only when the plan asks for committed evidence.
+- **Proof.** Keep the script's full output. It names what was real and what was replaced.
 
 ## Gotchas
 

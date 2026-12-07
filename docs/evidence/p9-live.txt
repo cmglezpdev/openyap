@@ -1,7 +1,0 @@
-NOT RUN: two dictations against a real Gateway key.
-OPENYAP_GATEWAY_KEY is absent from this run's inherited environment.
-The checkout and ~/Dev/openyap have no .env file. ~/Dev/openwhispr-proxy/.env declares PORT only.
-docs/evidence/p4-live.txt records an earlier test with OPENYAP_GATEWAY_KEY set but does not obtain a key.
-scripts/live-history.mjs uses the local provider through paste-harness.mjs and does not obtain a Gateway key.
-No key was printed or fabricated. The P9 live checkbox remains unchecked.
-The passing analytics e2e uses the actual Gateway SDK with its HTTP requests routed to the local provider server; it does not prove real Gateway billing metadata.

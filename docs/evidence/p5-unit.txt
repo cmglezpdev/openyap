@@ -1,5 +1,0 @@
- Test Files  19 passed (19)
-      Tests  144 passed (144)
-   Start at  23:37:52
-   Duration  417ms (import 46%, tests 41%, transform 10%, worker 3%)
-
