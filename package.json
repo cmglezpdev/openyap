@@ -1,6 +1,6 @@
 {
   "name": "openyap",
-  "version": "0.7.0",
+  "version": "0.7.1",
   "private": true,
   "description": "An open source macOS dictation app",
   "license": "MIT",

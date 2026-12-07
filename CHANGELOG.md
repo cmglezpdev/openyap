@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.7.1](https://github.com/cmglezpdev/openyap/compare/v0.7.0...v0.7.1) (2026-12-07)
+
+
+### Bug Fixes
+
+* **pill:** show compact numbers and let the summary widen the notch ([#96](https://github.com/cmglezpdev/openyap/issues/96)) ([ff59f33](https://github.com/cmglezpdev/openyap/commit/ff59f33b407c4503bd2e40e50a9576af5abb98fb))
+* **pill:** split the notch summary across both wings ([#95](https://github.com/cmglezpdev/openyap/issues/95)) ([afe475d](https://github.com/cmglezpdev/openyap/commit/afe475d842d36f14a8cf903e187bc9d58b98ff00))
+
 ## [0.7.0](https://github.com/cmglezpdev/openyap/compare/v0.6.0...v0.7.0) (2026-12-06)
 
 
