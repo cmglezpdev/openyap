@@ -344,14 +344,14 @@ for (const layout of ['corner', 'wide'] as const) {
       expect(html).toContain('aria-label="Pasted dictation summary"')
 
       expect(html).toMatch(
-        /notch-left"><div class="notch-content"><span class="notch-done"><svg[^]*<\/svg><span class="notch-text">12,345 words</,
+        /notch-left"><div class="notch-content"><span class="notch-done"><svg[^]*<\/svg><span class="notch-text">12.3K words</,
       )
 
       expect(html).toMatch(
-        /notch-right"><div class="notch-content"><span class="notch-summary">\$0.0340</,
+        /notch-right"><div class="notch-content"><span class="notch-summary">3.4¢</,
       )
 
-      expect(html).toContain(`--camera:${hasCamera ? 220 : 0}px;--text-room:${wing - 26}px`)
+      expect(html).toContain(`--camera:${hasCamera ? 220 : 0}px;--text-room:124px`)
       expect(html).not.toContain('Confirm recording')
       expect(html).not.toContain('<canvas')
     })
@@ -359,8 +359,8 @@ for (const layout of ['corner', 'wide'] as const) {
 }
 
 test.each([
-  [{ words: 1, costUsd: 0 }, '1 word', '$0.00'],
-  [{ words: null, costUsd: 0.0021 }, 'Pasted', '$0.0021'],
+  [{ words: 1, costUsd: 0 }, '1 word', '0¢'],
+  [{ words: null, costUsd: 0.0021 }, 'Pasted', '0.21¢'],
   [{ words: 250, costUsd: null }, '250 words', ''],
   [{ words: null, costUsd: null }, 'Pasted', ''],
 ] satisfies [DoneSummary, string, string][])(
@@ -396,8 +396,8 @@ test('a notch summary leaves notices visible below the row', () => {
     />,
   )
 
-  expect(html).toContain('12,345 words')
-  expect(html).toContain('$0.0340')
+  expect(html).toContain('12.3K words')
+  expect(html).toContain('3.4¢')
   expect(html).toContain('role="alert"')
   expect(html).toContain('Cleanup was unavailable')
 })
@@ -416,7 +416,7 @@ test.each(['recording', 'transcribing'] as const)(
     )
 
     expect(html).not.toContain('Pasted')
-    expect(html).not.toContain('12,345 words')
+    expect(html).not.toContain('12.3K words')
     expect(html).toContain(state === 'recording' ? 'Confirm recording' : 'Transcribing')
   },
 )
@@ -427,6 +427,6 @@ test('the floating pill does not render a done summary', () => {
   )
 
   expect(html).not.toContain('Pasted')
-  expect(html).not.toContain('12,345 words')
+  expect(html).not.toContain('12.3K words')
   expect(html).toContain('Start recording')
 })

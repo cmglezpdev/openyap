@@ -103,25 +103,31 @@ test.each([
   expect(pillPosition(dock, [left, offset], offset)).toEqual({ x: x + 200, y: 205 })
 })
 
-test.each([
-  ['corner', { displayId: 1, left: 610, width: 220, height: 38 }, 492, 456, 70],
-  ['wide', { displayId: 1, left: 610, width: 220, height: 38 }, 452, 536, 70],
-  ['corner', null, 602, 236, 66],
-  ['wide', null, 562, 316, 66],
-] as const)(
-  'notch %s geometry is top flush and reserves room for the corner curves and animation',
-  async (layout, notch, x, width, height) => {
-    const { notchBounds } = await import('./position')
-    const display = { x: -1440, y: -900, width: 1440, height: 900 }
+const camera = { displayId: 1, left: 610, width: 220, height: 38 }
 
-    expect(notchBounds({ layout, display, notch, contentHeight: 0 })).toEqual({
+test.each([
+  ['corner', false, camera, 492, 456, 70],
+  ['wide', false, camera, 452, 536, 70],
+  ['corner', false, null, 602, 236, 66],
+  ['wide', false, null, 562, 316, 66],
+  ['corner', true, camera, 452, 536, 70],
+  ['wide', true, camera, 452, 536, 70],
+  ['corner', true, null, 562, 316, 66],
+] as const)(
+  'notch %s with summary %s is top flush and reserves room for the corner curves and animation',
+  async (layout, summary, notch, x, width, height) => {
+    const { notchBounds, notchWindowWidth } = await import('./position')
+    const display = { x: -1440, y: -900, width: 1440, height: 900 }
+    const wanted = notchWindowWidth(layout, summary, notch)
+
+    expect(notchBounds({ display, notch, width: wanted, contentHeight: 0 })).toEqual({
       x: x - 1440,
       y: -900,
       width,
       height,
     })
 
-    expect(notchBounds({ layout, display, notch, contentHeight: 220 })).toEqual({
+    expect(notchBounds({ display, notch, width: wanted, contentHeight: 220 })).toEqual({
       x: x - 1440,
       y: -900,
       width,
