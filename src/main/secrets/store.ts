@@ -2,7 +2,8 @@ import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { z } from 'zod'
 import { keyBinding, bindingFor, keyMatches } from '@shared/key-binding'
-import type { KeyBinding, KeySource } from '@shared/key-binding'
+import type { KeyBinding } from '@shared/key-binding'
+import type { ProviderSource } from '@shared/providers'
 import type { Settings } from '@shared/settings'
 import { keyRef, keyName, baseUrl } from '@shared/settings'
 import { providerInfo } from '@shared/providers'
@@ -165,7 +166,7 @@ export function createSecretStore({ directory, cipher }: { directory: string; ci
         return ref
       })
     },
-    read(ref: KeyRef, source: KeySource): Promise<string> {
+    read(ref: KeyRef, source: ProviderSource): Promise<string> {
       return serialize(async (current) => {
         const entry = current[ref]
 

@@ -191,7 +191,7 @@ export function createModelsHandlers({
         throw new Error(`${providerInfo[provider].name} does not accept a base URL`)
 
       if (providerInfo[provider].publicCatalog)
-        return withKey(providers, { provider, baseUrl }, '').listModels()
+        return providers[provider]({ apiKey: '', baseUrl }).listModels()
 
       if (!keyRef) throw new Error('Choose an API key to list models')
 

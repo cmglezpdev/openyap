@@ -11,14 +11,22 @@ export function withKey(
   { provider, baseUrl }: ProviderSource,
   apiKey: string,
 ): Provider {
-  const client = providers[provider]({ apiKey, baseUrl })
+  const redact = (error: unknown) => new Error(redactProviderError(error, apiKey))
 
   async function redacted<T>(operation: () => Promise<T>): Promise<T> {
     try {
       return await operation()
     } catch (error) {
-      throw new Error(redactProviderError(error, apiKey))
+      throw redact(error)
     }
+  }
+
+  let client: Provider
+
+  try {
+    client = providers[provider]({ apiKey, baseUrl })
+  } catch (error) {
+    throw redact(error)
   }
 
   return {

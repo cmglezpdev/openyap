@@ -12,9 +12,8 @@ export const keyBinding = z
   )
 
 export type KeyBinding = z.infer<typeof keyBinding>
-export type KeySource = ProviderSource
 
-export function bindingFor({ provider, baseUrl }: KeySource): KeyBinding {
+export function bindingFor({ provider, baseUrl }: ProviderSource): KeyBinding {
   const info = providerInfo[provider]
 
   return info.url === 'custom'
@@ -22,7 +21,7 @@ export function bindingFor({ provider, baseUrl }: KeySource): KeyBinding {
     : { provider }
 }
 
-export function keyMatches(binding: KeyBinding | null, source: KeySource): boolean {
+export function keyMatches(binding: KeyBinding | null, source: ProviderSource): boolean {
   const expected = bindingFor(source)
 
   return (
