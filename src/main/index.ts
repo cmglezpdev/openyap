@@ -41,7 +41,7 @@ void app.whenReady().then(async () => {
 
   app.once('will-quit', platform.dispose)
 
-  const { db: database, warning: historyWarning } = openDatabase(userData)
+  const { db: database, warning: historyWarning } = openDatabase(config)
   const history = createHistory(database)
   const usage = createUsage(database)
 

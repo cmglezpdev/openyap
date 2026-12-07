@@ -31,7 +31,7 @@ pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-`pnpm dev` keeps this checkout's settings and API keys in `.openyap-dev/`, so worktrees running side by side never overwrite each other's settings or the installed app's. The first run copies `settings.json` and `secrets.json` from the installed app. History and recordings stay shared with the installed app. Delete `.openyap-dev/` to copy them again. Removing the worktree removes it too.
+`pnpm dev` keeps this checkout's settings, API keys and history database in `.openyap-dev/`, so worktrees running side by side never overwrite each other's data or the installed app's. The first run copies `settings.json`, `secrets.json` and `openyap.db` from the installed app. Recordings stay shared with the installed app. Delete `.openyap-dev/` to copy them again. Removing the worktree removes it too.
 
 Run the checks. The e2e suite and the perf scripts launch the built app, so run `pnpm build` before them:
 
