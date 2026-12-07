@@ -1,5 +1,54 @@
 import { z } from 'zod'
 
+type ProviderInfo = {
+  name: string
+  /** `custom` takes a base URL from the user, and its keys are bound to that origin. */
+  url: 'fixed' | 'custom'
+  /** The URL a provider uses when the settings hold none. */
+  baseUrl: string
+  /** A public catalog lists models without a key. */
+  publicCatalog: boolean
+  /** Whether the catalog gives each model's role and prices. */
+  details: boolean
+}
+
+/** Everything OpenYap needs to know about a provider outside its adapter. */
+export const providerInfo = {
+  'openai-compatible': {
+    name: 'OpenAI-compatible',
+    url: 'custom',
+    baseUrl: 'https://api.openai.com/v1',
+    publicCatalog: false,
+    details: false,
+  },
+  gateway: {
+    name: 'Vercel AI Gateway',
+    url: 'fixed',
+    baseUrl: 'https://ai-gateway.vercel.sh/v1',
+    publicCatalog: true,
+    details: true,
+  },
+  openrouter: {
+    name: 'OpenRouter',
+    url: 'fixed',
+    baseUrl: 'https://openrouter.ai/api/v1',
+    publicCatalog: true,
+    details: true,
+  },
+} as const satisfies Record<string, ProviderInfo>
+
+export type ProviderKind = keyof typeof providerInfo
+
+export const providerKind = z.enum(Object.keys(providerInfo) as [ProviderKind, ...ProviderKind[]])
+
+export type ProviderSource = { provider: ProviderKind; baseUrl: string | null }
+
+export const urlMessage = 'This provider does not take a base URL'
+
+/** A provider with a fixed URL takes none from the settings. */
+export const urlFits = ({ provider, baseUrl }: ProviderSource): boolean =>
+  providerInfo[provider].url === 'custom' || baseUrl === null
+
 export const modelInfo = z
   .object({
     id: z.string().min(1),

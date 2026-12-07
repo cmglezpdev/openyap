@@ -2,6 +2,7 @@ import type { SettingsView } from '@shared/app-ipc'
 import { keyMatches } from '@shared/key-binding'
 import type { KeySource } from '@shared/key-binding'
 import type { ModelRole } from '@shared/settings'
+import { providerInfo } from '@shared/providers'
 import { providerOf } from '@/lib/logos'
 import { modelRoles } from './roles'
 
@@ -10,11 +11,7 @@ export type Models = SettingsView['models']
 
 /** Null when nothing proves which provider the key belongs to. */
 export function sourceOf(key: Key): KeySource | null {
-  if (!key.binding) return null
-
-  return key.binding.provider === 'openai-compatible'
-    ? { provider: 'openai-compatible', baseUrl: key.baseUrl }
-    : { provider: key.binding.provider, baseUrl: null }
+  return key.binding && { provider: key.binding.provider, baseUrl: key.baseUrl }
 }
 
 export const readable = (key: Key): boolean => key.lastFour !== null && key.binding !== null
@@ -44,7 +41,7 @@ export function replacementsFor(key: Key, keys: readonly Key[], models: Models):
 }
 
 // Keys from before the URL was required have none for OpenAI.
-const baseOf = ({ baseUrl }: KeySource) => baseUrl ?? 'https://api.openai.com/v1'
+const baseOf = ({ provider, baseUrl }: KeySource) => baseUrl ?? providerInfo[provider].baseUrl
 
 export const sameServer = (left: KeySource, right: KeySource): boolean =>
   left.provider === right.provider && baseOf(left) === baseOf(right)

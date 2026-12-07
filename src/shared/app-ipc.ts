@@ -16,15 +16,12 @@ import {
   keySecret,
   modelConfig,
   modelRole,
-  providerKind,
-  isHosted,
   pillDock,
   notchLayout,
   settingsSchema,
 } from './settings'
-import type { ProviderKind } from './settings'
 import { maxAudioBytes } from './ipc'
-import { modelInfo } from './providers'
+import { modelInfo, providerKind, urlFits, urlMessage } from './providers'
 import { updateStateSchema } from './update'
 import { telemetryBatch } from './telemetry'
 
@@ -133,11 +130,6 @@ export type AppEventPayload<K extends AppEvent> = z.infer<(typeof appEvents)[K]>
 export const microphoneAccess = z.enum(['not-determined', 'granted', 'denied', 'restricted'])
 export type MicrophoneAccess = z.infer<typeof microphoneAccess>
 
-const fixedUrl = (value: { provider: ProviderKind; baseUrl: string | null }) =>
-  !isHosted(value.provider) || value.baseUrl === null
-
-const fixedUrlMessage = 'Only an OpenAI-compatible provider takes a base URL'
-
 export const requests = {
   openLink: { input: z.object({ link: aboutLink }).strict(), output: z.undefined() },
   getUpdate: {
@@ -156,7 +148,7 @@ export const requests = {
     input: z
       .object({ name: keyName, key: keySecret, provider: providerKind, baseUrl })
       .strict()
-      .refine(fixedUrl, fixedUrlMessage),
+      .refine(urlFits, urlMessage),
     output: keyView,
   },
   /** Fails when the provider refuses the key or cannot be reached. Nothing is stored. */
@@ -164,7 +156,7 @@ export const requests = {
     input: z
       .object({ key: keySecret, provider: providerKind, baseUrl })
       .strict()
-      .refine(fixedUrl, fixedUrlMessage),
+      .refine(urlFits, urlMessage),
     output: z.undefined(),
   },
   renameKey: { input: z.object({ ref: keyRef, name: keyName }).strict(), output: settingsView },
@@ -341,7 +333,7 @@ export const requests = {
     input: z
       .object({ provider: providerKind, baseUrl, keyRef: keyRef.nullable() })
       .strict()
-      .refine(fixedUrl, fixedUrlMessage),
+      .refine(urlFits, urlMessage),
     output: z.array(modelInfo),
   },
 }

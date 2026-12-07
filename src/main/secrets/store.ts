@@ -4,7 +4,8 @@ import { z } from 'zod'
 import { keyBinding, bindingFor, keyMatches } from '@shared/key-binding'
 import type { KeyBinding, KeySource } from '@shared/key-binding'
 import type { Settings } from '@shared/settings'
-import { keyRef, keyName, baseUrl, providerNames } from '@shared/settings'
+import { keyRef, keyName, baseUrl } from '@shared/settings'
+import { providerInfo } from '@shared/providers'
 import type { RequestOutput } from '@shared/app-ipc'
 import type { KeyRef } from '@shared/settings'
 import { atomicWrite } from '@main/storage/atomic-write'
@@ -42,9 +43,7 @@ function refuse(binding: KeyBinding | null): never {
   const owner =
     binding === null
       ? 'an unknown provider'
-      : binding.provider === 'openai-compatible'
-        ? binding.origin
-        : providerNames[binding.provider]
+      : (binding.origin ?? providerInfo[binding.provider].name)
 
   throw new Error(`This key was added for ${owner}. Add it again for this provider.`)
 }
@@ -93,12 +92,12 @@ export function createSecretStore({ directory, cipher }: { directory: string; ci
   const defaultName = (binding: KeyBinding | null): string =>
     binding === null
       ? 'Stored key'
-      : binding.provider === 'openai-compatible'
+      : binding.origin
         ? new URL(binding.origin).host
-        : providerNames[binding.provider]
+        : providerInfo[binding.provider].name
 
   const defaultBase = (binding: KeyBinding | null): string | null =>
-    binding?.provider === 'openai-compatible' && binding.origin !== 'https://api.openai.com'
+    binding?.origin && binding.origin !== new URL(providerInfo[binding.provider].baseUrl).origin
       ? `${binding.origin}/v1`
       : null
 

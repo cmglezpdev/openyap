@@ -4,6 +4,7 @@ import type { ExternalToast } from 'sonner'
 import type { SettingsView } from '@shared/app-ipc'
 import type { KeyRef, ModelConfig, ModelRole } from '@shared/settings'
 import { Logo } from '@/components/logo'
+import { providerOrder } from '@/lib/providers'
 import { useSettings } from '@/settings/settings-context'
 import { unlisted } from './catalog'
 import type { CatalogModel } from './catalog'
@@ -45,9 +46,7 @@ function configFor(key: Key, model: string): ModelConfig | null {
 
   if (!source) return null
 
-  return source.provider === 'openai-compatible'
-    ? { provider: 'openai-compatible', baseUrl: source.baseUrl, keyRef: key.ref, model }
-    : { provider: source.provider, baseUrl: null, keyRef: key.ref, model }
+  return { ...source, keyRef: key.ref, model }
 }
 
 let lastMessage: string | number | undefined
@@ -90,7 +89,7 @@ export function useRole(role: ModelRole, settings: SettingsView) {
     const from = key && key !== pendingKey && config ? config : key && sourceOf(key)
 
     return {
-      provider: from?.provider ?? config?.provider ?? 'gateway',
+      provider: from?.provider ?? config?.provider ?? providerOrder[0],
       baseUrl: from ? from.baseUrl : (config?.baseUrl ?? null),
       key,
     }

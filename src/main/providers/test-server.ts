@@ -1,6 +1,6 @@
 import { createServer } from 'node:http'
 import type { IncomingHttpHeaders } from 'node:http'
-import type { ProviderKind } from '@shared/settings'
+import type { ProviderKind } from '@shared/providers'
 
 // The verify driver loads this file with plain Node, which cannot resolve @shared at runtime.
 const hosted = (kind: ProviderKind) => kind !== 'openai-compatible'

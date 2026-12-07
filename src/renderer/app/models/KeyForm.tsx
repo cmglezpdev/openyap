@@ -1,15 +1,9 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import type { ReactNode, RefObject } from 'react'
 import { ShieldCheck } from 'lucide-react'
-import {
-  baseUrl,
-  isHosted,
-  keyName,
-  keySecret,
-  providerKind,
-  providerNames,
-} from '@shared/settings'
-import type { ProviderKind } from '@shared/settings'
+import { baseUrl, keyName, keySecret } from '@shared/settings'
+import { providerInfo, providerKind } from '@shared/providers'
+import type { ProviderKind } from '@shared/providers'
 import { Logo } from '@/components/logo'
 import { Collapse } from '@/components/motion'
 import { Button } from '@/components/ui/button'
@@ -17,19 +11,13 @@ import { Field, FieldError, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { logoId } from '@/lib/logos'
+import { offeredProviders, providerOrder } from '@/lib/providers'
 import { useSettings } from '@/settings/settings-context'
 import { keyProblem, nameTaken, rejected } from './keys'
 import type { Key } from './keys'
 
 type Values = { name: string; url: string; secret: string }
 type Problems = Partial<Record<keyof Values, string>>
-
-// In the order the form offers them, with an example name for each.
-const namePlaceholders: Record<ProviderKind, string> = {
-  gateway: 'Personal gateway',
-  openrouter: 'Personal OpenRouter',
-  'openai-compatible': 'Groq',
-}
 
 const firstIssue = (result: { success: boolean; error?: { issues: { message: string }[] } }) =>
   result.error?.issues[0]?.message ?? ''
@@ -39,11 +27,12 @@ function problemsOf(values: Values, provider: ProviderKind, keys: readonly Key[]
     firstIssue(keyName.safeParse(values.name)) ||
     (nameTaken(values.name, keys) ? 'Another key has this name' : '')
 
-  const url = isHosted(provider)
-    ? ''
-    : values.url.trim()
-      ? firstIssue(baseUrl.safeParse(values.url))
-      : 'Enter a full URL, like https://api.openai.com/v1'
+  const url =
+    providerInfo[provider].url === 'fixed'
+      ? ''
+      : values.url.trim()
+        ? firstIssue(baseUrl.safeParse(values.url))
+        : 'Enter a full URL, like https://api.openai.com/v1'
 
   const secret = firstIssue(keySecret.safeParse(values.secret))
 
@@ -62,7 +51,7 @@ export function KeyForm({
 }) {
   const id = useId()
   const { settings, addKey } = useSettings()
-  const [provider, setProvider] = useState<ProviderKind>('gateway')
+  const [provider, setProvider] = useState<ProviderKind>(providerOrder[0])
   const [values, setValues] = useState<Values>({ name: '', url: '', secret: '' })
   const [problems, setProblems] = useState<Problems>({})
   const [phase, setPhase] = useState<'idle' | 'checking' | 'unverified' | 'storing'>('idle')
@@ -110,7 +99,8 @@ export function KeyForm({
     setProblems({})
 
     const mine = ++attempt.current
-    const source = { provider, baseUrl: isHosted(provider) ? null : values.url }
+    const custom = providerInfo[provider].url === 'custom'
+    const source = { provider, baseUrl: custom ? values.url : null }
 
     if (check) {
       setPhase('checking')
@@ -122,10 +112,8 @@ export function KeyForm({
       if (problem) {
         setPhase(rejected(problem) ? 'idle' : 'unverified')
 
-        // An OpenAI-compatible server that does not answer is most often a wrong URL.
-        return fail(
-          isHosted(provider) || rejected(problem) ? { secret: problem } : { url: problem },
-        )
+        // A server at a custom URL that does not answer is most often a wrong URL.
+        return fail(custom && !rejected(problem) ? { url: problem } : { secret: problem })
       }
     }
 
@@ -205,21 +193,21 @@ export function KeyForm({
             setProblems({})
           }}
         >
-          {(Object.keys(namePlaceholders) as ProviderKind[]).map((kind) => (
+          {providerOrder.map((kind) => (
             <ToggleGroupItem key={kind} value={kind}>
               <Logo id={logoId(kind)} className="size-3.5" />
-              {providerNames[kind]}
+              {providerInfo[kind].name}
             </ToggleGroupItem>
           ))}
         </ToggleGroup>
       </Field>
       <div className={wide ? 'mt-3.5 grid grid-cols-2 gap-2' : 'mt-3.5 grid gap-3.5'}>
-        {field('name', 'Name', namePlaceholders[provider], {
+        {field('name', 'Name', offeredProviders[provider].keyName, {
           autoFocus: true,
         })}
         {field('secret', 'API key', 'Paste the key', { type: 'password' })}
       </div>
-      <Collapse open={!isHosted(provider)} className="-mx-1 px-1 pt-3.5 pb-1">
+      <Collapse open={providerInfo[provider].url === 'custom'} className="-mx-1 px-1 pt-3.5 pb-1">
         {field('url', 'Base URL', 'https://api.groq.com/openai/v1')}
       </Collapse>
       <div className="mt-3.5 flex items-center justify-end gap-2">

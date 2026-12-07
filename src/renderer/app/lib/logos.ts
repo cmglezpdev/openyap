@@ -1,5 +1,5 @@
-import { providerNames } from '@shared/settings'
-import type { ProviderKind } from '@shared/settings'
+import { providerInfo } from '@shared/providers'
+import type { ProviderSource } from '@shared/providers'
 import { logoPaths } from './logo-paths'
 
 const names: Record<string, string> = {
@@ -93,11 +93,12 @@ export function labOf(modelId: string, lab?: string | null): Lab {
 }
 
 /** The service that a key belongs to, as its mark and a short name. */
-export function providerOf(source: { provider: ProviderKind; baseUrl: string | null }): Lab {
-  if (source.provider !== 'openai-compatible')
-    return { id: logoId(source.provider), name: providerNames[source.provider] }
+export function providerOf({ provider, baseUrl }: ProviderSource): Lab {
+  const info = providerInfo[provider]
 
-  const host = URL.parse(source.baseUrl ?? 'https://api.openai.com/v1')?.host ?? ''
+  if (info.url === 'fixed') return { id: logoId(provider), name: info.name }
+
+  const host = URL.parse(baseUrl ?? info.baseUrl)?.host ?? ''
 
   const id = host.endsWith('openai.com')
     ? 'openai'

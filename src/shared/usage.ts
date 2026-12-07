@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { sessionId } from './session'
-import { providerKind } from './settings'
+import { providerKind } from './providers'
 
 const measurement = z.number().nonnegative().nullable()
 

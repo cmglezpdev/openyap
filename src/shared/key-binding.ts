@@ -1,33 +1,31 @@
 import { z } from 'zod'
-import { hostedProvider, isHosted } from './settings'
-import type { ModelConfig } from './settings'
+import { providerInfo, providerKind } from './providers'
+import type { ProviderSource } from './providers'
 
-export const keyBinding = z.discriminatedUnion('provider', [
-  z.object({ provider: hostedProvider }).strict(),
-  z.object({ provider: z.literal('openai-compatible'), origin: z.url() }).strict(),
-])
+/** A key for a provider with a custom URL works only at the origin it was added for. */
+export const keyBinding = z
+  .object({ provider: providerKind, origin: z.url().optional() })
+  .strict()
+  .refine(
+    ({ provider, origin }) => (providerInfo[provider].url === 'custom') === (origin !== undefined),
+    'A key names an origin only for a provider with a custom URL',
+  )
 
 export type KeyBinding = z.infer<typeof keyBinding>
-export type KeySource = Pick<ModelConfig, 'provider' | 'baseUrl'>
+export type KeySource = ProviderSource
 
-export function bindingFor(source: KeySource): KeyBinding {
-  return isHosted(source.provider)
-    ? { provider: source.provider }
-    : {
-        provider: 'openai-compatible',
-        origin: new URL(source.baseUrl ?? 'https://api.openai.com').origin,
-      }
+export function bindingFor({ provider, baseUrl }: KeySource): KeyBinding {
+  const info = providerInfo[provider]
+
+  return info.url === 'custom'
+    ? { provider, origin: new URL(baseUrl ?? info.baseUrl).origin }
+    : { provider }
 }
 
 export function keyMatches(binding: KeyBinding | null, source: KeySource): boolean {
   const expected = bindingFor(source)
 
   return (
-    binding !== null &&
-    binding.provider === expected.provider &&
-    (isHosted(binding.provider) ||
-      (binding.provider === 'openai-compatible' &&
-        expected.provider === 'openai-compatible' &&
-        binding.origin === expected.origin))
+    binding !== null && binding.provider === expected.provider && binding.origin === expected.origin
   )
 }

@@ -1,4 +1,5 @@
-import { dictionaryWords, isHosted, providerNames } from '@shared/settings'
+import { dictionaryWords } from '@shared/settings'
+import { providerInfo, urlFits } from '@shared/providers'
 import { bindingFor, keyMatches } from '@shared/key-binding'
 import type { KeyRef, Settings } from '@shared/settings'
 import type { Providers } from '@main/providers'
@@ -137,8 +138,8 @@ export function createModelsHandlers({
     saveModelConfig({ role, config }) {
       return mutate(async () => {
         if (config) {
-          if (isHosted(config.provider) && config.baseUrl !== null)
-            throw new Error(`${providerNames[config.provider]} does not accept a base URL`)
+          if (!urlFits(config))
+            throw new Error(`${providerInfo[config.provider].name} does not accept a base URL`)
 
           await secrets.read(config.keyRef, config)
         }
@@ -196,13 +197,11 @@ export function createModelsHandlers({
       return { text }
     },
     async listModels({ provider, baseUrl, keyRef }) {
-      if (isHosted(provider)) {
-        if (baseUrl !== null)
-          throw new Error(`${providerNames[provider]} does not accept a base URL`)
+      if (!urlFits({ provider, baseUrl }))
+        throw new Error(`${providerInfo[provider].name} does not accept a base URL`)
 
-        // A hosted catalog is public, so it lists models without a key.
-        return providers[provider]({ apiKey: '', baseUrl: null }).listModels()
-      }
+      if (providerInfo[provider].publicCatalog)
+        return providers[provider]({ apiKey: '', baseUrl }).listModels()
 
       if (!keyRef) throw new Error('Choose an API key to list models')
 
