@@ -359,10 +359,15 @@ async function daemon(name, options) {
         () => false,
       )
 
-      const configured = windows.includes(titles.pill)
-        ? (await (await page('pill')).locator('.capsule').getAttribute('data-configured')) ===
-          'true'
+      // The Notch position renders no capsule, so the pill cannot report it there.
+      const capsule = windows.includes(titles.pill)
+        ? (await page('pill')).locator('.capsule')
         : null
+
+      const configured =
+        capsule && (await capsule.count()) > 0
+          ? (await capsule.getAttribute('data-configured')) === 'true'
+          : null
 
       const checks = {
         appProcessAlive: alive(pid),

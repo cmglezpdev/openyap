@@ -28,7 +28,7 @@ Preconditions: build, then `$C launch --accessibility denied --microphone not-de
 - **Models.** Continue stays disabled until a speech model is saved. Click the radio `whisper-1, OpenAI, No price listed`; wait for Models Done. Optionally choose Cleanup, optional and the radio `Cleanup, Other, No price listed`. Click Continue. The wizard must still be present after each save.
 - **Dictation.** Click Start / stop dictation, run `$C wait-audio`, and capture the main window and recording pill. Click Start / stop dictation again and run `$C sessions --wait-state delivered`. Read `$C requests`, `$C settings`, and `$C files`. The textarea stays empty in clipboard-only mode. Capture it, then click Skip for now and wait for the History heading.
 - **Revoke.** Run `$C set-accessibility --value denied` and wait for the text `OpenYap cannot paste without Accessibility permission` with `--loose`. The History page remains. Grant again and wait for the warning to disappear.
-- **Window lifecycle.** The first recording primes the tray capture. Run `$C close-window`, `$C windows`, `$C tray --id open`, and `$C windows`. The same main window hides and reopens.
+- **Window lifecycle.** The first recording primes the tray capture. Run `$C close-window`, `$C windows`, `$C tray --id history`, and `$C windows`. The same main window hides, then reopens on History.
 - **Sizes and proof.** Use `$C resize --width 780 --height 540` and `$C resize --width 1200 --height 860` while driving setup. Capture each step and an ARIA snapshot. Keep actions.jsonl and final-state.json, then stop the instance.
 
 ## Gotchas

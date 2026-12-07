@@ -115,12 +115,12 @@ try {
 
       const { profile } = await client.send('Profiler.stop')
 
-      await writeFile('docs/evidence/p9-analytics.cpuprofile', JSON.stringify(profile))
+      const profilePath = join(tmpdir(), 'openyap-analytics.cpuprofile')
+
+      await writeFile(profilePath, JSON.stringify(profile))
       await client.detach()
 
-      console.log(
-        'Separate unreported filter render CPU profile saved to docs/evidence/p9-analytics.cpuprofile.',
-      )
+      console.log(`Separate unreported filter render CPU profile saved to ${profilePath}.`)
     }
   }
 

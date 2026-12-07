@@ -72,11 +72,7 @@ function repoPath(raw: string, source: string, link: boolean): string | null {
         : null
 
   if (!target) return null
-  if (
-    /^docs\/(?:evidence|prototypes)(?:\/|$)/.test(target) ||
-    /\/docs\/(?:evidence|prototypes)(?:\/|$)/.test(target)
-  )
-    return null
+  if (/(?:^|\/)docs\/prototypes(?:\/|$)/.test(target)) return null
 
   const relative = resolve(dirname(source), path)
 
@@ -122,19 +118,12 @@ test('repository paths in instructions point to existing files', () => {
   )
 })
 
-test('CodeRabbit lists each decision record and only existing files', () => {
+test('CodeRabbit code guidelines list only existing files', () => {
   const guidelines = read('.coderabbit.yaml').split(/^  code_guidelines:\s*$/m)[1] ?? ''
 
   const listed = [...guidelines.matchAll(/^\s*- files:\s*['"]?([^'"\n]+)['"]?\s*$/gm)].map(
     (match) => match[1]!,
   )
-
-  const decisions = globSync('docs/decisions/*.md')
-
-  expect(
-    decisions.filter((file) => !listed.includes(file)),
-    'Add each decision to knowledge_base.code_guidelines.filePatterns in .coderabbit.yaml.',
-  ).toEqual([])
 
   expect(
     listed.filter((file) => !existsSync(file)),

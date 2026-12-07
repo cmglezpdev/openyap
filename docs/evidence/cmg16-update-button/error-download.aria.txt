@@ -1,4 +1,0 @@
-- dialog "Couldn’t download the update":
-  - heading "Couldn’t download the update" [level=2]
-  - paragraph: The connection to github.com was lost.
-  - button "Try again"

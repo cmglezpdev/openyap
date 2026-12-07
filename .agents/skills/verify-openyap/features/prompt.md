@@ -25,7 +25,7 @@ Preconditions: Build, `$C launch --raw-text "dictated into the box" --final-text
 - **Keep draft.** Run `$C click --role link --name History`, then `$C click --role link --name Cleanup`. `$C wait --label "Cleanup prompt" --value-is "  Use short sentences.  "` passes.
 - **Save.** Run `$C click --role button --name Save` and `$C wait --role status --name "Prompt state" --text-is Saved`. `$C wait --label "Cleanup prompt" --value-is "Use short sentences."` passes and `$C settings` shows `cleanupPrompt` as `Use short sentences.`, both trimmed.
 - **Compare runs.** `$C wait --role region --name Result --has-text "The prompt changed after this run"` passes, because the saved prompt lost its spaces. Run `$C click --role button --name "Run again"`. `$C wait --css '[aria-label="Last runs"] [role=radio]' --count 2` passes.
-- **Dictate.** Run `$C click --role button --name Dictate`, `$C wait --text "0:01"`, and `$C click --role button --name Stop --loose`. `$C wait --label "Text to clean" --value-is "dictated into the box"` passes.
+- **Dictate.** Run `$C click --role button --name Dictate`, `$C wait --role button --name Stop --loose --has-text "0:01"`, and `$C click --role button --name Stop --loose`. `$C wait --label "Text to clean" --value-is "dictated into the box"` passes.
 - **Reset.** Run `$C click --role button --name "Reset to default"`. Unsaved appears and `$C settings` still shows the saved prompt. Click `Save`; `cleanupPrompt` is the default again.
 - **Proof.** Capture `$C screenshot --path prompt/draft.png` and `$C snapshot --path prompt/draft.aria.txt` before Save and a second pair after Dictate.
 

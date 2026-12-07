@@ -1,8 +1,6 @@
-# S6. Anonymous usage counts
+# Anonymous usage counts
 
-Date: 2026-12-03. Status: decided.
-
-## Decision
+## Summary
 
 Send anonymous usage totals to PostHog so the owner can see whether other people use OpenYap and publish totals such as hours of audio processed. Sharing is on by default. Settings → About has a switch and a preview of the exact pending JSON batch. Onboarding discloses the counts.
 
