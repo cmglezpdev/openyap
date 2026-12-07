@@ -187,7 +187,14 @@ export function connectCapture(
       // A notice that appears under a resting pointer draws collapsed, so the window is sized that way too.
       if (hidden || (notice && !shown.notice)) hovered = false
 
-      shown = { sessions, notice, summary: summary !== null, hidden }
+      // As in the pill, a summary shows only while no session records or processes.
+      shown = {
+        sessions,
+        notice,
+        summary: summary !== null && presentationOf(sessions).kind === 'idle',
+        hidden,
+      }
+
       fitPill()
       sendPill(pill, 'hidden', hidden)
       sendPill(pill, 'sessions', sessions)
