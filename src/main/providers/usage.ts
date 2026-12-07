@@ -1,24 +1,15 @@
 import { z } from 'zod'
 
-const priced = z.object({ cost: z.union([z.number(), z.string()]) })
-const costMetadata = z.union([z.object({ gateway: priced }), z.object({ openrouter: priced })])
+/** A cost in USD that a provider reports as a number or a numeric string. Null when it is not one. */
+export const reportedCost = z
+  .object({ cost: z.union([z.number(), z.string()]) })
+  .transform(({ cost }) => {
+    if (typeof cost === 'string' && !cost.trim()) return null
 
-function usd(value: number | string): number | null {
-  if (typeof value === 'string' && !value.trim()) return null
+    const amount = Number(cost)
 
-  const amount = Number(value)
-
-  return Number.isFinite(amount) && amount >= 0 ? amount : null
-}
-
-/** The cost that the gateway or OpenRouter reports in provider metadata. */
-export function readCost(metadata: unknown): number | null {
-  const parsed = costMetadata.safeParse(metadata)
-
-  if (!parsed.success) return null
-
-  return usd('gateway' in parsed.data ? parsed.data.gateway.cost : parsed.data.openrouter.cost)
-}
+    return Number.isFinite(amount) && amount >= 0 ? amount : null
+  })
 
 const tokens = z.object({
   input_tokens: z.number().int().nonnegative().optional(),
@@ -28,11 +19,11 @@ const tokens = z.object({
 /** The tokens and the cost in the usage of a transcription response. OpenRouter reports its cost there. */
 export function readTranscriptionUsage(usage: unknown) {
   const parsed = tokens.safeParse(usage)
-  const cost = priced.safeParse(usage)
+  const cost = reportedCost.safeParse(usage)
 
   return {
     inputTokens: parsed.success ? (parsed.data.input_tokens ?? null) : null,
     outputTokens: parsed.success ? (parsed.data.output_tokens ?? null) : null,
-    costUsd: cost.success ? usd(cost.data.cost) : null,
+    costUsd: cost.success ? cost.data : null,
   }
 }

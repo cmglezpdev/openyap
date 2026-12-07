@@ -3,7 +3,6 @@ import { providerInfo, urlFits } from '@shared/providers'
 import { bindingFor, keyMatches } from '@shared/key-binding'
 import type { KeyRef, Settings } from '@shared/settings'
 import type { Providers } from '@main/providers'
-import { clean, transcribe } from '@main/providers/operations'
 import { withProviderKey } from '@main/providers/errors'
 import type { SecretStore } from '@main/secrets/store'
 import type { SettingsStore } from '@main/storage/settings'
@@ -164,7 +163,7 @@ export function createModelsHandlers({
         outputTokens,
         costUsd,
       } = await withProviderKey(apiKey, () =>
-        clean(providers[config.provider]({ apiKey, baseUrl: config.baseUrl }), config.model, {
+        providers[config.provider]({ apiKey, baseUrl: config.baseUrl }).clean(config.model, {
           rawText: text,
           prompt,
           dictionary: dictionaryWords(dictionary),
@@ -187,8 +186,7 @@ export function createModelsHandlers({
       const apiKey = await secrets.read(config.keyRef, config)
 
       const { text } = await withProviderKey(apiKey, () =>
-        transcribe(
-          providers[config.provider]({ apiKey, baseUrl: config.baseUrl }),
+        providers[config.provider]({ apiKey, baseUrl: config.baseUrl }).transcribe(
           config.model,
           audio,
         ),

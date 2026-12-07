@@ -1,6 +1,6 @@
 import { expect, test, vi } from 'vitest'
 import { providers } from './index'
-import { buildCleanupMessages, clean, transcribe } from './operations'
+import { buildCleanupMessages } from './sdk-provider'
 import { redactProviderError, withProviderKey } from './errors'
 import { providerServer } from './test-server'
 
@@ -20,10 +20,10 @@ test.each(['gateway', 'openai-compatible'] as const)(
         kind === 'gateway' ? ['transcription', 'cleanup', 'unknown'] : ['unknown', 'unknown'],
       )
 
-      expect((await transcribe(client, 'whisper-1', audio)).text).toBe('hello open yap')
+      expect((await client.transcribe('whisper-1', audio)).text).toBe('hello open yap')
 
       expect(
-        await clean(client, 'cleanup-model', {
+        await client.clean('cleanup-model', {
           rawText: 'hello open yap',
           prompt: 'Clean punctuation.',
           dictionary: ['OpenYap'],
@@ -69,8 +69,8 @@ test.each(['gateway', 'openrouter', 'openai-compatible'] as const)(
       const client = providers[kind]({ apiKey: key, baseUrl: server.url })
 
       for (const operation of [
-        () => transcribe(client, 'whisper-1', audio),
-        () => clean(client, 'model', { rawText: 'hello', prompt: 'Clean', dictionary: [] }),
+        () => client.transcribe('whisper-1', audio),
+        () => client.clean('model', { rawText: 'hello', prompt: 'Clean', dictionary: [] }),
       ]) {
         const error = await withProviderKey<unknown>(key, operation).catch(
           (error: unknown) => error,
@@ -464,10 +464,10 @@ test('OpenRouter transcribes and cleans through its OpenAI-compatible endpoints 
   try {
     const client = providers.openrouter({ apiKey: 'openrouter-key-1234', baseUrl: server.url })
 
-    expect((await transcribe(client, 'openai/whisper-1', audio)).text).toBe('hello open yap')
+    expect((await client.transcribe('openai/whisper-1', audio)).text).toBe('hello open yap')
 
     expect(
-      await clean(client, 'openai/gpt-4o-mini', { rawText: 'hi', prompt: 'Clean', dictionary: [] }),
+      await client.clean('openai/gpt-4o-mini', { rawText: 'hi', prompt: 'Clean', dictionary: [] }),
     ).toMatchObject({ text: 'Hello OpenYap.' })
 
     expect(server.requests.map(({ method, path }) => [method, path])).toEqual([
