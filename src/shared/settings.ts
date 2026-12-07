@@ -17,11 +17,12 @@ export const notchLayout = z.enum(['corner', 'wide'])
 export type NotchLayout = z.infer<typeof notchLayout>
 
 /** Providers with a fixed URL and a public catalog that lists roles and prices. */
-export const hostedProvider = z.enum(['gateway'])
+export const hostedProvider = z.enum(['gateway', 'openrouter'])
 export const providerKind = z.enum(['openai-compatible', ...hostedProvider.options])
 
 export const providerNames: Record<ProviderKind, string> = {
   gateway: 'Vercel AI Gateway',
+  openrouter: 'OpenRouter',
   'openai-compatible': 'OpenAI-compatible',
 }
 

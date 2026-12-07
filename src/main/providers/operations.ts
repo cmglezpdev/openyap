@@ -3,7 +3,7 @@ import type { ModelMessage } from 'ai'
 import type { ProviderClient } from './index'
 import type { UsageRecord } from '@shared/usage'
 import { recordingSeconds } from './recording-seconds'
-import { readCost, readTranscriptionTokens } from './usage'
+import { readCost, readTranscriptionUsage } from './usage'
 
 export type OperationResult = Pick<
   UsageRecord,
@@ -39,9 +39,10 @@ export async function transcribe(
   model: string,
   audio: Uint8Array,
 ): Promise<OperationResult> {
-  let tokens: Pick<OperationResult, 'inputTokens' | 'outputTokens'> = {
+  let usage: ReturnType<typeof readTranscriptionUsage> = {
     inputTokens: null,
     outputTokens: null,
+    costUsd: null,
   }
 
   const result = await sdkTranscribe({
@@ -53,7 +54,7 @@ export async function transcribe(
       integrations: {
         onEnd(event) {
           if ('operationId' in event && event.operationId === 'ai.transcribe' && 'usage' in event)
-            tokens = readTranscriptionTokens(event.usage)
+            usage = readTranscriptionUsage(event.usage)
         },
       },
     },
@@ -65,8 +66,9 @@ export async function transcribe(
       result.durationInSeconds && result.durationInSeconds > 0
         ? result.durationInSeconds
         : recordingSeconds(audio),
-    ...tokens,
-    costUsd: readCost(result.providerMetadata),
+    inputTokens: usage.inputTokens,
+    outputTokens: usage.outputTokens,
+    costUsd: readCost(result.providerMetadata) ?? usage.costUsd,
   }
 }
 

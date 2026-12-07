@@ -50,51 +50,97 @@ function price(value: unknown, multiplier: number): number | null {
   return Number.isFinite(amount) && amount >= 0 ? Number(amount.toPrecision(12)) : null
 }
 
-function parseModels(value: unknown, gateway: boolean): ModelInfo[] {
+/** The entries of a listing that parse, without the ones that do not. */
+function entries<T>(value: unknown, schema: z.ZodType<T>): T[] {
   return listing.parse(value).data.flatMap((entry) => {
-    const parsed = rawModel.safeParse(entry)
+    const parsed = schema.safeParse(entry)
 
-    if (!parsed.success) return []
+    return parsed.success ? [parsed.data] : []
+  })
+}
 
-    const model = parsed.data
+function isoDate(seconds: number | null | undefined): string | null {
+  const date = seconds == null ? null : new Date(seconds * 1000)
 
+  return date && Number.isFinite(date.getTime()) ? date.toISOString() : null
+}
+
+function parseModels(value: unknown, gateway: boolean): ModelInfo[] {
+  return entries(value, rawModel).map((model) => {
     const perMinute = gateway
       ? price(model.pricing.transcription_duration_cost_per_second, 60)
       : null
 
     const input = gateway ? price(model.pricing.input, 1e6) : null
-    const released = model.released == null ? null : new Date(model.released * 1000)
 
-    return [
-      {
-        id: model.id,
-        name: model.name ?? null,
-        lab: gateway ? (model.owned_by ?? null) : null,
-        description: gateway ? (model.description ?? null) : null,
-        contextTokens: gateway ? (model.context_window ?? null) : null,
-        releasedAt:
-          gateway && released && Number.isFinite(released.getTime())
-            ? released.toISOString()
-            : null,
-        realtime:
-          gateway &&
-          model.type === 'transcription' &&
-          model.tags.includes('websocket-transcription'),
-        price: {
-          inputPerMillion:
-            model.type === 'transcription' && perMinute !== null && input === 0 ? null : input,
-          outputPerMillion: gateway ? price(model.pricing.output, 1e6) : null,
-          perMinute,
-        },
-        role:
-          gateway && model.type === 'transcription'
-            ? 'transcription'
-            : gateway && model.type === 'language'
-              ? 'cleanup'
-              : 'unknown',
-      } satisfies ModelInfo,
-    ]
+    return {
+      id: model.id,
+      name: model.name ?? null,
+      lab: gateway ? (model.owned_by ?? null) : null,
+      description: gateway ? (model.description ?? null) : null,
+      contextTokens: gateway ? (model.context_window ?? null) : null,
+      releasedAt: gateway ? isoDate(model.released) : null,
+      realtime:
+        gateway && model.type === 'transcription' && model.tags.includes('websocket-transcription'),
+      price: {
+        inputPerMillion:
+          model.type === 'transcription' && perMinute !== null && input === 0 ? null : input,
+        outputPerMillion: gateway ? price(model.pricing.output, 1e6) : null,
+        perMinute,
+      },
+      role:
+        gateway && model.type === 'transcription'
+          ? 'transcription'
+          : gateway && model.type === 'language'
+            ? 'cleanup'
+            : 'unknown',
+    } satisfies ModelInfo
   })
+}
+
+const openRouterModel = z.object({
+  id: z.string().trim().min(1),
+  name: optionalString,
+  description: optionalString,
+  created: z.number().nonnegative().max(253402300799).nullish().catch(null),
+  context_length: z.number().positive().nullish().catch(null),
+  pricing: z
+    .object({ prompt: z.unknown(), completion: z.unknown() })
+    .catch({ prompt: null, completion: null }),
+})
+
+/**
+ * OpenRouter prices in USD per token. A speech model with no completion price
+ * bills its prompt price per second of audio.
+ */
+function parseOpenRouter(value: unknown, role: 'transcription' | 'cleanup'): ModelInfo[] {
+  return entries(value, openRouterModel).map((model) => {
+    const perSecond = role === 'transcription' && price(model.pricing.completion, 1) === 0
+
+    return {
+      id: model.id,
+      name: model.name ?? null,
+      lab: model.id.includes('/') ? model.id.slice(0, model.id.indexOf('/')) : null,
+      description: model.description ?? null,
+      contextTokens: model.context_length ?? null,
+      releasedAt: isoDate(model.created),
+      realtime: false,
+      price: {
+        inputPerMillion: perSecond ? null : price(model.pricing.prompt, 1e6),
+        outputPerMillion: perSecond ? null : price(model.pricing.completion, 1e6),
+        perMinute: perSecond ? price(model.pricing.prompt, 60) : null,
+      },
+      role,
+    } satisfies ModelInfo
+  })
+}
+
+const openRouterUsage = z.object({ usage: z.object({ cost: z.number() }) })
+
+const openRouterCost = (body: unknown) => {
+  const parsed = openRouterUsage.safeParse(body)
+
+  return parsed.success ? { openrouter: { cost: parsed.data.usage.cost } } : undefined
 }
 
 class KeyRefused extends Error {
@@ -189,6 +235,53 @@ export const providers: Providers = {
       async checkKey() {
         await withTimeout('Key check', async (fetchModels) => {
           const response = await fetchModels(`${v1}/credits`, {
+            headers: { Authorization: `Bearer ${apiKey}` },
+          })
+
+          await response.body?.cancel()
+        })
+      },
+    }
+  },
+  openrouter: ({ apiKey, baseUrl }) => {
+    // Settings never hold a URL for OpenRouter. Tests pass one.
+    const baseURL = baseUrl ? baseUrl.replace(/\/+$/, '') : 'https://openrouter.ai/api/v1'
+
+    const chat = createOpenAICompatible({
+      name: 'openrouter',
+      apiKey,
+      baseURL,
+      // The chat response reports the cost of the request in usage.cost.
+      metadataExtractor: {
+        extractMetadata: async ({ parsedBody }) => openRouterCost(parsedBody),
+        // OpenYap never streams a cleanup.
+        createStreamExtractor: () => ({ processChunk() {}, buildMetadata: () => undefined }),
+      },
+    })
+
+    // OpenRouter answers OpenAI's transcription request and reports cost in its usage.
+    const audio = createOpenAI({ apiKey, baseURL })
+
+    return {
+      transcriptionModel: (id) => audio.transcription(id),
+      languageModel: (id) => chat.languageModel(id),
+      // Both lists are public. The plain one holds only chat models.
+      async listModels() {
+        return withTimeout('Model listing', async (fetchModels) => {
+          const [speech, chats] = await Promise.all([
+            fetchModels(`${baseURL}/models?output_modalities=transcription`),
+            fetchModels(`${baseURL}/models`),
+          ])
+
+          return [
+            ...parseOpenRouter(await speech.json(), 'transcription'),
+            ...parseOpenRouter(await chats.json(), 'cleanup'),
+          ]
+        })
+      },
+      async checkKey() {
+        await withTimeout('Key check', async (fetchModels) => {
+          const response = await fetchModels(`${baseURL}/key`, {
             headers: { Authorization: `Bearer ${apiKey}` },
           })
 

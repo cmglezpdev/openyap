@@ -16,6 +16,8 @@ test.each([
   { gateway: { cost: 'NaN' } },
   { gateway: { cost: Infinity } },
   { gateway: { cost: true } },
+  { openrouter: { cost: -1 } },
+  { other: { cost: 1 } },
 ])('unknown or invalid cost stays null: %j', (metadata) => {
   expect(readCost(metadata)).toBeNull()
 })
@@ -24,6 +26,7 @@ test.each([0, '0', 0.0123, '0.0123'])(
   'parses a reported cost, including a real zero: %j',
   (cost) => {
     expect(readCost({ gateway: { cost } })).toBe(Number(cost))
+    expect(readCost({ openrouter: { cost } })).toBe(Number(cost))
   },
 )
 
@@ -163,6 +166,46 @@ test('SDK metadata supplies cost for both operations; duration prefers the provi
 
     expect(
       (await transcribe(client, 'whisper', new Uint8Array([0x1a, 0x45, 0xdf, 0xa3]))).audioSeconds,
+    ).toBeNull()
+  } finally {
+    await server.close()
+  }
+})
+
+test('OpenRouter records the cost it reports for a transcription and a cleanup', async () => {
+  const options: Parameters<typeof providerServer>[1] = {
+    transcriptionCost: 0.0005,
+    cleanupCost: 0.00002,
+  }
+
+  const server = await providerServer('openrouter', options)
+
+  try {
+    const client = providers.openrouter({ apiKey: 'fixture-1234', baseUrl: server.url })
+
+    expect(await transcribe(client, 'openai/whisper-1', webm())).toMatchObject({
+      costUsd: 0.0005,
+      inputTokens: 12,
+      outputTokens: 3,
+    })
+
+    expect(
+      await clean(client, 'openai/gpt-4o-mini', { rawText: 'hi', prompt: 'Clean', dictionary: [] }),
+    ).toMatchObject({ costUsd: 0.00002, inputTokens: 10, outputTokens: 3 })
+
+    options.transcriptionCost = null
+    options.cleanupCost = null
+
+    expect((await transcribe(client, 'openai/whisper-1', webm())).costUsd).toBeNull()
+
+    expect(
+      (
+        await clean(client, 'openai/gpt-4o-mini', {
+          rawText: 'hi',
+          prompt: 'Clean',
+          dictionary: [],
+        })
+      ).costUsd,
     ).toBeNull()
   } finally {
     await server.close()
