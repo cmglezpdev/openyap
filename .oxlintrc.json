@@ -4,7 +4,6 @@
   "jsPlugins": ["@stylistic/eslint-plugin"],
   "ignorePatterns": [
     "docs/prototypes/**",
-    "docs/evidence/**",
     ".claude/**",
     "node_modules/**",
     "out/**",

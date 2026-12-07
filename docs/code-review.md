@@ -27,7 +27,7 @@ If no commit follows the first review, skip steps 3 and 4. If CodeRabbit answers
 
 ## What CodeRabbit reads
 
-CodeRabbit skips `docs/prototypes/` and `docs/evidence/`. It also skips images and lockfiles by default. It skips the pull requests that `/update-site-stats` opens, which change only `site/src/data/stats.json`.
+CodeRabbit skips `docs/prototypes/`. It also skips images and lockfiles by default. It skips the pull requests that `/update-site-stats` opens, which change only `site/src/data/stats.json`.
 
 It reads `AGENTS.md`, `CLAUDE.md`, and every `SKILL.md` as review rules without any setting. `.coderabbit.yaml` adds two kinds of focus:
 

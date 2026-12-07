@@ -16,10 +16,9 @@ reviews:
   pre_merge_checks:
     docstrings:
       mode: 'off'
-  # Prototypes are throwaway mockups that only need to look right, and evidence is captured output.
+  # Prototypes are throwaway mockups that only need to look right.
   path_filters:
     - '!docs/prototypes/**'
-    - '!docs/evidence/**'
   path_instructions:
     - path: 'src/main/dictation/**'
       instructions: >-

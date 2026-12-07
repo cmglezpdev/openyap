@@ -72,11 +72,7 @@ function repoPath(raw: string, source: string, link: boolean): string | null {
         : null
 
   if (!target) return null
-  if (
-    /^docs\/(?:evidence|prototypes)(?:\/|$)/.test(target) ||
-    /\/docs\/(?:evidence|prototypes)(?:\/|$)/.test(target)
-  )
-    return null
+  if (/(?:^|\/)docs\/prototypes(?:\/|$)/.test(target)) return null
 
   const relative = resolve(dirname(source), path)
 

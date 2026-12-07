@@ -1,2 +1,0 @@
-$ <repo>/node_modules/.bin/tsc --noEmit
-exit 0
