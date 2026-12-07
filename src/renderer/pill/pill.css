@@ -674,13 +674,20 @@ body,
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-/* At most the layout's wing, then an ellipsis. */
+/* At most the layout's wing, then an ellipsis. The check and its gap take 17px of the left wing. */
+.notch-text,
 .notch-summary {
   display: block;
-  max-width: var(--text-room);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.notch-text {
+  max-width: calc(var(--text-room) - 17px);
+  font-variant-numeric: tabular-nums;
+}
+.notch-summary {
+  max-width: var(--text-room);
   color: #c4c4c4;
   font-variant-numeric: tabular-nums;
 }
