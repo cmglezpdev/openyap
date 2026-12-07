@@ -344,10 +344,13 @@ for (const layout of ['corner', 'wide'] as const) {
       expect(html).toContain('aria-label="Pasted dictation summary"')
 
       expect(html).toMatch(
-        /notch-left"><div class="notch-content"><span class="notch-done"><svg[^]*<\/svg>Pasted</,
+        /notch-left"><div class="notch-content"><span class="notch-done"><svg[^]*<\/svg><span class="notch-text">12,345 words</,
       )
 
-      expect(html).toContain('class="notch-summary">12,345 words · $0.0340</span>')
+      expect(html).toMatch(
+        /notch-right"><div class="notch-content"><span class="notch-summary">\$0.0340</,
+      )
+
       expect(html).toContain(`--camera:${hasCamera ? 220 : 0}px;--text-room:${wing - 26}px`)
       expect(html).not.toContain('Confirm recording')
       expect(html).not.toContain('<canvas')
@@ -356,28 +359,31 @@ for (const layout of ['corner', 'wide'] as const) {
 }
 
 test.each([
-  [{ words: 1, costUsd: 0 }, '1 word · $0.00'],
-  [{ words: null, costUsd: 0.0021 }, '$0.0021'],
-  [{ words: 250, costUsd: null }, '250 words'],
-  [{ words: null, costUsd: null }, ''],
-] satisfies [DoneSummary, string][])('notch summary %j omits unknown parts', (summary, right) => {
-  const html = renderToStaticMarkup(
-    <PillView
-      sessions={[]}
-      notice={null}
-      summary={summary}
-      placement={notchPlacement}
-      {...actions}
-    />,
-  )
+  [{ words: 1, costUsd: 0 }, '1 word', '$0.00'],
+  [{ words: null, costUsd: 0.0021 }, 'Pasted', '$0.0021'],
+  [{ words: 250, costUsd: null }, '250 words', ''],
+  [{ words: null, costUsd: null }, 'Pasted', ''],
+] satisfies [DoneSummary, string, string][])(
+  'notch summary %j omits unknown parts',
+  (summary, left, right) => {
+    const html = renderToStaticMarkup(
+      <PillView
+        sessions={[]}
+        notice={null}
+        summary={summary}
+        placement={notchPlacement}
+        {...actions}
+      />,
+    )
 
-  expect(html).toContain('data-hidden="false"')
-  expect(html).toContain('Pasted</span>')
-  if (right) expect(html).toContain(`class="notch-summary">${right}</span>`)
-  else expect(html).not.toContain('notch-summary')
+    expect(html).toContain('data-hidden="false"')
+    expect(html).toContain(`class="notch-text">${left}</span>`)
+    if (right) expect(html).toContain(`class="notch-summary">${right}</span>`)
+    else expect(html).not.toContain('notch-summary')
 
-  expect(html).not.toContain('null')
-})
+    expect(html).not.toContain('null')
+  },
+)
 
 test('a notch summary leaves notices visible below the row', () => {
   const html = renderToStaticMarkup(
@@ -390,7 +396,8 @@ test('a notch summary leaves notices visible below the row', () => {
     />,
   )
 
-  expect(html).toContain('12,345 words · $0.0340')
+  expect(html).toContain('12,345 words')
+  expect(html).toContain('$0.0340')
   expect(html).toContain('role="alert"')
   expect(html).toContain('Cleanup was unavailable')
 })

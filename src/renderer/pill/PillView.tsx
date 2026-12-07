@@ -292,16 +292,14 @@ function NotchIsland({
   const shown = invisible ? last.notice : notice
   const shownDone = invisible ? last.done : done
 
-  const details = shownDone
-    ? [
-        shownDone.words === null
-          ? null
-          : `${shownDone.words.toLocaleString('en-US')} ${shownDone.words === 1 ? 'word' : 'words'}`,
-        shownDone.costUsd === null ? null : money(shownDone.costUsd),
-      ]
-        .filter((part) => part !== null)
-        .join(' · ')
-    : ''
+  // Corner leaves each wing about 84 points of text, so the words go left of the camera and the cost
+  // right of it. Together they need 115 points or more.
+  const words =
+    shownDone?.words == null
+      ? null
+      : `${shownDone.words.toLocaleString('en-US')} ${shownDone.words === 1 ? 'word' : 'words'}`
+
+  const cost = shownDone?.costUsd == null ? null : money(shownDone.costUsd)
 
   useLayoutEffect(() => {
     const left = leftContent.current
@@ -381,7 +379,7 @@ function NotchIsland({
                 {shownDone && (
                   <span className="notch-done">
                     <Check />
-                    Pasted
+                    <span className="notch-text">{words ?? 'Pasted'}</span>
                   </span>
                 )}
                 {presentation.kind === 'idle' && shown && !shownDone && (
@@ -405,7 +403,7 @@ function NotchIsland({
                     </button>
                   </>
                 )}
-                {details && <span className="notch-summary">{details}</span>}
+                {cost && <span className="notch-summary">{cost}</span>}
                 {recorded !== null && (
                   <span className="notch-elapsed" aria-label="Recording duration">
                     {durationText(recorded)}
