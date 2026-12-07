@@ -13,3 +13,4 @@ verify-artifacts/
 site/.astro/
 site/dist/
 .openyap-dev/
+.claude/settings.json
