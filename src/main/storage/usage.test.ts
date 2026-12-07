@@ -162,3 +162,32 @@ test('forSession reads only that session including cleanup and unknown measureme
     rmSync(directory, { recursive: true, force: true })
   }
 })
+
+test('a row from a provider this version does not know still lists and reads back by session', () => {
+  const directory = mkdtempSync(join(tmpdir(), 'openyap-usage-unknown-provider-'))
+  const { db } = openDatabase(directory)
+
+  try {
+    const usage = createUsage(db)
+
+    usage.record(row)
+
+    db.prepare(
+      `INSERT INTO usage (session_id, kind, created_at, provider, model, text, words)
+      VALUES (?, 'cleanup', '2026-10-01T12:00:01Z', 'openrouter', 'openai/gpt-5-mini', 'Test words.', 2)`,
+    ).run(session)
+
+    expect(usage.list().map(({ provider, model }) => ({ provider, model }))).toEqual([
+      { provider: 'openrouter', model: 'openai/gpt-5-mini' },
+      { provider: 'gateway', model: 'openai/whisper-1' },
+    ])
+
+    expect(usage.forSession(session).map(({ provider }) => provider)).toEqual([
+      'gateway',
+      'openrouter',
+    ])
+  } finally {
+    db.close()
+    rmSync(directory, { recursive: true, force: true })
+  }
+})

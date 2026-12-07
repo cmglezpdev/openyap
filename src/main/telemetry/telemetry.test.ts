@@ -539,3 +539,23 @@ test('the ping schema rejects any extra event or property fields', async () => {
     ).toBe(false)
   }
 })
+
+test('usage from a provider this version does not know is sent and moves the cursor past it', async () => {
+  const { telemetry, send } = setup()
+
+  usage.record(row)
+
+  db.prepare(
+    `INSERT INTO usage (kind, created_at, provider, model, text, audio_seconds, words)
+    VALUES ('transcription', '2026-12-01T12:00:00Z', 'openrouter', 'whisper-1', '', 5, 3)`,
+  ).run()
+
+  expect(usageEvents(await telemetry.preview()).map((event) => event.properties.provider)).toEqual([
+    'openai-compatible',
+    'openrouter',
+  ])
+
+  await telemetry.flush()
+  expect(send).toHaveBeenCalledOnce()
+  expect(settings.get().telemetry.sentUsageId).toBe(2)
+})
