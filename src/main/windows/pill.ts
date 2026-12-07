@@ -3,7 +3,14 @@ import { BrowserWindow, screen } from 'electron'
 import type { Settings } from '@shared/settings'
 import { env } from '@main/app/env'
 import { background, showOverlay } from './background'
-import { pillBoundsFromAnchor, pillPosition, pillSize, sizeStep, notchBounds } from './position'
+import {
+  pillBoundsFromAnchor,
+  pillPosition,
+  pillSize,
+  sizeStep,
+  notchBounds,
+  notchWindowWidth,
+} from './position'
 import type { Notch, PillPlacement } from '@shared/pill'
 import { notchAnimationMargin, sizeTransitionMs } from '@shared/pill'
 
@@ -16,9 +23,9 @@ export function createPill(settings: Settings): BrowserWindow {
   const position =
     settings.pillPosition === 'notch'
       ? notchBounds({
-          layout: settings.notchLayout,
           display: screen.getPrimaryDisplay().bounds,
           notch: null,
+          width: notchWindowWidth(settings.notchLayout, false, null),
           contentHeight: 0,
         })
       : pillPosition(
@@ -89,17 +96,14 @@ export function loadPill(pill: BrowserWindow): void {
 
 type Size = { width: number; height: number }
 
-const placements = new WeakMap<
-  BrowserWindow,
-  { layout: Extract<PillPlacement, { kind: 'notch' }>['layout']; notch: Notch | null }
->()
+const placements = new WeakMap<BrowserWindow, { notch: Notch | null }>()
 
 export function setPillPlacement(
   pill: BrowserWindow,
   placement: PillPlacement,
   notch: Notch | null,
 ): void {
-  if (placement.kind === 'notch') placements.set(pill, { layout: placement.layout, notch })
+  if (placement.kind === 'notch') placements.set(pill, { notch })
   else placements.delete(pill)
 }
 
@@ -113,9 +117,9 @@ function setPillSize(pill: BrowserWindow, size: Size): void {
 
   const bounds = placement
     ? notchBounds({
-        layout: placement.layout,
         display: display.bounds,
         notch: placement.notch,
+        width: size.width,
         contentHeight: size.height - notchAnimationMargin,
       })
     : pillBoundsFromAnchor(
@@ -154,12 +158,7 @@ export function resizePill(pill: BrowserWindow, wanted: Size): void {
 
   shrinks.delete(pill)
 
-  const current = pill.getBounds()
-
-  const { now, later } = sizeStep(
-    placements.has(pill) ? { width: wanted.width, height: current.height } : current,
-    wanted,
-  )
+  const { now, later } = sizeStep(pill.getBounds(), wanted)
 
   setPillSize(pill, now)
   if (!later) return

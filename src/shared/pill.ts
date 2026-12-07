@@ -33,10 +33,15 @@ export type PillPlacement =
       camera: { left: number; width: number; height: number } | null
     }
 
+// Without a camera, the island is a strip of both wings.
 export const notchLayouts = {
-  corner: { wing: 110, strip: 220, tapeBehindCamera: false },
-  wide: { wing: 150, strip: 300, tapeBehindCamera: true },
-} satisfies Record<NotchLayout, { wing: number; strip: number; tapeBehindCamera: boolean }>
+  corner: { wing: 110, tapeBehindCamera: false },
+  wide: { wing: 150, tapeBehindCamera: true },
+} satisfies Record<NotchLayout, { wing: number; tapeBehindCamera: boolean }>
+
+// A done summary may widen either layout to Wide's wings, so its text stays whole.
+export const notchWing = (layout: NotchLayout, summary: boolean): number =>
+  summary ? notchLayouts.wide.wing : notchLayouts[layout].wing
 
 export const notchStripHeight = 34
 // The outward curve at each top corner of the island. Keep equal to the .notch-shape corners in pill.css.
@@ -45,9 +50,7 @@ export const notchFillet = 8
 export const notchAnimationMargin = 32
 
 export const notchIslandWidth = (placement: Extract<PillPlacement, { kind: 'notch' }>): number =>
-  placement.camera
-    ? placement.camera.width + 2 * notchLayouts[placement.layout].wing
-    : notchLayouts[placement.layout].strip
+  (placement.camera?.width ?? 0) + 2 * notchLayouts[placement.layout].wing
 
 export function notchContentHeight(
   placement: Extract<PillPlacement, { kind: 'notch' }>,

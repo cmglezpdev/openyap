@@ -22,7 +22,7 @@ import type { SettingsStore } from '@main/storage/settings'
 import { presentationOf, pillWindowSize, notchContentHeight, notchLayouts } from '@shared/pill'
 import type { PillNotice, Notch, PillPlacement } from '@shared/pill'
 import type { Session } from '@shared/session'
-import { notchBounds } from '@main/windows/position'
+import { notchBounds, notchWindowWidth } from '@main/windows/position'
 import {
   movePill,
   resizePill,
@@ -88,9 +88,15 @@ export function connectCapture(
 
   // The window is sized from what the pill shows and whether the pointer is over it, because a
   // hovered error notice shows its full text.
-  let shown: { sessions: readonly Session[]; notice: PillNotice | null; hidden: boolean } = {
+  let shown: {
+    sessions: readonly Session[]
+    notice: PillNotice | null
+    summary: boolean
+    hidden: boolean
+  } = {
     sessions: dictation.getState().sessions,
     notice: null,
+    summary: false,
     hidden: false,
   }
 
@@ -128,9 +134,9 @@ export function connectCapture(
       pill,
       placement.kind === 'notch'
         ? notchBounds({
-            layout: placement.layout,
             display: display.bounds,
             notch,
+            width: notchWindowWidth(placement.layout, shown.summary, notch),
             contentHeight: notchContentHeight(placement, shown.notice, hovered),
           })
         : pillWindowSize(presentationOf(shown.sessions), shown.notice, hovered),
@@ -181,7 +187,7 @@ export function connectCapture(
       // A notice that appears under a resting pointer draws collapsed, so the window is sized that way too.
       if (hidden || (notice && !shown.notice)) hovered = false
 
-      shown = { sessions, notice, hidden }
+      shown = { sessions, notice, summary: summary !== null, hidden }
       fitPill()
       sendPill(pill, 'hidden', hidden)
       sendPill(pill, 'sessions', sessions)

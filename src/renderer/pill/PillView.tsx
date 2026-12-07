@@ -6,6 +6,7 @@ import {
   notchStripHeight,
   notchContentHeight,
   notchIslandWidth,
+  notchWing,
   capsuleSize,
   indicators,
   noticeExpanded,
@@ -16,7 +17,7 @@ import {
   processingLabels,
 } from '@shared/pill'
 import type { DoneSummary, PillNotice, Presentation, PillPlacement } from '@shared/pill'
-import { money } from '@shared/money'
+import { costText, wordsText } from './summary'
 import { recordedSeconds } from '@shared/session'
 import type { Session } from '@shared/session'
 import { Tape } from './Tape'
@@ -292,14 +293,9 @@ function NotchIsland({
   const shown = invisible ? last.notice : notice
   const shownDone = invisible ? last.done : done
 
-  // Corner leaves each wing about 84 points of text, so the words go left of the camera and the cost
-  // right of it. Together they need 115 points or more.
-  const words =
-    shownDone?.words == null
-      ? null
-      : `${shownDone.words.toLocaleString('en-US')} ${shownDone.words === 1 ? 'word' : 'words'}`
-
-  const cost = shownDone?.costUsd == null ? null : money(shownDone.costUsd)
+  // The words sit left of the camera and the cost right of it, so the island stays narrow.
+  const words = shownDone?.words == null ? null : wordsText(shownDone.words)
+  const cost = shownDone?.costUsd == null ? null : costText(shownDone.costUsd)
 
   useLayoutEffect(() => {
     const left = leftContent.current
@@ -319,8 +315,9 @@ function NotchIsland({
     }
   }, [])
 
-  // Recording and notices use the layout's width. Status and summary fold the wings to fit their text.
-  const wing = (full - camera) / 2
+  // Recording and notices use the layout's width. Status and summary fold the wings to fit their
+  // text, and a summary may widen them up to Wide's.
+  const wing = notchWing(placement.layout, shownDone !== null)
 
   const width = invisible
     ? camera

@@ -1,6 +1,6 @@
 import type { Settings, NotchLayout } from '@shared/settings'
 import type { Notch } from '@shared/pill'
-import { notchFillet, notchLayouts, notchStripHeight, notchAnimationMargin } from '@shared/pill'
+import { notchFillet, notchWing, notchStripHeight, notchAnimationMargin } from '@shared/pill'
 import { pillWindowSize, windowMargin } from '@shared/pill'
 
 type Rectangle = { x: number; y: number; width: number; height: number }
@@ -84,27 +84,27 @@ export function sizeStep(
   return { now, later: now.width === wanted.width && now.height === wanted.height ? null : wanted }
 }
 
+export const notchWindowWidth = (layout: NotchLayout, summary: boolean, notch: Notch | null) =>
+  Math.ceil((notch?.width ?? 0) + 2 * notchWing(layout, summary) + 2 * notchFillet)
+
+// Centered on the camera, or on the display without one.
 export function notchBounds({
-  layout,
   display,
   notch,
+  width,
   contentHeight,
 }: {
-  layout: NotchLayout
   display: Rectangle
   notch: Notch | null
+  width: number
   contentHeight: number
 }): Rectangle {
-  const sizes = notchLayouts[layout]
-  const island = notch ? notch.width + 2 * sizes.wing : sizes.strip
-  const width = island + 2 * notchFillet
-
   return {
     x: Math.round(
-      display.x + (notch ? notch.left - sizes.wing - notchFillet : (display.width - width) / 2),
+      display.x + (notch ? notch.left + (notch.width - width) / 2 : (display.width - width) / 2),
     ),
     y: display.y,
-    width: Math.ceil(width),
+    width,
     height: Math.ceil(
       Math.max(notch?.height ?? notchStripHeight, contentHeight) + notchAnimationMargin,
     ),
