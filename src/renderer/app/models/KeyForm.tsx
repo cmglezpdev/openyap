@@ -1,7 +1,14 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import type { ReactNode, RefObject } from 'react'
 import { ShieldCheck } from 'lucide-react'
-import { baseUrl, isHosted, keyName, keySecret, providerKind } from '@shared/settings'
+import {
+  baseUrl,
+  isHosted,
+  keyName,
+  keySecret,
+  providerKind,
+  providerNames,
+} from '@shared/settings'
 import type { ProviderKind } from '@shared/settings'
 import { Logo } from '@/components/logo'
 import { Collapse } from '@/components/motion'
@@ -9,12 +16,20 @@ import { Button } from '@/components/ui/button'
 import { Field, FieldError, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
+import { logoId } from '@/lib/logos'
 import { useSettings } from '@/settings/settings-context'
 import { keyProblem, nameTaken, rejected } from './keys'
 import type { Key } from './keys'
 
 type Values = { name: string; url: string; secret: string }
 type Problems = Partial<Record<keyof Values, string>>
+
+// In the order the form offers them, with an example name for each.
+const namePlaceholders: Record<ProviderKind, string> = {
+  gateway: 'Personal gateway',
+  openrouter: 'Personal OpenRouter',
+  'openai-compatible': 'Groq',
+}
 
 const firstIssue = (result: { success: boolean; error?: { issues: { message: string }[] } }) =>
   result.error?.issues[0]?.message ?? ''
@@ -179,7 +194,8 @@ export function KeyForm({
         <ToggleGroup
           variant="outline"
           aria-labelledby={`${id}-provider`}
-          className="grid w-full grid-cols-2"
+          orientation={wide ? 'horizontal' : 'vertical'}
+          className={wide ? 'grid w-full grid-cols-3' : 'w-full'}
           value={[provider]}
           onValueChange={([next]) => {
             if (!next) return
@@ -189,18 +205,16 @@ export function KeyForm({
             setProblems({})
           }}
         >
-          <ToggleGroupItem value="gateway">
-            <Logo id="vercel" className="size-3.5" />
-            Vercel AI Gateway
-          </ToggleGroupItem>
-          <ToggleGroupItem value="openai-compatible">
-            <Logo id="generic" className="size-3.5" />
-            OpenAI-compatible
-          </ToggleGroupItem>
+          {(Object.keys(namePlaceholders) as ProviderKind[]).map((kind) => (
+            <ToggleGroupItem key={kind} value={kind}>
+              <Logo id={logoId(kind)} className="size-3.5" />
+              {providerNames[kind]}
+            </ToggleGroupItem>
+          ))}
         </ToggleGroup>
       </Field>
       <div className={wide ? 'mt-3.5 grid grid-cols-2 gap-2' : 'mt-3.5 grid gap-3.5'}>
-        {field('name', 'Name', provider === 'gateway' ? 'Personal gateway' : 'Groq', {
+        {field('name', 'Name', namePlaceholders[provider], {
           autoFocus: true,
         })}
         {field('secret', 'API key', 'Paste the key', { type: 'password' })}

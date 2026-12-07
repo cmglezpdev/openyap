@@ -76,12 +76,12 @@ const intros = [
     id: 'key',
     title: 'Your own key',
     heading: 'Choose who transcribes.',
-    text: 'Use Vercel AI Gateway or an OpenAI-compatible provider. Your provider bills you for usage.',
+    text: 'Use Vercel AI Gateway, OpenRouter, or an OpenAI-compatible provider. Your provider bills you for usage.',
     icon: KeyRound,
     example: {
       title: 'Bring your own provider',
       after:
-        'Vercel AI Gateway or an OpenAI-compatible endpoint. Your key stays encrypted on this Mac.',
+        'Vercel AI Gateway, OpenRouter, or an OpenAI-compatible endpoint. Your key stays encrypted on this Mac.',
     },
   },
 ]

@@ -52,7 +52,7 @@ const aliases: Record<string, string> = {
   gateway: 'vercel',
 }
 
-// Providers other than the gateway list bare ids, such as whisper-1.
+// OpenAI-compatible servers list bare ids, such as whisper-1.
 const families: [RegExp, string][] = [
   [/whisper|gpt|^o\d/, 'openai'],
   [/llama/, 'meta'],

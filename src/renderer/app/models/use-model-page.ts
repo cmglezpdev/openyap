@@ -24,9 +24,9 @@ export function useModelPage(kind: ModelRole, settings: SettingsView) {
     list,
     usage,
     refresh,
-    model: id === null ? null : modelIn(models, id),
+    model: id === null ? null : modelIn(models, id, kind),
     /** The model that a dictation uses now. */
-    saved: role.config && modelIn(models, role.config.model),
+    saved: role.config && modelIn(models, role.config.model, kind),
     pickerOpen,
     onPickerOpenChange,
     choose(model: CatalogModel) {

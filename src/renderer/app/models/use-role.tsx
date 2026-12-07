@@ -216,7 +216,13 @@ export function useRole(role: ModelRole, settings: SettingsView) {
 
 export type Role = ReturnType<typeof useRole>
 
-/** The model of a config, with its data when the list has it. */
-export function modelIn(models: readonly CatalogModel[], id: string): CatalogModel {
-  return models.find((model) => model.id === id) ?? unlisted(id)
+/** The model of a config, with its data when the list has it. OpenRouter can list one id for both roles. */
+export function modelIn(
+  models: readonly CatalogModel[],
+  id: string,
+  role: ModelRole,
+): CatalogModel {
+  const same = models.filter((model) => model.id === id)
+
+  return same.find((model) => model.role === role) ?? same[0] ?? unlisted(id)
 }
