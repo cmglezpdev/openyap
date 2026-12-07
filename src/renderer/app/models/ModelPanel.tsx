@@ -243,7 +243,7 @@ export function ModelPanel({
   onChoose: (model: CatalogModel) => void
 }) {
   const { role: kind, config, pending } = role
-  const plain = source.provider !== 'gateway'
+  const plain = source.provider === 'openai-compatible'
   const chosen = pending ? null : (config?.model ?? null)
 
   const [filter, setFilter] = useState<Filter>({

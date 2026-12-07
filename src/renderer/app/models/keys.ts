@@ -12,9 +12,9 @@ export type Models = SettingsView['models']
 export function sourceOf(key: Key): KeySource | null {
   if (!key.binding) return null
 
-  return key.binding.provider === 'gateway'
-    ? { provider: 'gateway', baseUrl: null }
-    : { provider: 'openai-compatible', baseUrl: key.baseUrl }
+  return key.binding.provider === 'openai-compatible'
+    ? { provider: 'openai-compatible', baseUrl: key.baseUrl }
+    : { provider: key.binding.provider, baseUrl: null }
 }
 
 export const readable = (key: Key): boolean => key.lastFour !== null && key.binding !== null

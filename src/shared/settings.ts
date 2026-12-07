@@ -16,7 +16,18 @@ export const pillDock = z.enum(['left', 'center', 'right', 'notch'])
 export const notchLayout = z.enum(['corner', 'wide'])
 export type NotchLayout = z.infer<typeof notchLayout>
 
-export const providerKind = z.enum(['openai-compatible', 'gateway'])
+/** Providers with a fixed URL and a public catalog that lists roles and prices. */
+export const hostedProvider = z.enum(['gateway'])
+export const providerKind = z.enum(['openai-compatible', ...hostedProvider.options])
+
+export const providerNames: Record<ProviderKind, string> = {
+  gateway: 'Vercel AI Gateway',
+  'openai-compatible': 'OpenAI-compatible',
+}
+
+export const isHosted = (provider: ProviderKind): provider is HostedProvider =>
+  hostedProvider.safeParse(provider).success
+
 export const modelRole = z.enum(['transcription', 'cleanup'])
 
 export const keyName = z
@@ -62,7 +73,7 @@ export const modelConfig = z.discriminatedUnion('provider', [
     .strict(),
   z
     .object({
-      provider: z.literal('gateway'),
+      provider: hostedProvider,
       baseUrl: z.null(),
       keyRef,
       model: z.string().trim().min(1),
@@ -144,6 +155,7 @@ export const settingsSchema = z
   .strict()
 
 export type ProviderKind = z.infer<typeof providerKind>
+export type HostedProvider = z.infer<typeof hostedProvider>
 export type ModelRole = z.infer<typeof modelRole>
 export type ModelConfig = z.infer<typeof modelConfig>
 export type Settings = z.infer<typeof settingsSchema>

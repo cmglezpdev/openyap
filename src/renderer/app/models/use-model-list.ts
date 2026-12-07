@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useSyncExternalStore } from 'react'
 import { toast } from 'sonner'
 import type { KeySource } from '@shared/key-binding'
+import { isHosted } from '@shared/settings'
 import { catalogModel } from './catalog'
 import type { CatalogModel } from './catalog'
 import type { Key } from './keys'
@@ -21,9 +22,9 @@ function set(id: string, list: ModelList) {
   for (const listener of listeners) listener()
 }
 
-// The gateway list is public, so its keys share it. A replaced secret can list other models.
+// A hosted list is public, so its keys share it. A replaced secret can list other models.
 const cacheId = ({ provider, baseUrl, key }: ListSource) =>
-  provider === 'gateway'
+  isHosted(provider)
     ? provider
     : [provider, baseUrl, key?.ref, key?.lastFour, key?.createdAt].join('|')
 

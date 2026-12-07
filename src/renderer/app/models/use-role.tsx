@@ -45,9 +45,9 @@ function configFor(key: Key, model: string): ModelConfig | null {
 
   if (!source) return null
 
-  return source.provider === 'gateway'
-    ? { provider: 'gateway', baseUrl: null, keyRef: key.ref, model }
-    : { provider: 'openai-compatible', baseUrl: source.baseUrl, keyRef: key.ref, model }
+  return source.provider === 'openai-compatible'
+    ? { provider: 'openai-compatible', baseUrl: source.baseUrl, keyRef: key.ref, model }
+    : { provider: source.provider, baseUrl: null, keyRef: key.ref, model }
 }
 
 let lastMessage: string | number | undefined

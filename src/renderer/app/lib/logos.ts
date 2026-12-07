@@ -1,3 +1,4 @@
+import { providerNames } from '@shared/settings'
 import type { ProviderKind } from '@shared/settings'
 import { logoPaths } from './logo-paths'
 
@@ -93,7 +94,8 @@ export function labOf(modelId: string, lab?: string | null): Lab {
 
 /** The service that a key belongs to, as its mark and a short name. */
 export function providerOf(source: { provider: ProviderKind; baseUrl: string | null }): Lab {
-  if (source.provider === 'gateway') return { id: 'vercel', name: 'Vercel AI Gateway' }
+  if (source.provider !== 'openai-compatible')
+    return { id: logoId(source.provider), name: providerNames[source.provider] }
 
   const host = URL.parse(source.baseUrl ?? 'https://api.openai.com/v1')?.host ?? ''
 

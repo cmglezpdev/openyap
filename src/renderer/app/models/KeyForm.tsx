@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import type { ReactNode, RefObject } from 'react'
 import { ShieldCheck } from 'lucide-react'
-import { baseUrl, keyName, keySecret, providerKind } from '@shared/settings'
+import { baseUrl, isHosted, keyName, keySecret, providerKind } from '@shared/settings'
 import type { ProviderKind } from '@shared/settings'
 import { Logo } from '@/components/logo'
 import { Collapse } from '@/components/motion'
@@ -24,12 +24,11 @@ function problemsOf(values: Values, provider: ProviderKind, keys: readonly Key[]
     firstIssue(keyName.safeParse(values.name)) ||
     (nameTaken(values.name, keys) ? 'Another key has this name' : '')
 
-  const url =
-    provider === 'gateway'
-      ? ''
-      : values.url.trim()
-        ? firstIssue(baseUrl.safeParse(values.url))
-        : 'Enter a full URL, like https://api.openai.com/v1'
+  const url = isHosted(provider)
+    ? ''
+    : values.url.trim()
+      ? firstIssue(baseUrl.safeParse(values.url))
+      : 'Enter a full URL, like https://api.openai.com/v1'
 
   const secret = firstIssue(keySecret.safeParse(values.secret))
 
@@ -96,7 +95,7 @@ export function KeyForm({
     setProblems({})
 
     const mine = ++attempt.current
-    const source = { provider, baseUrl: provider === 'gateway' ? null : values.url }
+    const source = { provider, baseUrl: isHosted(provider) ? null : values.url }
 
     if (check) {
       setPhase('checking')
@@ -110,7 +109,7 @@ export function KeyForm({
 
         // An OpenAI-compatible server that does not answer is most often a wrong URL.
         return fail(
-          provider === 'gateway' || rejected(problem) ? { secret: problem } : { url: problem },
+          isHosted(provider) || rejected(problem) ? { secret: problem } : { url: problem },
         )
       }
     }
@@ -206,7 +205,7 @@ export function KeyForm({
         })}
         {field('secret', 'API key', 'Paste the key', { type: 'password' })}
       </div>
-      <Collapse open={provider !== 'gateway'} className="-mx-1 px-1 pt-3.5 pb-1">
+      <Collapse open={!isHosted(provider)} className="-mx-1 px-1 pt-3.5 pb-1">
         {field('url', 'Base URL', 'https://api.groq.com/openai/v1')}
       </Collapse>
       <div className="mt-3.5 flex items-center justify-end gap-2">
