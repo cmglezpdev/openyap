@@ -70,7 +70,7 @@ void app.whenReady().then(async () => {
     clearTimeout(telemetryTimer)
   })
 
-  void removeReleasedAudio(join(userData, 'recordings'), history).catch((error) => {
+  void removeReleasedAudio(join(config, 'recordings'), history).catch((error) => {
     console.error('Removing released recordings failed', error)
   })
 
@@ -93,7 +93,7 @@ void app.whenReady().then(async () => {
 
   const { dictation, actions, toggle } = connectCapture(
     pill,
-    userData,
+    config,
     settings,
     secrets,
     () => {
@@ -122,7 +122,7 @@ void app.whenReady().then(async () => {
     history,
     usage,
     actions,
-    recordingPath: (id) => recordingPath(join(userData, 'recordings'), id),
+    recordingPath: (id) => recordingPath(join(config, 'recordings'), id),
     showItemInFolder: shell.showItemInFolder,
   })
 
