@@ -6,7 +6,7 @@ import type { OperationResult, Provider } from '@main/providers/provider'
 import type { ModelRole } from '@shared/settings'
 import type { Cleaner, Transcriber } from '@main/dictation/dictation'
 import type { Providers } from '@main/providers'
-import { withProviderKey } from '@main/providers/errors'
+import { connect } from '@main/providers/connect'
 import type { SecretStore } from '@main/secrets/store'
 import type { SettingsStore } from '@main/storage/settings'
 
@@ -37,15 +37,10 @@ export function createPipeline({
           : 'Cleanup model is not configured',
       )
 
-    const apiKey = await secrets.read(config.keyRef, config)
-
+    const provider = await connect({ providers, secrets }, config)
     const createdAt = new Date().toISOString()
     const started = performance.now()
-
-    const result = await withProviderKey(apiKey, () =>
-      operation(providers[config.provider]({ apiKey, baseUrl: config.baseUrl }), config.model),
-    )
-
+    const result = await operation(provider, config.model)
     const elapsedMs = performance.now() - started
 
     try {

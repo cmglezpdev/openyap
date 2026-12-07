@@ -1,7 +1,8 @@
 import { expect, test, vi } from 'vitest'
 import { providers } from './index'
 import { buildCleanupMessages } from './sdk-provider'
-import { redactProviderError, withProviderKey } from './errors'
+import { redactProviderError } from './errors'
+import { withKey } from './connect'
 import { providerServer } from './test-server'
 
 const audio = new Uint8Array([0x1a, 0x45, 0xdf, 0xa3, 0, 0, 0, 0])
@@ -66,15 +67,13 @@ test.each(['gateway', 'openrouter', 'openai-compatible'] as const)(
     const server = await providerServer(kind, { error: `Invalid key ${key}` })
 
     try {
-      const client = providers[kind]({ apiKey: key, baseUrl: server.url })
+      const client = withKey(providers, { provider: kind, baseUrl: server.url }, key)
 
       for (const operation of [
         () => client.transcribe('whisper-1', audio),
         () => client.clean('model', { rawText: 'hello', prompt: 'Clean', dictionary: [] }),
       ]) {
-        const error = await withProviderKey<unknown>(key, operation).catch(
-          (error: unknown) => error,
-        )
+        const error = await operation().catch((error: unknown) => error)
 
         expect(error).toBeInstanceOf(Error)
         if (!(error instanceof Error)) throw new Error('Provider operation did not fail')
@@ -125,11 +124,8 @@ test.each(['gateway', 'openrouter', 'openai-compatible'] as const)(
     const server = await providerServer(kind, { error: marker + '\n' + 'body'.repeat(500) })
 
     try {
-      const client = providers[kind]({ apiKey: 'fixture-key', baseUrl: server.url })
-
-      const error = await withProviderKey('fixture-key', () => client.listModels()).catch(
-        (error: unknown) => error,
-      )
+      const client = withKey(providers, { provider: kind, baseUrl: server.url }, 'fixture-key')
+      const error = await client.listModels().catch((error: unknown) => error)
 
       expect(error).toBeInstanceOf(Error)
       if (!(error instanceof Error)) throw new Error('Listing did not fail')
