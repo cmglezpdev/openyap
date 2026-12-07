@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { modelRole, providerKind, theme } from './settings'
+import { modelRole, theme } from './settings'
 
 export const telemetryEvent = z
   .object({
@@ -12,7 +12,8 @@ export const telemetryEvent = z
         version: z.string(),
         theme,
         kind: modelRole,
-        provider: providerKind,
+        // Read from stored usage rows, which can name a provider this version does not know.
+        provider: z.string().min(1),
         model: z.string(),
         requests: z.number().int().positive(),
         words: z.number().int().nonnegative(),

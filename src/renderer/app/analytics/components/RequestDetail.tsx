@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { AudioLines, ChevronRight, WandSparkles } from 'lucide-react'
 import { placeLabel } from '@/analytics/domain/rows'
 import type { UsageRow } from '@/analytics/domain/rows'
+import type { ProviderKind } from '@shared/settings'
 import { exactTime, integer, latency, moneyExact } from '@/analytics/format'
 import { modelName } from '@/analytics/models'
 import { Logo } from '@/components/logo'
@@ -29,6 +30,12 @@ function Fact({
 }
 
 const unknown = <span className="text-muted-foreground">Not recorded</span>
+
+// A row from a provider this version does not know shows its stored name.
+const providerNames: Partial<Record<string, string>> = {
+  gateway: 'Vercel AI Gateway',
+  'openai-compatible': 'OpenAI-compatible',
+} satisfies Record<ProviderKind, string>
 
 /** One request, and the other request of the same dictation. */
 export function RequestDetail({
@@ -93,9 +100,7 @@ export function RequestDetail({
           <span className="shrink-0">{modelName(row.model)}</span>
           <span className="ml-1 truncate text-muted-foreground">{row.model}</span>
         </Fact>
-        <Fact label="Provider">
-          {row.provider === 'gateway' ? 'Vercel AI Gateway' : 'OpenAI-compatible'}
-        </Fact>
+        <Fact label="Provider">{providerNames[row.provider] ?? row.provider}</Fact>
         <Fact label="Time">{exactTime(row.at)}</Fact>
         <Fact label="Pasted in">
           <span className="truncate">

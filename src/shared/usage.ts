@@ -10,7 +10,9 @@ export const usageRecord = z
     sessionId: sessionId.nullable(),
     kind: z.enum(['transcription', 'cleanup']),
     createdAt: z.iso.datetime(),
-    provider: providerKind,
+    // A stored row outlives this version's provider list: a newer build or a downgrade can leave
+    // one this version does not know. New rows are still limited to known providers.
+    provider: z.string().min(1),
     model: z.string(),
     text: z.string(),
     elapsedMs: measurement,
@@ -22,7 +24,7 @@ export const usageRecord = z
   })
   .strict()
 
-export const newUsageRecord = usageRecord.omit({ id: true })
+export const newUsageRecord = usageRecord.omit({ id: true }).extend({ provider: providerKind })
 
 export const usageEntry = usageRecord.extend({
   target: z

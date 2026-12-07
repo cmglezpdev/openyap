@@ -416,7 +416,8 @@ test('history reports shown words, distinct raw text, summed known costs, latest
 
   if (!record) throw new Error('Missing usage')
 
-  const { id: _id, target: _target, ...usage } = record
+  const { id: _id, target: _target, ...stored } = record
+  const usage = { ...stored, provider: 'gateway' as const }
 
   h.usage.record({ ...usage, kind: 'cleanup', costUsd: 0.02, audioSeconds: null })
   h.usage.record({ ...usage, createdAt: '2026-10-02T12:00:00Z', costUsd: null, audioSeconds: 9 })
