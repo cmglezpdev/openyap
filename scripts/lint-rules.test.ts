@@ -1,0 +1,141 @@
+import { execFileSync } from 'node:child_process'
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { dirname, join, resolve } from 'node:path'
+import { afterAll, beforeAll, expect, test } from 'vitest'
+
+const inline = 'export const text = (e: unknown) => (e instanceof Error ? e.message : String(e))\n'
+const literalError = "export const fail = () => new Error('Nope')\n"
+
+// Each rule gets a file that breaks it and a file next to the line it draws that does not.
+const cases = [
+  ['shared-error-message', 'src/main/history/actions.ts', inline, 1],
+  ['shared-error-message', 'src/shared/lib/error-message.ts', inline, 0],
+  ['errors-in-errors-file', 'src/main/secrets/store.ts', literalError, 1],
+  [
+    'errors-in-errors-file',
+    'src/main/secrets/template.ts',
+    'export const fail = (n: number) => new Error(`No ${n}`)\n',
+    1,
+  ],
+  ['errors-in-errors-file', 'src/main/secrets/errors.ts', literalError, 0],
+  ['errors-in-errors-file', 'src/main/secrets/store.test.ts', literalError, 0],
+  ['errors-in-errors-file', 'src/main/secrets/test-cipher.ts', literalError, 0],
+  [
+    'errors-in-errors-file',
+    'src/main/secrets/wrap.ts',
+    'export const wrap = (text: string) => new Error(text)\n',
+    0,
+  ],
+  ['errors-in-errors-file', 'src/main/windows/pill.ts', literalError, 0],
+  [
+    'lib-has-no-domain',
+    'src/shared/lib/label.ts',
+    "import { keyLimits } from '@shared/keys'\nexport const max = keyLimits\n",
+    1,
+  ],
+  [
+    'lib-has-no-domain',
+    'src/shared/lib/count.ts',
+    "import { countWords } from '@shared/lib/words'\nexport const count = countWords\n",
+    0,
+  ],
+  [
+    'adapter-knows-no-feature',
+    'src/main/storage/history.ts',
+    "import { createDictation } from '@main/dictation/dictation'\nexport const make = createDictation\n",
+    1,
+  ],
+  [
+    'adapter-knows-no-feature',
+    'src/main/storage/types.ts',
+    "import type { Dictation } from '@main/dictation/dictation'\nexport type Kept = Dictation\n",
+    0,
+  ],
+  [
+    'adapter-knows-no-feature',
+    'src/main/ipc/handlers/models.ts',
+    "import { createPipeline } from '@main/models/pipeline'\nexport const make = createPipeline\n",
+    0,
+  ],
+  [
+    'dictation-loads-alone',
+    'src/main/dictation/reducer.ts',
+    "import { countWords } from '@shared/lib/words'\nexport const count = countWords\n",
+    1,
+  ],
+  [
+    'dictation-loads-alone',
+    'src/main/dictation/errors.ts',
+    "import { initialState } from './reducer'\nexport const first = initialState\n",
+    1,
+  ],
+  [
+    'dictation-loads-alone',
+    'src/main/dictation/dictation.ts',
+    "import { errorMessage } from '@shared/lib/error-message'\nimport { initialState } from './reducer'\nexport const both = [errorMessage, initialState]\n",
+    0,
+  ],
+  [
+    'dictation-loads-alone',
+    'src/main/dictation/session.ts',
+    "import { countWords } from '@shared/lib/words'\nexport const count = countWords\n",
+    0,
+  ],
+  [
+    'limit-from-limits-object',
+    'src/renderer/app/models/KeyRow.tsx',
+    'export const Row = () => <input maxLength={60} />\n',
+    1,
+  ],
+  [
+    'limit-from-limits-object',
+    'src/renderer/app/models/KeyForm.tsx',
+    'export const Form = ({ max }: { max: number }) => <input maxLength={max} />\n',
+    0,
+  ],
+] as const
+
+let root = ''
+let found: { code: string; filename: string }[] = []
+
+beforeAll(() => {
+  root = mkdtempSync(join(tmpdir(), 'openyap-lint-'))
+
+  for (const [, file, source] of cases) {
+    mkdirSync(dirname(join(root, file)), { recursive: true })
+    writeFileSync(join(root, file), source)
+  }
+
+  const rules = Object.fromEntries(cases.map(([name]) => [`openyap/${name}`, 'error']))
+
+  writeFileSync(
+    join(root, '.oxlintrc.json'),
+    JSON.stringify({
+      jsPlugins: [resolve('scripts/lint-rules.mjs')],
+      categories: { correctness: 'off' },
+      rules,
+    }),
+  )
+
+  let output = ''
+
+  try {
+    output = execFileSync(resolve('node_modules/.bin/oxlint'), ['-f', 'json', '.'], {
+      cwd: root,
+      encoding: 'utf8',
+    })
+  } catch (error) {
+    output = (error as { stdout: string }).stdout
+  }
+
+  found = JSON.parse(output).diagnostics
+})
+
+afterAll(() => rmSync(root, { recursive: true, force: true }))
+
+test.each(cases)('%s reports %s', (name, file, _source, count) => {
+  expect(found.filter((entry) => entry.filename === file).map((entry) => entry.code)).toEqual(
+    Array.from({ length: count }, () => `openyap(${name})`),
+  )
+})

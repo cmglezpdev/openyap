@@ -20,7 +20,7 @@ After you change the app window UI, end your report by reminding the user to run
 - Adapters: `http` (requests with a time limit), `platform` (the macOS helper), `providers` (model APIs), `secrets` (API keys), `storage` (SQLite and the settings file), `windows`, and `ipc` (the channels to both windows).
 - `app` holds what belongs to the process: environment variables, the login item, permission prompts and shutdown.
 
-Put a new file in the folder of its feature. `pnpm lint` fails when another file sits at the root of `src/main`.
+Put a new file in the folder of its feature. `pnpm lint` fails when another file sits at the root of `src/main`, and when a folder there is missing from the list in `scripts/lint-rules.mjs`.
 
 `src/preload` has one entry per window, `app.ts` and `pill.ts`. `src/renderer/app` has one folder per page. `src/shared` holds the types and schemas that cross a process boundary.
 
@@ -31,6 +31,15 @@ Put a new file in the folder of its feature. `pnpm lint` fails when another file
 - An error message goes in the `errors.ts` of its folder, as in `providers`, `secrets` and `models`.
 - A helper that belongs to no domain goes in `src/shared/lib`, or in `src/renderer/app/lib` when only the app window uses it.
 - An IPC handler translates a request. The rule it applies lives in the feature.
+
+`pnpm lint` checks part of this with the rules in `scripts/lint-rules.mjs`. A new rule there adds its cases to `scripts/lint-rules.test.ts`.
+
+- A caught value becomes text through `errorMessage`.
+- A folder that has an `errors.ts` creates every error with a written message there.
+- `src/shared/lib` imports no domain file, and `src/shared` has no `types.ts`, `utils.ts` or similar catch-all file.
+- An adapter other than `ipc` imports only types from a feature.
+- A file that `scripts/dictation-model.mjs` loads imports values only from the files listed above it there.
+- A `maxLength` or `minLength` in the renderer reads its number from a limits object.
 
 ## Adding a provider
 

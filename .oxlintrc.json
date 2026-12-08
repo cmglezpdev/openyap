@@ -1,7 +1,7 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   "plugins": ["typescript", "react"],
-  "jsPlugins": ["@stylistic/eslint-plugin"],
+  "jsPlugins": ["@stylistic/eslint-plugin", "./scripts/lint-rules.mjs"],
   "ignorePatterns": [
     "docs/prototypes/**",
     ".claude/**",
@@ -17,6 +17,12 @@
   ],
   "rules": {
     "react/no-deriving-state-in-effects": "error",
+    "openyap/shared-error-message": "error",
+    "openyap/errors-in-errors-file": "error",
+    "openyap/lib-has-no-domain": "error",
+    "openyap/adapter-knows-no-feature": "error",
+    "openyap/dictation-loads-alone": "error",
+    "openyap/limit-from-limits-object": "error",
     "@stylistic/padding-line-between-statements": [
       "error",
       {
