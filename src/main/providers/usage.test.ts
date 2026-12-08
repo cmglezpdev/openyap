@@ -1,75 +1,74 @@
 import { expect, test } from 'vitest'
-import { MockTranscriptionModelV4 } from 'ai/test'
 import { recordingSeconds } from './recording-seconds'
 import { providers } from './index'
-import { Gateway } from './gateway'
-import { OpenRouter } from './openrouter'
 import { providerServer } from './test-server'
 
-/** A transcription model that reports this provider metadata and no usage. */
-const reporting = (metadata: unknown) =>
-  new MockTranscriptionModelV4({
-    doGenerate: async () => ({
-      text: 'hello',
-      segments: [],
-      language: undefined,
-      durationInSeconds: 1,
-      warnings: [],
-      response: { timestamp: new Date(), modelId: 'model' },
-      providerMetadata: metadata as never,
-    }),
-  })
+const cleanup = { rawText: 'hi', prompt: 'Clean', dictionary: [] }
 
-class GatewayReporting extends Gateway {
-  constructor(private readonly metadata: unknown) {
-    super({ apiKey: '', baseUrl: null })
-  }
+/** The cost of a transcription and of a cleanup, as the adapter reads them from this server. */
+async function costs(kind: 'gateway' | 'openrouter', server: { url: string }) {
+  const client = providers[kind]({ apiKey: 'fixture-1234', baseUrl: server.url })
 
-  protected override transcriptionModel() {
-    return reporting(this.metadata)
+  return {
+    transcription: (await client.transcribe('whisper', new Uint8Array())).costUsd,
+    cleanup: (await client.clean('cleanup', cleanup)).costUsd,
   }
 }
 
-class OpenRouterReporting extends OpenRouter {
-  constructor(private readonly metadata: unknown) {
-    super({ apiKey: '', baseUrl: null })
-  }
+test.each(['gateway', 'openrouter'] as const)(
+  'a reported cost that is not one stays unknown: %s',
+  async (kind) => {
+    const options: Parameters<typeof providerServer>[1] = {}
+    const server = await providerServer(kind, options)
 
-  protected override transcriptionModel() {
-    return reporting(this.metadata)
-  }
-}
+    try {
+      for (const cost of [null, '', ' ', -1, 'NaN', true, {}]) {
+        options.transcriptionCost = cost
+        options.cleanupCost = cost
 
-/** The cost that each adapter reads from a transcription that reports this metadata. */
-const reportedCosts = (metadata: unknown) =>
-  Promise.all(
-    [new GatewayReporting(metadata), new OpenRouterReporting(metadata)].map(
-      async (provider) => (await provider.transcribe('model', new Uint8Array())).costUsd,
-    ),
-  )
+        expect(await costs(kind, server)).toEqual({ transcription: null, cleanup: null })
+      }
+    } finally {
+      await server.close()
+    }
+  },
+)
 
-test.each([
-  undefined,
-  null,
-  {},
-  { gateway: null },
-  { gateway: { cost: '' } },
-  { gateway: { cost: ' ' } },
-  { gateway: { cost: -1 } },
-  { gateway: { cost: 'NaN' } },
-  { gateway: { cost: Infinity } },
-  { gateway: { cost: true } },
-  { openrouter: { cost: -1 } },
-  { other: { cost: 1 } },
-])('unknown or invalid cost stays null: %j', async (metadata) => {
-  expect(await reportedCosts(metadata)).toEqual([null, null])
-})
+test.each([{}, { gateway: {} }, { other: { cost: 1 } }, { openrouter: { cost: 1 } }])(
+  'the gateway reads a cost only from its own metadata: %j',
+  async (gatewayMetadata) => {
+    const server = await providerServer('gateway', { gatewayMetadata })
 
-test.each([0, '0', 0.0123, '0.0123'])(
-  'parses a reported cost, including a real zero: %j',
-  async (cost) => {
-    expect((await reportedCosts({ gateway: { cost } }))[0]).toBe(Number(cost))
-    expect((await reportedCosts({ openrouter: { cost } }))[1]).toBe(Number(cost))
+    try {
+      expect(await costs('gateway', server)).toEqual({ transcription: null, cleanup: null })
+    } finally {
+      await server.close()
+    }
+  },
+)
+
+test.each(['gateway', 'openrouter'] as const)(
+  'parses a reported cost, including a real zero: %s',
+  async (kind) => {
+    const options: Parameters<typeof providerServer>[1] = {}
+    const server = await providerServer(kind, options)
+
+    try {
+      for (const cost of [0, '0', 0.0123, '0.0123']) {
+        options.transcriptionCost = cost
+        options.cleanupCost = cost
+
+        // OpenRouter reports the cost of a cleanup as a number.
+        const cleanupCost = kind === 'openrouter' && typeof cost === 'string' ? null : Number(cost)
+
+        expect(await costs(kind, server)).toEqual({
+          transcription: Number(cost),
+          cleanup: cleanupCost,
+        })
+      }
+    } finally {
+      await server.close()
+    }
   },
 )
 

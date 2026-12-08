@@ -18,8 +18,11 @@ export async function providerServer(
     models?: unknown[]
     /** OpenRouter lists its speech models apart, at /models?output_modalities=transcription. */
     transcriptionModels?: unknown[]
-    transcriptionCost?: number | string | null
-    cleanupCost?: number | string | null
+    /** The cost each provider reports where it reports one. A test may send a value that is not a cost. */
+    transcriptionCost?: unknown
+    cleanupCost?: unknown
+    /** The provider metadata of a gateway response, in place of the one that holds the cost. */
+    gatewayMetadata?: unknown
     audioSeconds?: number | null
     error?: string
     transcriptionError?: string
@@ -168,9 +171,11 @@ export async function providerServer(
               options.transcriptionCost != null && { cost: options.transcriptionCost }),
           },
           ...(kind === 'gateway' &&
-            options.transcriptionCost != null && {
-              providerMetadata: { gateway: { cost: options.transcriptionCost } },
-            }),
+            (options.gatewayMetadata !== undefined
+              ? { providerMetadata: options.gatewayMetadata }
+              : options.transcriptionCost != null && {
+                  providerMetadata: { gateway: { cost: options.transcriptionCost } },
+                })),
           segments: [],
         }),
       )
@@ -203,9 +208,11 @@ export async function providerServer(
           finishReason: { unified: 'stop', raw: 'stop' },
           usage: { inputTokens: { total: 10 }, outputTokens: { total: 3 } },
           warnings: [],
-          ...(options.cleanupCost == null
-            ? {}
-            : { providerMetadata: { gateway: { cost: options.cleanupCost } } }),
+          ...(options.gatewayMetadata !== undefined
+            ? { providerMetadata: options.gatewayMetadata }
+            : options.cleanupCost == null
+              ? {}
+              : { providerMetadata: { gateway: { cost: options.cleanupCost } } }),
         }),
       )
     } else {
