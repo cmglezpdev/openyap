@@ -163,8 +163,8 @@ export async function providerServer(
           usage: {
             input_tokens: 12,
             output_tokens: 3,
-            // OpenRouter reports the cost in the usage of the response.
-            ...(kind === 'openrouter' &&
+            // OpenRouter reports the cost in the usage of the response. Another server may report one too.
+            ...(kind !== 'gateway' &&
               options.transcriptionCost != null && { cost: options.transcriptionCost }),
           },
           ...(kind === 'gateway' &&

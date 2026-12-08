@@ -215,6 +215,18 @@ test('SDK metadata supplies cost for both operations; duration prefers the provi
   }
 })
 
+test('a cost in the usage of an OpenAI-compatible transcription stays unknown', async () => {
+  const server = await providerServer('openai-compatible', { transcriptionCost: 12 })
+
+  try {
+    const client = providers['openai-compatible']({ apiKey: 'fixture-1234', baseUrl: server.url })
+
+    expect((await client.transcribe('whisper-1', webm())).costUsd).toBeNull()
+  } finally {
+    await server.close()
+  }
+})
+
 test('OpenRouter records the cost it reports for a transcription and a cleanup', async () => {
   const options: Parameters<typeof providerServer>[1] = {
     transcriptionCost: 0.0005,

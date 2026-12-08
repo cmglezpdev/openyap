@@ -16,14 +16,12 @@ const tokens = z.object({
   output_tokens: z.number().int().nonnegative().optional(),
 })
 
-/** The tokens and the cost in the usage of a transcription response. OpenRouter reports its cost there. */
-export function readTranscriptionUsage(usage: unknown) {
+/** The tokens in the usage of a transcription response. */
+export function readTranscriptionTokens(usage: unknown) {
   const parsed = tokens.safeParse(usage)
-  const cost = reportedCost.safeParse(usage)
 
   return {
     inputTokens: parsed.success ? (parsed.data.input_tokens ?? null) : null,
     outputTokens: parsed.success ? (parsed.data.output_tokens ?? null) : null,
-    costUsd: cost.success ? cost.data : null,
   }
 }

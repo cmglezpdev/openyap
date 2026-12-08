@@ -40,33 +40,42 @@ export class KeyRefused extends Error {
   }
 }
 
+/** A response that was not OK, with the refusal body of a 401 or 403. */
+class Failed extends Error {
+  constructor(
+    readonly status: number,
+    readonly refusal: string,
+  ) {
+    super(`HTTP ${status}`)
+  }
+}
+
 export async function withTimeout<T>(
   label: string,
   operation: (fetchModels: typeof fetch) => Promise<T>,
 ): Promise<T> {
   const signal = AbortSignal.timeout(10_000)
-  let status: number | undefined
-  let refusal = ''
 
   try {
     return await operation(async (input, init) => {
       const response = await fetch(input, { ...init, signal })
 
-      status = response.status
+      if (response.ok) return response
 
-      if (!response.ok) {
-        if (status === 401 || status === 403) refusal = await response.text()
-        else await response.body?.cancel()
+      const { status } = response
 
-        throw new Error(`${label} failed`)
-      }
+      if (status === 401 || status === 403) throw new Failed(status, await response.text())
 
-      return response
+      await response.body?.cancel()
+
+      throw new Failed(status, '')
     })
-  } catch {
+  } catch (error) {
     if (signal.aborted) throw new Error(`${label} timed out after 10 seconds`)
-    if (status === 401 || status === 403) throw new KeyRefused(status, refusal)
+    if (!(error instanceof Failed)) throw new Error(`${label} failed`)
+    if (error.status === 401 || error.status === 403)
+      throw new KeyRefused(error.status, error.refusal)
 
-    throw new Error(`${label} failed${status === undefined ? '' : ` (HTTP ${status})`}`)
+    throw new Error(`${label} failed (HTTP ${error.status})`)
   }
 }

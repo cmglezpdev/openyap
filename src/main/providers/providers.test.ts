@@ -390,6 +390,7 @@ test('OpenRouter lists speech and chat models from its public catalog with their
         pricing: { prompt: '0.0000025', completion: '0.00001' },
       },
       { id: 'fish-audio/transcribe-2-pro:free', pricing: { prompt: '0', completion: '0' } },
+      { id: 'microsoft/mai-transcribe-2.5', pricing: { prompt: '0.1', completion: '0' } },
       { id: '' },
     ],
     models: [
@@ -428,6 +429,10 @@ test('OpenRouter lists speech and chat models from its public catalog with their
         id: 'fish-audio/transcribe-2-pro:free',
         lab: 'fish-audio',
         price: { inputPerMillion: null, outputPerMillion: null, perMinute: 0 },
+      }),
+      expect.objectContaining({
+        id: 'microsoft/mai-transcribe-2.5',
+        price: { inputPerMillion: null, outputPerMillion: null, perMinute: null },
       }),
       expect.objectContaining({
         id: 'anthropic/claude-haiku-5.5',
@@ -474,6 +479,35 @@ test('OpenRouter transcribes and cleans through its OpenAI-compatible endpoints 
     expect(server.requests[0]?.body).toContain('openai/whisper-1')
   } finally {
     await server.close()
+  }
+})
+
+test('a listing reports the status of the request that failed, not of the other one', async () => {
+  const slowRefusal = new ReadableStream({
+    start(controller) {
+      setTimeout(() => {
+        controller.enqueue(new TextEncoder().encode('{"error":"refused"}'))
+        controller.close()
+      }, 20)
+    },
+  })
+
+  const fetchMock = vi
+    .spyOn(globalThis, 'fetch')
+    .mockImplementation(async (input) =>
+      String(input).includes('output_modalities')
+        ? new Response(slowRefusal, { status: 403 })
+        : new Promise((resolve) =>
+            setTimeout(() => resolve(new Response('{"data":[]}', { status: 200 })), 5),
+          ),
+    )
+
+  try {
+    await expect(providers.openrouter({ apiKey: '', baseUrl: null }).listModels()).rejects.toThrow(
+      'The provider rejected this API key (HTTP 403)',
+    )
+  } finally {
+    fetchMock.mockRestore()
   }
 })
 

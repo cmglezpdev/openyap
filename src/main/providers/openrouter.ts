@@ -20,12 +20,20 @@ const catalogModel = z.object({
 })
 
 /**
- * OpenRouter prices in USD per token. A speech model with no completion price
+ * The highest prompt price that a speech model can bill per second of audio, $0.60 a minute.
+ * The catalog names no unit. The dearest real per-second rate is about $0.016 a minute, and
+ * rows such as `0.1` would mean $6 a minute, so a higher price stays unknown.
+ */
+const maxPerSecond = 0.01
+
+/**
+ * OpenRouter prices in USD per token. A speech model with a zero completion price
  * bills its prompt price per second of audio.
  */
 function parseModels(value: unknown, role: 'transcription' | 'cleanup'): ModelInfo[] {
   return entries(value, catalogModel).map((model) => {
     const perSecond = role === 'transcription' && price(model.pricing.completion, 1) === 0
+    const rate = perSecond ? price(model.pricing.prompt, 1) : null
 
     return {
       id: model.id,
@@ -38,7 +46,7 @@ function parseModels(value: unknown, role: 'transcription' | 'cleanup'): ModelIn
       price: {
         inputPerMillion: perSecond ? null : price(model.pricing.prompt, 1e6),
         outputPerMillion: perSecond ? null : price(model.pricing.completion, 1e6),
-        perMinute: perSecond ? price(model.pricing.prompt, 60) : null,
+        perMinute: rate !== null && rate <= maxPerSecond ? price(model.pricing.prompt, 60) : null,
       },
       role,
     } satisfies ModelInfo
@@ -89,10 +97,15 @@ export class OpenRouter extends SdkProvider {
     return this.audio.transcription(id)
   }
 
-  protected override cost(metadata: unknown) {
-    const parsed = costMetadata.safeParse(metadata)
+  // A cleanup carries the cost in its metadata. A transcription reports it in its raw usage.
+  protected override cost(metadata: unknown, usage?: unknown) {
+    const fromMetadata = costMetadata.safeParse(metadata)
+    const fromUsage = reportedCost.safeParse(usage)
 
-    return parsed.success ? parsed.data.openrouter : null
+    return (
+      (fromMetadata.success ? fromMetadata.data.openrouter : null) ??
+      (fromUsage.success ? fromUsage.data : null)
+    )
   }
 
   // Both lists are public. The plain one holds only chat models.
