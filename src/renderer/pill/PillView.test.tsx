@@ -210,6 +210,28 @@ test('notch idle is invisible even when hidden was not supplied by main yet', ()
   expect(html).not.toContain('<canvas')
 })
 
+test('notch shows one dot per session in flight below the island', () => {
+  const sessions = [
+    cases.recording.session,
+    {
+      ...cases.transcribing.session,
+      id: intents.captureFailed.parse({ id: '00000000-0000-4000-8000-000000000002', error: 'test' })
+        .id,
+      seq: 2,
+    },
+    cases.delivered.session,
+  ]
+
+  const html = renderToStaticMarkup(
+    <PillView sessions={sessions} notice={null} placement={notchPlacement} {...actions} />,
+  )
+
+  expect(html.indexOf('session-dots')).toBeGreaterThan(html.indexOf('notch-drawer'))
+  expect(html).toContain('aria-label="Session 1: Recording"')
+  expect(html).toContain('aria-label="Session 2: Transcribing"')
+  expect(html.match(/data-session-id/g)).toHaveLength(2)
+})
+
 test.each(['corner', 'wide'] as const)(
   'notch %s recording has a tape, elapsed time, and both recording controls',
   (layout) => {
