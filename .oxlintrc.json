@@ -24,6 +24,7 @@
     "openyap/dictation-loads-alone": "error",
     "openyap/limit-from-limits-object": "error",
     "openyap/screen-applies-no-rule": "error",
+    "openyap/checked-by-the-schema": "error",
     "@stylistic/padding-line-between-statements": [
       "error",
       {

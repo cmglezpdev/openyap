@@ -10,7 +10,7 @@ import {
 import type { CollisionDetection, Modifier } from '@dnd-kit/core'
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { Dictionary, generalSectionId } from '@shared/dictionary/dictionary'
-import type { DictionarySection } from '@shared/dictionary/dictionary'
+import type { CheckedSections, DictionarySection } from '@shared/dictionary/dictionary'
 import { wordProblem } from '@shared/dictionary/words'
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
 import type { KeyboardEvent, PointerEvent } from 'react'
@@ -99,7 +99,7 @@ export function DictionaryPage() {
   return <DictionaryBoard initial={context.settings.dictionary} />
 }
 
-function DictionaryBoard({ initial }: { initial: DictionarySection[] }) {
+function DictionaryBoard({ initial }: { initial: CheckedSections }) {
   const { settings, save } = useSettings()
 
   const [queue] = useState(() =>

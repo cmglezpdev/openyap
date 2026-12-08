@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { Dictionary } from './dictionary'
 import type { DictionarySection } from './dictionary'
+import { savedDictionary } from './schema'
 import { parseWords } from './words'
+
+// A dictionary as the settings file would hold these sections.
+const dictionaryOf = (sections: readonly DictionarySection[]) =>
+  Dictionary.of(savedDictionary.parse(sections))
 
 const general = (words: string[]): DictionarySection[] => [
   { id: 'general', name: 'General', words },
@@ -20,7 +25,7 @@ describe('dictionary words', () => {
   })
 
   it('adds into the chosen section and detects duplicates across sections', () => {
-    const result = Dictionary.of(grouped()).add(` openyap, Vercel; zod; ${'a'.repeat(101)}`, 'work')
+    const result = dictionaryOf(grouped()).add(` openyap, Vercel; zod; ${'a'.repeat(101)}`, 'work')
 
     expect(result.dictionary.sections).toEqual([
       ...general(['OpenYap']),
@@ -28,9 +33,9 @@ describe('dictionary words', () => {
     ])
 
     expect(result.message).toBe('Added 1 word, 2 already there, 1 too long')
-    expect(Dictionary.of(general([])).add('a'.repeat(100)).added).toHaveLength(1)
-    expect(Dictionary.of(general([])).add(' \n ').message).toBe('Enter a word')
-    expect(Dictionary.of(general(['Güines'])).add('Gu\u0308ines').added).toHaveLength(0)
+    expect(dictionaryOf(general([])).add('a'.repeat(100)).added).toHaveLength(1)
+    expect(dictionaryOf(general([])).add(' \n ').message).toBe('Enter a word')
+    expect(dictionaryOf(general(['Güines'])).add('Gu\u0308ines').added).toHaveLength(0)
   })
 
   it('stops at 1000 across sections without dropping saved entries', () => {
@@ -39,7 +44,7 @@ describe('dictionary words', () => {
       { id: 'work', name: 'Work', words: ['Zod'] },
     ]
 
-    const result = Dictionary.of(sections).add('One, Two', 'work')
+    const result = dictionaryOf(sections).add('One, Two', 'work')
 
     expect(result.dictionary.words).toHaveLength(1000)
     expect(result.dictionary.sections.at(-1)?.words).toEqual(['Zod', 'One'])
@@ -47,10 +52,10 @@ describe('dictionary words', () => {
   })
 
   it('validates edits across sections and keeps the word in its section', () => {
-    expect(Dictionary.of(grouped()).rename('Zod', ' openyap ').ok).toBe(false)
-    expect(Dictionary.of(grouped()).rename('Zod', '').ok).toBe(false)
+    expect(dictionaryOf(grouped()).rename('Zod', ' openyap ').ok).toBe(false)
+    expect(dictionaryOf(grouped()).rename('Zod', '').ok).toBe(false)
 
-    const renamed = Dictionary.of(grouped()).rename('Zod', ' Claude  Code ')
+    const renamed = dictionaryOf(grouped()).rename('Zod', ' Claude  Code ')
 
     expect(renamed).toMatchObject({ ok: true, word: 'Claude Code' })
 
@@ -61,7 +66,7 @@ describe('dictionary words', () => {
   })
 
   it('tells where words sit, so a deletion can put them back', () => {
-    const dictionary = Dictionary.of([
+    const dictionary = dictionaryOf([
       ...general(['OpenYap', 'Claude Code']),
       { id: 'work', name: 'Work', words: ['Zod'] },
     ])
@@ -80,19 +85,19 @@ describe('dictionary words', () => {
 
   it('removes across sections and restores words to their section and index', () => {
     const sections = grouped()
-    const removed = Dictionary.of(sections).remove(['OpenYap', 'Zod']).sections
+    const removed = dictionaryOf(sections).remove(['OpenYap', 'Zod']).sections
 
-    expect(Dictionary.of(removed).words).toEqual([])
+    expect(dictionaryOf(removed).words).toEqual([])
 
     expect(
-      Dictionary.of(removed).restore([
+      dictionaryOf(removed).restore([
         { sectionId: 'general', word: 'OpenYap', index: 0 },
         { sectionId: 'work', word: 'Zod', index: 0 },
       ]).sections,
     ).toEqual(sections)
 
     expect(
-      Dictionary.of(general(['Zod'])).restore([{ sectionId: 'work', word: 'Zod', index: 0 }])
+      dictionaryOf(general(['Zod'])).restore([{ sectionId: 'work', word: 'Zod', index: 0 }])
         .sections,
     ).toEqual(general(['Zod']))
   })
@@ -100,7 +105,7 @@ describe('dictionary words', () => {
   it('moves one word to the end of its destination without changing the input', () => {
     const sections = grouped()
 
-    expect(Dictionary.of(sections).move(['OpenYap'], 'work').sections).toEqual([
+    expect(dictionaryOf(sections).move(['OpenYap'], 'work').sections).toEqual([
       ...general([]),
       { id: 'work', name: 'Work', words: ['Zod', 'OpenYap'] },
     ])
@@ -111,14 +116,15 @@ describe('dictionary words', () => {
   it('reorders sections, including General, without changing their words or other sections', () => {
     const sections = [...grouped(), { id: 'notes', name: 'Notes', words: ['First', 'Second'] }]
 
-    const moved = Dictionary.of(sections).moveSection('work', 0).sections
+    const start = dictionaryOf(sections)
+    const moved = start.moveSection('work', 0).sections
 
     expect(moved.map((section) => section.id)).toEqual(['work', 'general', 'notes'])
-    expect(moved[0]).toBe(sections[1])
-    expect(moved[1]).toBe(sections[0])
-    expect(moved[2]).toBe(sections[2])
+    expect(moved[0]).toBe(start.sections[1])
+    expect(moved[1]).toBe(start.sections[0])
+    expect(moved[2]).toBe(start.sections[2])
 
-    expect(Dictionary.of(sections).moveSection('general', 2).sections).toEqual([
+    expect(dictionaryOf(sections).moveSection('general', 2).sections).toEqual([
       sections[1],
       sections[2],
       sections[0],
@@ -130,20 +136,20 @@ describe('dictionary words', () => {
   it('clamps section moves and leaves unknown ids or unchanged indexes alone', () => {
     const sections = grouped()
 
-    expect(Dictionary.of(sections).moveSection('work', -10).sections).toEqual([
+    expect(dictionaryOf(sections).moveSection('work', -10).sections).toEqual([
       sections[1],
       sections[0],
     ])
 
-    expect(Dictionary.of(sections).moveSection('general', 10).sections).toEqual([
+    expect(dictionaryOf(sections).moveSection('general', 10).sections).toEqual([
       sections[1],
       sections[0],
     ])
 
-    expect(Dictionary.of(sections).moveSection('work', 1).sections).toEqual(sections)
-    expect(Dictionary.of(sections).moveSection('work', 10).sections).toEqual(sections)
-    expect(Dictionary.of(sections).moveSection('missing', 0).sections).toEqual(sections)
-    expect(Dictionary.of([]).moveSection('missing', 0).sections).toEqual([])
+    expect(dictionaryOf(sections).moveSection('work', 1).sections).toEqual(sections)
+    expect(dictionaryOf(sections).moveSection('work', 10).sections).toEqual(sections)
+    expect(dictionaryOf(sections).moveSection('missing', 0).sections).toEqual(sections)
+    expect(dictionaryOf([]).moveSection('missing', 0).sections).toEqual(general([]))
   })
 
   it('moves words from two sections in their current order and leaves destination words in place', () => {
@@ -154,7 +160,7 @@ describe('dictionary words', () => {
     ]
 
     expect(
-      Dictionary.of(sections).move(['Fourth', 'Already', 'Second', 'First'], 'notes').sections,
+      dictionaryOf(sections).move(['Fourth', 'Already', 'Second', 'First'], 'notes').sections,
     ).toEqual([
       ...general(['Stay']),
       { id: 'work', name: 'Work', words: ['Third'] },
@@ -165,9 +171,9 @@ describe('dictionary words', () => {
   it('does nothing for its own section, unknown words, or an unknown destination', () => {
     const sections = grouped()
 
-    expect(Dictionary.of(sections).move(['OpenYap'], 'general').sections).toEqual(sections)
-    expect(Dictionary.of(sections).move(['Missing'], 'work').sections).toEqual(sections)
-    expect(Dictionary.of(sections).move(['OpenYap'], 'missing').sections).toEqual(sections)
+    expect(dictionaryOf(sections).move(['OpenYap'], 'general').sections).toEqual(sections)
+    expect(dictionaryOf(sections).move(['Missing'], 'work').sections).toEqual(sections)
+    expect(dictionaryOf(sections).move(['OpenYap'], 'missing').sections).toEqual(sections)
   })
 
   it('undoes a move to restore the original sections and indexes', () => {
@@ -186,7 +192,7 @@ describe('dictionary words', () => {
     ]
 
     expect(
-      Dictionary.of(Dictionary.of(sections).move(words, 'notes').sections).undoMove(
+      dictionaryOf(dictionaryOf(sections).move(words, 'notes').sections).undoMove(
         positions,
         'notes',
       ).sections,
@@ -196,14 +202,14 @@ describe('dictionary words', () => {
   it('keeps a moved word when its source section is gone before undo', () => {
     const positions = [{ sectionId: 'work', word: 'Katana', index: 0 }]
 
-    const moved = Dictionary.of([
+    const moved = dictionaryOf([
       ...general([]),
       { id: 'work', name: 'Work', words: ['Katana'] },
     ]).move(['Katana'], 'general').sections
 
     const sourceDeleted = moved.filter((section) => section.id !== 'work')
 
-    expect(Dictionary.of(sourceDeleted).undoMove(positions, 'general').sections).toEqual(
+    expect(dictionaryOf(sourceDeleted).undoMove(positions, 'general').sections).toEqual(
       general(['Katana']),
     )
   })
@@ -217,20 +223,20 @@ describe('dictionary words', () => {
       { id: 'notes', name: 'Notes', words: ['Zod'] },
     ]
 
-    expect(Dictionary.of(later).undoMove(positions, 'work').sections).toEqual(later)
+    expect(dictionaryOf(later).undoMove(positions, 'work').sections).toEqual(later)
   })
 
   it('restores a deleted section without taking back words added since', () => {
     const work = { id: 'work', name: 'Work', words: ['OpenYap', 'Zod'] }
     const later = [...general([]), { id: 'notes', name: 'Notes', words: ['openyap'] }]
 
-    expect(Dictionary.of(later).restoreSection(work, 1).sections).toEqual([
+    expect(dictionaryOf(later).restoreSection(work, 1).sections).toEqual([
       ...general([]),
       { ...work, words: ['Zod'] },
       { id: 'notes', name: 'Notes', words: ['openyap'] },
     ])
 
-    expect(Dictionary.of([...general([]), work]).restoreSection(work, 0).sections).toEqual([
+    expect(dictionaryOf([...general([]), work]).restoreSection(work, 0).sections).toEqual([
       ...general([]),
       work,
     ])
@@ -242,7 +248,7 @@ describe('dictionary words', () => {
 
     const sections = [...general(['OpenYap', 'Claude Code']), work, notes]
 
-    expect(Dictionary.of(sections).moveSectionToGeneral('work').sections).toEqual([
+    expect(dictionaryOf(sections).moveSectionToGeneral('work').sections).toEqual([
       ...general(['OpenYap', 'Claude Code', 'Zod', 'Cursor', 'Vercel']),
       notes,
     ])
@@ -260,7 +266,7 @@ describe('dictionary words', () => {
     ]
 
     expect(
-      Dictionary.of(Dictionary.of(sections).moveSectionToGeneral('work').sections).undoSectionMove(
+      dictionaryOf(dictionaryOf(sections).moveSectionToGeneral('work').sections).undoSectionMove(
         work,
         1,
       ).sections,
@@ -276,13 +282,13 @@ describe('dictionary words', () => {
       { id: 'notes', name: 'Notes', words: ['Notebook'] },
     ]
 
-    const moved = Dictionary.of(sections).moveSectionToGeneral('work').sections
+    const moved = dictionaryOf(sections).moveSectionToGeneral('work').sections
 
-    const later = Dictionary.of(Dictionary.of(moved).move(['Cursor'], 'notes').sections).remove([
+    const later = dictionaryOf(dictionaryOf(moved).move(['Cursor'], 'notes').sections).remove([
       'Vercel',
     ]).sections
 
-    expect(Dictionary.of(later).undoSectionMove(work, 1).sections).toEqual([
+    expect(dictionaryOf(later).undoSectionMove(work, 1).sections).toEqual([
       ...general(['OpenYap']),
       { ...work, words: ['Zod', 'Katana'] },
       { id: 'notes', name: 'Notes', words: ['Notebook', 'Cursor'] },
@@ -292,8 +298,8 @@ describe('dictionary words', () => {
   it('leaves unknown sections and permanent General alone when deleting with a move', () => {
     const sections = grouped()
 
-    expect(Dictionary.of(sections).moveSectionToGeneral('missing').sections).toEqual(sections)
-    expect(Dictionary.of(sections).moveSectionToGeneral('general').sections).toEqual(sections)
+    expect(dictionaryOf(sections).moveSectionToGeneral('missing').sections).toEqual(sections)
+    expect(dictionaryOf(sections).moveSectionToGeneral('general').sections).toEqual(sections)
   })
 
   it('renames a restored section whose name was taken since it was deleted', () => {
@@ -305,7 +311,7 @@ describe('dictionary words', () => {
       { id: 'other', name: 'Work 2', words: [] },
     ]
 
-    expect(Dictionary.of(later).restoreSection(work, 1).sections).toEqual([
+    expect(dictionaryOf(later).restoreSection(work, 1).sections).toEqual([
       ...general([]),
       { ...work, name: 'Work 3' },
       ...later.slice(1),
@@ -314,14 +320,14 @@ describe('dictionary words', () => {
     const long = { id: 'long', name: 'L'.repeat(40), words: [] }
 
     expect(
-      Dictionary.of([...general([]), { ...long, id: 'taken' }]).restoreSection(long, 1).sections[1]
+      dictionaryOf([...general([]), { ...long, id: 'taken' }]).restoreSection(long, 1).sections[1]
         ?.name,
     ).toBe(`${'L'.repeat(38)} 2`)
   })
 })
 
 it('keeps an add in General when its queued section creation was rejected', () => {
-  expect(Dictionary.of(general([])).add('OpenYap', 'rejected-section').dictionary.sections).toEqual(
+  expect(dictionaryOf(general([])).add('OpenYap', 'rejected-section').dictionary.sections).toEqual(
     general(['OpenYap']),
   )
 })

@@ -199,6 +199,24 @@ const screenAppliesNoRule = rule((context, file) => {
   }
 })
 
+const dictionarySchema = 'src/shared/dictionary/schema.ts'
+
+// CheckedSections says that a schema accepted these sections. A cast would say it without the check.
+const checkedByTheSchema = rule((context, file) => {
+  if (file === dictionarySchema) return {}
+
+  const check = (node) => {
+    if (node.typeAnnotation.typeName?.name === 'CheckedSections')
+      context.report({
+        node,
+        message:
+          'Only a dictionary schema makes CheckedSections. Parse the sections with savedDictionary or editedDictionary, or change the dictionary through its methods.',
+      })
+  }
+
+  return { TSAsExpression: check, TSTypeAssertion: check }
+})
+
 export default {
   meta: { name: 'openyap' },
   rules: {
@@ -209,5 +227,6 @@ export default {
     'dictation-loads-alone': dictationLoadsAlone,
     'limit-from-limits-object': limitFromLimitsObject,
     'screen-applies-no-rule': screenAppliesNoRule,
+    'checked-by-the-schema': checkedByTheSchema,
   },
 }

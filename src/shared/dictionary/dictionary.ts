@@ -7,6 +7,14 @@ export const generalSectionName = 'General'
 
 export type DictionarySection = { id: string; name: string; words: string[] }
 
+declare const checked: unique symbol
+
+/**
+ * Sections that a dictionary schema accepted. Only `schema.ts` makes this type, so a dictionary
+ * starts from a saved file or from a checked edit, and changes only through its methods.
+ */
+export type CheckedSections = DictionarySection[] & { readonly [checked]: true }
+
 /** Where a word sat, so a deletion or a move can be undone. */
 export type WordPosition = { sectionId: string; word: string; index: number }
 
@@ -30,7 +38,7 @@ function sectionNameProblem(name: string): string {
 export class Dictionary {
   private constructor(readonly sections: readonly DictionarySection[]) {}
 
-  static of(sections: readonly DictionarySection[]): Dictionary {
+  static of(sections: CheckedSections): Dictionary {
     return new Dictionary(sections)
   }
 

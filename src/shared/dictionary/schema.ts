@@ -1,6 +1,9 @@
 import { z } from 'zod'
 import { Dictionary, generalSectionId, generalSectionName } from './dictionary'
-import type { DictionarySection } from './dictionary'
+import type { CheckedSections, DictionarySection } from './dictionary'
+
+// The one place that turns plain sections into a dictionary. Every other file starts from these schemas.
+const accept = (sections: DictionarySection[]) => sections as CheckedSections
 
 const generalSection = (): DictionarySection => ({
   id: generalSectionId,
@@ -20,9 +23,11 @@ export const savedDictionary = z.preprocess(
   z
     .array(z.object({ id: z.string(), name: z.string(), words: z.array(z.string()) }).strict())
     .transform((sections) =>
-      sections.some((section) => section.id === generalSectionId)
-        ? sections
-        : [generalSection(), ...sections],
+      accept(
+        sections.some((section) => section.id === generalSectionId)
+          ? sections
+          : [generalSection(), ...sections],
+      ),
     ),
 )
 
@@ -38,8 +43,8 @@ export const editedDictionary = z
       .strict(),
   )
   .superRefine((sections, context) => {
-    const problem = Dictionary.of(sections).problem()
+    const problem = Dictionary.of(accept(sections)).problem()
 
     if (problem) context.addIssue({ code: 'custom', message: problem })
   })
-  .transform((sections) => [...Dictionary.of(sections).withoutRepeats().sections])
+  .transform((sections) => accept([...Dictionary.of(accept(sections)).withoutRepeats().sections]))

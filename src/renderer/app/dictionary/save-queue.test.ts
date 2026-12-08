@@ -1,7 +1,12 @@
 import { Dictionary } from '@shared/dictionary/dictionary'
 import type { DictionarySection } from '@shared/dictionary/dictionary'
 import { expect, it } from 'vitest'
+import { savedDictionary } from '@shared/dictionary/schema'
 import { dictionaryQueue } from './save-queue'
+
+// A dictionary as the settings file would hold these sections.
+const dictionaryOf = (sections: readonly DictionarySection[]) =>
+  Dictionary.of(savedDictionary.parse(sections))
 
 const general = (words: string[]): DictionarySection[] => [
   { id: 'general', name: 'General', words },
@@ -17,7 +22,7 @@ it('rolls back only failed changes before replaying later section and word edits
   const errors: string[] = []
 
   const queue = dictionaryQueue({
-    initial: Dictionary.of(general(['Original'])),
+    initial: dictionaryOf(general(['Original'])),
     save: (dictionary) => {
       requests.push([...dictionary.sections])
 
@@ -36,10 +41,10 @@ it('rolls back only failed changes before replaying later section and word edits
   expect(errors).toEqual(['Disk failed'])
   expect(requests[1]).toEqual(general(['Original', 'Second']))
   expect(queue.getSnapshot().sections).toEqual(general(['Second']))
-  replies[1]?.({ ok: true, dictionary: Dictionary.of(general(['Original', 'Second'])) })
+  replies[1]?.({ ok: true, dictionary: dictionaryOf(general(['Original', 'Second'])) })
   await Promise.resolve()
   expect(requests[2]).toEqual(general(['Second']))
-  replies[2]?.({ ok: true, dictionary: Dictionary.of(general(['Second'])) })
+  replies[2]?.({ ok: true, dictionary: dictionaryOf(general(['Second'])) })
   await Promise.resolve()
   expect(queue.getSnapshot().sections).toEqual(general(['Second']))
 })

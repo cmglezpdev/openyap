@@ -43,6 +43,7 @@ Put a new file in the folder of its feature. `pnpm lint` fails when another file
 - A `maxLength` or `minLength` in the renderer, and a `min`, `max` or `length` of a schema, reads its number from a limits object.
 - The renderer compares nothing against a limit and imports no `errors` file of an entity. It asks the entity.
 - No file named after an entity sits next to its folder in `src/shared`.
+- Only `src/shared/dictionary/schema.ts` casts to `CheckedSections`. The compiler then refuses a `Dictionary` built from sections that no schema accepted.
 
 ## Adding a provider
 

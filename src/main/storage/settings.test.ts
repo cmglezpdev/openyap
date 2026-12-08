@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { expect, test } from 'vitest'
 import { Dictionary } from '@shared/dictionary/dictionary'
+import { savedDictionary } from '@shared/dictionary/schema'
 import { parseSettings, settingsSchema } from '@shared/settings'
 import { keyRef } from '@shared/secrets/schema'
 import { createSettingsStore } from './settings'
@@ -143,7 +144,7 @@ test('serialized position and model updates preserve every settings field and su
     await Promise.all([
       store.update({
         models: { transcription: config, cleanup: null },
-        dictionary: [{ id: 'general', name: 'General', words: ['OpenYap'] }],
+        dictionary: savedDictionary.parse([{ id: 'general', name: 'General', words: ['OpenYap'] }]),
       }),
       store.update({ pillPosition: { x: -50, y: 30 } }),
       store.update({ cleanupPrompt: 'Fix punctuation.' }),
@@ -204,7 +205,9 @@ test('a failed settings write leaves memory and subscribers unchanged and later 
   try {
     const store = await createSettingsStore(directory)
 
-    await store.update({ dictionary: [{ id: 'general', name: 'General', words: ['saved'] }] })
+    await store.update({
+      dictionary: savedDictionary.parse([{ id: 'general', name: 'General', words: ['saved'] }]),
+    })
 
     const seen: string[][] = []
 
@@ -216,7 +219,9 @@ test('a failed settings write leaves memory and subscribers unchanged and later 
     await mkdir(join(directory, 'settings.json'))
 
     await expect(
-      store.update({ dictionary: [{ id: 'general', name: 'General', words: ['lost'] }] }),
+      store.update({
+        dictionary: savedDictionary.parse([{ id: 'general', name: 'General', words: ['lost'] }]),
+      }),
     ).rejects.toThrow()
 
     expect(Dictionary.of(store.get().dictionary).words).toEqual(['saved'])
@@ -225,16 +230,20 @@ test('a failed settings write leaves memory and subscribers unchanged and later 
 
     await Promise.all([
       store.update((current) => ({
-        dictionary: current.dictionary.map((section) => ({
-          ...section,
-          words: [...section.words, 'first'],
-        })),
+        dictionary: savedDictionary.parse(
+          current.dictionary.map((section) => ({
+            ...section,
+            words: [...section.words, 'first'],
+          })),
+        ),
       })),
       store.update((current) => ({
-        dictionary: current.dictionary.map((section) => ({
-          ...section,
-          words: [...section.words, 'second'],
-        })),
+        dictionary: savedDictionary.parse(
+          current.dictionary.map((section) => ({
+            ...section,
+            words: [...section.words, 'second'],
+          })),
+        ),
       })),
     ])
 

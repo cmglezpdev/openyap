@@ -145,6 +145,18 @@ const cases = [
     "import { dictionaryLimits } from './limits'\nexport const long = (word: string) => word.length > dictionaryLimits.wordLength\n",
     0,
   ],
+  [
+    'checked-by-the-schema',
+    'src/renderer/app/dictionary/merge.ts',
+    "import type { CheckedSections } from '@shared/dictionary/dictionary'\nexport const merged = (sections: unknown) => sections as CheckedSections\nexport const twice = (sections: object) => sections as unknown as CheckedSections\n",
+    2,
+  ],
+  [
+    'checked-by-the-schema',
+    'src/shared/dictionary/schema.ts',
+    "import type { CheckedSections } from './dictionary'\nexport const accept = (sections: unknown) => sections as CheckedSections\n",
+    0,
+  ],
 ] as const
 
 let root = ''

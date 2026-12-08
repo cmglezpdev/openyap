@@ -12,6 +12,7 @@ import { providerServer } from '@main/providers/test-server'
 import { createSecretStore } from '@main/secrets/store'
 import { testCipher } from '@main/secrets/test-cipher'
 import { createSettingsStore } from '@main/storage/settings'
+import { savedDictionary } from '@shared/dictionary/schema'
 import { webm } from './recording.fixture'
 
 const audio = new Uint8Array([0x1a, 0x45, 0xdf, 0xa3])
@@ -48,10 +49,10 @@ test('transcription on Gateway and cleanup on a custom base URL work in the same
           model: 'cleanup-model',
         },
       },
-      dictionary: [
+      dictionary: savedDictionary.parse([
         { id: 'general', name: 'General', words: ['OpenYap'] },
         { id: 'work', name: 'Private section label', words: ['CMG'] },
-      ],
+      ]),
     })
 
     const recorded: NewUsageRecord[] = []

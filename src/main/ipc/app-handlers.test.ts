@@ -24,6 +24,7 @@ import { createSecretStore } from '@main/secrets/store'
 import { testCipher } from '@main/secrets/test-cipher'
 import { requestFixture } from './request-fixture'
 import { createSettingsStore } from '@main/storage/settings'
+import { savedDictionary } from '@shared/dictionary/schema'
 import { createTelemetry } from '@main/telemetry/telemetry'
 import { errorMessage } from '@shared/lib/error-message'
 
@@ -970,7 +971,7 @@ test('prompt and transcription tests use saved models, unsaved prompt and dictio
     } as const
 
     await settings.update({
-      dictionary: [{ id: 'general', name: 'General', words: ['OpenYap'] }],
+      dictionary: savedDictionary.parse([{ id: 'general', name: 'General', words: ['OpenYap'] }]),
       cleanupPrompt: 'Saved prompt.',
     })
 

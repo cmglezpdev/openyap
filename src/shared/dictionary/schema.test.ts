@@ -1,14 +1,15 @@
 import { expect, test } from 'vitest'
 import { requests } from '@shared/app-ipc'
 import { Dictionary } from './dictionary'
+import { savedDictionary } from './schema'
 
 const general = { id: 'general', name: 'General', words: ['OpenYap'] }
 const work = { id: 'work', name: 'Work', words: ['CMG'] }
 const parse = (dictionary: unknown) => requests.saveDictionary.input.safeParse({ dictionary })
 
 test('the words of a dictionary come in section and word order, without section names', () => {
-  expect(Dictionary.of([general, work]).words).toEqual(['OpenYap', 'CMG'])
-  expect(Dictionary.of([]).words).toEqual([])
+  expect(Dictionary.of(savedDictionary.parse([general, work])).words).toEqual(['OpenYap', 'CMG'])
+  expect(Dictionary.of(savedDictionary.parse([])).words).toEqual([])
 })
 
 test('saveDictionary trims and deduplicates words across sections, keeping the first spelling', () => {
