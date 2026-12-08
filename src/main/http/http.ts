@@ -1,4 +1,4 @@
-/** A response that was not OK, with its body. */
+/** A response that was not OK. `body` holds the text of a 401 or 403, and is empty for any other status. */
 export class HttpStatusError extends Error {
   constructor(
     readonly status: number,
@@ -15,6 +15,17 @@ export class HttpTimeoutError extends Error {
 }
 
 type Request = { headers?: Record<string, string> }
+
+// Only a refusal has a reason worth reading. Any other body is dropped, so a slow one cannot hold the answer.
+async function failure(response: Response): Promise<HttpStatusError> {
+  const { status } = response
+
+  if (status === 401 || status === 403) return new HttpStatusError(status, await response.text())
+
+  await response.body?.cancel()
+
+  return new HttpStatusError(status, '')
+}
 
 export const bearer = (token: string) => ({ Authorization: `Bearer ${token}` })
 
@@ -39,7 +50,7 @@ export function createHttp({
     try {
       const response = await fetch(url, { headers, signal })
 
-      if (!response.ok) throw new HttpStatusError(response.status, await response.text())
+      if (!response.ok) throw await failure(response)
 
       return await read(response)
     } catch (error) {

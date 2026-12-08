@@ -524,6 +524,20 @@ test('a listing reports the status of the request that failed, not of the other 
   }
 })
 
+test('a failed listing does not wait for a body it will not read', async () => {
+  const fetchMock = vi
+    .spyOn(globalThis, 'fetch')
+    .mockImplementation(async () => new Response(new ReadableStream(), { status: 500 }))
+
+  try {
+    await expect(providers.openrouter({ apiKey: '', baseUrl: null }).listModels()).rejects.toThrow(
+      'Model listing failed (HTTP 500)',
+    )
+  } finally {
+    fetchMock.mockRestore()
+  }
+})
+
 test('OpenRouter defaults to its public API', async () => {
   const fetchMock = vi
     .spyOn(globalThis, 'fetch')
