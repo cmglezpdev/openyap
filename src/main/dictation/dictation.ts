@@ -1,5 +1,7 @@
 import type { DeliveryTarget } from '@shared/delivery'
 import type { SessionId } from '@shared/session'
+import { errorMessage } from '@shared/lib/error-message'
+import { dictationErrors } from './errors'
 import { initialState, nextDeliverable, transition } from './reducer'
 import type { DictationState, SessionEvent } from './reducer'
 
@@ -24,11 +26,6 @@ export type Dictation = {
   subscribe(listener: (state: DictationState) => void): () => void
 }
 
-// The model test loads this file alone, so it keeps its own copy instead of importing the shared helper.
-function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : String(error)
-}
-
 /** The transcript of a recording. One with no words means nobody spoke. */
 export async function transcript(
   transcribe: Transcriber,
@@ -36,7 +33,7 @@ export async function transcript(
 ): Promise<string> {
   const rawText = await transcribe(input)
 
-  if (!rawText.trim()) throw new Error('No speech detected')
+  if (!rawText.trim()) throw dictationErrors.noSpeech()
 
   return rawText
 }
@@ -45,7 +42,7 @@ export async function transcript(
 export async function cleaned(clean: Cleaner, input: Parameters<Cleaner>[0]): Promise<string> {
   const finalText = await clean(input)
 
-  if (!finalText.trim()) throw new Error('Cleanup returned no text')
+  if (!finalText.trim()) throw dictationErrors.emptyCleanup()
 
   return finalText
 }
@@ -62,7 +59,7 @@ export function createDictation(deps: {
   function dispatch(event: SessionEvent): void {
     const result = transition(state, event)
 
-    if (!result.ok) throw new Error(`Rejected internal event ${event.type}: ${result.reason}`)
+    if (!result.ok) throw dictationErrors.rejectedEvent(event.type, result.reason)
 
     state = result.state
 
