@@ -22,6 +22,11 @@ test('a key shows its provider', () => {
     name: 'Vercel AI Gateway',
   })
 
+  expect(providerOf({ provider: 'openrouter', baseUrl: null })).toEqual({
+    id: 'openrouter',
+    name: 'OpenRouter',
+  })
+
   expect(providerOf({ provider: 'openai-compatible', baseUrl: null }).id).toBe('openai')
 
   expect(

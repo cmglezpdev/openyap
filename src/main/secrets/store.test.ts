@@ -208,7 +208,7 @@ test('startup binds legacy keys to transcription first and leaves unused keys un
     expect(await store.read(ref, { provider: 'gateway', baseUrl: null })).toBe('used-1234')
 
     await expect(store.read(ref, { provider: 'openai-compatible', baseUrl: null })).rejects.toThrow(
-      'This key was added for gateway',
+      'This key was added for Vercel AI Gateway',
     )
 
     expect(await store.list()).toMatchObject([

@@ -1,6 +1,9 @@
 import { createServer } from 'node:http'
 import type { IncomingHttpHeaders } from 'node:http'
-import type { ProviderKind } from '@shared/settings'
+import type { ProviderKind } from '@shared/providers'
+
+// The verify driver loads this file with plain Node, which cannot resolve @shared at runtime.
+const hosted = (kind: ProviderKind) => kind !== 'openai-compatible'
 
 export type ProviderRequest = {
   path: string
@@ -13,6 +16,8 @@ export async function providerServer(
   kind: ProviderKind,
   options: {
     models?: unknown[]
+    /** OpenRouter lists its speech models apart, at /models?output_modalities=transcription. */
+    transcriptionModels?: unknown[]
     transcriptionCost?: number | string | null
     cleanupCost?: number | string | null
     audioSeconds?: number | null
@@ -23,7 +28,7 @@ export async function providerServer(
     rawText?: string
     finalText?: string
     transcriptions?: { text: string; delayMs: number }[]
-    /** Answers 401 to any other key. The gateway catalog stays public, as on Vercel. */
+    /** Answers 401 to any other key. A hosted catalog stays public, as on Vercel and OpenRouter. */
     acceptedKey?: string
     /** Answers the model listing as OpenAI does for a restricted key that may not list models. */
     modelListing?: 'missing-scope'
@@ -38,6 +43,7 @@ export async function providerServer(
 
     for await (const chunk of request) chunks.push(Buffer.from(chunk))
     const path = request.url ?? ''
+    const [route = '', query = ''] = path.split('?')
     const transcriptionIndex = path.endsWith('/audio/transcriptions') ? transcriptionCount++ : null
 
     const transcription =
@@ -58,7 +64,7 @@ export async function providerServer(
 
     if (
       options.acceptedKey !== undefined &&
-      !(kind === 'gateway' && path.endsWith('/models')) &&
+      !(hosted(kind) && route.endsWith('/models')) &&
       request.headers.authorization !== `Bearer ${options.acceptedKey}`
     ) {
       response.statusCode = 401
@@ -70,7 +76,7 @@ export async function providerServer(
       return
     }
 
-    if (options.modelListing === 'missing-scope' && path.endsWith('/models')) {
+    if (options.modelListing === 'missing-scope' && route.endsWith('/models')) {
       response.statusCode = 401
 
       response.end(
@@ -100,7 +106,32 @@ export async function providerServer(
 
       return
     }
-    if (path.endsWith('/models')) {
+    if (route.endsWith('/models') && kind === 'openrouter') {
+      const speech = new URLSearchParams(query).get('output_modalities') === 'transcription'
+
+      response.end(
+        JSON.stringify({
+          data: speech
+            ? (options.transcriptionModels ?? [
+                {
+                  id: 'openai/whisper-1',
+                  name: 'OpenAI: Whisper',
+                  created: 1677610602,
+                  pricing: { prompt: '0.0001', completion: '0' },
+                },
+              ])
+            : (options.models ?? [
+                {
+                  id: 'openai/gpt-4o-mini',
+                  name: 'OpenAI: GPT-4o-mini',
+                  created: 1721260800,
+                  context_length: 128000,
+                  pricing: { prompt: '0.00000015', completion: '0.0000006' },
+                },
+              ]),
+        }),
+      )
+    } else if (route.endsWith('/models')) {
       response.end(
         JSON.stringify({
           data:
@@ -116,6 +147,10 @@ export async function providerServer(
       )
     } else if (path.endsWith('/credits') && kind === 'gateway') {
       response.end(JSON.stringify({ balance: '5.00', total_used: '0.00' }))
+    } else if (path.endsWith('/key') && kind === 'openrouter') {
+      response.end(
+        JSON.stringify({ data: { label: 'sk-or-v1-fix...ture', usage: 0, limit: null } }),
+      )
     } else if (path.endsWith('/audio/transcriptions') || path.endsWith('/transcription-model')) {
       if (transcriptionIndex !== null) completedTranscriptions.push(transcriptionIndex + 1)
 
@@ -125,10 +160,17 @@ export async function providerServer(
           language: 'en',
           durationInSeconds: options.audioSeconds === undefined ? 1 : options.audioSeconds,
           duration: options.audioSeconds === undefined ? 1 : options.audioSeconds,
-          usage: { input_tokens: 12, output_tokens: 3 },
-          ...(options.transcriptionCost == null
-            ? {}
-            : { providerMetadata: { gateway: { cost: options.transcriptionCost } } }),
+          usage: {
+            input_tokens: 12,
+            output_tokens: 3,
+            // OpenRouter reports the cost in the usage of the response. Another server may report one too.
+            ...(kind !== 'gateway' &&
+              options.transcriptionCost != null && { cost: options.transcriptionCost }),
+          },
+          ...(kind === 'gateway' &&
+            options.transcriptionCost != null && {
+              providerMetadata: { gateway: { cost: options.transcriptionCost } },
+            }),
           segments: [],
         }),
       )
@@ -145,7 +187,13 @@ export async function providerServer(
               finish_reason: 'stop',
             },
           ],
-          usage: { prompt_tokens: 10, completion_tokens: 3, total_tokens: 13 },
+          usage: {
+            prompt_tokens: 10,
+            completion_tokens: 3,
+            total_tokens: 13,
+            ...(kind === 'openrouter' &&
+              options.cleanupCost != null && { cost: options.cleanupCost }),
+          },
         }),
       )
     } else if (path.endsWith('/language-model') && kind === 'gateway') {

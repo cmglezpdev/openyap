@@ -16,13 +16,12 @@ import {
   keySecret,
   modelConfig,
   modelRole,
-  providerKind,
   pillDock,
   notchLayout,
   settingsSchema,
 } from './settings'
 import { maxAudioBytes } from './ipc'
-import { modelInfo } from './providers'
+import { modelInfo, providerKind, urlFits, urlMessage } from './providers'
 import { updateStateSchema } from './update'
 import { telemetryBatch } from './telemetry'
 
@@ -149,10 +148,7 @@ export const requests = {
     input: z
       .object({ name: keyName, key: keySecret, provider: providerKind, baseUrl })
       .strict()
-      .refine(
-        (value) => value.provider !== 'gateway' || value.baseUrl === null,
-        'Gateway does not accept a base URL',
-      ),
+      .refine(urlFits, urlMessage),
     output: keyView,
   },
   /** Fails when the provider refuses the key or cannot be reached. Nothing is stored. */
@@ -160,10 +156,7 @@ export const requests = {
     input: z
       .object({ key: keySecret, provider: providerKind, baseUrl })
       .strict()
-      .refine(
-        (value) => value.provider !== 'gateway' || value.baseUrl === null,
-        'Gateway does not accept a base URL',
-      ),
+      .refine(urlFits, urlMessage),
     output: z.undefined(),
   },
   renameKey: { input: z.object({ ref: keyRef, name: keyName }).strict(), output: settingsView },
@@ -340,10 +333,7 @@ export const requests = {
     input: z
       .object({ provider: providerKind, baseUrl, keyRef: keyRef.nullable() })
       .strict()
-      .refine(
-        (value) => value.provider !== 'gateway' || value.baseUrl === null,
-        'Gateway does not accept a base URL',
-      ),
+      .refine(urlFits, urlMessage),
     output: z.array(modelInfo),
   },
 }

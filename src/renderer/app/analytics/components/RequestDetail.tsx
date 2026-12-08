@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { AudioLines, ChevronRight, WandSparkles } from 'lucide-react'
+import { providerInfo } from '@shared/providers'
 import { placeLabel } from '@/analytics/domain/rows'
 import type { UsageRow } from '@/analytics/domain/rows'
 import { exactTime, integer, latency, moneyExact } from '@/analytics/format'
@@ -93,9 +94,7 @@ export function RequestDetail({
           <span className="shrink-0">{modelName(row.model)}</span>
           <span className="ml-1 truncate text-muted-foreground">{row.model}</span>
         </Fact>
-        <Fact label="Provider">
-          {row.provider === 'gateway' ? 'Vercel AI Gateway' : 'OpenAI-compatible'}
-        </Fact>
+        <Fact label="Provider">{providerInfo[row.provider].name}</Fact>
         <Fact label="Time">{exactTime(row.at)}</Fact>
         <Fact label="Pasted in">
           <span className="truncate">

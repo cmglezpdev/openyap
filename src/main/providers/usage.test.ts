@@ -1,9 +1,52 @@
 import { expect, test } from 'vitest'
-import { readCost } from './usage'
+import { MockTranscriptionModelV4 } from 'ai/test'
 import { recordingSeconds } from './recording-seconds'
-import { transcribe, clean } from './operations'
 import { providers } from './index'
+import { Gateway } from './gateway'
+import { OpenRouter } from './openrouter'
 import { providerServer } from './test-server'
+
+/** A transcription model that reports this provider metadata and no usage. */
+const reporting = (metadata: unknown) =>
+  new MockTranscriptionModelV4({
+    doGenerate: async () => ({
+      text: 'hello',
+      segments: [],
+      language: undefined,
+      durationInSeconds: 1,
+      warnings: [],
+      response: { timestamp: new Date(), modelId: 'model' },
+      providerMetadata: metadata as never,
+    }),
+  })
+
+class GatewayReporting extends Gateway {
+  constructor(private readonly metadata: unknown) {
+    super({ apiKey: '', baseUrl: null })
+  }
+
+  protected override transcriptionModel() {
+    return reporting(this.metadata)
+  }
+}
+
+class OpenRouterReporting extends OpenRouter {
+  constructor(private readonly metadata: unknown) {
+    super({ apiKey: '', baseUrl: null })
+  }
+
+  protected override transcriptionModel() {
+    return reporting(this.metadata)
+  }
+}
+
+/** The cost that each adapter reads from a transcription that reports this metadata. */
+const reportedCosts = (metadata: unknown) =>
+  Promise.all(
+    [new GatewayReporting(metadata), new OpenRouterReporting(metadata)].map(
+      async (provider) => (await provider.transcribe('model', new Uint8Array())).costUsd,
+    ),
+  )
 
 test.each([
   undefined,
@@ -16,14 +59,17 @@ test.each([
   { gateway: { cost: 'NaN' } },
   { gateway: { cost: Infinity } },
   { gateway: { cost: true } },
-])('unknown or invalid cost stays null: %j', (metadata) => {
-  expect(readCost(metadata)).toBeNull()
+  { openrouter: { cost: -1 } },
+  { other: { cost: 1 } },
+])('unknown or invalid cost stays null: %j', async (metadata) => {
+  expect(await reportedCosts(metadata)).toEqual([null, null])
 })
 
 test.each([0, '0', 0.0123, '0.0123'])(
   'parses a reported cost, including a real zero: %j',
-  (cost) => {
-    expect(readCost({ gateway: { cost } })).toBe(Number(cost))
+  async (cost) => {
+    expect((await reportedCosts({ gateway: { cost } }))[0]).toBe(Number(cost))
+    expect((await reportedCosts({ openrouter: { cost } }))[1]).toBe(Number(cost))
   },
 )
 
@@ -147,7 +193,7 @@ test('SDK metadata supplies cost for both operations; duration prefers the provi
   try {
     const client = providers.gateway({ apiKey: 'fixture-1234', baseUrl: server.url })
 
-    expect(await transcribe(client, 'whisper', webm())).toMatchObject({
+    expect(await client.transcribe('whisper', webm())).toMatchObject({
       costUsd: 0.01,
       audioSeconds: 5,
       inputTokens: 12,
@@ -155,14 +201,66 @@ test('SDK metadata supplies cost for both operations; duration prefers the provi
     })
 
     expect(
-      await clean(client, 'cleanup', { rawText: 'hi', prompt: 'Clean', dictionary: [] }),
+      await client.clean('cleanup', { rawText: 'hi', prompt: 'Clean', dictionary: [] }),
     ).toMatchObject({ costUsd: 0.002, inputTokens: 10, outputTokens: 3, audioSeconds: null })
 
     options.audioSeconds = null
-    expect((await transcribe(client, 'whisper', webm())).audioSeconds).toBeCloseTo(2.1, 10)
+    expect((await client.transcribe('whisper', webm())).audioSeconds).toBeCloseTo(2.1, 10)
 
     expect(
-      (await transcribe(client, 'whisper', new Uint8Array([0x1a, 0x45, 0xdf, 0xa3]))).audioSeconds,
+      (await client.transcribe('whisper', new Uint8Array([0x1a, 0x45, 0xdf, 0xa3]))).audioSeconds,
+    ).toBeNull()
+  } finally {
+    await server.close()
+  }
+})
+
+test('a cost in the usage of an OpenAI-compatible transcription stays unknown', async () => {
+  const server = await providerServer('openai-compatible', { transcriptionCost: 12 })
+
+  try {
+    const client = providers['openai-compatible']({ apiKey: 'fixture-1234', baseUrl: server.url })
+
+    expect((await client.transcribe('whisper-1', webm())).costUsd).toBeNull()
+  } finally {
+    await server.close()
+  }
+})
+
+test('OpenRouter records the cost it reports for a transcription and a cleanup', async () => {
+  const options: Parameters<typeof providerServer>[1] = {
+    transcriptionCost: 0.0005,
+    cleanupCost: 0.00002,
+  }
+
+  const server = await providerServer('openrouter', options)
+
+  try {
+    const client = providers.openrouter({ apiKey: 'fixture-1234', baseUrl: server.url })
+
+    expect(await client.transcribe('openai/whisper-1', webm())).toMatchObject({
+      costUsd: 0.0005,
+      inputTokens: 12,
+      outputTokens: 3,
+    })
+
+    expect(
+      await client.clean('openai/gpt-4o-mini', { rawText: 'hi', prompt: 'Clean', dictionary: [] }),
+    ).toMatchObject({ costUsd: 0.00002, inputTokens: 10, outputTokens: 3 })
+
+    options.transcriptionCost = null
+    options.cleanupCost = null
+
+    expect((await client.transcribe('openai/whisper-1', webm())).costUsd).toBeNull()
+
+    expect(
+      (
+        await client.clean('openai/gpt-4o-mini', {
+          rawText: 'hi',
+          prompt: 'Clean',
+          dictionary: [],
+        })
+      ).costUsd,
     ).toBeNull()
   } finally {
     await server.close()

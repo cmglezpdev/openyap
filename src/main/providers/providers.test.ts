@@ -1,7 +1,8 @@
 import { expect, test, vi } from 'vitest'
 import { providers } from './index'
-import { buildCleanupMessages, clean, transcribe } from './operations'
-import { redactProviderError, withProviderKey } from './errors'
+import { buildCleanupMessages } from './sdk-provider'
+import { redactProviderError } from './errors'
+import { withKey } from './connect'
 import { providerServer } from './test-server'
 
 const audio = new Uint8Array([0x1a, 0x45, 0xdf, 0xa3, 0, 0, 0, 0])
@@ -20,10 +21,10 @@ test.each(['gateway', 'openai-compatible'] as const)(
         kind === 'gateway' ? ['transcription', 'cleanup', 'unknown'] : ['unknown', 'unknown'],
       )
 
-      expect((await transcribe(client, 'whisper-1', audio)).text).toBe('hello open yap')
+      expect((await client.transcribe('whisper-1', audio)).text).toBe('hello open yap')
 
       expect(
-        await clean(client, 'cleanup-model', {
+        await client.clean('cleanup-model', {
           rawText: 'hello open yap',
           prompt: 'Clean punctuation.',
           dictionary: ['OpenYap'],
@@ -59,22 +60,20 @@ test.each(['gateway', 'openai-compatible'] as const)(
   },
 )
 
-test.each(['gateway', 'openai-compatible'] as const)(
+test.each(['gateway', 'openrouter', 'openai-compatible'] as const)(
   'provider errors redact an echoed API key: %s',
   async (kind) => {
     const key = 'echoed-provider-key-1234'
     const server = await providerServer(kind, { error: `Invalid key ${key}` })
 
     try {
-      const client = providers[kind]({ apiKey: key, baseUrl: server.url })
+      const client = withKey(providers, { provider: kind, baseUrl: server.url }, key)
 
       for (const operation of [
-        () => transcribe(client, 'whisper-1', audio),
-        () => clean(client, 'model', { rawText: 'hello', prompt: 'Clean', dictionary: [] }),
+        () => client.transcribe('whisper-1', audio),
+        () => client.clean('model', { rawText: 'hello', prompt: 'Clean', dictionary: [] }),
       ]) {
-        const error = await withProviderKey<unknown>(key, operation).catch(
-          (error: unknown) => error,
-        )
+        const error = await operation().catch((error: unknown) => error)
 
         expect(error).toBeInstanceOf(Error)
         if (!(error instanceof Error)) throw new Error('Provider operation did not fail')
@@ -118,18 +117,15 @@ test('provider errors redact raw, base64, and URL encoded keys before bounding s
   expect(message).toContain('••••')
 })
 
-test.each(['gateway', 'openai-compatible'] as const)(
+test.each(['gateway', 'openrouter', 'openai-compatible'] as const)(
   'model listing hides response bodies and retains HTTP status: %s',
   async (kind) => {
     const marker = '<html>private-network-content</html>'
     const server = await providerServer(kind, { error: marker + '\n' + 'body'.repeat(500) })
 
     try {
-      const client = providers[kind]({ apiKey: 'fixture-key', baseUrl: server.url })
-
-      const error = await withProviderKey('fixture-key', () => client.listModels()).catch(
-        (error: unknown) => error,
-      )
+      const client = withKey(providers, { provider: kind, baseUrl: server.url }, 'fixture-key')
+      const error = await client.listModels().catch((error: unknown) => error)
 
       expect(error).toBeInstanceOf(Error)
       if (!(error instanceof Error)) throw new Error('Listing did not fail')
@@ -144,7 +140,7 @@ test.each(['gateway', 'openai-compatible'] as const)(
   },
 )
 
-test.each(['gateway', 'openai-compatible'] as const)(
+test.each(['gateway', 'openrouter', 'openai-compatible'] as const)(
   'stalled model listing aborts after ten seconds: %s',
   async (kind) => {
     let signal: AbortSignal | null | undefined
@@ -324,7 +320,7 @@ test('Gateway defaults to the public v1 catalog rather than the SDK v3 endpoint'
   }
 })
 
-test.each(['gateway', 'openai-compatible'] as const)(
+test.each(['gateway', 'openrouter', 'openai-compatible'] as const)(
   'a key check passes for a key the provider accepts and names a key it rejects: %s',
   async (kind) => {
     const server = await providerServer(kind, { acceptedKey: 'accepted-key-1234' })
@@ -340,7 +336,7 @@ test.each(['gateway', 'openai-compatible'] as const)(
 
       expect(server.requests.map(({ path, headers }) => [path, headers.authorization])).toEqual(
         ['accepted-key-1234', 'random-letters'].map((key) => [
-          kind === 'gateway' ? '/credits' : '/models',
+          { gateway: '/credits', openrouter: '/key', 'openai-compatible': '/models' }[kind],
           `Bearer ${key}`,
         ]),
       )
@@ -374,4 +370,162 @@ test('a key check fails when no server answers at the base URL', async () => {
       baseUrl: 'http://127.0.0.1:9',
     }).checkKey(),
   ).rejects.toThrow('Model listing failed')
+})
+
+test('OpenRouter lists speech and chat models from its public catalog with their roles and prices', async () => {
+  const server = await providerServer('openrouter', {
+    acceptedKey: 'accepted-key-1234',
+    transcriptionModels: [
+      {
+        id: 'openai/whisper-1',
+        name: 'OpenAI: Whisper',
+        description: 'Speech to text',
+        created: 1700000000,
+        context_length: null,
+        pricing: { prompt: '0.0001', completion: '0' },
+      },
+      {
+        id: 'openai/gpt-4o-transcribe',
+        name: 'OpenAI: GPT-4o Transcribe',
+        pricing: { prompt: '0.0000025', completion: '0.00001' },
+      },
+      { id: 'fish-audio/transcribe-2-pro:free', pricing: { prompt: '0', completion: '0' } },
+      { id: 'microsoft/mai-transcribe-2.5', pricing: { prompt: '0.1', completion: '0' } },
+      { id: '' },
+    ],
+    models: [
+      {
+        id: 'anthropic/claude-haiku-5.5',
+        name: 'Anthropic: Claude Haiku 5.5',
+        created: 1760000000,
+        context_length: 200000,
+        pricing: { prompt: '0.000001', completion: '0.000005' },
+      },
+      { id: 'broken', pricing: 'not-an-object', created: 1e100 },
+    ],
+  })
+
+  try {
+    const models = await providers.openrouter({ apiKey: '', baseUrl: server.url }).listModels()
+
+    expect(models).toEqual([
+      {
+        id: 'openai/whisper-1',
+        name: 'OpenAI: Whisper',
+        lab: 'openai',
+        description: 'Speech to text',
+        contextTokens: null,
+        releasedAt: '2023-11-14T22:13:20.000Z',
+        realtime: false,
+        price: { inputPerMillion: null, outputPerMillion: null, perMinute: 0.006 },
+        role: 'transcription',
+      },
+      expect.objectContaining({
+        id: 'openai/gpt-4o-transcribe',
+        role: 'transcription',
+        price: { inputPerMillion: 2.5, outputPerMillion: 10, perMinute: null },
+      }),
+      expect.objectContaining({
+        id: 'fish-audio/transcribe-2-pro:free',
+        lab: 'fish-audio',
+        price: { inputPerMillion: null, outputPerMillion: null, perMinute: 0 },
+      }),
+      expect.objectContaining({
+        id: 'microsoft/mai-transcribe-2.5',
+        price: { inputPerMillion: null, outputPerMillion: null, perMinute: null },
+      }),
+      expect.objectContaining({
+        id: 'anthropic/claude-haiku-5.5',
+        role: 'cleanup',
+        contextTokens: 200000,
+        price: { inputPerMillion: 1, outputPerMillion: 5, perMinute: null },
+      }),
+      expect.objectContaining({
+        id: 'broken',
+        role: 'cleanup',
+        releasedAt: null,
+        price: { inputPerMillion: null, outputPerMillion: null, perMinute: null },
+      }),
+    ])
+
+    expect(server.requests.map(({ path, headers }) => [path, headers.authorization])).toEqual(
+      expect.arrayContaining([
+        ['/models?output_modalities=transcription', undefined],
+        ['/models', undefined],
+      ]),
+    )
+  } finally {
+    await server.close()
+  }
+})
+
+test('OpenRouter transcribes and cleans through its OpenAI-compatible endpoints with the key', async () => {
+  const server = await providerServer('openrouter', { acceptedKey: 'openrouter-key-1234' })
+
+  try {
+    const client = providers.openrouter({ apiKey: 'openrouter-key-1234', baseUrl: server.url })
+
+    expect((await client.transcribe('openai/whisper-1', audio)).text).toBe('hello open yap')
+
+    expect(
+      await client.clean('openai/gpt-4o-mini', { rawText: 'hi', prompt: 'Clean', dictionary: [] }),
+    ).toMatchObject({ text: 'Hello OpenYap.' })
+
+    expect(server.requests.map(({ method, path }) => [method, path])).toEqual([
+      ['POST', '/audio/transcriptions'],
+      ['POST', '/chat/completions'],
+    ])
+
+    expect(server.requests[0]?.body).toContain('openai/whisper-1')
+  } finally {
+    await server.close()
+  }
+})
+
+test('a listing reports the status of the request that failed, not of the other one', async () => {
+  const slowRefusal = new ReadableStream({
+    start(controller) {
+      setTimeout(() => {
+        controller.enqueue(new TextEncoder().encode('{"error":"refused"}'))
+        controller.close()
+      }, 20)
+    },
+  })
+
+  const fetchMock = vi
+    .spyOn(globalThis, 'fetch')
+    .mockImplementation(async (input) =>
+      String(input).includes('output_modalities')
+        ? new Response(slowRefusal, { status: 403 })
+        : new Promise((resolve) =>
+            setTimeout(() => resolve(new Response('{"data":[]}', { status: 200 })), 5),
+          ),
+    )
+
+  try {
+    await expect(providers.openrouter({ apiKey: '', baseUrl: null }).listModels()).rejects.toThrow(
+      'The provider rejected this API key (HTTP 403)',
+    )
+  } finally {
+    fetchMock.mockRestore()
+  }
+})
+
+test('OpenRouter defaults to its public API', async () => {
+  const fetchMock = vi
+    .spyOn(globalThis, 'fetch')
+    .mockImplementation(async () => new Response(JSON.stringify({ data: [] }), { status: 200 }))
+
+  try {
+    expect(await providers.openrouter({ apiKey: '', baseUrl: null }).listModels()).toEqual([])
+
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual(
+      expect.arrayContaining([
+        'https://openrouter.ai/api/v1/models',
+        'https://openrouter.ai/api/v1/models?output_modalities=transcription',
+      ]),
+    )
+  } finally {
+    fetchMock.mockRestore()
+  }
 })

@@ -70,7 +70,8 @@ function Keys({ settings }: { settings: SettingsView }) {
               </EmptyMedia>
               <EmptyTitle>No API keys yet</EmptyTitle>
               <EmptyDescription>
-                One key from Vercel AI Gateway is enough for speech to text and cleanup.
+                One key from Vercel AI Gateway or OpenRouter is enough for speech to text and
+                cleanup.
               </EmptyDescription>
             </EmptyHeader>
             <EmptyContent>

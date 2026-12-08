@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useSyncExternalStore } from 'react'
 import { toast } from 'sonner'
-import type { KeySource } from '@shared/key-binding'
+import { providerInfo } from '@shared/providers'
+import type { ProviderSource } from '@shared/providers'
 import { catalogModel } from './catalog'
 import type { CatalogModel } from './catalog'
 import type { Key } from './keys'
@@ -10,7 +11,7 @@ export type ModelList =
   | { status: 'error'; error: string; retrying: boolean }
   | { status: 'ready'; models: CatalogModel[]; refreshing: boolean }
 
-export type ListSource = KeySource & { key: Key | null }
+export type ListSource = ProviderSource & { key: Key | null }
 
 const loading: ModelList = { status: 'loading' }
 const lists = new Map<string, ModelList>()
@@ -21,9 +22,9 @@ function set(id: string, list: ModelList) {
   for (const listener of listeners) listener()
 }
 
-// The gateway list is public, so its keys share it. A replaced secret can list other models.
+// A public list, so its keys share it. A replaced secret can list other models.
 const cacheId = ({ provider, baseUrl, key }: ListSource) =>
-  provider === 'gateway'
+  providerInfo[provider].publicCatalog
     ? provider
     : [provider, baseUrl, key?.ref, key?.lastFour, key?.createdAt].join('|')
 

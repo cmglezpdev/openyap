@@ -1,14 +1,17 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import type { ReactNode, RefObject } from 'react'
 import { ShieldCheck } from 'lucide-react'
-import { baseUrl, keyName, keySecret, providerKind } from '@shared/settings'
-import type { ProviderKind } from '@shared/settings'
+import { baseUrl, keyName, keySecret } from '@shared/settings'
+import { providerInfo, providerKind } from '@shared/providers'
+import type { ProviderKind } from '@shared/providers'
 import { Logo } from '@/components/logo'
 import { Collapse } from '@/components/motion'
 import { Button } from '@/components/ui/button'
 import { Field, FieldError, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
+import { logoId } from '@/lib/logos'
+import { offeredProviders, providerOrder } from '@/lib/providers'
 import { useSettings } from '@/settings/settings-context'
 import { keyProblem, nameTaken, rejected } from './keys'
 import type { Key } from './keys'
@@ -25,7 +28,7 @@ function problemsOf(values: Values, provider: ProviderKind, keys: readonly Key[]
     (nameTaken(values.name, keys) ? 'Another key has this name' : '')
 
   const url =
-    provider === 'gateway'
+    providerInfo[provider].url === 'fixed'
       ? ''
       : values.url.trim()
         ? firstIssue(baseUrl.safeParse(values.url))
@@ -48,7 +51,7 @@ export function KeyForm({
 }) {
   const id = useId()
   const { settings, addKey } = useSettings()
-  const [provider, setProvider] = useState<ProviderKind>('gateway')
+  const [provider, setProvider] = useState<ProviderKind>(providerOrder[0])
   const [values, setValues] = useState<Values>({ name: '', url: '', secret: '' })
   const [problems, setProblems] = useState<Problems>({})
   const [phase, setPhase] = useState<'idle' | 'checking' | 'unverified' | 'storing'>('idle')
@@ -96,7 +99,8 @@ export function KeyForm({
     setProblems({})
 
     const mine = ++attempt.current
-    const source = { provider, baseUrl: provider === 'gateway' ? null : values.url }
+    const custom = providerInfo[provider].url === 'custom'
+    const source = { provider, baseUrl: custom ? values.url : null }
 
     if (check) {
       setPhase('checking')
@@ -108,10 +112,8 @@ export function KeyForm({
       if (problem) {
         setPhase(rejected(problem) ? 'idle' : 'unverified')
 
-        // An OpenAI-compatible server that does not answer is most often a wrong URL.
-        return fail(
-          provider === 'gateway' || rejected(problem) ? { secret: problem } : { url: problem },
-        )
+        // A server at a custom URL that does not answer is most often a wrong URL.
+        return fail(custom && !rejected(problem) ? { url: problem } : { secret: problem })
       }
     }
 
@@ -180,7 +182,8 @@ export function KeyForm({
         <ToggleGroup
           variant="outline"
           aria-labelledby={`${id}-provider`}
-          className="grid w-full grid-cols-2"
+          orientation={wide ? 'horizontal' : 'vertical'}
+          className={wide ? 'grid w-full grid-cols-3' : 'w-full'}
           value={[provider]}
           onValueChange={([next]) => {
             if (!next) return
@@ -190,23 +193,21 @@ export function KeyForm({
             setProblems({})
           }}
         >
-          <ToggleGroupItem value="gateway">
-            <Logo id="vercel" className="size-3.5" />
-            Vercel AI Gateway
-          </ToggleGroupItem>
-          <ToggleGroupItem value="openai-compatible">
-            <Logo id="generic" className="size-3.5" />
-            OpenAI-compatible
-          </ToggleGroupItem>
+          {providerOrder.map((kind) => (
+            <ToggleGroupItem key={kind} value={kind}>
+              <Logo id={logoId(kind)} className="size-3.5" />
+              {providerInfo[kind].name}
+            </ToggleGroupItem>
+          ))}
         </ToggleGroup>
       </Field>
       <div className={wide ? 'mt-3.5 grid grid-cols-2 gap-2' : 'mt-3.5 grid gap-3.5'}>
-        {field('name', 'Name', provider === 'gateway' ? 'Personal gateway' : 'Groq', {
+        {field('name', 'Name', offeredProviders[provider].keyName, {
           autoFocus: true,
         })}
         {field('secret', 'API key', 'Paste the key', { type: 'password' })}
       </div>
-      <Collapse open={provider !== 'gateway'} className="-mx-1 px-1 pt-3.5 pb-1">
+      <Collapse open={providerInfo[provider].url === 'custom'} className="-mx-1 px-1 pt-3.5 pb-1">
         {field('url', 'Base URL', 'https://api.groq.com/openai/v1')}
       </Collapse>
       <div className="mt-3.5 flex items-center justify-end gap-2">

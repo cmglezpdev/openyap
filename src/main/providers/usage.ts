@@ -1,26 +1,22 @@
 import { z } from 'zod'
 
-const costMetadata = z.object({ gateway: z.object({ cost: z.union([z.number(), z.string()]) }) })
+/** A cost in USD that a provider reports as a number or a numeric string. Null when it is not one. */
+export const reportedCost = z
+  .object({ cost: z.union([z.number(), z.string()]) })
+  .transform(({ cost }) => {
+    if (typeof cost === 'string' && !cost.trim()) return null
 
-export function readCost(metadata: unknown): number | null {
-  const parsed = costMetadata.safeParse(metadata)
+    const amount = Number(cost)
 
-  if (!parsed.success) return null
-
-  const value = parsed.data.gateway.cost
-
-  if (typeof value === 'string' && !value.trim()) return null
-
-  const amount = Number(value)
-
-  return Number.isFinite(amount) && amount >= 0 ? amount : null
-}
+    return Number.isFinite(amount) && amount >= 0 ? amount : null
+  })
 
 const tokens = z.object({
   input_tokens: z.number().int().nonnegative().optional(),
   output_tokens: z.number().int().nonnegative().optional(),
 })
 
+/** The tokens in the usage of a transcription response. */
 export function readTranscriptionTokens(usage: unknown) {
   const parsed = tokens.safeParse(usage)
 

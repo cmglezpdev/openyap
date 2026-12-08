@@ -2,12 +2,11 @@ import { dictionaryWords } from '@shared/settings'
 import { countWords } from '@shared/words'
 import type { NewUsageRecord } from '@shared/usage'
 import type { SessionId } from '@shared/session'
-import type { OperationResult } from '@main/providers/operations'
+import type { OperationResult, Provider } from '@main/providers/provider'
 import type { ModelRole } from '@shared/settings'
 import type { Cleaner, Transcriber } from '@main/dictation/dictation'
-import type { Providers, ProviderClient } from '@main/providers'
-import { withProviderKey } from '@main/providers/errors'
-import { clean, transcribe } from '@main/providers/operations'
+import type { Providers } from '@main/providers'
+import { connect } from '@main/providers/connect'
 import type { SecretStore } from '@main/secrets/store'
 import type { SettingsStore } from '@main/storage/settings'
 
@@ -27,7 +26,7 @@ export function createPipeline({
   async function run(
     role: ModelRole,
     sessionId: SessionId,
-    operation: (client: ProviderClient, model: string) => Promise<OperationResult>,
+    operation: (provider: Provider, model: string) => Promise<OperationResult>,
   ): Promise<string> {
     const config = settings.get().models[role]
 
@@ -38,15 +37,10 @@ export function createPipeline({
           : 'Cleanup model is not configured',
       )
 
-    const apiKey = await secrets.read(config.keyRef, config)
-
+    const provider = await connect({ providers, secrets }, config)
     const createdAt = new Date().toISOString()
     const started = performance.now()
-
-    const result = await withProviderKey(apiKey, () =>
-      operation(providers[config.provider]({ apiKey, baseUrl: config.baseUrl }), config.model),
-    )
-
+    const result = await operation(provider, config.model)
     const elapsedMs = performance.now() - started
 
     try {
@@ -86,15 +80,15 @@ export function createPipeline({
     transcribe: async ({ sessionId, audioPath }) => {
       const audio = await readRecording(audioPath)
 
-      return run('transcription', sessionId, (client, model) => transcribe(client, model, audio))
+      return run('transcription', sessionId, (provider, model) => provider.transcribe(model, audio))
     },
     clean: ({ sessionId, rawText }) => {
       const { cleanupPrompt: prompt, dictionary, models } = settings.get()
 
       if (!models.cleanup) return Promise.resolve(rawText)
 
-      return run('cleanup', sessionId, (client, model) =>
-        clean(client, model, { rawText, prompt, dictionary: dictionaryWords(dictionary) }),
+      return run('cleanup', sessionId, (provider, model) =>
+        provider.clean(model, { rawText, prompt, dictionary: dictionaryWords(dictionary) }),
       )
     },
   }

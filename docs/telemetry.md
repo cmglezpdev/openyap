@@ -33,7 +33,7 @@ The ping contains no theme or usage totals. It reuses the installation ID so tha
 | `properties.version` | App version |
 | `properties.theme` | Selected theme |
 | `properties.kind` | `transcription` or `cleanup`, identifying the model's role |
-| `properties.provider` | `gateway` or `openai-compatible` |
+| `properties.provider` | `gateway`, `openrouter`, or `openai-compatible` |
 | `properties.model` | Model identifier |
 | `properties.requests` | Number of provider requests in the group |
 | `properties.words` | Sum of word counts, with null treated as zero |

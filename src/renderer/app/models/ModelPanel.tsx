@@ -13,6 +13,7 @@ import {
   Unplug,
   X,
 } from 'lucide-react'
+import { providerInfo } from '@shared/providers'
 import { StickyBar } from '@/components/page'
 import { Button } from '@/components/ui/button'
 import { ChoiceList, ChoiceMarker } from '@/components/ui/choice-list'
@@ -243,7 +244,7 @@ export function ModelPanel({
   onChoose: (model: CatalogModel) => void
 }) {
   const { role: kind, config, pending } = role
-  const plain = source.provider !== 'gateway'
+  const plain = !providerInfo[source.provider].details
   const chosen = pending ? null : (config?.model ?? null)
 
   const [filter, setFilter] = useState<Filter>({

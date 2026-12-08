@@ -1,7 +1,8 @@
 import type { SettingsView } from '@shared/app-ipc'
 import { keyMatches } from '@shared/key-binding'
-import type { KeySource } from '@shared/key-binding'
 import type { ModelRole } from '@shared/settings'
+import { providerInfo } from '@shared/providers'
+import type { ProviderSource } from '@shared/providers'
 import { providerOf } from '@/lib/logos'
 import { modelRoles } from './roles'
 
@@ -9,12 +10,8 @@ export type Key = SettingsView['keys'][number]
 export type Models = SettingsView['models']
 
 /** Null when nothing proves which provider the key belongs to. */
-export function sourceOf(key: Key): KeySource | null {
-  if (!key.binding) return null
-
-  return key.binding.provider === 'gateway'
-    ? { provider: 'gateway', baseUrl: null }
-    : { provider: 'openai-compatible', baseUrl: key.baseUrl }
+export function sourceOf(key: Key): ProviderSource | null {
+  return key.binding && { provider: key.binding.provider, baseUrl: key.baseUrl }
 }
 
 export const readable = (key: Key): boolean => key.lastFour !== null && key.binding !== null
@@ -44,13 +41,13 @@ export function replacementsFor(key: Key, keys: readonly Key[], models: Models):
 }
 
 // Keys from before the URL was required have none for OpenAI.
-const baseOf = ({ baseUrl }: KeySource) => baseUrl ?? 'https://api.openai.com/v1'
+const baseOf = ({ provider, baseUrl }: ProviderSource) => baseUrl ?? providerInfo[provider].baseUrl
 
-export const sameServer = (left: KeySource, right: KeySource): boolean =>
+export const sameServer = (left: ProviderSource, right: ProviderSource): boolean =>
   left.provider === right.provider && baseOf(left) === baseOf(right)
 
 /** Asks the provider about the key before it is stored. Null when the provider accepts it. */
-export async function keyProblem(source: KeySource, key: string): Promise<string | null> {
+export async function keyProblem(source: ProviderSource, key: string): Promise<string | null> {
   const reply = await window.openyapApp
     .checkKey({ ...source, key })
     .catch(() => ({ ok: false as const, error: 'Could not check the key' }))

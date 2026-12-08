@@ -1,9 +1,9 @@
 import { dictionaryWords } from '@shared/settings'
+import { providerInfo, urlFits } from '@shared/providers'
 import { bindingFor, keyMatches } from '@shared/key-binding'
 import type { KeyRef, Settings } from '@shared/settings'
 import type { Providers } from '@main/providers'
-import { clean, transcribe } from '@main/providers/operations'
-import { withProviderKey } from '@main/providers/errors'
+import { connect, withKey } from '@main/providers/connect'
 import type { SecretStore } from '@main/secrets/store'
 import type { SettingsStore } from '@main/storage/settings'
 import type { AppHandlers } from '@main/ipc/app-handlers'
@@ -47,7 +47,7 @@ export function createModelsHandlers({
 
   return {
     async checkKey({ key, provider, baseUrl }) {
-      await withProviderKey(key, () => providers[provider]({ apiKey: key, baseUrl }).checkKey())
+      await withKey(providers, { provider, baseUrl }, key).checkKey()
     },
     addKey({ name, key, provider, baseUrl }) {
       return mutate(async () => {
@@ -137,8 +137,8 @@ export function createModelsHandlers({
     saveModelConfig({ role, config }) {
       return mutate(async () => {
         if (config) {
-          if (config.provider === 'gateway' && config.baseUrl !== null)
-            throw new Error('Gateway does not accept a base URL')
+          if (!urlFits(config))
+            throw new Error(`${providerInfo[config.provider].name} does not accept a base URL`)
 
           await secrets.read(config.keyRef, config)
         }
@@ -154,7 +154,7 @@ export function createModelsHandlers({
 
       if (!config) throw new Error('Cleanup model is not configured')
 
-      const apiKey = await secrets.read(config.keyRef, config)
+      const provider = await connect({ providers, secrets }, config)
       const started = performance.now()
 
       const {
@@ -162,13 +162,11 @@ export function createModelsHandlers({
         inputTokens,
         outputTokens,
         costUsd,
-      } = await withProviderKey(apiKey, () =>
-        clean(providers[config.provider]({ apiKey, baseUrl: config.baseUrl }), config.model, {
-          rawText: text,
-          prompt,
-          dictionary: dictionaryWords(dictionary),
-        }),
-      )
+      } = await provider.clean(config.model, {
+        rawText: text,
+        prompt,
+        dictionary: dictionaryWords(dictionary),
+      })
 
       return {
         text: result,
@@ -183,29 +181,21 @@ export function createModelsHandlers({
 
       if (!config) throw new Error('Transcription model is not configured')
 
-      const apiKey = await secrets.read(config.keyRef, config)
-
-      const { text } = await withProviderKey(apiKey, () =>
-        transcribe(
-          providers[config.provider]({ apiKey, baseUrl: config.baseUrl }),
-          config.model,
-          audio,
-        ),
-      )
+      const provider = await connect({ providers, secrets }, config)
+      const { text } = await provider.transcribe(config.model, audio)
 
       return { text }
     },
     async listModels({ provider, baseUrl, keyRef }) {
-      if (provider === 'gateway' && baseUrl !== null)
-        throw new Error('Gateway does not accept a base URL')
+      if (!urlFits({ provider, baseUrl }))
+        throw new Error(`${providerInfo[provider].name} does not accept a base URL`)
 
-      if (provider === 'gateway')
-        return providers.gateway({ apiKey: '', baseUrl: null }).listModels()
+      if (providerInfo[provider].publicCatalog)
+        return providers[provider]({ apiKey: '', baseUrl }).listModels()
+
       if (!keyRef) throw new Error('Choose an API key to list models')
 
-      const apiKey = await secrets.read(keyRef, { provider, baseUrl })
-
-      return withProviderKey(apiKey, () => providers[provider]({ apiKey, baseUrl }).listModels())
+      return (await connect({ providers, secrets }, { provider, baseUrl, keyRef })).listModels()
     },
   }
 }

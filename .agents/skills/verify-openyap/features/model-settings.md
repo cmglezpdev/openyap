@@ -5,6 +5,7 @@ Speech to text and Cleanup each show the model in use, its key, and a list of th
 ## Sub-features
 
 - `models-key-add` stores a named key for a server, in place or in API keys, and shows it as `••••` plus its last four characters.
+- `models-key-openrouter` adds an OpenRouter key without a base URL. OpenRouter checks the key, and refuses one it does not know.
 - `models-list` lists the models of the key, with search, sort and lab filters. It loads once per server and key.
 - `models-choose` saves the chosen row and offers Undo.
 - `models-typed` uses a typed id that the list does not have.
@@ -37,6 +38,7 @@ Preconditions:
 - **Rename.** Run `$C click --role link --name "API keys"`, `$C click --role button --name "Actions for Fixture"`, `$C click --role menuitem --name Rename`, `$C fill --label "Key name" --value Renamed` and `$C press --key Enter`. `$C wait --role button --name "Actions for Renamed"` passes.
 - **Replace.** Run `$C click --role button --name "Actions for Renamed"`, `$C click --role menuitem --name "Replace key…"`, `$C fill --label "New key" --value verify-new-9876`, and `$C click --role button --name Replace`. `$C wait --text "Renamed now ends in 9876"` passes, `$C requests` ends with a `GET /models` with authorization `…9876`, and `$C grep-data --text verify-new-9876` has no matches. The fake provider accepts every key, so the rejected-key path is not driven.
 - **Delete and undo.** Run `$C click --role button --name "Actions for Renamed"`, `$C click --role menuitem --name Delete` and `$C click --role button --name Delete`. `$C wait --text "No API keys yet"` passes and `$C settings` shows both models as `null`. Run `$C click --css '[data-sonner-toast]:has-text("Renamed deleted") button'`. `$C settings` shows `whisper-1` again.
+- **OpenRouter key.** Run `$C click --role link --name "API keys"`, `$C click --role button --name "Add key"` and `$C click --role button --name OpenRouter`. `$C wait --label "Base URL" --state hidden` passes. Run `$C fill --label Name --value Router`, `$C fill --label "API key" --value "verify-openrouter-0000"` and `$C click --css "[aria-label='New key'] button[type=submit]"`. `$C wait --role alert --has-text "rejected this API key"` passes and `$C wait --role button --name "Actions for Router" --state hidden` passes. This step reaches the real OpenRouter.
 - **Key stays encrypted.** Run `$C grep-data --text verify-fixture-key-4321`. `matches` is empty. `$C files` lists `secrets.json`.
 - **Proof.** Run `$C screenshot --path model-settings/keys.png` and, in Speech to text, `$C screenshot --path model-settings/speech.png` and `$C snapshot --role region --name "In use" --path model-settings/speech.aria.txt`.
 
@@ -45,5 +47,6 @@ Preconditions:
 ## Gotchas
 
 - Speech to text with no key, or with a gateway key, loads the public Vercel AI Gateway list over the network. The key itself is not sent.
+- An OpenRouter key always goes to `https://openrouter.ai/api/v1`, so the fake provider cannot stand in for it. Its list is public and loads over the network: speech models in Speech to text, priced per minute or per token, and chat models in Cleanup. With a real key (driven 2026-12-06), Speech to text lists 33 models and Cleanup 464, and the Cleanup test bench runs a `:free` model and shows `free`. Audio needs at least $0.50 of OpenRouter balance, even for `:free` speech models, so a free account cannot dictate. Never `fill` a real key without scrubbing it from `actions.jsonl` afterward.
 - A key of another server has no model at first. The saved model stays in use until you choose one of the new server, and the page says so.
 - The fake provider names its second model `Cleanup`, so its radio is `Cleanup, Other, No price listed`.

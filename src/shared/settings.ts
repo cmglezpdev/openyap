@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { projectRule } from './project-rules'
 import { defaultHotkeys, hotkeysSchema, hotkeyConflict } from './hotkeys'
 import { defaultRecordingSound, recordingSound } from './sounds'
+import { providerKind, urlFits, urlMessage } from './providers'
 
 export type KeyRef = string & { readonly __brand: 'KeyRef' }
 
@@ -16,7 +17,6 @@ export const pillDock = z.enum(['left', 'center', 'right', 'notch'])
 export const notchLayout = z.enum(['corner', 'wide'])
 export type NotchLayout = z.infer<typeof notchLayout>
 
-export const providerKind = z.enum(['openai-compatible', 'gateway'])
 export const modelRole = z.enum(['transcription', 'cleanup'])
 
 export const keyName = z
@@ -51,24 +51,10 @@ export const baseUrl = z
   }, baseUrlMessage)
   .nullable()
 
-export const modelConfig = z.discriminatedUnion('provider', [
-  z
-    .object({
-      provider: z.literal('openai-compatible'),
-      baseUrl,
-      keyRef,
-      model: z.string().trim().min(1),
-    })
-    .strict(),
-  z
-    .object({
-      provider: z.literal('gateway'),
-      baseUrl: z.null(),
-      keyRef,
-      model: z.string().trim().min(1),
-    })
-    .strict(),
-])
+export const modelConfig = z
+  .object({ provider: providerKind, baseUrl, keyRef, model: z.string().trim().min(1) })
+  .strict()
+  .refine(urlFits, urlMessage)
 
 export const defaultCleanupPrompt =
   'Clean up this dictated text. Fix punctuation, capitalization, and obvious transcription mistakes. Preserve the meaning and language. Return only the cleaned text.'
@@ -143,7 +129,6 @@ export const settingsSchema = z
   })
   .strict()
 
-export type ProviderKind = z.infer<typeof providerKind>
 export type ModelRole = z.infer<typeof modelRole>
 export type ModelConfig = z.infer<typeof modelConfig>
 export type Settings = z.infer<typeof settingsSchema>

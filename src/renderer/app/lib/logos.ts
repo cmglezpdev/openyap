@@ -1,4 +1,5 @@
-import type { ProviderKind } from '@shared/settings'
+import { providerInfo } from '@shared/providers'
+import type { ProviderSource } from '@shared/providers'
 import { logoPaths } from './logo-paths'
 
 const names: Record<string, string> = {
@@ -51,7 +52,7 @@ const aliases: Record<string, string> = {
   gateway: 'vercel',
 }
 
-// Providers other than the gateway list bare ids, such as whisper-1.
+// OpenAI-compatible servers list bare ids, such as whisper-1.
 const families: [RegExp, string][] = [
   [/whisper|gpt|^o\d/, 'openai'],
   [/llama/, 'meta'],
@@ -92,10 +93,12 @@ export function labOf(modelId: string, lab?: string | null): Lab {
 }
 
 /** The service that a key belongs to, as its mark and a short name. */
-export function providerOf(source: { provider: ProviderKind; baseUrl: string | null }): Lab {
-  if (source.provider === 'gateway') return { id: 'vercel', name: 'Vercel AI Gateway' }
+export function providerOf({ provider, baseUrl }: ProviderSource): Lab {
+  const info = providerInfo[provider]
 
-  const host = URL.parse(source.baseUrl ?? 'https://api.openai.com/v1')?.host ?? ''
+  if (info.url === 'fixed') return { id: logoId(provider), name: info.name }
+
+  const host = URL.parse(baseUrl ?? info.baseUrl)?.host ?? ''
 
   const id = host.endsWith('openai.com')
     ? 'openai'
