@@ -1,5 +1,6 @@
 import type { Deliverer } from '@main/dictation/dictation'
 import type { Platform } from './platform'
+import { errorMessage } from '@shared/lib/error-message'
 
 export const clipboardRestoreDelayMs = 80
 
@@ -39,9 +40,7 @@ export function createDeliverer<Item>({
       pasted = await platform.paste(finalText)
     } catch (error) {
       await clipboard.writeText(finalText)
-      throw new Error(
-        `${error instanceof Error ? error.message : String(error)}. Text is on the clipboard. Paste it by hand.`,
-      )
+      throw new Error(`${errorMessage(error)}. Text is on the clipboard. Paste it by hand.`)
     }
 
     // A target that has not read the dictation yet would paste the restored clipboard, so the dictation stays. The next delivery settles first.

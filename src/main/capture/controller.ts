@@ -8,6 +8,7 @@ import { isPageAction } from '@main/hotkeys/pages'
 import { createHotkeySession } from '@main/hotkeys/session'
 import type { SettingsStore } from '@main/storage/settings'
 import type { Usage } from '@main/storage/usage'
+import { errorMessage } from '@shared/lib/error-message'
 
 export const noticeLifetimeMs = 3000
 export const summaryLifetimeMs = 2000
@@ -248,7 +249,7 @@ export function createCaptureController(deps: {
           .catch((error: unknown) => {
             notices.push({
               kind: 'error',
-              message: error instanceof Error ? error.message : String(error),
+              message: errorMessage(error),
             })
           })
           .finally(() => {

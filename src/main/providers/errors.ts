@@ -1,5 +1,6 @@
 import { keyRefusedMessage } from '@shared/providers'
 import { HttpStatusError, HttpTimeoutError } from '@main/http/http'
+import { errorMessage } from '@shared/lib/error-message'
 
 /** The provider answered 401 or 403. `body` holds its reason. */
 export class KeyRefused extends Error {
@@ -29,7 +30,7 @@ export async function named<T>(
 }
 
 export function redactProviderError(error: unknown, apiKey: string): string {
-  let message = error instanceof Error ? error.message : String(error)
+  let message = errorMessage(error)
 
   if (apiKey) {
     const encoded = encodeURIComponent(apiKey)

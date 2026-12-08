@@ -3,6 +3,7 @@ import { basename, join } from 'node:path'
 // Electron's Node ships node:sqlite, so storage needs no native module rebuild.
 import { DatabaseSync } from 'node:sqlite'
 import { recoverInterrupted } from './history'
+import { errorMessage } from '@shared/lib/error-message'
 
 const migrations = [
   `CREATE TABLE history (
@@ -93,7 +94,7 @@ export function openDatabase(directory: string): OpenDatabase {
   } catch (error) {
     console.error('Opening history database failed; using memory', error)
 
-    const reason = error instanceof Error ? error.message : String(error)
+    const reason = errorMessage(error)
 
     return {
       db: initialize(':memory:'),

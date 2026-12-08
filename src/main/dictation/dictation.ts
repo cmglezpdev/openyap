@@ -24,6 +24,7 @@ export type Dictation = {
   subscribe(listener: (state: DictationState) => void): () => void
 }
 
+// The model test loads this file alone, so it keeps its own copy instead of importing the shared helper.
 function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error)
 }

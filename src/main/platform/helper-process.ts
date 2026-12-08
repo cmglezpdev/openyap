@@ -4,6 +4,7 @@ import { z } from 'zod'
 import type { Notch } from '@shared/pill'
 import { hotkeyEventSchema } from '@shared/hotkeys'
 import type { HotkeyAction, HotkeyEvent, Hotkeys } from '@shared/hotkeys'
+import { errorMessage } from '@shared/lib/error-message'
 
 export const pasteResult = z
   .object({
@@ -229,11 +230,7 @@ export function createHelperProcess({
           else if ('result' in value) request.resolve({ result: value.result, read: value.read })
         }
       } catch (error) {
-        fail(
-          new Error(
-            `Malformed helper reply: ${error instanceof Error ? error.message : String(error)}`,
-          ),
-        )
+        fail(new Error(`Malformed helper reply: ${errorMessage(error)}`))
       }
     })
 

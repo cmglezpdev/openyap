@@ -24,6 +24,7 @@ import { testCipher } from '@main/secrets/test-cipher'
 import { requestFixture } from './request-fixture'
 import { createSettingsStore } from '@main/storage/settings'
 import { createTelemetry } from '@main/telemetry/telemetry'
+import { errorMessage } from '@shared/lib/error-message'
 
 const databases: { database: DatabaseSync; directory: string }[] = []
 
@@ -180,7 +181,7 @@ test('no IPC channel returns a stored key', async () => {
         (value) => ({ ok: true, value }),
         (error: unknown) => ({
           ok: false,
-          error: error instanceof Error ? error.message : String(error),
+          error: errorMessage(error),
         }),
       )
 

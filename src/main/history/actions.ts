@@ -3,6 +3,7 @@ import type { SessionId } from '@shared/session'
 import type { createPipeline } from '@main/models/pipeline'
 import type { History, HistoryRow } from '@main/storage/history'
 import type { SettingsStore } from '@main/storage/settings'
+import { errorMessage } from '@shared/lib/error-message'
 
 export function availableActions(row: HistoryRow): HistoryAction[] {
   if (row.state === 'failed' && row.step === 'transcribing')
@@ -63,7 +64,7 @@ export function createHistoryActions(deps: {
 
       return rawText
     } catch (error) {
-      deps.history.saveFailure(row.id, error instanceof Error ? error.message : String(error))
+      deps.history.saveFailure(row.id, errorMessage(error))
       throw error
     }
   }
@@ -110,7 +111,7 @@ export function createHistoryActions(deps: {
         } catch (error) {
           if (action === 'transcribe') throw error
 
-          cleanupError = error instanceof Error ? error.message : String(error)
+          cleanupError = errorMessage(error)
         }
 
         deps.history.saveText(id, {

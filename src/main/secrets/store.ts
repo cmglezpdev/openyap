@@ -10,6 +10,7 @@ import { baseUrl, providerInfo } from '@shared/providers'
 import type { RequestOutput } from '@shared/app-ipc'
 import type { KeyRef } from '@shared/keys'
 import { atomicWrite } from '@main/storage/atomic-write'
+import { keyErrors } from './errors'
 
 export type Cipher = {
   isAvailable(): Promise<boolean>
@@ -40,15 +41,6 @@ const legacyEntry = z
 const entries = z.record(keyRef, z.union([ciphertext, sealedEntry, legacyEntry]))
 const payload = z.object({ key: z.string(), binding: keyBinding }).strict()
 
-function refuse(binding: KeyBinding | null): never {
-  const owner =
-    binding === null
-      ? 'an unknown provider'
-      : (binding.origin ?? providerInfo[binding.provider].name)
-
-  throw new Error(`This key was added for ${owner}. Add it again for this provider.`)
-}
-
 export function createSecretStore({ directory, cipher }: { directory: string; cipher: Cipher }) {
   const loaded = readFile(join(directory, 'secrets.json'), 'utf8')
     .then((contents) => entries.parse(JSON.parse(contents)))
@@ -56,7 +48,7 @@ export function createSecretStore({ directory, cipher }: { directory: string; ci
       if (error instanceof Error && 'code' in error && error.code === 'ENOENT')
         return entries.parse({})
 
-      throw new Error('Could not read encrypted keys')
+      throw keyErrors.fileUnreadable()
     })
 
   let pending: Promise<unknown> = loaded.catch(() => {})
@@ -111,7 +103,7 @@ export function createSecretStore({ directory, cipher }: { directory: string; ci
           entry.name?.toLowerCase() === name.toLowerCase(),
       )
     )
-      throw new Error('Another key has this name')
+      throw keyErrors.nameTaken()
   }
 
   function unique(current: z.infer<typeof entries>, name: string): string {
@@ -136,7 +128,7 @@ export function createSecretStore({ directory, cipher }: { directory: string; ci
       details?: { name: string; baseUrl: string | null },
     ): Promise<KeyRef> {
       return serialize(async (current) => {
-        if (!(await cipher.isAvailable())) throw new Error('Secure key storage is unavailable')
+        if (!(await cipher.isAvailable())) throw keyErrors.storageUnavailable()
 
         const name = keyName.parse(details?.name ?? unique(current, defaultName(binding)))
 
@@ -155,7 +147,7 @@ export function createSecretStore({ directory, cipher }: { directory: string; ci
             createdAt: new Date().toISOString(),
           }
         } catch {
-          throw new Error('Could not encrypt key')
+          throw keyErrors.notEncrypted()
         }
 
         const next = { ...current, [ref]: entry }
@@ -170,11 +162,11 @@ export function createSecretStore({ directory, cipher }: { directory: string; ci
       return serialize(async (current) => {
         const entry = current[ref]
 
-        if (!entry) throw new Error('Stored key is missing')
+        if (!entry) throw keyErrors.missing()
 
         const shown = typeof entry === 'string' ? null : entry.binding
 
-        if (!keyMatches(shown, source)) refuse(shown)
+        if (!keyMatches(shown, source)) throw keyErrors.boundElsewhere(shown)
 
         let opened: Awaited<ReturnType<typeof unseal>>
 
@@ -183,15 +175,12 @@ export function createSecretStore({ directory, cipher }: { directory: string; ci
             typeof entry === 'string' ? entry : 'sealed' in entry ? entry.sealed : entry.ciphertext,
           )
         } catch {
-          throw new Error('Stored key cannot be read. Add it again.')
+          throw keyErrors.unreadable()
         }
 
         // Startup could not seal this key, so nothing proves its binding yet.
-        if (!opened.binding)
-          throw new Error(
-            'OpenYap could not protect this key at startup. Restart OpenYap, or add the key again.',
-          )
-        if (!keyMatches(opened.binding, source)) refuse(opened.binding)
+        if (!opened.binding) throw keyErrors.unprotected()
+        if (!keyMatches(opened.binding, source)) throw keyErrors.boundElsewhere(opened.binding)
 
         return opened.key
       })
@@ -281,7 +270,7 @@ export function createSecretStore({ directory, cipher }: { directory: string; ci
 
       return serialize(async (current) =>
         Object.entries(current).map(([ref, entry]) => {
-          if (typeof entry === 'string') throw new Error('Key metadata is missing')
+          if (typeof entry === 'string') throw keyErrors.metadataMissing()
 
           return {
             ref: keyRef.parse(ref),
@@ -296,7 +285,7 @@ export function createSecretStore({ directory, cipher }: { directory: string; ci
       return serialize(async (current) => {
         const entry = current[ref]
 
-        if (!entry || typeof entry === 'string') throw new Error('Stored key is missing')
+        if (!entry || typeof entry === 'string') throw keyErrors.missing()
 
         const parsed = keyName.parse(name)
 
@@ -312,8 +301,8 @@ export function createSecretStore({ directory, cipher }: { directory: string; ci
       return serialize(async (current) => {
         const entry = current[ref]
 
-        if (!entry || typeof entry === 'string') throw new Error('Stored key is missing')
-        if (!(await cipher.isAvailable())) throw new Error('Secure key storage is unavailable')
+        if (!entry || typeof entry === 'string') throw keyErrors.missing()
+        if (!(await cipher.isAvailable())) throw keyErrors.storageUnavailable()
 
         // Read the sealed binding, never trust the editable display binding for replacement.
         let binding: KeyBinding | null
@@ -321,17 +310,17 @@ export function createSecretStore({ directory, cipher }: { directory: string; ci
         try {
           binding = (await unseal('sealed' in entry ? entry.sealed : entry.ciphertext)).binding
         } catch {
-          throw new Error('Stored key cannot be read. Delete it and add it again.')
+          throw keyErrors.unreplaceable()
         }
 
-        if (!binding) refuse(null)
+        if (!binding) throw keyErrors.boundElsewhere(null)
 
         let sealed: Awaited<ReturnType<typeof seal>>
 
         try {
           sealed = await seal(key, binding)
         } catch {
-          throw new Error('Could not encrypt key')
+          throw keyErrors.notEncrypted()
         }
 
         const next = { ...current, [ref]: { ...metadata.parse(entry), ...sealed } }
@@ -344,7 +333,7 @@ export function createSecretStore({ directory, cipher }: { directory: string; ci
       return serialize(async (current) => {
         const entry = current[ref]
 
-        if (!entry) throw new Error('Stored key is missing')
+        if (!entry) throw keyErrors.missing()
 
         const next = { ...current }
 
@@ -360,7 +349,7 @@ export function createSecretStore({ directory, cipher }: { directory: string; ci
 
         const entry = deleted.get(ref)
 
-        if (!entry) throw new Error('This key cannot be restored')
+        if (!entry) throw keyErrors.notRestorable()
         if (typeof entry !== 'string' && entry.name) available(current, entry.name, ref)
 
         const next = { ...current, [ref]: entry }

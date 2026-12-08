@@ -1,4 +1,5 @@
 import type { Release, UpdateState } from '@shared/update'
+import { errorMessage } from '@shared/lib/error-message'
 
 export type UpdateEvent =
   | { type: 'check' }
@@ -87,7 +88,7 @@ export function parseReleaseNotes(text: string): Release['notes'] {
 // electron-updater errors carry the full HTTP response, headers and cookies included.
 // The popover shows one short line, and the full error goes to the log.
 export function updateErrorMessage(error: unknown): string {
-  const message = error instanceof Error ? error.message : String(error)
+  const message = errorMessage(error)
   const status = /HttpError: (\d{3})/.exec(message)?.[1]
 
   if (/code requirement|did not pass validation/i.test(message))
