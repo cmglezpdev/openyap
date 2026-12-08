@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { toast } from 'sonner'
 import type { SettingsView } from '@shared/app-ipc'
-import { defaultCleanupPrompt } from '@shared/cleanup'
+import { defaultCleanupPrompt } from '@shared/cleanup/prompt'
 import { useSettings } from '@/settings/settings-context'
 
 /** The cleanup prompt and its unsaved edits. */

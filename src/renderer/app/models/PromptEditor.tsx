@@ -1,5 +1,6 @@
 import { Check, RotateCcw } from 'lucide-react'
-import { cleanupLimits, defaultCleanupPrompt } from '@shared/cleanup'
+import { cleanupLimits } from '@shared/cleanup/limits'
+import { defaultCleanupPrompt } from '@shared/cleanup/prompt'
 import { Button } from '@/components/ui/button'
 import { Kbd } from '@/components/ui/kbd'
 import { Textarea } from '@/components/ui/textarea'

@@ -1,6 +1,6 @@
 import { generateText } from 'ai'
 import type { LanguageModel } from 'ai'
-import { cleanupPrompt } from './cleanup-prompt'
+import { cleanupRequest } from '@shared/cleanup/prompt'
 import { providerTimeouts } from './constants'
 import type { Cleaner, Cleanup, CleanupInput } from './provider'
 
@@ -12,7 +12,7 @@ export class SdkCleaner implements Cleaner {
   ) {}
 
   async clean(input: CleanupInput): Promise<Cleanup> {
-    const { instructions, transcript } = cleanupPrompt(input)
+    const { instructions, transcript } = cleanupRequest(input)
 
     const result = await generateText({
       model: this.model,

@@ -17,7 +17,7 @@ import { promptSamples } from './samples'
 import { TestResult } from './TestResult'
 import type { Bench } from './use-bench'
 import { useDictation } from './use-dictation'
-import { cleanupLimits } from '@shared/cleanup'
+import { cleanupLimits } from '@shared/cleanup/limits'
 import type { Prompt } from './use-prompt'
 
 function LastRuns({ bench, prompt }: { bench: Bench; prompt: Prompt }) {
