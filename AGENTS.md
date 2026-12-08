@@ -39,7 +39,7 @@ A provider lives in four places. The compiler names the second and the third whe
 1. Its entry in `providerInfo`, in `src/shared/providers.ts`.
 2. Its adapter in `src/main/providers`, a class that implements `Provider`. It hands out a `Transcriber` and a `Cleaner` for a model, and holds its own catalog parser, key check and cost reader.
 3. Its line in the registry, `src/main/providers/index.ts`.
-4. Its answers in the test server, `src/main/providers/test-server.ts`.
+4. Its answers in the test server, `src/main/providers/test-server.ts`. A provider with a fixed URL also adds its host to `hostedApi` there, so its tests reach the local server.
 
 ## Pull requests
 
