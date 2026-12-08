@@ -1,5 +1,5 @@
 import { useDraggable } from '@dnd-kit/core'
-import type { DictionarySection } from '@shared/settings'
+import type { DictionarySection } from '@shared/dictionary'
 import { useRef, useState } from 'react'
 import type { KeyboardEvent, ReactNode } from 'react'
 import { CopyIcon, FolderInputIcon, PencilIcon, Trash2Icon, XIcon } from 'lucide-react'

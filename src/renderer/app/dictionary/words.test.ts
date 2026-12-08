@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { dictionaryWords } from '@shared/settings'
-import type { DictionarySection } from '@shared/settings'
+import { dictionaryWords } from '@shared/dictionary'
+import type { DictionarySection } from '@shared/dictionary'
 import {
   addWords,
   moveSection,

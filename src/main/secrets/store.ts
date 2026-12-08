@@ -5,10 +5,10 @@ import { keyBinding, bindingFor, keyMatches } from '@shared/key-binding'
 import type { KeyBinding } from '@shared/key-binding'
 import type { ProviderSource } from '@shared/providers'
 import type { Settings } from '@shared/settings'
-import { keyRef, keyName, baseUrl } from '@shared/settings'
-import { providerInfo } from '@shared/providers'
+import { keyLimits, keyRef, keyName } from '@shared/keys'
+import { baseUrl, providerInfo } from '@shared/providers'
 import type { RequestOutput } from '@shared/app-ipc'
-import type { KeyRef } from '@shared/settings'
+import type { KeyRef } from '@shared/keys'
 import { atomicWrite } from '@main/storage/atomic-write'
 
 export type Cipher = {
@@ -115,7 +115,7 @@ export function createSecretStore({ directory, cipher }: { directory: string; ci
   }
 
   function unique(current: z.infer<typeof entries>, name: string): string {
-    let result = name.slice(0, 60)
+    let result = name.slice(0, keyLimits.nameLength)
 
     for (
       let index = 2;
@@ -124,7 +124,7 @@ export function createSecretStore({ directory, cipher }: { directory: string; ci
       );
       index++
     )
-      result = `${name.slice(0, 56)} ${index}`
+      result = `${name.slice(0, keyLimits.nameLength - 4)} ${index}`
 
     return result
   }

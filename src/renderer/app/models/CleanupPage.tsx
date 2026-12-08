@@ -1,4 +1,4 @@
-import { dictionaryWords } from '@shared/settings'
+import { dictionaryWords } from '@shared/dictionary'
 import { useState } from 'react'
 import { Boxes, FlaskConical } from 'lucide-react'
 import type { SettingsView } from '@shared/app-ipc'

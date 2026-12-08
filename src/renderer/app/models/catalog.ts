@@ -1,6 +1,6 @@
 import { searchWords } from '@/lib/search-words'
 import type { ModelInfo } from '@shared/providers'
-import type { ModelRole } from '@shared/settings'
+import type { ModelRole } from '@shared/models'
 import { labOf } from '@/lib/logos'
 import type { Lab } from '@/lib/logos'
 import { priceRank } from './pricing'

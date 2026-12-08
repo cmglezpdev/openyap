@@ -1,4 +1,4 @@
-import type { DictionarySection } from '@shared/settings'
+import type { DictionarySection } from '@shared/dictionary'
 
 type Result = { ok: true; words: DictionarySection[] } | { ok: false; error: string }
 

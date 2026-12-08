@@ -61,6 +61,29 @@ export type ProviderSource = { provider: ProviderKind; baseUrl: string | null }
 /** How the message of a refused key starts. The key form reads it to tell a refusal from another failure. */
 export const keyRefusedMessage = 'The provider rejected this API key'
 
+export const baseUrlMessage =
+  'Enter a full URL starting with https:// (http:// is allowed for localhost). Do not include credentials, a query string, or a fragment.'
+
+export const baseUrl = z
+  .string()
+  .trim()
+  .transform((value) => value.replace(/\/+$/, ''))
+  .refine((value) => {
+    const url = URL.parse(value)
+
+    return (
+      /^https?:\/\//i.test(value) &&
+      url !== null &&
+      (url.protocol === 'https:' ||
+        (url.protocol === 'http:' && ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname))) &&
+      !url.username &&
+      !url.password &&
+      !value.includes('?') &&
+      !value.includes('#')
+    )
+  }, baseUrlMessage)
+  .nullable()
+
 export const urlMessage = 'This provider does not take a base URL'
 
 /** A provider with a fixed URL takes none from the settings. */

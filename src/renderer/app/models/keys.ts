@@ -1,6 +1,6 @@
 import type { SettingsView } from '@shared/app-ipc'
 import { keyMatches } from '@shared/key-binding'
-import type { ModelRole } from '@shared/settings'
+import type { ModelRole } from '@shared/models'
 import { keyRefusedMessage, providerInfo } from '@shared/providers'
 import type { ProviderSource } from '@shared/providers'
 import { providerOf } from '@/lib/logos'

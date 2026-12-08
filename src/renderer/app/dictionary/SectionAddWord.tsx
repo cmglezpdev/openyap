@@ -1,6 +1,6 @@
 import { useId, useState } from 'react'
 import { PlusIcon } from 'lucide-react'
-import type { DictionarySection } from '@shared/settings'
+import type { DictionarySection } from '@shared/dictionary'
 import { FieldError } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { WordTag } from '@/components/ui/word-tag'

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { toast } from 'sonner'
-import { pillDock, notchLayout } from '@shared/settings'
+import { pillDock, notchLayout } from '@shared/pill'
 import type { SettingsView } from '@shared/app-ipc'
 import { ItemGroup } from '@/components/ui/item'
 import { RadioGroup } from '@/components/ui/radio-group'

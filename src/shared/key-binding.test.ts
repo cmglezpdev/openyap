@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { modelConfig } from './settings'
+import { modelConfig } from './models'
 import { bindingFor, keyMatches } from './key-binding'
 
 const keyRef = '00000000-0000-4000-8000-000000000000'

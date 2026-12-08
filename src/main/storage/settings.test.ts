@@ -2,7 +2,9 @@ import { mkdtemp, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promis
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { expect, test } from 'vitest'
-import { dictionaryWords, parseSettings, settingsSchema, keyRef } from '@shared/settings'
+import { dictionaryWords } from '@shared/dictionary'
+import { parseSettings, settingsSchema } from '@shared/settings'
+import { keyRef } from '@shared/keys'
 import { createSettingsStore } from './settings'
 
 const defaults = settingsSchema.parse({})

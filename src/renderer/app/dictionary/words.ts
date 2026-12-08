@@ -1,9 +1,11 @@
-import { dictionaryWords, generalSectionId } from '@shared/settings'
-import type { DictionarySection } from '@shared/settings'
+import {
+  dictionaryLimits,
+  dictionaryMessages,
+  dictionaryWords,
+  generalSectionId,
+} from '@shared/dictionary'
+import type { DictionarySection } from '@shared/dictionary'
 
-export const WORD_LIMIT = 1000
-export const CHARACTER_LIMIT = 100
-export const SECTION_NAME_LIMIT = 40
 export type Order = 'new' | 'az'
 
 export const fold = (text: string) => text.normalize('NFC').toLocaleLowerCase()
@@ -21,8 +23,8 @@ export const parseWords = (text: string) =>
     .filter(Boolean)
 
 export function wordProblem(word: string): string {
-  if (!word.trim()) return 'Enter a word'
-  if (word.length > CHARACTER_LIMIT) return 'Keep each entry to 100 characters or fewer'
+  if (!word.trim()) return dictionaryMessages.emptyWord
+  if (word.length > dictionaryLimits.wordLength) return dictionaryMessages.longWord
 
   return ''
 }
@@ -48,7 +50,7 @@ export function addWords(
   for (const word of entries) {
     if (wordProblem(word)) tooLong++
     else if (seen.has(fold(word))) duplicates++
-    else if (words.length + added.length >= WORD_LIMIT) overLimit++
+    else if (words.length + added.length >= dictionaryLimits.words) overLimit++
     else {
       seen.add(fold(word))
       added.push(word)
@@ -58,7 +60,7 @@ export function addWords(
   const skipped = [
     duplicates && `${duplicates} already there`,
     tooLong && `${tooLong} too long`,
-    overLimit && `${overLimit} over the limit of 1000`,
+    overLimit && `${overLimit} over the limit of ${dictionaryLimits.words}`,
   ].filter(Boolean)
 
   const message = added.length
@@ -170,7 +172,11 @@ export function restoreWords(
     const section = next.find((item) => item.id === sectionId)
     const words = dictionaryWords(next)
 
-    if (section && words.length < WORD_LIMIT && !words.some((item) => fold(item) === fold(word)))
+    if (
+      section &&
+      words.length < dictionaryLimits.words &&
+      !words.some((item) => fold(item) === fold(word))
+    )
       section.words.splice(Math.min(index, section.words.length), 0, word)
   }
 
@@ -210,7 +216,7 @@ export function restoreSection(
   let name = section.name
 
   for (let copy = 2; taken.has(name.toLocaleLowerCase()); copy++)
-    name = `${section.name.slice(0, SECTION_NAME_LIMIT - ` ${copy}`.length).trimEnd()} ${copy}`
+    name = `${section.name.slice(0, dictionaryLimits.sectionNameLength - ` ${copy}`.length).trimEnd()} ${copy}`
 
   next.splice(Math.min(index, next.length), 0, { ...section, name, words: [] })
 

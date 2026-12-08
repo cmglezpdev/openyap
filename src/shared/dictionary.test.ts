@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { dictionaryWords } from './settings'
+import { dictionaryWords } from './dictionary'
 import { requests } from './app-ipc'
 
 const general = { id: 'general', name: 'General', words: ['OpenYap'] }

@@ -17,7 +17,7 @@ import { promptSamples } from './samples'
 import { TestResult } from './TestResult'
 import type { Bench } from './use-bench'
 import { useDictation } from './use-dictation'
-import { maxPrompt } from './use-prompt'
+import { cleanupLimits } from '@shared/cleanup'
 import type { Prompt } from './use-prompt'
 
 function LastRuns({ bench, prompt }: { bench: Bench; prompt: Prompt }) {
@@ -180,7 +180,7 @@ export function TestBench({
             placeholder="Write badly, paste something, or dictate"
             size="pane"
             className="flex-1"
-            maxLength={maxPrompt}
+            maxLength={cleanupLimits.sampleLength}
             value={text}
             onChange={(event) => setText(event.target.value)}
           />

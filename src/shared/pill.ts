@@ -1,7 +1,10 @@
 import { z } from 'zod'
 import type { UsageRecord } from './usage'
 import type { Session, SessionId } from './session'
-import type { NotchLayout } from './settings'
+
+export const pillDock = z.enum(['left', 'center', 'right', 'notch'])
+export const notchLayout = z.enum(['corner', 'wide'])
+export type NotchLayout = z.infer<typeof notchLayout>
 
 export type DoneSummary = { words: number | null; costUsd: number | null }
 
