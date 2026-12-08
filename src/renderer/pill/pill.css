@@ -287,6 +287,8 @@ body,
   display: flex;
   gap: 3px;
   flex-shrink: 0;
+  align-self: baseline;
+  transform: translateY(calc(1.5px - 0.5ex));
 }
 .working i {
   width: 3px;
@@ -295,7 +297,7 @@ body,
   background: #a8a8a8;
 }
 .processing-content[data-active='true'] .working i {
-  animation: bounce 900ms var(--out) infinite alternate;
+  animation: bounce 1200ms ease-in-out infinite;
 }
 .processing-content[data-active='true'] .working i:nth-child(2) {
   animation-delay: 120ms;
@@ -407,12 +409,14 @@ body,
   }
 }
 @keyframes bounce {
-  from {
+  0%,
+  60%,
+  100% {
     transform: none;
     opacity: 0.4;
   }
-  to {
-    transform: translateY(-3px);
+  30% {
+    transform: translateY(3px);
     opacity: 1;
   }
 }
@@ -616,6 +620,7 @@ body,
   font-variant-numeric: tabular-nums;
 }
 .notch-status {
+  align-self: baseline;
   white-space: nowrap;
   color: #c4c4c4;
 }
@@ -650,7 +655,7 @@ body,
   stroke-linecap: round;
 }
 .notch-left .working i {
-  animation: bounce 900ms var(--out) infinite alternate;
+  animation: bounce 1200ms ease-in-out infinite;
 }
 .notch-left .working i:nth-child(2) {
   animation-delay: 120ms;
