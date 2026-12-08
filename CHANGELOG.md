@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.8.0](https://github.com/cmglezpdev/openyap/compare/v0.7.1...v0.8.0) (2026-12-08)
+
+
+### Features
+
+* **pill:** show session dots below the notch island ([#106](https://github.com/cmglezpdev/openyap/issues/106)) ([6126ac3](https://github.com/cmglezpdev/openyap/commit/6126ac3cfee72e1995d1dc15134ac5fcd09f8e5b))
+* **providers:** add OpenRouter as a hosted provider ([#98](https://github.com/cmglezpdev/openyap/issues/98)) ([ad47969](https://github.com/cmglezpdev/openyap/commit/ad47969ff3930f5fa93ad64025adc47fe3f80d98))
+
+
+### Bug Fixes
+
+* **pill:** center the working dots on the text and dip them down ([#102](https://github.com/cmglezpdev/openyap/issues/102)) ([8851a64](https://github.com/cmglezpdev/openyap/commit/8851a64d21c61aeea1cf6639bc9b7b5f22f927cd))
+* **pill:** draw nothing while the notch island is idle ([#103](https://github.com/cmglezpdev/openyap/issues/103)) ([06fc671](https://github.com/cmglezpdev/openyap/commit/06fc6718b49380a0af0efaa077bbf7ef5c1433ce))
+
+
+### Code Refactoring
+
+* **main:** organize providers, settings and shared helpers by domain ([#105](https://github.com/cmglezpdev/openyap/issues/105)) ([7544569](https://github.com/cmglezpdev/openyap/commit/7544569affacab0545d049a27bcd1b7539b0cdd9))
+
 ## [0.7.1](https://github.com/cmglezpdev/openyap/compare/v0.7.0...v0.7.1) (2026-12-07)
 
 
