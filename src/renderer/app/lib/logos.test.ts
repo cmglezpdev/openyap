@@ -39,7 +39,7 @@ test('a key shows its provider', () => {
 })
 
 test('only ids with a mark have a logo', () => {
-  expect(logoId('Gateway')).toBe('vercel')
+  expect(logoId('MoonshotAI')).toBe('moonshot')
   expect(hasLogo('moonshotai')).toBe(true)
   expect(hasLogo('acme')).toBe(false)
   expect(hasLogo('constructor')).toBe(false)

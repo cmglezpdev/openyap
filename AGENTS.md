@@ -24,6 +24,15 @@ Put a new file in the folder of its feature. `pnpm lint` fails when another file
 
 `src/preload` has one entry per window, `app.ts` and `pill.ts`. `src/renderer/app` has one folder per page. `src/shared` holds the types and schemas that cross a process boundary.
 
+## Adding a provider
+
+A provider lives in four places. The compiler names the second and the third when the first is missing.
+
+1. Its entry in `providerInfo`, in `src/shared/providers.ts`.
+2. Its adapter in `src/main/providers`, a class that implements `Provider`. It hands out a `Transcriber` and a `Cleaner` for a model, and holds its own catalog parser, key check and cost reader.
+3. Its line in the registry, `src/main/providers/index.ts`.
+4. Its answers in the test server, `src/main/providers/test-server.ts`.
+
 ## Pull requests
 
 CodeRabbit reviews this repo about once an hour, and each review spends that quota. `docs/code-review.md` explains the setup.

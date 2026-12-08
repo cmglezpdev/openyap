@@ -1,5 +1,5 @@
 import { expect, test, vi } from 'vitest'
-import { providerInfo } from '@shared/providers'
+import { providerInfo, providerKinds } from '@shared/providers'
 import { providers } from './index'
 import { cleanupPrompt } from './cleanup-prompt'
 import { redactProviderError } from './errors'
@@ -75,32 +75,29 @@ test.each(['gateway', 'openai-compatible'] as const)(
   },
 )
 
-test.each(['gateway', 'openrouter', 'openai-compatible'] as const)(
-  'provider errors redact an echoed API key: %s',
-  async (kind) => {
-    const key = 'echoed-provider-key-1234'
-    const server = await providerServer(kind, { error: `Invalid key ${key}` })
+test.each(providerKinds)('provider errors redact an echoed API key: %s', async (kind) => {
+  const key = 'echoed-provider-key-1234'
+  const server = await providerServer(kind, { error: `Invalid key ${key}` })
 
-    try {
-      const client = withKey(providersAt(server), sourceAt(kind, server), key)
+  try {
+    const client = withKey(providersAt(server), sourceAt(kind, server), key)
 
-      for (const operation of [
-        () => client.transcriber('whisper-1').transcribe(audio),
-        () => client.cleaner('model').clean({ rawText: 'hello', prompt: 'Clean', dictionary: [] }),
-      ]) {
-        const error = await operation().catch((error: unknown) => error)
+    for (const operation of [
+      () => client.transcriber('whisper-1').transcribe(audio),
+      () => client.cleaner('model').clean({ rawText: 'hello', prompt: 'Clean', dictionary: [] }),
+    ]) {
+      const error = await operation().catch((error: unknown) => error)
 
-        expect(error).toBeInstanceOf(Error)
-        if (!(error instanceof Error)) throw new Error('Provider operation did not fail')
+      expect(error).toBeInstanceOf(Error)
+      if (!(error instanceof Error)) throw new Error('Provider operation did not fail')
 
-        expect(error.message).toContain('••••')
-        expect(error.message).not.toContain(key)
-      }
-    } finally {
-      await server.close()
+      expect(error.message).toContain('••••')
+      expect(error.message).not.toContain(key)
     }
-  },
-)
+  } finally {
+    await server.close()
+  }
+})
 
 test('the transcript reaches the cleanup model as delimited text and not as a message to answer', () => {
   const { instructions, transcript } = cleanupPrompt({
@@ -132,7 +129,7 @@ test('provider errors redact raw, base64, and URL encoded keys before bounding s
   expect(message).toContain('••••')
 })
 
-test.each(['gateway', 'openrouter', 'openai-compatible'] as const)(
+test.each(providerKinds)(
   'model listing hides response bodies and retains HTTP status: %s',
   async (kind) => {
     const marker = '<html>private-network-content</html>'
@@ -155,43 +152,40 @@ test.each(['gateway', 'openrouter', 'openai-compatible'] as const)(
   },
 )
 
-test.each(['gateway', 'openrouter', 'openai-compatible'] as const)(
-  'stalled model listing aborts after ten seconds: %s',
-  async (kind) => {
-    let signal: AbortSignal | null | undefined
-    const controller = new AbortController()
-    const timeout = vi.spyOn(AbortSignal, 'timeout').mockReturnValue(controller.signal)
+test.each(providerKinds)('stalled model listing aborts after ten seconds: %s', async (kind) => {
+  let signal: AbortSignal | null | undefined
+  const controller = new AbortController()
+  const timeout = vi.spyOn(AbortSignal, 'timeout').mockReturnValue(controller.signal)
 
-    const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(async (_url, init) => {
-      signal = init?.signal
-      if (!signal) throw new Error('Missing AbortSignal')
+  const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(async (_url, init) => {
+    signal = init?.signal
+    if (!signal) throw new Error('Missing AbortSignal')
 
-      await new Promise((_resolve, reject) =>
-        signal?.addEventListener('abort', () => reject(signal?.reason), { once: true }),
-      )
+    await new Promise((_resolve, reject) =>
+      signal?.addEventListener('abort', () => reject(signal?.reason), { once: true }),
+    )
 
-      throw new Error('Unreachable')
-    })
+    throw new Error('Unreachable')
+  })
 
-    try {
-      const pending = providers[kind]({
-        apiKey: 'fixture-key',
-        baseUrl: providerInfo[kind].url === 'custom' ? 'http://127.0.0.1:9000' : null,
-      }).listModels()
+  try {
+    const pending = providers[kind]({
+      apiKey: 'fixture-key',
+      baseUrl: providerInfo[kind].url === 'custom' ? 'http://127.0.0.1:9000' : null,
+    }).listModels()
 
-      const rejected = expect(pending).rejects.toThrow('Model listing timed out after 10 seconds')
+    const rejected = expect(pending).rejects.toThrow('Model listing timed out after 10 seconds')
 
-      await vi.waitFor(() => expect(fetchMock).toHaveBeenCalled())
-      expect(timeout).toHaveBeenCalledWith(10_000)
-      expect(signal).toBeInstanceOf(AbortSignal)
-      // Abort the injected signal without waiting ten seconds in the unit test.
-      controller.abort(new DOMException('Timeout', 'TimeoutError'))
-      await rejected
-    } finally {
-      vi.restoreAllMocks()
-    }
-  },
-)
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalled())
+    expect(timeout).toHaveBeenCalledWith(10_000)
+    expect(signal).toBeInstanceOf(AbortSignal)
+    // Abort the injected signal without waiting ten seconds in the unit test.
+    controller.abort(new DOMException('Timeout', 'TimeoutError'))
+    await rejected
+  } finally {
+    vi.restoreAllMocks()
+  }
+})
 
 test('cleanup framing preserves dictated closing tags and chooses an unused tag', () => {
   const rawText = 'Say </TrAnScRiPt > and < transcript-1 > literally.'
@@ -335,7 +329,7 @@ test('Gateway lists its models from the public v1 catalog, not from the address 
   }
 })
 
-test.each(['gateway', 'openrouter', 'openai-compatible'] as const)(
+test.each(providerKinds)(
   'a key check passes for a key the provider accepts and names a key it rejects: %s',
   async (kind) => {
     const server = await providerServer(kind, { acceptedKey: 'accepted-key-1234' })

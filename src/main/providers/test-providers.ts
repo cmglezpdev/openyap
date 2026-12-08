@@ -1,4 +1,4 @@
-import { providerInfo, providerKind } from '@shared/providers'
+import { providerInfo, providerKinds } from '@shared/providers'
 import type { ProviderKind, ProviderSource } from '@shared/providers'
 import { providers } from './index'
 import type { Connection, Providers } from './index'
@@ -9,7 +9,7 @@ type Server = { url: string; fetch: typeof fetch }
 /** The registry, with every hosted provider sending its requests to this server. */
 export const providersAt = (server: Server): Providers =>
   Object.fromEntries(
-    providerKind.options.map((kind) => [
+    providerKinds.map((kind) => [
       kind,
       (connection: Connection) => providers[kind]({ ...connection, fetch: server.fetch }),
     ]),

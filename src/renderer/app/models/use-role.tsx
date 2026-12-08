@@ -2,9 +2,9 @@ import { useMemo, useSyncExternalStore } from 'react'
 import { toast } from 'sonner'
 import type { ExternalToast } from 'sonner'
 import type { SettingsView } from '@shared/app-ipc'
+import { providerKinds } from '@shared/providers'
 import type { KeyRef, ModelConfig, ModelRole } from '@shared/settings'
 import { Logo } from '@/components/logo'
-import { providerOrder } from '@/lib/providers'
 import { useSettings } from '@/settings/settings-context'
 import { unlisted } from './catalog'
 import type { CatalogModel } from './catalog'
@@ -89,7 +89,7 @@ export function useRole(role: ModelRole, settings: SettingsView) {
     const from = key && key !== pendingKey && config ? config : key && sourceOf(key)
 
     return {
-      provider: from?.provider ?? config?.provider ?? providerOrder[0],
+      provider: from?.provider ?? config?.provider ?? providerKinds[0],
       baseUrl: from ? from.baseUrl : (config?.baseUrl ?? null),
       key,
     }
