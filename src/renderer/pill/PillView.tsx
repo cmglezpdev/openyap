@@ -209,6 +209,31 @@ function Content({
   }
 }
 
+function SessionDots({ sessions, width }: { sessions: readonly Session[]; width: number }) {
+  const active = sessions.filter((session) => indicators[session.state].kind !== 'idle')
+
+  if (active.length === 0) return null
+
+  return (
+    <div
+      className={`session-dots ${active.length === 1 ? 'single' : ''}`}
+      style={{ maxWidth: width }}
+      aria-live="polite"
+    >
+      {active.map((session) => (
+        <span
+          role="img"
+          key={session.id}
+          className={`session-dot ${indicators[session.state].style}`}
+          data-session-id={session.id}
+          data-state={session.state}
+          aria-label={`Session ${session.seq}: ${indicators[session.state].label}`}
+        />
+      ))}
+    </div>
+  )
+}
+
 function durationText(seconds: number): string {
   const total = Math.max(0, Math.floor(seconds))
 
@@ -450,6 +475,7 @@ function NotchIsland({
           </div>
         </div>
       </div>
+      <SessionDots sessions={sessions} width={full} />
     </div>
   )
 }
@@ -484,7 +510,6 @@ export function PillView({
   }
 
   const presentation = presentationOf(sessions)
-  const active = sessions.filter((session) => indicators[session.state].kind !== 'idle')
 
   const processing = presentationOf(
     sessions.filter((session) => indicators[session.state].kind === 'processing'),
@@ -568,24 +593,7 @@ export function PillView({
       {notice && (
         <Notice key={`${notice.kind}:${notice.message}`} notice={notice} expanded={expanded} />
       )}
-      {active.length > 0 && (
-        <div
-          className={`session-dots ${active.length === 1 ? 'single' : ''}`}
-          style={{ maxWidth: size.width }}
-          aria-live="polite"
-        >
-          {active.map((session) => (
-            <span
-              role="img"
-              key={session.id}
-              className={`session-dot ${indicators[session.state].style}`}
-              data-session-id={session.id}
-              data-state={session.state}
-              aria-label={`Session ${session.seq}: ${indicators[session.state].label}`}
-            />
-          ))}
-        </div>
-      )}
+      <SessionDots sessions={sessions} width={size.width} />
       <div
         className={`capsule ${presentation.kind} ${configured ? '' : 'disabled'}`}
         style={size}

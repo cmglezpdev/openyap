@@ -463,11 +463,20 @@ body,
   width: 100%;
   height: 100%;
   display: flex;
-  justify-content: center;
-  align-items: flex-start;
+  flex-direction: column;
+  align-items: center;
 }
 .notch-surface[data-hidden='true'] {
   pointer-events: none;
+}
+.notch-surface > .session-dots {
+  margin-top: 4px;
+  transition: opacity 180ms ease 140ms;
+}
+.notch-surface[data-hidden='true'] > .session-dots {
+  opacity: 0;
+  transition-duration: 120ms;
+  transition-delay: 0ms;
 }
 .notch-shape {
   position: relative;
