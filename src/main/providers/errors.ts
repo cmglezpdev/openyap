@@ -1,3 +1,33 @@
+import { keyRefusedMessage } from '@shared/providers'
+import { HttpStatusError, HttpTimeoutError } from '@main/http/http'
+
+/** The provider answered 401 or 403. `body` holds its reason. */
+export class KeyRefused extends Error {
+  constructor(
+    status: number,
+    readonly body: string,
+  ) {
+    super(`${keyRefusedMessage} (HTTP ${status})`)
+  }
+}
+
+/** Runs a model listing or a key check, and names its failure without the body of the response. */
+export async function named<T>(
+  label: 'Model listing' | 'Key check',
+  request: () => Promise<T>,
+): Promise<T> {
+  try {
+    return await request()
+  } catch (error) {
+    if (error instanceof HttpTimeoutError)
+      throw new Error(`${label} timed out after ${error.timeoutMs / 1000} seconds`)
+    if (!(error instanceof HttpStatusError)) throw new Error(`${label} failed`)
+    if (error.status === 401 || error.status === 403) throw new KeyRefused(error.status, error.body)
+
+    throw new Error(`${label} failed (HTTP ${error.status})`)
+  }
+}
+
 export function redactProviderError(error: unknown, apiKey: string): string {
   let message = error instanceof Error ? error.message : String(error)
 

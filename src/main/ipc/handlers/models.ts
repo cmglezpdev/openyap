@@ -162,7 +162,7 @@ export function createModelsHandlers({
         inputTokens,
         outputTokens,
         costUsd,
-      } = await provider.clean(config.model, {
+      } = await provider.cleaner(config.model).clean({
         rawText: text,
         prompt,
         dictionary: dictionaryWords(dictionary),
@@ -182,7 +182,7 @@ export function createModelsHandlers({
       if (!config) throw new Error('Transcription model is not configured')
 
       const provider = await connect({ providers, secrets }, config)
-      const { text } = await provider.transcribe(config.model, audio)
+      const { text } = await provider.transcriber(config.model).transcribe(audio)
 
       return { text }
     },

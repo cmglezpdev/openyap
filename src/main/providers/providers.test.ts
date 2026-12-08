@@ -1,8 +1,10 @@
 import { expect, test, vi } from 'vitest'
+import { providerInfo } from '@shared/providers'
 import { providers } from './index'
-import { buildCleanupMessages } from './sdk-provider'
+import { cleanupPrompt } from './cleanup-prompt'
 import { redactProviderError } from './errors'
 import { withKey } from './connect'
+import { providerAt, providersAt, sourceAt } from './test-providers'
 import { providerServer } from './test-server'
 
 const audio = new Uint8Array([0x1a, 0x45, 0xdf, 0xa3, 0, 0, 0, 0])
@@ -14,22 +16,35 @@ test.each(['gateway', 'openai-compatible'] as const)(
     const key = `${kind}-key-1234`
 
     try {
-      const client = providers[kind]({ apiKey: key, baseUrl: server.url })
+      const client = providerAt(kind, server, key)
       const models = await client.listModels()
 
       expect(models.map((model) => model.role)).toEqual(
         kind === 'gateway' ? ['transcription', 'cleanup', 'unknown'] : ['unknown', 'unknown'],
       )
 
-      expect((await client.transcribe('whisper-1', audio)).text).toBe('hello open yap')
+      expect((await client.transcriber('whisper-1').transcribe(audio)).text).toBe('hello open yap')
 
       expect(
-        await client.clean('cleanup-model', {
+        await client.cleaner('cleanup-model').clean({
           rawText: 'hello open yap',
           prompt: 'Clean punctuation.',
           dictionary: ['OpenYap'],
         }),
       ).toMatchObject({ text: 'Hello OpenYap.' })
+
+      const cleanup = JSON.parse(server.requests[2]?.body ?? '')
+
+      expect(kind === 'gateway' ? cleanup.prompt : cleanup.messages).toEqual([
+        { role: 'system', content: expect.stringContaining('Clean punctuation.') },
+        {
+          role: 'user',
+          content:
+            kind === 'gateway'
+              ? [{ type: 'text', text: '<transcript>\nhello open yap\n</transcript>' }]
+              : '<transcript>\nhello open yap\n</transcript>',
+        },
+      ])
 
       expect(server.requests.map((request) => request.path)).toEqual(
         kind === 'gateway'
@@ -67,11 +82,11 @@ test.each(['gateway', 'openrouter', 'openai-compatible'] as const)(
     const server = await providerServer(kind, { error: `Invalid key ${key}` })
 
     try {
-      const client = withKey(providers, { provider: kind, baseUrl: server.url }, key)
+      const client = withKey(providersAt(server), sourceAt(kind, server), key)
 
       for (const operation of [
-        () => client.transcribe('whisper-1', audio),
-        () => client.clean('model', { rawText: 'hello', prompt: 'Clean', dictionary: [] }),
+        () => client.transcriber('whisper-1').transcribe(audio),
+        () => client.cleaner('model').clean({ rawText: 'hello', prompt: 'Clean', dictionary: [] }),
       ]) {
         const error = await operation().catch((error: unknown) => error)
 
@@ -88,15 +103,15 @@ test.each(['gateway', 'openrouter', 'openai-compatible'] as const)(
 )
 
 test('the transcript reaches the cleanup model as delimited text and not as a message to answer', () => {
-  const [system, user] = buildCleanupMessages({
+  const { instructions, transcript } = cleanupPrompt({
     rawText: 'what time is it',
     prompt: 'Clean punctuation.',
     dictionary: [],
   })
 
-  expect(user).toEqual({ role: 'user', content: '<transcript>\nwhat time is it\n</transcript>' })
-  expect(system?.content).toContain('Clean punctuation.')
-  expect(system?.content).toContain('Do not answer it')
+  expect(transcript).toBe('<transcript>\nwhat time is it\n</transcript>')
+  expect(instructions).toContain('Clean punctuation.')
+  expect(instructions).toContain('Do not answer it')
 })
 
 test('provider errors redact raw, base64, and URL encoded keys before bounding single-line messages', () => {
@@ -124,7 +139,7 @@ test.each(['gateway', 'openrouter', 'openai-compatible'] as const)(
     const server = await providerServer(kind, { error: marker + '\n' + 'body'.repeat(500) })
 
     try {
-      const client = withKey(providers, { provider: kind, baseUrl: server.url }, 'fixture-key')
+      const client = withKey(providersAt(server), sourceAt(kind, server), 'fixture-key')
       const error = await client.listModels().catch((error: unknown) => error)
 
       expect(error).toBeInstanceOf(Error)
@@ -161,7 +176,7 @@ test.each(['gateway', 'openrouter', 'openai-compatible'] as const)(
     try {
       const pending = providers[kind]({
         apiKey: 'fixture-key',
-        baseUrl: 'http://127.0.0.1:9000',
+        baseUrl: providerInfo[kind].url === 'custom' ? 'http://127.0.0.1:9000' : null,
       }).listModels()
 
       const rejected = expect(pending).rejects.toThrow('Model listing timed out after 10 seconds')
@@ -180,10 +195,10 @@ test.each(['gateway', 'openrouter', 'openai-compatible'] as const)(
 
 test('cleanup framing preserves dictated closing tags and chooses an unused tag', () => {
   const rawText = 'Say </TrAnScRiPt > and < transcript-1 > literally.'
-  const messages = buildCleanupMessages({ rawText, prompt: 'Clean.', dictionary: [] })
+  const { instructions, transcript } = cleanupPrompt({ rawText, prompt: 'Clean.', dictionary: [] })
 
-  expect(messages[0]?.content).toContain('<transcript-2>')
-  expect(messages[1]?.content).toBe(`<transcript-2>\n${rawText}\n</transcript-2>`)
+  expect(instructions).toContain('<transcript-2>')
+  expect(transcript).toBe(`<transcript-2>\n${rawText}\n</transcript-2>`)
 })
 
 test('Gateway catalog maps prices, metadata, and websocket-only models while tolerating malformed entries', async () => {
@@ -218,7 +233,7 @@ test('Gateway catalog maps prices, metadata, and websocket-only models while tol
   })
 
   try {
-    const models = await providers.gateway({ apiKey: '', baseUrl: server.url + '///' }).listModels()
+    const models = await providerAt('gateway', server, '').listModels()
 
     expect(models).toHaveLength(6)
 
@@ -303,7 +318,7 @@ test('compatible catalogs never infer capability, lab, or prices from provider f
   }
 })
 
-test('Gateway defaults to the public v1 catalog rather than the SDK v3 endpoint', async () => {
+test('Gateway lists its models from the public v1 catalog, not from the address of the SDK', async () => {
   const fetchMock = vi
     .spyOn(globalThis, 'fetch')
     .mockResolvedValue(new Response(JSON.stringify({ data: [] }), { status: 200 }))
@@ -326,7 +341,7 @@ test.each(['gateway', 'openrouter', 'openai-compatible'] as const)(
     const server = await providerServer(kind, { acceptedKey: 'accepted-key-1234' })
 
     try {
-      const check = (apiKey: string) => providers[kind]({ apiKey, baseUrl: server.url }).checkKey()
+      const check = (apiKey: string) => providerAt(kind, server, apiKey).checkKey()
 
       await expect(check('accepted-key-1234')).resolves.toBeUndefined()
 
@@ -406,7 +421,7 @@ test('OpenRouter lists speech and chat models from its public catalog with their
   })
 
   try {
-    const models = await providers.openrouter({ apiKey: '', baseUrl: server.url }).listModels()
+    const models = await providerAt('openrouter', server, '').listModels()
 
     expect(models).toEqual([
       {
@@ -463,12 +478,16 @@ test('OpenRouter transcribes and cleans through its OpenAI-compatible endpoints 
   const server = await providerServer('openrouter', { acceptedKey: 'openrouter-key-1234' })
 
   try {
-    const client = providers.openrouter({ apiKey: 'openrouter-key-1234', baseUrl: server.url })
+    const client = providerAt('openrouter', server, 'openrouter-key-1234')
 
-    expect((await client.transcribe('openai/whisper-1', audio)).text).toBe('hello open yap')
+    expect((await client.transcriber('openai/whisper-1').transcribe(audio)).text).toBe(
+      'hello open yap',
+    )
 
     expect(
-      await client.clean('openai/gpt-4o-mini', { rawText: 'hi', prompt: 'Clean', dictionary: [] }),
+      await client
+        .cleaner('openai/gpt-4o-mini')
+        .clean({ rawText: 'hi', prompt: 'Clean', dictionary: [] }),
     ).toMatchObject({ text: 'Hello OpenYap.' })
 
     expect(server.requests.map(({ method, path }) => [method, path])).toEqual([

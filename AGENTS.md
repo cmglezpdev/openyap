@@ -17,7 +17,7 @@ After you change the app window UI, end your report by reminding the user to run
 `src/main` holds one folder per feature and one folder per adapter. `index.ts` is the only file at its root. It builds every part and passes each part what it needs.
 
 - Features: `capture` (the hotkeys and the pill drive a recording), `dictation` (the session state machine, with no Node or Electron imports), `history`, `hotkeys`, `models` (a recording goes through the saved models), `telemetry` and `updates`.
-- Adapters: `platform` (the macOS helper), `providers` (model APIs), `secrets` (API keys), `storage` (SQLite and the settings file), `windows`, and `ipc` (the channels to both windows).
+- Adapters: `http` (requests with a time limit), `platform` (the macOS helper), `providers` (model APIs), `secrets` (API keys), `storage` (SQLite and the settings file), `windows`, and `ipc` (the channels to both windows).
 - `app` holds what belongs to the process: environment variables, the login item, permission prompts and shutdown.
 
 Put a new file in the folder of its feature. `pnpm lint` fails when another file sits at the root of `src/main`.

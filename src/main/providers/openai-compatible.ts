@@ -1,11 +1,14 @@
 import { createOpenAI } from '@ai-sdk/openai'
 import { createOpenAICompatible } from '@ai-sdk/openai-compatible'
 import { z } from 'zod'
-import { providerInfo } from '@shared/providers'
 import type { ModelInfo } from '@shared/providers'
-import { entries, KeyRefused, optionalString, withTimeout } from './catalog'
-import type { ProviderOptions } from './provider'
-import { SdkProvider } from './sdk-provider'
+import { bearer, createHttp } from '@main/http/http'
+import { entries, optionalString } from './catalog'
+import { SdkCleaner } from './cleaner'
+import { providerTimeouts } from './constants'
+import { KeyRefused, named } from './errors'
+import type { Provider } from './provider'
+import { SdkTranscriber } from './transcriber'
 
 const catalogModel = z.object({ id: z.string().trim().min(1), name: optionalString })
 
@@ -27,38 +30,34 @@ function parseModels(value: unknown): ModelInfo[] {
   )
 }
 
-export class OpenAICompatible extends SdkProvider {
-  private readonly baseURL: string
+/** Any server that answers OpenAI's API, at the address the user gives. */
+export class OpenAICompatible implements Provider {
   private readonly chat
   // @ai-sdk/openai-compatible has no transcription model.
   private readonly audio
+  private readonly http = createHttp({ timeoutMs: providerTimeouts.requestMs })
 
-  constructor(options: ProviderOptions) {
-    super(options)
+  constructor(private readonly options: { apiKey: string; baseUrl: string }) {
+    const { apiKey, baseUrl: baseURL } = options
 
-    const { apiKey, baseUrl } = options
-
-    this.baseURL = (baseUrl ?? providerInfo['openai-compatible'].baseUrl).replace(/\/+$/, '')
-    this.chat = createOpenAICompatible({ name: 'openai-compatible', apiKey, baseURL: this.baseURL })
-    this.audio = createOpenAI({ apiKey, baseURL: this.baseURL })
+    this.chat = createOpenAICompatible({ name: 'openai-compatible', apiKey, baseURL })
+    this.audio = createOpenAI({ apiKey, baseURL })
   }
 
-  protected languageModel(id: string) {
-    return this.chat.languageModel(id)
+  transcriber(model: string) {
+    return new SdkTranscriber(this.audio.transcription(model))
   }
 
-  protected transcriptionModel(id: string) {
-    return this.audio.transcription(id)
+  cleaner(model: string) {
+    return new SdkCleaner(this.chat.languageModel(model))
   }
 
   listModels() {
-    return withTimeout('Model listing', async (fetchModels) => {
-      const response = await fetchModels(`${this.baseURL}/models`, {
-        headers: { Authorization: `Bearer ${this.options.apiKey}` },
-      })
+    const { apiKey, baseUrl } = this.options
 
-      return parseModels(await response.json())
-    })
+    return named('Model listing', async () =>
+      parseModels(await this.http.getJson(`${baseUrl}/models`, { headers: bearer(apiKey) })),
+    )
   }
 
   // An OpenAI-compatible server lists its models only for a key it accepts.

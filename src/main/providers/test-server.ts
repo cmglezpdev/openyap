@@ -5,6 +5,10 @@ import type { ProviderKind } from '@shared/providers'
 // The verify driver loads this file with plain Node, which cannot resolve @shared at runtime.
 const hosted = (kind: ProviderKind) => kind !== 'openai-compatible'
 
+// A hosted adapter takes no URL, so a test sends the requests for its address to the local server.
+const hostedApi =
+  /^https:\/\/(?:ai-gateway\.vercel\.sh\/(?:v1|v\d+\/ai)|openrouter\.ai\/api\/v1)(?=[/?]|$)/
+
 export type ProviderRequest = {
   path: string
   method: string | undefined
@@ -229,9 +233,14 @@ export async function providerServer(
 
   if (!address || typeof address === 'string') throw new Error('Missing test server address')
 
+  const url = `http://127.0.0.1:${address.port}`
+
   return {
     completedTranscriptions,
-    url: `http://127.0.0.1:${address.port}`,
+    url,
+    /** Sends a request for the address of a hosted provider to this server. */
+    fetch: ((input, init) =>
+      fetch(String(input).replace(hostedApi, url), init)) satisfies typeof fetch,
     requests,
     close: () =>
       new Promise<void>((resolve, reject) => {

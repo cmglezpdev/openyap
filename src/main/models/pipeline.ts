@@ -2,13 +2,14 @@ import { dictionaryWords } from '@shared/settings'
 import { countWords } from '@shared/words'
 import type { NewUsageRecord } from '@shared/usage'
 import type { SessionId } from '@shared/session'
-import type { OperationResult, Provider } from '@main/providers/provider'
+import type { Provider, Transcription } from '@main/providers/provider'
 import type { ModelRole } from '@shared/settings'
 import type { Cleaner, Transcriber } from '@main/dictation/dictation'
 import type { Providers } from '@main/providers'
 import { connect } from '@main/providers/connect'
 import type { SecretStore } from '@main/secrets/store'
 import type { SettingsStore } from '@main/storage/settings'
+import { recordingSeconds } from './recording-seconds'
 
 export function createPipeline({
   settings,
@@ -26,7 +27,7 @@ export function createPipeline({
   async function run(
     role: ModelRole,
     sessionId: SessionId,
-    operation: (provider: Provider, model: string) => Promise<OperationResult>,
+    operation: (provider: Provider, model: string) => Promise<Transcription>,
   ): Promise<string> {
     const config = settings.get().models[role]
 
@@ -80,16 +81,23 @@ export function createPipeline({
     transcribe: async ({ sessionId, audioPath }) => {
       const audio = await readRecording(audioPath)
 
-      return run('transcription', sessionId, (provider, model) => provider.transcribe(model, audio))
+      return run('transcription', sessionId, async (provider, model) => {
+        const result = await provider.transcriber(model).transcribe(audio)
+
+        return { ...result, audioSeconds: result.audioSeconds ?? recordingSeconds(audio) }
+      })
     },
     clean: ({ sessionId, rawText }) => {
       const { cleanupPrompt: prompt, dictionary, models } = settings.get()
 
       if (!models.cleanup) return Promise.resolve(rawText)
 
-      return run('cleanup', sessionId, (provider, model) =>
-        provider.clean(model, { rawText, prompt, dictionary: dictionaryWords(dictionary) }),
-      )
+      return run('cleanup', sessionId, async (provider, model) => ({
+        ...(await provider
+          .cleaner(model)
+          .clean({ rawText, prompt, dictionary: dictionaryWords(dictionary) })),
+        audioSeconds: null,
+      }))
     },
   }
 }

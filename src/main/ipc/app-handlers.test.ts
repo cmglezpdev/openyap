@@ -938,7 +938,7 @@ test('prompt and transcription tests use saved models, unsaved prompt and dictio
   try {
     const { handlers, settings } = await keyTestEnvironment(directory, {
       ...providers,
-      gateway: (options) => providers.gateway({ ...options, baseUrl: server.url }),
+      gateway: (connection) => providers.gateway({ ...connection, fetch: server.fetch }),
     })
 
     await expect(handlers.testCleanup({ text: 'hello', prompt: 'Test prompt.' })).rejects.toThrow(
@@ -1011,7 +1011,7 @@ test('a prompt test waits for a model change that is still saving', async () => 
   try {
     const { handlers } = await keyTestEnvironment(directory, {
       ...providers,
-      gateway: (options) => providers.gateway({ ...options, baseUrl: server.url }),
+      gateway: (connection) => providers.gateway({ ...connection, fetch: server.fetch }),
     })
 
     const key = await handlers.addKey({
@@ -1052,7 +1052,7 @@ test('Gateway listing is public and compatible listing requires a selected, boun
   try {
     const { handlers } = await keyTestEnvironment(directory, {
       ...providers,
-      gateway: (options) => providers.gateway({ ...options, baseUrl: server.url }),
+      gateway: (connection) => providers.gateway({ ...connection, fetch: server.fetch }),
     })
 
     expect(

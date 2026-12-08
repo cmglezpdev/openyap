@@ -3,9 +3,13 @@ import { createOpenAICompatible } from '@ai-sdk/openai-compatible'
 import { z } from 'zod'
 import { providerInfo } from '@shared/providers'
 import type { ModelInfo } from '@shared/providers'
-import { entries, isoDate, optionalString, price, withTimeout } from './catalog'
-import type { ProviderOptions } from './provider'
-import { SdkProvider } from './sdk-provider'
+import { bearer, createHttp } from '@main/http/http'
+import { entries, isoDate, optionalString, price } from './catalog'
+import { SdkCleaner } from './cleaner'
+import { providerTimeouts } from './constants'
+import { named } from './errors'
+import type { HostedOptions, Provider } from './provider'
+import { SdkTranscriber } from './transcriber'
 import { reportedCost } from './usage'
 
 const catalogModel = z.object({
@@ -56,25 +60,24 @@ function parseModels(value: unknown, role: 'transcription' | 'cleanup'): ModelIn
 const usageCost = z.object({ usage: z.object({ cost: z.number() }) })
 const costMetadata = z.object({ openrouter: reportedCost })
 
-export class OpenRouter extends SdkProvider {
-  private readonly baseURL: string
+const baseURL = providerInfo.openrouter.baseUrl
+
+export class OpenRouter implements Provider {
   private readonly chat
-  // OpenRouter answers OpenAI's transcription request and reports cost in its usage.
+  // OpenRouter answers OpenAI's transcription request, and @ai-sdk/openai-compatible has no transcription model.
   private readonly audio
+  private readonly http
+  private readonly apiKey
 
-  constructor(options: ProviderOptions) {
-    super(options)
-
-    const { apiKey, baseUrl } = options
-
-    // Settings never hold a URL for OpenRouter. Tests pass one.
-    this.baseURL = baseUrl ? baseUrl.replace(/\/+$/, '') : providerInfo.openrouter.baseUrl
+  constructor({ apiKey, fetch }: HostedOptions) {
+    this.apiKey = apiKey
 
     this.chat = createOpenAICompatible({
       name: 'openrouter',
       apiKey,
-      baseURL: this.baseURL,
-      // The chat response reports the cost of the request in usage.cost.
+      baseURL,
+      fetch,
+      // The chat response reports the cost of the request in usage.cost. The SDK keeps only what this copies.
       metadataExtractor: {
         extractMetadata: async ({ parsedBody }) => {
           const parsed = usageCost.safeParse(parsedBody)
@@ -86,50 +89,42 @@ export class OpenRouter extends SdkProvider {
       },
     })
 
-    this.audio = createOpenAI({ apiKey, baseURL: this.baseURL })
+    this.audio = createOpenAI({ apiKey, baseURL, fetch })
+    this.http = createHttp({ timeoutMs: providerTimeouts.requestMs, fetch })
   }
 
-  protected languageModel(id: string) {
-    return this.chat.languageModel(id)
+  // A transcription reports its cost in its usage.
+  transcriber(model: string) {
+    return new SdkTranscriber(this.audio.transcription(model), ({ usage }) => {
+      const parsed = reportedCost.safeParse(usage)
+
+      return parsed.success ? parsed.data : null
+    })
   }
 
-  protected transcriptionModel(id: string) {
-    return this.audio.transcription(id)
-  }
+  cleaner(model: string) {
+    return new SdkCleaner(this.chat.languageModel(model), (metadata) => {
+      const parsed = costMetadata.safeParse(metadata)
 
-  // A cleanup carries the cost in its metadata. A transcription reports it in its raw usage.
-  protected override cost(metadata: unknown, usage?: unknown) {
-    const fromMetadata = costMetadata.safeParse(metadata)
-    const fromUsage = reportedCost.safeParse(usage)
-
-    return (
-      (fromMetadata.success ? fromMetadata.data.openrouter : null) ??
-      (fromUsage.success ? fromUsage.data : null)
-    )
+      return parsed.success ? parsed.data.openrouter : null
+    })
   }
 
   // Both lists are public. The plain one holds only chat models.
   listModels() {
-    return withTimeout('Model listing', async (fetchModels) => {
+    return named('Model listing', async () => {
       const [speech, chats] = await Promise.all([
-        fetchModels(`${this.baseURL}/models?output_modalities=transcription`),
-        fetchModels(`${this.baseURL}/models`),
+        this.http.getJson(`${baseURL}/models?output_modalities=transcription`),
+        this.http.getJson(`${baseURL}/models`),
       ])
 
-      return [
-        ...parseModels(await speech.json(), 'transcription'),
-        ...parseModels(await chats.json(), 'cleanup'),
-      ]
+      return [...parseModels(speech, 'transcription'), ...parseModels(chats, 'cleanup')]
     })
   }
 
-  async checkKey() {
-    await withTimeout('Key check', async (fetchModels) => {
-      const response = await fetchModels(`${this.baseURL}/key`, {
-        headers: { Authorization: `Bearer ${this.options.apiKey}` },
-      })
-
-      await response.body?.cancel()
-    })
+  checkKey() {
+    return named('Key check', () =>
+      this.http.get(`${baseURL}/key`, { headers: bearer(this.apiKey) }),
+    )
   }
 }

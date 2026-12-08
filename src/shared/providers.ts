@@ -43,6 +43,9 @@ export const providerKind = z.enum(Object.keys(providerInfo) as [ProviderKind, .
 
 export type ProviderSource = { provider: ProviderKind; baseUrl: string | null }
 
+/** How the message of a refused key starts. The key form reads it to tell a refusal from another failure. */
+export const keyRefusedMessage = 'The provider rejected this API key'
+
 export const urlMessage = 'This provider does not take a base URL'
 
 /** A provider with a fixed URL takes none from the settings. */
