@@ -18,3 +18,8 @@ export const keySecret = z
   .trim()
   .min(keyLimits.secretMin, `Enter at least ${keyLimits.secretMin} characters`)
   .max(keyLimits.secretMax)
+
+/** The end of a key, which is all the app shows of it. It is null for a key that cannot be read. */
+export const keyEnd = z.string().length(keyLimits.shownEnd).nullable()
+
+export const keyEndOf = (secret: string) => secret.slice(-keyLimits.shownEnd)

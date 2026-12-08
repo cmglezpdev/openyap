@@ -135,22 +135,39 @@ const dictationLoadsAlone = rule((context, file) => {
   }
 })
 
+// A length of 0 or 1 says "empty" or "not empty". Any other number is a limit that a screen may repeat.
+const isLimitNumber = (node) => {
+  const value = node?.type === 'UnaryExpression' ? node.argument : node
+
+  return value?.type === 'Literal' && typeof value.value === 'number' && value.value > 1
+}
+
+const bounds = ['min', 'max', 'length']
+
 const limitFromLimitsObject = rule((context, file) => {
-  if (!file.startsWith('src/renderer/')) return {}
+  if (!file.startsWith('src/') || isTest(file)) return {}
+
+  const message =
+    'Read this number from the limits object of its domain, so the field and the schema agree.'
 
   return {
     JSXAttribute(node) {
+      if (!file.startsWith('src/renderer/')) return
       if (node.name.name !== 'maxLength' && node.name.name !== 'minLength') return
 
       const value =
         node.value?.type === 'JSXExpressionContainer' ? node.value.expression : node.value
 
-      if (value?.type === 'Literal')
-        context.report({
-          node,
-          message:
-            'Read this number from the limits object of its domain in @shared, so the field and the schema agree.',
-        })
+      if (value?.type === 'Literal') context.report({ node, message })
+    },
+    // A schema bound, such as z.string().max(60).
+    CallExpression(node) {
+      const { callee } = node
+
+      if (callee.type !== 'MemberExpression' || callee.object.name === 'Math') return
+
+      if (bounds.includes(callee.property.name) && isLimitNumber(node.arguments[0]))
+        context.report({ node, message })
     },
   }
 })

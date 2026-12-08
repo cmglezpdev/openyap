@@ -7,7 +7,7 @@ import { keyBinding } from './secrets/binding'
 import { hotkeysSchema } from './hotkeys'
 import { recordingSound } from './sounds'
 import { settingsSchema } from './settings'
-import { keyName, keyRef, keySecret } from './secrets/schema'
+import { keyEnd, keyName, keyRef, keySecret } from './secrets/schema'
 import { modelConfig, modelRole } from './models'
 import { cleanupPrompt, cleanupSample } from './cleanup/schema'
 import { editedDictionary } from './dictionary/schema'
@@ -23,7 +23,7 @@ export const keyView = z
     name: keyName,
     baseUrl,
     createdAt: z.iso.datetime().nullable(),
-    lastFour: z.string().length(4).nullable(),
+    lastFour: keyEnd,
     binding: keyBinding.nullable(),
   })
   .strict()

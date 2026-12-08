@@ -6,7 +6,7 @@ import type { KeyBinding } from '@shared/secrets/binding'
 import type { ProviderSource } from '@shared/providers'
 import type { Settings } from '@shared/settings'
 import { keyLimits } from '@shared/secrets/limits'
-import { keyRef, keyName } from '@shared/secrets/schema'
+import { keyEnd, keyEndOf, keyRef, keyName } from '@shared/secrets/schema'
 import { baseUrl, providerInfo } from '@shared/providers'
 import type { RequestOutput } from '@shared/app-ipc'
 import type { KeyRef } from '@shared/secrets/schema'
@@ -22,18 +22,22 @@ export type Cipher = {
 export type SecretStore = ReturnType<typeof createSecretStore>
 
 const ciphertext = z.string().regex(/^[A-Za-z0-9+/]+={0,2}$/)
-const lastFour = z.string().length(4).nullable()
 // Only `sealed` proves where a key may go. The binding beside it is for display.
 const metadata = z.object({ name: keyName, baseUrl, createdAt: z.iso.datetime().nullable() })
 
 const sealedEntry = z
-  .object({ sealed: ciphertext, lastFour, binding: keyBinding, ...metadata.partial().shape })
+  .object({
+    sealed: ciphertext,
+    lastFour: keyEnd,
+    binding: keyBinding,
+    ...metadata.partial().shape,
+  })
   .strict()
 
 const legacyEntry = z
   .object({
     ciphertext,
-    lastFour,
+    lastFour: keyEnd,
     binding: keyBinding.nullable().default(null),
     ...metadata.partial().shape,
   })
@@ -64,7 +68,7 @@ export function createSecretStore({ directory, cipher }: { directory: string; ci
 
   const seal = async (key: string, binding: KeyBinding) => ({
     sealed: (await cipher.encrypt(JSON.stringify({ key, binding }))).toString('base64'),
-    lastFour: key.slice(-4),
+    lastFour: keyEndOf(key),
     binding,
   })
 
@@ -232,7 +236,7 @@ export function createSecretStore({ directory, cipher }: { directory: string; ci
             let suffix: string | null = null
 
             try {
-              suffix = (await unseal(entry)).key.slice(-4)
+              suffix = keyEndOf((await unseal(entry)).key)
             } catch {
               /* Keep unreadable keys visible. */
             }

@@ -13,6 +13,12 @@ export type CaptureCommand =
 
 export const maxAudioBytes = 100 * 1024 * 1024
 
+const intentLimits = {
+  errorLength: 2000,
+  /** The farthest one drag event may move the pill, in points on each axis. */
+  dragDistance: 20_000,
+} as const
+
 export const intents = {
   toggle: z.undefined(),
   hover: z.boolean(),
@@ -26,12 +32,14 @@ export const intents = {
       mimeType: z.literal('audio/webm;codecs=opus'),
     })
     .strict(),
-  captureFailed: z.object({ id: sessionId, error: z.string().min(1).max(2000) }).strict(),
+  captureFailed: z
+    .object({ id: sessionId, error: z.string().min(1).max(intentLimits.errorLength) })
+    .strict(),
   dragStart: z.undefined(),
   dragMove: z
     .object({
-      dx: z.number().finite().min(-20000).max(20000),
-      dy: z.number().finite().min(-20000).max(20000),
+      dx: z.number().finite().min(-intentLimits.dragDistance).max(intentLimits.dragDistance),
+      dy: z.number().finite().min(-intentLimits.dragDistance).max(intentLimits.dragDistance),
     })
     .strict(),
   dragEnd: z.undefined(),

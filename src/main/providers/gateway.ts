@@ -5,7 +5,7 @@ import type { ModelInfo } from '@shared/providers'
 import { bearer, createHttp } from '@main/http/http'
 import { entries, isoDate, optionalString, price } from './catalog'
 import { SdkCleaner } from './cleaner'
-import { providerTimeouts } from './constants'
+import { providerLimits, providerTimeouts } from './constants'
 import { named } from './errors'
 import type { HostedOptions, Provider } from './provider'
 import { SdkTranscriber } from './transcriber'
@@ -18,7 +18,7 @@ const catalogModel = z.object({
   description: optionalString,
   type: optionalString,
   context_window: z.number().positive().nullish().catch(null),
-  released: z.number().nonnegative().max(253402300799).nullish().catch(null),
+  released: z.number().nonnegative().max(providerLimits.lastDateSeconds).nullish().catch(null),
   tags: z.array(z.string()).catch([]),
   pricing: z
     .object({

@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { toast } from 'sonner'
 import type { Reply, SettingsView } from '@shared/app-ipc'
-import { keySecret } from '@shared/secrets/schema'
+import { keyEndOf, keySecret } from '@shared/secrets/schema'
 import type { KeyRef } from '@shared/secrets/schema'
 import { Logo } from '@/components/logo'
 import {
@@ -206,7 +206,7 @@ export function ReplaceKeyDialog({ target, onClose }: { target: Key; onClose: ()
     }
 
     setOpen(false)
-    toast.success(`${target.name} now ends in ${parsed.data.slice(-4)}`)
+    toast.success(`${target.name} now ends in ${keyEndOf(parsed.data)}`)
   }
 
   return (

@@ -98,6 +98,18 @@ const cases = [
     0,
   ],
   [
+    'limit-from-limits-object',
+    'src/shared/keys.ts',
+    "import { z } from 'zod'\nexport const name = z.string().min(1).max(60)\nexport const move = z.number().min(-200)\nexport const end = z.string().length(4)\n",
+    3,
+  ],
+  [
+    'limit-from-limits-object',
+    'src/main/providers/dates.ts',
+    "import { z } from 'zod'\nconst limits = { name: 60 }\nexport const name = z.string().min(1).max(limits.name)\nexport const most = Math.max(2, 5)\n",
+    0,
+  ],
+  [
     'screen-applies-no-rule',
     'src/renderer/app/dictionary/rules.ts',
     "import { dictionaryLimits } from '@shared/dictionary/limits'\nexport const long = (word: string) => word.length > dictionaryLimits.wordLength\n",
