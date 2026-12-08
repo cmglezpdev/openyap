@@ -27,7 +27,10 @@ const cases = [
     'export const wrap = (text: string) => new Error(text)\n',
     0,
   ],
-  ['errors-in-errors-file', 'src/main/windows/pill.ts', literalError, 0],
+  ['errors-in-errors-file', 'src/main/windows/pill.ts', literalError, 1],
+  ['errors-in-errors-file', 'src/main/ipc/handlers/history.ts', literalError, 1],
+  ['errors-in-errors-file', 'src/main/windows/errors.ts', literalError, 0],
+  ['errors-in-errors-file', 'src/renderer/app/main.tsx', literalError, 0],
   [
     'lib-has-no-domain',
     'src/shared/lib/label.ts',

@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { telemetryBatch, telemetryEvent, telemetryPing } from '@shared/telemetry'
 import type { TelemetryBatch } from '@shared/telemetry'
 import type { SettingsStore } from '@main/storage/settings'
+import { telemetryErrors } from './errors'
 
 const usageGroup = telemetryEvent.shape.properties
   .pick({
@@ -98,7 +99,7 @@ export function createTelemetry({
 
     const installId = telemetry.installId
 
-    if (installId === null) throw new Error('The install ID was not saved')
+    if (installId === null) throw telemetryErrors.installIdMissing()
 
     const groups =
       telemetry.enabled && telemetry.sentUsageId !== null
@@ -172,7 +173,7 @@ export function createTelemetry({
 
         const response = await send(batch.body)
 
-        if (!response.ok) throw new Error(`PostHog returned ${response.status}`)
+        if (!response.ok) throw telemetryErrors.rejected(response.status)
 
         await settings.update(({ telemetry }) => ({
           telemetry: {

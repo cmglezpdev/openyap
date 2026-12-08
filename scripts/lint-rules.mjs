@@ -61,7 +61,10 @@ const errorsInErrorsFile = rule((context, file) => {
 
   if (!hasErrorsFile.has(folder)) hasErrorsFile.set(folder, existsSync(join(folder, 'errors.ts')))
 
-  if (!file.startsWith('src/') || !hasErrorsFile.get(folder)) return {}
+  // Every folder of src/main has an errors.ts. Elsewhere a folder opts in by having one.
+  const always = /^src\/main\/[^/]+\//.test(file)
+
+  if (!file.startsWith('src/') || !(always || hasErrorsFile.get(folder))) return {}
   if (basename(file) === 'errors.ts' || isTest(file)) return {}
 
   return {
@@ -73,8 +76,7 @@ const errorsInErrorsFile = rule((context, file) => {
       if (isString(message) || message?.type === 'TemplateLiteral')
         context.report({
           node,
-          message:
-            'This folder has an errors.ts. Add the message there and create the error from it.',
+          message: 'Add this message to the errors.ts of its folder and create the error from it.',
         })
     },
   }

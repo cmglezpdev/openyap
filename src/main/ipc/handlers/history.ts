@@ -3,6 +3,7 @@ import type { HistoryManagement } from '@main/history/management'
 import type { Usage } from '@main/storage/usage'
 import { availableActions } from '@main/history/actions'
 import type { HistoryActions } from '@main/history/actions'
+import { historyErrors } from '@main/history/errors'
 import type { History } from '@main/storage/history'
 import type { AppHandlers } from '@main/ipc/app-handlers'
 
@@ -102,7 +103,7 @@ export function createHistoryHandlers({
       const row = history.get(id)
       const text = row?.finalText ?? row?.rawText
 
-      if (!text) throw new Error('This dictation has no text to copy')
+      if (!text) throw historyErrors.noText()
 
       await copyText(text)
     },

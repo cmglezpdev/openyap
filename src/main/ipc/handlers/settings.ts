@@ -1,6 +1,7 @@
 import { hotkeyConflict } from '@shared/hotkeys'
 import type { SettingsStore } from '@main/storage/settings'
 import type { LoginItem } from '@main/app/login-item'
+import { appErrors } from '@main/app/errors'
 import type { Telemetry } from '@main/telemetry/telemetry'
 import type { AppHandlers } from '@main/ipc/app-handlers'
 import type { createSettingsView } from './settings-view'
@@ -56,10 +57,7 @@ export function createSettingsHandlers({
     async saveOpenAtLogin({ openAtLogin }) {
       loginItem.set(openAtLogin)
 
-      if (loginItem.get() !== openAtLogin)
-        throw new Error(
-          'macOS did not change the login item. Check System Settings > General > Login Items.',
-        )
+      if (loginItem.get() !== openAtLogin) throw appErrors.loginItemUnchanged()
 
       return getSettings()
     },

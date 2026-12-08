@@ -5,6 +5,7 @@ import type { Notch } from '@shared/pill'
 import { hotkeyEventSchema } from '@shared/hotkeys'
 import type { HotkeyAction, HotkeyEvent, Hotkeys } from '@shared/hotkeys'
 import { errorMessage } from '@shared/lib/error-message'
+import { platformErrors } from './errors'
 
 export const pasteResult = z
   .object({
@@ -203,25 +204,24 @@ export function createHelperProcess({
         }
         if (value.id !== null && expired.delete(value.id)) return
         if (value.id !== null && acks.delete(value.id)) {
-          if (!value.ok)
-            throw new Error(`Hotkeys rejected: ${value.error.code}: ${value.error.message}`)
+          if (!value.ok) throw platformErrors.hotkeysRejected(value.error.code, value.error.message)
 
           return
         }
 
         const request = value.id === null ? undefined : pending.get(value.id)
 
-        if (!request) throw new Error(`Unexpected helper reply id ${value.id}`)
+        if (!request) throw platformErrors.unexpectedReply(value.id)
         if (
           value.ok &&
           ('result' in value !== (request.command === 'paste') ||
             'notches' in value !== (request.command === 'notches'))
         )
-          throw new Error(`Reply ${value.id} does not match its ${request.command} request`)
+          throw platformErrors.replyMismatch(value.id, request.command)
 
         pending.delete(request.id)
 
-        if (!value.ok) request.reject(new Error(`${value.error.code}: ${value.error.message}`))
+        if (!value.ok) request.reject(platformErrors.refused(value.error.code, value.error.message))
         else {
           restarts = 0
           if (request.command === 'notches') {
@@ -230,7 +230,7 @@ export function createHelperProcess({
           else if ('result' in value) request.resolve({ result: value.result, read: value.read })
         }
       } catch (error) {
-        fail(new Error(`Malformed helper reply: ${errorMessage(error)}`))
+        fail(platformErrors.malformedReply(errorMessage(error)))
       }
     })
 
@@ -242,7 +242,7 @@ export function createHelperProcess({
       lines.close()
       if (state.kind !== 'running' || state.child !== child) return
 
-      const error = new Error(`Helper exited with ${signal ? `signal ${signal}` : `code ${code}`}`)
+      const error = platformErrors.exited(code, signal)
 
       releaseHeld()
       if (now() - state.startedAt >= crashBudgetResetMs) restarts = 0
@@ -324,7 +324,7 @@ export function createHelperProcess({
       }
     },
     dispose(): void {
-      fail(new Error('Helper disposed'))
+      fail(platformErrors.disposed())
     },
   }
 }

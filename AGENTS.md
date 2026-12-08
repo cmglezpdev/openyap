@@ -29,14 +29,14 @@ Put a new file in the folder of its feature. `pnpm lint` fails when another file
 - An entity keeps its rules, limits, errors and schema in one folder of `src/shared`, as `dictionary` does. Its page in the app window keeps only what belongs to the screen, such as the sort order.
 - A schema goes in the file or the folder of its domain in `src/shared`, such as `models` or `dictionary/schema`. `settings.ts` only joins them.
 - A limit or a timeout goes in the limits object of its domain, such as `dictionaryLimits` or `providerTimeouts`. Schemas and screens read the number from there.
-- An error message goes in the `errors.ts` of its folder, as in `providers`, `secrets` and `models`.
+- An error message goes in the `errors.ts` of its folder. Every folder of `src/main` that creates an error has one.
 - A helper that belongs to no domain goes in `src/shared/lib`, or in `src/renderer/app/lib` when only the app window uses it.
 - An IPC handler translates a request. The rule it applies lives in the feature.
 
 `pnpm lint` checks part of this with the rules in `scripts/lint-rules.mjs`. A new rule there adds its cases to `scripts/lint-rules.test.ts`.
 
 - A caught value becomes text through `errorMessage`.
-- A folder that has an `errors.ts` creates every error with a written message there.
+- A folder of `src/main`, and any other folder that has an `errors.ts`, creates every error with a written message there.
 - `src/shared/lib` imports no domain file, and `src/shared` has no `types.ts`, `utils.ts` or similar catch-all file.
 - An adapter other than `ipc` imports only types from a feature.
 - A file that `scripts/dictation-model.mjs` loads imports values only from the files listed above it there.

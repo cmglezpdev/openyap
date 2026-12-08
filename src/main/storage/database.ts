@@ -3,6 +3,7 @@ import { basename, join } from 'node:path'
 // Electron's Node ships node:sqlite, so storage needs no native module rebuild.
 import { DatabaseSync } from 'node:sqlite'
 import { recoverInterrupted } from './history'
+import { storageErrors } from './errors'
 import { errorMessage } from '@shared/lib/error-message'
 
 const migrations = [
@@ -31,9 +32,8 @@ function initialize(path: string): DatabaseSync {
 
     const version = db.prepare('PRAGMA user_version').get()?.user_version
 
-    if (typeof version !== 'number') throw new Error('The history file has no version')
-    if (version > migrations.length)
-      throw new Error('A newer version of OpenYap wrote the history file')
+    if (typeof version !== 'number') throw storageErrors.noVersion()
+    if (version > migrations.length) throw storageErrors.newerVersion()
 
     for (let index = version; index < migrations.length; index++) {
       db.exec('BEGIN')

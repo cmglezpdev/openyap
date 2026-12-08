@@ -4,6 +4,7 @@ import { cleaned, transcript } from '@main/dictation/dictation'
 import type { Cleaner } from '@main/dictation/dictation'
 import type { Pipeline } from '@main/models/pipeline'
 import { modelErrors } from '@main/models/errors'
+import { historyErrors } from './errors'
 import type { History, HistoryRow } from '@main/storage/history'
 import type { SettingsStore } from '@main/storage/settings'
 import { errorMessage } from '@shared/lib/error-message'
@@ -79,9 +80,8 @@ export function createHistoryActions(deps: {
     async run(id: SessionId, action: HistoryAction): Promise<void> {
       const row = deps.history.get(id)
 
-      if (!row || !availableActions(row).includes(action))
-        throw new Error('This action is not available for this dictation')
-      if (busy.has(id)) throw new Error('This dictation is already being processed')
+      if (!row || !availableActions(row).includes(action)) throw historyErrors.actionUnavailable()
+      if (busy.has(id)) throw historyErrors.busy()
       if (action === 'clean' && !deps.settings.get().models.cleanup)
         throw modelErrors.notConfigured('cleanup')
 
