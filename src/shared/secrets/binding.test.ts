@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
-import { modelConfig } from './models'
-import { bindingFor, keyMatches } from './key-binding'
+import { modelConfig } from '@shared/models'
+import { bindingFor, keyMatches } from './binding'
 
 const keyRef = '00000000-0000-4000-8000-000000000000'
 

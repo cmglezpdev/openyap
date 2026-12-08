@@ -1,5 +1,5 @@
 import type { ProviderSource } from '@shared/providers'
-import type { KeyRef } from '@shared/keys'
+import type { KeyRef } from '@shared/secrets/schema'
 import type { SecretStore } from '@main/secrets/store'
 import { redactProviderError } from './errors'
 import type { Providers } from './index'

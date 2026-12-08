@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { expect, test } from 'vitest'
 import { Dictionary } from '@shared/dictionary/dictionary'
 import { parseSettings, settingsSchema } from '@shared/settings'
-import { keyRef } from '@shared/keys'
+import { keyRef } from '@shared/secrets/schema'
 import { createSettingsStore } from './settings'
 
 const defaults = settingsSchema.parse({})

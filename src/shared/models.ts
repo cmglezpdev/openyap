@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { keyRef } from './keys'
+import { keyRef } from './secrets/schema'
 import { baseUrl, providerKind, urlFits, urlMessage } from './providers'
 
 export const modelRole = z.enum(['transcription', 'cleanup'])

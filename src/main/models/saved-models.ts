@@ -1,5 +1,5 @@
-import { keyMatches } from '@shared/key-binding'
-import type { KeyRef } from '@shared/keys'
+import { keyMatches } from '@shared/secrets/binding'
+import type { KeyRef } from '@shared/secrets/schema'
 import type { ModelConfig, ModelRole } from '@shared/models'
 import { modelRole } from '@shared/models'
 import { urlFits } from '@shared/providers'

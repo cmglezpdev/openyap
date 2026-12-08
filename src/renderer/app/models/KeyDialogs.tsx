@@ -1,8 +1,8 @@
 import { useRef, useState } from 'react'
 import { toast } from 'sonner'
 import type { Reply, SettingsView } from '@shared/app-ipc'
-import { keySecret } from '@shared/keys'
-import type { KeyRef } from '@shared/keys'
+import { keySecret } from '@shared/secrets/schema'
+import type { KeyRef } from '@shared/secrets/schema'
 import { Logo } from '@/components/logo'
 import {
   AlertDialog,

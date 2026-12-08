@@ -1,4 +1,4 @@
-import type { KeyBinding } from '@shared/key-binding'
+import type { KeyBinding } from '@shared/secrets/binding'
 import { providerInfo } from '@shared/providers'
 
 /** Every way the key store fails. The app window shows these messages as they are. */

@@ -31,7 +31,7 @@ const cases = [
   [
     'lib-has-no-domain',
     'src/shared/lib/label.ts',
-    "import { keyLimits } from '@shared/keys'\nexport const max = keyLimits\n",
+    "import { keyLimits } from '@shared/secrets/limits'\nexport const max = keyLimits\n",
     1,
   ],
   [

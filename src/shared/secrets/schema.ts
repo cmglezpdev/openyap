@@ -1,12 +1,11 @@
 import { z } from 'zod'
+import { keyLimits } from './limits'
 
 export type KeyRef = string & { readonly __brand: 'KeyRef' }
 
 export const keyRef = z.custom<KeyRef>(
   (value): value is KeyRef => typeof value === 'string' && /^[a-f0-9-]{36}$/.test(value),
 )
-
-export const keyLimits = { nameLength: 60, secretMin: 5, secretMax: 8192 } as const
 
 export const keyName = z
   .string()

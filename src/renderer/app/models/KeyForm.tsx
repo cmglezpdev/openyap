@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import type { ReactNode, RefObject } from 'react'
 import { ShieldCheck } from 'lucide-react'
-import { keyName, keySecret } from '@shared/keys'
+import { keyName, keySecret } from '@shared/secrets/schema'
 import { baseUrl, providerInfo, providerKind, providerKinds } from '@shared/providers'
 import type { ProviderKind } from '@shared/providers'
 import { Logo } from '@/components/logo'

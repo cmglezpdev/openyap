@@ -1,5 +1,5 @@
 import { providerInfo, urlFits } from '@shared/providers'
-import { bindingFor } from '@shared/key-binding'
+import { bindingFor } from '@shared/secrets/binding'
 import type { Providers } from '@main/providers'
 import { connect, withKey } from '@main/providers/connect'
 import { urlRefused } from '@main/providers/errors'
