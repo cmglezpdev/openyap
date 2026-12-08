@@ -1,4 +1,11 @@
-import { useCallback, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react'
 import type { CSSProperties, HTMLAttributes, PointerEvent, Ref } from 'react'
 import {
   barCount,
@@ -249,6 +256,10 @@ const silent = (): number => 0
 
 // The outer margin plus the gap to the camera on each wing that fits its text.
 const notchWingPadding = 26
+// Without a camera, the island drops as a nub this wide before its wings grow.
+const notchNubWidth = 24
+// The island drops to its full height before its wings grow. Keep equal to the .notch-row transition.
+const notchDropMs = 90
 
 function NotchIsland({
   placement,
@@ -286,6 +297,21 @@ function NotchIsland({
 
   const recorded = processing ? recordedSeconds(processing) : null
   const invisible = hidden || (presentation.kind === 'idle' && notice === null && done === null)
+  const [dropped, setDropped] = useState(!invisible)
+
+  if (invisible && dropped) setDropped(false)
+
+  useEffect(() => {
+    if (invisible) return
+
+    const timer = setTimeout(() => {
+      setDropped(true)
+    }, notchDropMs)
+
+    return () => {
+      clearTimeout(timer)
+    }
+  }, [invisible])
 
   // What showed last stays while the island folds away, so it leaves with the island.
   if (!invisible && (notice !== last.notice || done !== last.done)) setLast({ notice, done })
@@ -319,8 +345,8 @@ function NotchIsland({
   // text, and a summary may widen them up to Wide's.
   const wing = notchWing(placement.layout, shownDone !== null)
 
-  const width = invisible
-    ? camera
+  const width = !dropped
+    ? camera || notchNubWidth
     : recording || shown || fit === null
       ? full
       : camera + 2 * Math.min(wing, fit + notchWingPadding)
@@ -342,7 +368,7 @@ function NotchIsland({
           <div
             className="notch-row"
             style={{
-              height,
+              height: invisible ? 0 : height,
               ['--camera' as string]: `${camera}px`,
               ['--text-room' as string]: `${wing - notchWingPadding}px`,
             }}
