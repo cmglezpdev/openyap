@@ -1,4 +1,4 @@
-import { countWords } from '@shared/words'
+import { countWords } from '@shared/lib/words'
 import type { HistoryManagement } from '@main/history/management'
 import type { Usage } from '@main/storage/usage'
 import { availableActions } from '@main/history/actions'

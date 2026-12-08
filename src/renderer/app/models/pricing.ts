@@ -1,4 +1,4 @@
-import { median } from '@shared/median'
+import { median } from '@/lib/median'
 import type { ModelInfo } from '@shared/providers'
 import type { ModelRole } from '@shared/models'
 import type { UsageEntry } from '@shared/usage'

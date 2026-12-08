@@ -24,6 +24,14 @@ Put a new file in the folder of its feature. `pnpm lint` fails when another file
 
 `src/preload` has one entry per window, `app.ts` and `pill.ts`. `src/renderer/app` has one folder per page. `src/shared` holds the types and schemas that cross a process boundary.
 
+## Where a piece of logic goes
+
+- A schema goes in the file of its domain in `src/shared`, such as `keys`, `models`, `cleanup` or `dictionary`. `settings.ts` only joins them.
+- A limit or a timeout goes in the limits object of its domain, such as `dictionaryLimits` or `providerTimeouts`. Schemas and screens read the number from there.
+- An error message goes in the `errors.ts` of its folder, as in `providers`, `secrets` and `models`.
+- A helper that belongs to no domain goes in `src/shared/lib`, or in `src/renderer/app/lib` when only the app window uses it.
+- An IPC handler translates a request. The rule it applies lives in the feature.
+
 ## Adding a provider
 
 A provider lives in four places. The compiler names the second and the third when the first is missing.

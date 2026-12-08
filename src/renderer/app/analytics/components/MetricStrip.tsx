@@ -1,4 +1,4 @@
-import { money } from '@shared/money'
+import { money } from '@/lib/money'
 import { memo } from 'react'
 import {
   ArrowDown,

@@ -1,5 +1,5 @@
 import { dictionaryWords } from '@shared/dictionary'
-import { countWords } from '@shared/words'
+import { countWords } from '@shared/lib/words'
 import type { NewUsageRecord } from '@shared/usage'
 import type { SessionId } from '@shared/session'
 import type { Cleanup, Provider, Transcription } from '@main/providers/provider'

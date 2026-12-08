@@ -1,4 +1,4 @@
-import { money } from '@shared/money'
+import { money } from '@/lib/money'
 import { expect, test } from 'vitest'
 import { clock, metricFormat, minutes, moneyExact, numberRangeText } from '@/analytics/format'
 import { modelName } from '@/analytics/models'
