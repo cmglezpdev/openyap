@@ -1,7 +1,7 @@
 import { useDroppable } from '@dnd-kit/core'
 import { useSortable } from '@dnd-kit/sortable'
 import type { ComponentProps, ReactNode } from 'react'
-import type { DictionarySection } from '@shared/settings'
+import type { DictionarySection } from '@shared/dictionary/dictionary'
 import { Collapsible, CollapsibleContent } from '@/components/ui/collapsible'
 import { useFlip } from '@/lib/motion'
 import { SectionHeader } from './SectionHeader'

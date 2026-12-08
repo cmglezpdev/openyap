@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { keyRef } from '@shared/settings'
+import { keyRef } from '@shared/secrets/schema'
 import type { SettingsView } from '@shared/app-ipc'
 import { stepStatuses } from './steps'
 

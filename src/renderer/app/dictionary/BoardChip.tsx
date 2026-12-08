@@ -1,5 +1,5 @@
 import { useDraggable } from '@dnd-kit/core'
-import type { DictionarySection } from '@shared/settings'
+import type { DictionarySection } from '@shared/dictionary/dictionary'
 import { useRef, useState } from 'react'
 import type { KeyboardEvent, ReactNode } from 'react'
 import { CopyIcon, FolderInputIcon, PencilIcon, Trash2Icon, XIcon } from 'lucide-react'
@@ -17,7 +17,7 @@ import { FieldError } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { WordTag } from '@/components/ui/word-tag'
-import { plain } from './words'
+import { plain } from './sort'
 
 // Shorter words fit in the narrowest window, so a full board mounts few tooltips.
 const longWord = 24

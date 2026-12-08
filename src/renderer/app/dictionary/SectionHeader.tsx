@@ -10,8 +10,8 @@ import {
   Trash2Icon,
   XIcon,
 } from 'lucide-react'
-import type { DictionarySection } from '@shared/settings'
-import { generalSectionId } from '@shared/settings'
+import type { DictionarySection } from '@shared/dictionary/dictionary'
+import { generalSectionId } from '@shared/dictionary/dictionary'
 import { Button } from '@/components/ui/button'
 import { CollapsibleTrigger } from '@/components/ui/collapsible'
 import { Input } from '@/components/ui/input'

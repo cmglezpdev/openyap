@@ -119,7 +119,7 @@ Preconditions: Run `pnpm build`, `$C launch --instance dictionary-box-recipe`, `
 - Box selection starts after 4 CSS pixels of primary-pointer movement in empty board space. Headers, chips, add chips, buttons, inputs, and menus retain their own actions. The box never selects a search-hidden section. Dimmed chips in a shown matching section remain selectable, matching keyboard selection.
 - Shift-box deliberately adds instead of toggling, as required by CMG-65. [One Way to Select Many, section 2.5](https://sean-parent.stlab.cc/papers/2016-07-18-ecoop/ecoop16-final28.pdf#page=6) documents Finder toggling for both Shift-box and Command-box. The recipe verifies OpenYap's specified behavior, not current Finder behavior.
 - Duplicate matching ignores case. A word over 100 characters or a 1001st word is refused under the destination section.
-- The recipe fills lists and presses Enter. It does not paste through the clipboard. `src/renderer/app/dictionary/words.test.ts` covers separators, global duplicates, limits, section search ordering, and save rollback.
+- The recipe fills lists and presses Enter. It does not paste through the clipboard. `src/shared/dictionary/dictionary.test.ts` covers separators, global duplicates and limits. `sort.test.ts` and `save-queue.test.ts` in `src/renderer/app/dictionary` cover section search ordering and save rollback.
 - Mutations save the whole dictionary array. A queued add falls back to General if its section creation fails.
 - Input drafts survive sidebar navigation, but not reload. Sort order and folded section ids stay in local storage, with defaults when storage is unavailable.
 - This recipe does not drive global hotkeys, a real provider, or paste into another app.

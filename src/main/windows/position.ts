@@ -1,5 +1,5 @@
-import type { Settings, NotchLayout } from '@shared/settings'
-import type { Notch } from '@shared/pill'
+import type { Settings } from '@shared/settings'
+import type { Notch, NotchLayout } from '@shared/pill'
 import { notchFillet, notchWing, notchStripHeight, notchAnimationMargin } from '@shared/pill'
 import { pillWindowSize, windowMargin } from '@shared/pill'
 

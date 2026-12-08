@@ -404,17 +404,25 @@ async function explore(modules, limit, until = null) {
   return { states, found, truncated }
 }
 
-const files = {
-  reducer: 'src/main/dictation/reducer.ts',
-  dictation: 'src/main/dictation/dictation.ts',
-  recorder: 'src/main/dictation/recorder.ts',
-}
+// The files the model runs, loaded as text in this order. A file imports values only from the files
+// above it, through the specifier written here. scripts/lint-rules.mjs reports any other import.
+export const modelFiles = [
+  {
+    name: 'errorMessage',
+    file: 'src/shared/lib/error-message.ts',
+    specifier: '@shared/lib/error-message',
+  },
+  { name: 'errors', file: 'src/main/dictation/errors.ts', specifier: './errors' },
+  { name: 'reducer', file: 'src/main/dictation/reducer.ts', specifier: './reducer' },
+  { name: 'dictation', file: 'src/main/dictation/dictation.ts' },
+  { name: 'recorder', file: 'src/main/dictation/recorder.ts' },
+]
 
 async function load(mutant) {
   const urls = {}
   const modules = {}
 
-  for (const [name, file] of Object.entries(files)) {
+  for (const { name, file } of modelFiles) {
     let source = readFileSync(file, 'utf8')
 
     if (mutant?.file === name) {
@@ -426,7 +434,12 @@ async function load(mutant) {
       source = source.replace(mutant.from, mutant.to)
     }
 
-    source = stripTypeScriptTypes(source).replace("'./reducer'", JSON.stringify(urls.reducer))
+    source = stripTypeScriptTypes(source)
+
+    for (const { name: loaded, specifier } of modelFiles)
+      if (urls[loaded] && specifier)
+        source = source.replace(`'${specifier}'`, JSON.stringify(urls[loaded]))
+
     urls[name] = `data:text/javascript;base64,${Buffer.from(source).toString('base64')}`
     modules[name] = await import(/* @vite-ignore */ urls[name])
   }
@@ -482,8 +495,8 @@ const mutants = [
     property: 'NothingStuck',
     file: 'dictation',
     what: 'a failed transcription is not recorded',
-    from: "      if (!rawText.trim()) throw new Error('No speech detected')\n    } catch (error) {\n      dispatch({ type: 'failed', id, error: errorMessage(error) })\n\n      return",
-    to: "      if (!rawText.trim()) throw new Error('No speech detected')\n    } catch (error) {\n      return",
+    from: "      rawText = await transcript(deps.transcribe, { sessionId: id, audioPath })\n    } catch (error) {\n      dispatch({ type: 'failed', id, error: errorMessage(error) })\n\n      return",
+    to: '      rawText = await transcript(deps.transcribe, { sessionId: id, audioPath })\n    } catch (error) {\n      return',
   },
   {
     property: 'PillStaysUsable',

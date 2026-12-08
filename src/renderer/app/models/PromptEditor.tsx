@@ -1,10 +1,10 @@
 import { Check, RotateCcw } from 'lucide-react'
-import { defaultCleanupPrompt } from '@shared/settings'
+import { cleanupLimits } from '@shared/cleanup/limits'
+import { defaultCleanupPrompt } from '@shared/cleanup/prompt'
 import { Button } from '@/components/ui/button'
 import { Kbd } from '@/components/ui/kbd'
 import { Textarea } from '@/components/ui/textarea'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
-import { maxPrompt } from './use-prompt'
 import type { Prompt } from './use-prompt'
 
 const number = new Intl.NumberFormat('en-US')
@@ -32,13 +32,13 @@ export function PromptEditor({ prompt }: { prompt: Prompt }) {
           </span>
         </span>
         <span className="ml-auto text-xs text-muted-foreground tabular-nums">
-          {number.format(text.length)} / {number.format(maxPrompt)}
+          {number.format(text.length)} / {number.format(cleanupLimits.promptLength)}
         </span>
       </div>
       <Textarea
         aria-label="Cleanup prompt"
         size="editor"
-        maxLength={maxPrompt}
+        maxLength={cleanupLimits.promptLength}
         value={text}
         onChange={(event) => prompt.set(event.target.value)}
         onKeyDown={(event) => {

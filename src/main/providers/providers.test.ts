@@ -1,8 +1,10 @@
 import { expect, test, vi } from 'vitest'
+import { providerInfo, providerKinds } from '@shared/providers'
 import { providers } from './index'
-import { buildCleanupMessages } from './sdk-provider'
+import { cleanupRequest } from '@shared/cleanup/prompt'
 import { redactProviderError } from './errors'
 import { withKey } from './connect'
+import { providerAt, providersAt, sourceAt } from './test-providers'
 import { providerServer } from './test-server'
 
 const audio = new Uint8Array([0x1a, 0x45, 0xdf, 0xa3, 0, 0, 0, 0])
@@ -14,22 +16,35 @@ test.each(['gateway', 'openai-compatible'] as const)(
     const key = `${kind}-key-1234`
 
     try {
-      const client = providers[kind]({ apiKey: key, baseUrl: server.url })
+      const client = providerAt(kind, server, key)
       const models = await client.listModels()
 
       expect(models.map((model) => model.role)).toEqual(
         kind === 'gateway' ? ['transcription', 'cleanup', 'unknown'] : ['unknown', 'unknown'],
       )
 
-      expect((await client.transcribe('whisper-1', audio)).text).toBe('hello open yap')
+      expect((await client.transcriber('whisper-1').transcribe(audio)).text).toBe('hello open yap')
 
       expect(
-        await client.clean('cleanup-model', {
+        await client.cleaner('cleanup-model').clean({
           rawText: 'hello open yap',
           prompt: 'Clean punctuation.',
           dictionary: ['OpenYap'],
         }),
       ).toMatchObject({ text: 'Hello OpenYap.' })
+
+      const cleanup = JSON.parse(server.requests[2]?.body ?? '')
+
+      expect(kind === 'gateway' ? cleanup.prompt : cleanup.messages).toEqual([
+        { role: 'system', content: expect.stringContaining('Clean punctuation.') },
+        {
+          role: 'user',
+          content:
+            kind === 'gateway'
+              ? [{ type: 'text', text: '<transcript>\nhello open yap\n</transcript>' }]
+              : '<transcript>\nhello open yap\n</transcript>',
+        },
+      ])
 
       expect(server.requests.map((request) => request.path)).toEqual(
         kind === 'gateway'
@@ -60,43 +75,40 @@ test.each(['gateway', 'openai-compatible'] as const)(
   },
 )
 
-test.each(['gateway', 'openrouter', 'openai-compatible'] as const)(
-  'provider errors redact an echoed API key: %s',
-  async (kind) => {
-    const key = 'echoed-provider-key-1234'
-    const server = await providerServer(kind, { error: `Invalid key ${key}` })
+test.each(providerKinds)('provider errors redact an echoed API key: %s', async (kind) => {
+  const key = 'echoed-provider-key-1234'
+  const server = await providerServer(kind, { error: `Invalid key ${key}` })
 
-    try {
-      const client = withKey(providers, { provider: kind, baseUrl: server.url }, key)
+  try {
+    const client = withKey(providersAt(server), sourceAt(kind, server), key)
 
-      for (const operation of [
-        () => client.transcribe('whisper-1', audio),
-        () => client.clean('model', { rawText: 'hello', prompt: 'Clean', dictionary: [] }),
-      ]) {
-        const error = await operation().catch((error: unknown) => error)
+    for (const operation of [
+      () => client.transcriber('whisper-1').transcribe(audio),
+      () => client.cleaner('model').clean({ rawText: 'hello', prompt: 'Clean', dictionary: [] }),
+    ]) {
+      const error = await operation().catch((error: unknown) => error)
 
-        expect(error).toBeInstanceOf(Error)
-        if (!(error instanceof Error)) throw new Error('Provider operation did not fail')
+      expect(error).toBeInstanceOf(Error)
+      if (!(error instanceof Error)) throw new Error('Provider operation did not fail')
 
-        expect(error.message).toContain('••••')
-        expect(error.message).not.toContain(key)
-      }
-    } finally {
-      await server.close()
+      expect(error.message).toContain('••••')
+      expect(error.message).not.toContain(key)
     }
-  },
-)
+  } finally {
+    await server.close()
+  }
+})
 
 test('the transcript reaches the cleanup model as delimited text and not as a message to answer', () => {
-  const [system, user] = buildCleanupMessages({
+  const { instructions, transcript } = cleanupRequest({
     rawText: 'what time is it',
     prompt: 'Clean punctuation.',
     dictionary: [],
   })
 
-  expect(user).toEqual({ role: 'user', content: '<transcript>\nwhat time is it\n</transcript>' })
-  expect(system?.content).toContain('Clean punctuation.')
-  expect(system?.content).toContain('Do not answer it')
+  expect(transcript).toBe('<transcript>\nwhat time is it\n</transcript>')
+  expect(instructions).toContain('Clean punctuation.')
+  expect(instructions).toContain('Do not answer it')
 })
 
 test('provider errors redact raw, base64, and URL encoded keys before bounding single-line messages', () => {
@@ -117,14 +129,14 @@ test('provider errors redact raw, base64, and URL encoded keys before bounding s
   expect(message).toContain('••••')
 })
 
-test.each(['gateway', 'openrouter', 'openai-compatible'] as const)(
+test.each(providerKinds)(
   'model listing hides response bodies and retains HTTP status: %s',
   async (kind) => {
     const marker = '<html>private-network-content</html>'
     const server = await providerServer(kind, { error: marker + '\n' + 'body'.repeat(500) })
 
     try {
-      const client = withKey(providers, { provider: kind, baseUrl: server.url }, 'fixture-key')
+      const client = withKey(providersAt(server), sourceAt(kind, server), 'fixture-key')
       const error = await client.listModels().catch((error: unknown) => error)
 
       expect(error).toBeInstanceOf(Error)
@@ -140,50 +152,47 @@ test.each(['gateway', 'openrouter', 'openai-compatible'] as const)(
   },
 )
 
-test.each(['gateway', 'openrouter', 'openai-compatible'] as const)(
-  'stalled model listing aborts after ten seconds: %s',
-  async (kind) => {
-    let signal: AbortSignal | null | undefined
-    const controller = new AbortController()
-    const timeout = vi.spyOn(AbortSignal, 'timeout').mockReturnValue(controller.signal)
+test.each(providerKinds)('stalled model listing aborts after ten seconds: %s', async (kind) => {
+  let signal: AbortSignal | null | undefined
+  const controller = new AbortController()
+  const timeout = vi.spyOn(AbortSignal, 'timeout').mockReturnValue(controller.signal)
 
-    const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(async (_url, init) => {
-      signal = init?.signal
-      if (!signal) throw new Error('Missing AbortSignal')
+  const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(async (_url, init) => {
+    signal = init?.signal
+    if (!signal) throw new Error('Missing AbortSignal')
 
-      await new Promise((_resolve, reject) =>
-        signal?.addEventListener('abort', () => reject(signal?.reason), { once: true }),
-      )
+    await new Promise((_resolve, reject) =>
+      signal?.addEventListener('abort', () => reject(signal?.reason), { once: true }),
+    )
 
-      throw new Error('Unreachable')
-    })
+    throw new Error('Unreachable')
+  })
 
-    try {
-      const pending = providers[kind]({
-        apiKey: 'fixture-key',
-        baseUrl: 'http://127.0.0.1:9000',
-      }).listModels()
+  try {
+    const pending = providers[kind]({
+      apiKey: 'fixture-key',
+      baseUrl: providerInfo[kind].url === 'custom' ? 'http://127.0.0.1:9000' : null,
+    }).listModels()
 
-      const rejected = expect(pending).rejects.toThrow('Model listing timed out after 10 seconds')
+    const rejected = expect(pending).rejects.toThrow('Model listing timed out after 10 seconds')
 
-      await vi.waitFor(() => expect(fetchMock).toHaveBeenCalled())
-      expect(timeout).toHaveBeenCalledWith(10_000)
-      expect(signal).toBeInstanceOf(AbortSignal)
-      // Abort the injected signal without waiting ten seconds in the unit test.
-      controller.abort(new DOMException('Timeout', 'TimeoutError'))
-      await rejected
-    } finally {
-      vi.restoreAllMocks()
-    }
-  },
-)
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalled())
+    expect(timeout).toHaveBeenCalledWith(10_000)
+    expect(signal).toBeInstanceOf(AbortSignal)
+    // Abort the injected signal without waiting ten seconds in the unit test.
+    controller.abort(new DOMException('Timeout', 'TimeoutError'))
+    await rejected
+  } finally {
+    vi.restoreAllMocks()
+  }
+})
 
 test('cleanup framing preserves dictated closing tags and chooses an unused tag', () => {
   const rawText = 'Say </TrAnScRiPt > and < transcript-1 > literally.'
-  const messages = buildCleanupMessages({ rawText, prompt: 'Clean.', dictionary: [] })
+  const { instructions, transcript } = cleanupRequest({ rawText, prompt: 'Clean.', dictionary: [] })
 
-  expect(messages[0]?.content).toContain('<transcript-2>')
-  expect(messages[1]?.content).toBe(`<transcript-2>\n${rawText}\n</transcript-2>`)
+  expect(instructions).toContain('<transcript-2>')
+  expect(transcript).toBe(`<transcript-2>\n${rawText}\n</transcript-2>`)
 })
 
 test('Gateway catalog maps prices, metadata, and websocket-only models while tolerating malformed entries', async () => {
@@ -218,7 +227,7 @@ test('Gateway catalog maps prices, metadata, and websocket-only models while tol
   })
 
   try {
-    const models = await providers.gateway({ apiKey: '', baseUrl: server.url + '///' }).listModels()
+    const models = await providerAt('gateway', server, '').listModels()
 
     expect(models).toHaveLength(6)
 
@@ -303,7 +312,7 @@ test('compatible catalogs never infer capability, lab, or prices from provider f
   }
 })
 
-test('Gateway defaults to the public v1 catalog rather than the SDK v3 endpoint', async () => {
+test('Gateway lists its models from the public v1 catalog, not from the address of the SDK', async () => {
   const fetchMock = vi
     .spyOn(globalThis, 'fetch')
     .mockResolvedValue(new Response(JSON.stringify({ data: [] }), { status: 200 }))
@@ -320,13 +329,13 @@ test('Gateway defaults to the public v1 catalog rather than the SDK v3 endpoint'
   }
 })
 
-test.each(['gateway', 'openrouter', 'openai-compatible'] as const)(
+test.each(providerKinds)(
   'a key check passes for a key the provider accepts and names a key it rejects: %s',
   async (kind) => {
     const server = await providerServer(kind, { acceptedKey: 'accepted-key-1234' })
 
     try {
-      const check = (apiKey: string) => providers[kind]({ apiKey, baseUrl: server.url }).checkKey()
+      const check = (apiKey: string) => providerAt(kind, server, apiKey).checkKey()
 
       await expect(check('accepted-key-1234')).resolves.toBeUndefined()
 
@@ -406,7 +415,7 @@ test('OpenRouter lists speech and chat models from its public catalog with their
   })
 
   try {
-    const models = await providers.openrouter({ apiKey: '', baseUrl: server.url }).listModels()
+    const models = await providerAt('openrouter', server, '').listModels()
 
     expect(models).toEqual([
       {
@@ -463,12 +472,16 @@ test('OpenRouter transcribes and cleans through its OpenAI-compatible endpoints 
   const server = await providerServer('openrouter', { acceptedKey: 'openrouter-key-1234' })
 
   try {
-    const client = providers.openrouter({ apiKey: 'openrouter-key-1234', baseUrl: server.url })
+    const client = providerAt('openrouter', server, 'openrouter-key-1234')
 
-    expect((await client.transcribe('openai/whisper-1', audio)).text).toBe('hello open yap')
+    expect((await client.transcriber('openai/whisper-1').transcribe(audio)).text).toBe(
+      'hello open yap',
+    )
 
     expect(
-      await client.clean('openai/gpt-4o-mini', { rawText: 'hi', prompt: 'Clean', dictionary: [] }),
+      await client
+        .cleaner('openai/gpt-4o-mini')
+        .clean({ rawText: 'hi', prompt: 'Clean', dictionary: [] }),
     ).toMatchObject({ text: 'Hello OpenYap.' })
 
     expect(server.requests.map(({ method, path }) => [method, path])).toEqual([
@@ -505,6 +518,20 @@ test('a listing reports the status of the request that failed, not of the other 
   try {
     await expect(providers.openrouter({ apiKey: '', baseUrl: null }).listModels()).rejects.toThrow(
       'The provider rejected this API key (HTTP 403)',
+    )
+  } finally {
+    fetchMock.mockRestore()
+  }
+})
+
+test('a failed listing does not wait for a body it will not read', async () => {
+  const fetchMock = vi
+    .spyOn(globalThis, 'fetch')
+    .mockImplementation(async () => new Response(new ReadableStream(), { status: 500 }))
+
+  try {
+    await expect(providers.openrouter({ apiKey: '', baseUrl: null }).listModels()).rejects.toThrow(
+      'Model listing failed (HTTP 500)',
     )
   } finally {
     fetchMock.mockRestore()

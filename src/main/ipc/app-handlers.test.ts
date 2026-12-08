@@ -17,13 +17,16 @@ import { createAppHandlers as buildAppHandlers, handleAppRequest } from './app-h
 import { createCaptureController } from '@main/capture/controller'
 import { createDictation } from '@main/dictation/dictation'
 import { createPipeline } from '@main/models/pipeline'
+import { createSavedModels } from '@main/models/saved-models'
 import { providers } from '@main/providers'
 import { providerServer } from '@main/providers/test-server'
 import { createSecretStore } from '@main/secrets/store'
 import { testCipher } from '@main/secrets/test-cipher'
 import { requestFixture } from './request-fixture'
 import { createSettingsStore } from '@main/storage/settings'
+import { savedDictionary } from '@shared/dictionary/schema'
 import { createTelemetry } from '@main/telemetry/telemetry'
+import { errorMessage } from '@shared/lib/error-message'
 
 const databases: { database: DatabaseSync; directory: string }[] = []
 
@@ -38,6 +41,8 @@ function createAppHandlers(
   deps: Omit<
     Parameters<typeof buildAppHandlers>[0],
     | 'history'
+    | 'pipeline'
+    | 'savedModels'
     | 'historyWarning'
     | 'actions'
     | 'copyText'
@@ -100,6 +105,8 @@ function createAppHandlers(
     microphone: { get: () => 'granted', request: async () => true },
     toggleDictation() {},
     ...deps,
+    pipeline,
+    savedModels: createSavedModels(deps),
     history,
     historyWarning,
     usage,
@@ -180,7 +187,7 @@ test('no IPC channel returns a stored key', async () => {
         (value) => ({ ok: true, value }),
         (error: unknown) => ({
           ok: false,
-          error: error instanceof Error ? error.message : String(error),
+          error: errorMessage(error),
         }),
       )
 
@@ -938,7 +945,7 @@ test('prompt and transcription tests use saved models, unsaved prompt and dictio
   try {
     const { handlers, settings } = await keyTestEnvironment(directory, {
       ...providers,
-      gateway: (options) => providers.gateway({ ...options, baseUrl: server.url }),
+      gateway: (connection) => providers.gateway({ ...connection, fetch: server.fetch }),
     })
 
     await expect(handlers.testCleanup({ text: 'hello', prompt: 'Test prompt.' })).rejects.toThrow(
@@ -964,7 +971,7 @@ test('prompt and transcription tests use saved models, unsaved prompt and dictio
     } as const
 
     await settings.update({
-      dictionary: [{ id: 'general', name: 'General', words: ['OpenYap'] }],
+      dictionary: savedDictionary.parse([{ id: 'general', name: 'General', words: ['OpenYap'] }]),
       cleanupPrompt: 'Saved prompt.',
     })
 
@@ -1011,7 +1018,7 @@ test('a prompt test waits for a model change that is still saving', async () => 
   try {
     const { handlers } = await keyTestEnvironment(directory, {
       ...providers,
-      gateway: (options) => providers.gateway({ ...options, baseUrl: server.url }),
+      gateway: (connection) => providers.gateway({ ...connection, fetch: server.fetch }),
     })
 
     const key = await handlers.addKey({
@@ -1052,7 +1059,7 @@ test('Gateway listing is public and compatible listing requires a selected, boun
   try {
     const { handlers } = await keyTestEnvironment(directory, {
       ...providers,
-      gateway: (options) => providers.gateway({ ...options, baseUrl: server.url }),
+      gateway: (connection) => providers.gateway({ ...connection, fetch: server.fetch }),
     })
 
     expect(

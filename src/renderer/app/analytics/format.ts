@@ -1,5 +1,5 @@
 import { format } from 'date-fns'
-import { money } from '@shared/money'
+import { money } from '@/lib/money'
 import type { CalendarMetric } from '@/analytics/domain/activity'
 import type { NumberKey, NumberRange } from '@/analytics/domain/filters'
 import type { Metric } from '@/analytics/domain/totals'

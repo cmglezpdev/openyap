@@ -48,8 +48,6 @@ const aliases: Record<string, string> = {
   'deepseek-ai': 'deepseek',
   zhipu: 'zai',
   aws: 'amazon',
-  'openai-compatible': 'generic',
-  gateway: 'vercel',
 }
 
 // OpenAI-compatible servers list bare ids, such as whisper-1.
@@ -96,7 +94,7 @@ export function labOf(modelId: string, lab?: string | null): Lab {
 export function providerOf({ provider, baseUrl }: ProviderSource): Lab {
   const info = providerInfo[provider]
 
-  if (info.url === 'fixed') return { id: logoId(provider), name: info.name }
+  if (info.url === 'fixed') return { id: info.logo, name: info.name }
 
   const host = URL.parse(baseUrl ?? info.baseUrl)?.host ?? ''
 

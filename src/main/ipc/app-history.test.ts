@@ -10,6 +10,8 @@ import { createHistoryManagement } from '@main/history/management'
 import { recordingPath } from '@main/history/audio-files'
 import { createHistoryActions } from '@main/history/actions'
 import { createDictation } from '@main/dictation/dictation'
+import { createPipeline } from '@main/models/pipeline'
+import { createSavedModels } from '@main/models/saved-models'
 import { providers } from '@main/providers'
 import { createSecretStore } from '@main/secrets/store'
 import { testCipher } from '@main/secrets/test-cipher'
@@ -104,6 +106,14 @@ async function harness(
     settings,
     secrets,
     providers,
+    pipeline: createPipeline({
+      settings,
+      secrets,
+      providers,
+      readFile,
+      recordUsage() {},
+    }),
+    savedModels: createSavedModels({ settings, secrets }),
     history,
     historyWarning,
     usage,

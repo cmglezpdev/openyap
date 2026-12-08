@@ -2,9 +2,13 @@ import { createGateway } from '@ai-sdk/gateway'
 import { z } from 'zod'
 import { providerInfo } from '@shared/providers'
 import type { ModelInfo } from '@shared/providers'
-import { entries, isoDate, optionalString, price, withTimeout } from './catalog'
-import type { ProviderOptions } from './provider'
-import { SdkProvider } from './sdk-provider'
+import { bearer, createHttp } from '@main/http/http'
+import { entries, isoDate, optionalString, price } from './catalog'
+import { SdkCleaner } from './cleaner'
+import { providerLimits, providerTimeouts } from './constants'
+import { named } from './errors'
+import type { HostedOptions, Provider } from './provider'
+import { SdkTranscriber } from './transcriber'
 import { reportedCost } from './usage'
 
 const catalogModel = z.object({
@@ -14,7 +18,7 @@ const catalogModel = z.object({
   description: optionalString,
   type: optionalString,
   context_window: z.number().positive().nullish().catch(null),
-  released: z.number().nonnegative().max(253402300799).nullish().catch(null),
+  released: z.number().nonnegative().max(providerLimits.lastDateSeconds).nullish().catch(null),
   tags: z.array(z.string()).catch([]),
   pricing: z
     .object({
@@ -56,54 +60,43 @@ function parseModels(value: unknown): ModelInfo[] {
 
 const costMetadata = z.object({ gateway: reportedCost })
 
-export class Gateway extends SdkProvider {
+/** The gateway reports the cost of a transcription and of a cleanup in its provider metadata. */
+function cost(metadata: unknown): number | null {
+  const parsed = costMetadata.safeParse(metadata)
+
+  return parsed.success ? parsed.data.gateway : null
+}
+
+// The catalog and the credits live here. The SDK sends its requests to an address of its own.
+const api = providerInfo.gateway.baseUrl
+
+export class Gateway implements Provider {
   private readonly sdk
-  // The SDK uses /v3/ai. The catalog and the credits live at /v1.
-  private readonly v1: string
+  private readonly http
+  private readonly apiKey
 
-  constructor(options: ProviderOptions) {
-    super(options)
-
-    const { apiKey, baseUrl } = options
-
-    this.sdk = createGateway({
-      apiKey,
-      ...(baseUrl ? { baseURL: baseUrl.replace(/\/+$/, '') } : {}),
-    })
-
-    this.v1 = baseUrl ? baseUrl.replace(/\/+$/, '') : providerInfo.gateway.baseUrl
+  constructor({ apiKey, fetch }: HostedOptions) {
+    this.apiKey = apiKey
+    this.sdk = createGateway({ apiKey, fetch })
+    this.http = createHttp({ timeoutMs: providerTimeouts.requestMs, fetch })
   }
 
-  protected languageModel(id: string) {
-    return this.sdk.languageModel(id)
+  transcriber(model: string) {
+    return new SdkTranscriber(this.sdk.transcriptionModel(model), ({ metadata }) => cost(metadata))
   }
 
-  protected transcriptionModel(id: string) {
-    return this.sdk.transcriptionModel(id)
-  }
-
-  protected override cost(metadata: unknown) {
-    const parsed = costMetadata.safeParse(metadata)
-
-    return parsed.success ? parsed.data.gateway : null
+  cleaner(model: string) {
+    return new SdkCleaner(this.sdk.languageModel(model), cost)
   }
 
   listModels() {
-    return withTimeout('Model listing', async (fetchModels) => {
-      const response = await fetchModels(`${this.v1}/models`)
-
-      return parseModels(await response.json())
-    })
+    return named('Model listing', async () => parseModels(await this.http.getJson(`${api}/models`)))
   }
 
   // The catalog is public, so it lists models for any key. The credits need a key the gateway accepts.
-  async checkKey() {
-    await withTimeout('Key check', async (fetchModels) => {
-      const response = await fetchModels(`${this.v1}/credits`, {
-        headers: { Authorization: `Bearer ${this.options.apiKey}` },
-      })
-
-      await response.body?.cancel()
-    })
+  checkKey() {
+    return named('Key check', () =>
+      this.http.get(`${api}/credits`, { headers: bearer(this.apiKey) }),
+    )
   }
 }

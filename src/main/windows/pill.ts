@@ -11,6 +11,7 @@ import {
   notchBounds,
   notchWindowWidth,
 } from './position'
+import { windowErrors } from './errors'
 import type { Notch, PillPlacement } from '@shared/pill'
 import { notchAnimationMargin, sizeTransitionMs } from '@shared/pill'
 
@@ -184,7 +185,7 @@ export function movePill(pill: BrowserWindow, position: Settings['pillPosition']
 export function savedPillPosition(pill: BrowserWindow) {
   const anchor = anchors.get(pill)
 
-  if (!anchor) throw new Error('Pill position is unavailable')
+  if (!anchor) throw windowErrors.pillPositionUnavailable()
 
   return { ...anchor }
 }

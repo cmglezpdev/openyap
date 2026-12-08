@@ -2,7 +2,10 @@ import { mkdtemp, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promis
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { expect, test } from 'vitest'
-import { dictionaryWords, parseSettings, settingsSchema, keyRef } from '@shared/settings'
+import { Dictionary } from '@shared/dictionary/dictionary'
+import { savedDictionary } from '@shared/dictionary/schema'
+import { parseSettings, settingsSchema } from '@shared/settings'
+import { keyRef } from '@shared/secrets/schema'
 import { createSettingsStore } from './settings'
 
 const defaults = settingsSchema.parse({})
@@ -141,7 +144,7 @@ test('serialized position and model updates preserve every settings field and su
     await Promise.all([
       store.update({
         models: { transcription: config, cleanup: null },
-        dictionary: [{ id: 'general', name: 'General', words: ['OpenYap'] }],
+        dictionary: savedDictionary.parse([{ id: 'general', name: 'General', words: ['OpenYap'] }]),
       }),
       store.update({ pillPosition: { x: -50, y: 30 } }),
       store.update({ cleanupPrompt: 'Fix punctuation.' }),
@@ -162,7 +165,7 @@ test('serialized position and model updates preserve every settings field and su
     })
 
     store.get().dictionary[0]?.words.push('mutation')
-    expect(dictionaryWords(store.get().dictionary)).toEqual(['OpenYap'])
+    expect(Dictionary.of(store.get().dictionary).words).toEqual(['OpenYap'])
   } finally {
     await rm(directory, { recursive: true, force: true })
   }
@@ -202,41 +205,49 @@ test('a failed settings write leaves memory and subscribers unchanged and later 
   try {
     const store = await createSettingsStore(directory)
 
-    await store.update({ dictionary: [{ id: 'general', name: 'General', words: ['saved'] }] })
+    await store.update({
+      dictionary: savedDictionary.parse([{ id: 'general', name: 'General', words: ['saved'] }]),
+    })
 
     const seen: string[][] = []
 
     store.subscribe((value) => {
-      seen.push(dictionaryWords(value.dictionary))
+      seen.push(Dictionary.of(value.dictionary).words)
     })
 
     await rm(join(directory, 'settings.json'))
     await mkdir(join(directory, 'settings.json'))
 
     await expect(
-      store.update({ dictionary: [{ id: 'general', name: 'General', words: ['lost'] }] }),
+      store.update({
+        dictionary: savedDictionary.parse([{ id: 'general', name: 'General', words: ['lost'] }]),
+      }),
     ).rejects.toThrow()
 
-    expect(dictionaryWords(store.get().dictionary)).toEqual(['saved'])
+    expect(Dictionary.of(store.get().dictionary).words).toEqual(['saved'])
     expect(seen).toEqual([])
     await rm(join(directory, 'settings.json'), { recursive: true })
 
     await Promise.all([
       store.update((current) => ({
-        dictionary: current.dictionary.map((section) => ({
-          ...section,
-          words: [...section.words, 'first'],
-        })),
+        dictionary: savedDictionary.parse(
+          current.dictionary.map((section) => ({
+            ...section,
+            words: [...section.words, 'first'],
+          })),
+        ),
       })),
       store.update((current) => ({
-        dictionary: current.dictionary.map((section) => ({
-          ...section,
-          words: [...section.words, 'second'],
-        })),
+        dictionary: savedDictionary.parse(
+          current.dictionary.map((section) => ({
+            ...section,
+            words: [...section.words, 'second'],
+          })),
+        ),
       })),
     ])
 
-    expect(dictionaryWords((await createSettingsStore(directory)).get().dictionary)).toEqual([
+    expect(Dictionary.of((await createSettingsStore(directory)).get().dictionary).words).toEqual([
       'saved',
       'first',
       'second',

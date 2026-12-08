@@ -1,5 +1,6 @@
 import { getMicrophone, requestMicrophone } from './platform/macos'
 import { createPlatform } from './platform/select'
+import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { app, clipboard, nativeTheme, shell } from 'electron'
 import { registerAppIpc, sendApp } from './ipc/app-ipc'
@@ -8,13 +9,21 @@ import { recordingPath, removeReleasedAudio } from './history/audio-files'
 import { createAppHandlers } from './ipc/app-handlers'
 import { providers } from './providers'
 import { connectCapture } from './capture/capture'
+import { createDictation } from './dictation/dictation'
+import { createHistoryActions } from './history/actions'
+import { createPipeline } from './models/pipeline'
+import { createSavedModels } from './models/saved-models'
+import { systemClipboard } from './platform/clipboard'
+import { createDeliverer } from './platform/deliverer'
+import { shutDown } from './app/shutdown'
+import type { SessionId } from '@shared/session'
 import { createPageHotkeys } from './hotkeys/pages'
 import { createHotkeyConfig } from './hotkeys/config'
 import { createSecretStore } from './secrets/store'
 import { safeStorageCipher } from './secrets/safe-storage'
 import { openDatabase } from './storage/database'
 import { createUsage } from './storage/usage'
-import { createHistory } from './storage/history'
+import { createHistory, recordHistory } from './storage/history'
 import { createSettingsStore } from './storage/settings'
 import { createPill, loadPill } from './windows/pill'
 import { createMainWindow } from './windows/main'
@@ -70,7 +79,10 @@ void app.whenReady().then(async () => {
     clearTimeout(telemetryTimer)
   })
 
-  void removeReleasedAudio(join(config, 'recordings'), history).catch((error) => {
+  const recordings = join(config, 'recordings')
+  const pathOf = (id: SessionId): string => recordingPath(recordings, id)
+
+  void removeReleasedAudio(recordings, history).catch((error) => {
     console.error('Removing released recordings failed', error)
   })
 
@@ -91,23 +103,55 @@ void app.whenReady().then(async () => {
 
   installPermissions(pill, main.get)
 
-  const { dictation, actions, toggle } = connectCapture(
-    pill,
-    config,
+  const pipeline = createPipeline({
     settings,
     secrets,
-    () => {
-      main.open('speech')
-    },
+    readFile,
+    providers,
+    recordUsage: usage.record,
+  })
+
+  const savedModels = createSavedModels({ settings, secrets })
+  const deliver = createDeliverer({ platform, clipboard: systemClipboard() })
+  const dictation = createDictation({ ...pipeline, deliver })
+  const offHistory = recordHistory(dictation, history)
+  const actions = createHistoryActions({ history, pipeline, settings, recordingPath: pathOf })
+
+  const capture = connectCapture({
+    pill,
+    recordings,
+    settings,
     platform,
     history,
     usage,
-    () => {
-      historyManagement.flush()
-      database.close()
+    dictation,
+    deliver,
+    openSpeech() {
+      main.open('speech')
     },
-    () => updater.finishQuit(),
-  )
+  })
+
+  app.once('before-quit', (event) => {
+    event.preventDefault()
+
+    // Electron records the cancelled quit when this event returns. A quit that the last step starts
+    // before then is forgotten, and the app stays open without windows. So shut down in a later task.
+    setImmediate(() => {
+      void shutDown({
+        drain: [...capture.drain, dictation.close],
+        steps: [
+          offHistory,
+          () => {
+            historyManagement.flush()
+            database.close()
+          },
+          settings.flush,
+          () => updater.finishQuit(),
+        ],
+        timeout: 3_000,
+      })
+    })
+  })
 
   const updater = createUpdater({
     dictation,
@@ -122,14 +166,14 @@ void app.whenReady().then(async () => {
     history,
     usage,
     actions,
-    recordingPath: (id) => recordingPath(join(config, 'recordings'), id),
+    recordingPath: pathOf,
     showItemInFolder: shell.showItemInFolder,
   })
 
   app.once('before-quit', historyManagement.flush)
 
   createApplicationMenu(main)
-  createTray({ dictation, toggle, main, settings })
+  createTray({ dictation, toggle: capture.toggle, main, settings })
 
   const offPageHotkeys = createPageHotkeys({ platform, main })
 
@@ -144,8 +188,10 @@ void app.whenReady().then(async () => {
       telemetry,
       secrets,
       providers,
+      pipeline,
+      savedModels,
       microphone: { get: getMicrophone, request: requestMicrophone },
-      toggleDictation: toggle,
+      toggleDictation: capture.toggle,
       platform,
       hotkeys,
       history,

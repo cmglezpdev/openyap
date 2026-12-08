@@ -3,25 +3,17 @@ import { z } from 'zod'
 import { deliveryTarget } from './delivery'
 import { dictatedApp, historyAction, historyFilters, historyQuery } from './history'
 import { sessionId } from './session'
-import { keyBinding } from './key-binding'
+import { keyBinding } from './secrets/binding'
 import { hotkeysSchema } from './hotkeys'
 import { recordingSound } from './sounds'
-import {
-  dictionaryWords,
-  generalSectionId,
-  baseUrl,
-  cleanupPrompt,
-  keyName,
-  keyRef,
-  keySecret,
-  modelConfig,
-  modelRole,
-  pillDock,
-  notchLayout,
-  settingsSchema,
-} from './settings'
+import { settingsSchema } from './settings'
+import { keyEnd, keyName, keyRef, keySecret } from './secrets/schema'
+import { modelConfig, modelRole } from './models'
+import { cleanupPrompt, cleanupSample } from './cleanup/schema'
+import { editedDictionary } from './dictionary/schema'
+import { notchLayout, pillDock } from './pill'
 import { maxAudioBytes } from './ipc'
-import { modelInfo, providerKind, urlFits, urlMessage } from './providers'
+import { baseUrl, modelInfo, providerKind, urlFits, urlMessage } from './providers'
 import { updateStateSchema } from './update'
 import { telemetryBatch } from './telemetry'
 
@@ -31,7 +23,7 @@ export const keyView = z
     name: keyName,
     baseUrl,
     createdAt: z.iso.datetime().nullable(),
-    lastFour: z.string().length(4).nullable(),
+    lastFour: keyEnd,
     binding: keyBinding.nullable(),
   })
   .strict()
@@ -205,7 +197,7 @@ export const requests = {
   },
   /** Runs the saved cleanup model and dictionary with an unsaved prompt. It records no usage. */
   testCleanup: {
-    input: z.object({ text: z.string().trim().min(1).max(20000), prompt: cleanupPrompt }).strict(),
+    input: z.object({ text: cleanupSample, prompt: cleanupPrompt }).strict(),
     output: z
       .object({
         text: z.string(),
@@ -228,71 +220,7 @@ export const requests = {
     output: z.object({ text: z.string() }).strict(),
   },
   saveDictionary: {
-    input: z
-      .object({
-        dictionary: z
-          .array(
-            z
-              .object({
-                id: z.string().min(1),
-                name: z
-                  .string()
-                  .trim()
-                  .min(1, 'Enter a section name')
-                  .max(40, 'Keep section names to 40 characters or fewer'),
-                words: z.array(
-                  z
-                    .string()
-                    .trim()
-                    .min(1, 'Enter a word')
-                    .max(100, 'Keep each entry to 100 characters or fewer'),
-                ),
-              })
-              .strict(),
-          )
-          .refine(
-            (sections) => dictionaryWords(sections).length <= 1000,
-            'The dictionary holds up to 1000 entries',
-          )
-          .refine(
-            (sections) => new Set(sections.map((section) => section.id)).size === sections.length,
-            'Section ids must be unique',
-          )
-          .refine(
-            (sections) =>
-              new Set(sections.map((section) => section.name.toLocaleLowerCase())).size ===
-              sections.length,
-            'A section with that name already exists',
-          )
-          .refine(
-            (sections) => sections.some((section) => section.id === generalSectionId),
-            'General is required',
-          )
-          .refine(
-            (sections) =>
-              sections.every(
-                (section) => section.id !== generalSectionId || section.name === 'General',
-              ),
-            'General cannot be renamed',
-          )
-          .transform((sections) => {
-            const seen = new Set<string>()
-
-            return sections.map((section) => ({
-              ...section,
-              words: section.words.filter((word) => {
-                const key = word.normalize('NFC').toLocaleLowerCase()
-
-                if (seen.has(key)) return false
-
-                seen.add(key)
-
-                return true
-              }),
-            }))
-          }),
-      })
-      .strict(),
+    input: z.object({ dictionary: editedDictionary }).strict(),
     output: settingsView,
   },
   saveProjectRules: {

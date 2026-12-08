@@ -1,10 +1,10 @@
 import { useId, useState } from 'react'
 import { PlusIcon } from 'lucide-react'
-import type { DictionarySection } from '@shared/settings'
+import type { DictionarySection } from '@shared/dictionary/dictionary'
+import { fold, isList, wordProblem } from '@shared/dictionary/words'
 import { FieldError } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { WordTag } from '@/components/ui/word-tag'
-import { fold, isList, wordProblem } from './words'
 
 export function SectionAddWord({
   section,

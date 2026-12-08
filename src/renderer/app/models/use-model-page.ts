@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import type { SettingsView } from '@shared/app-ipc'
-import type { ModelRole } from '@shared/settings'
+import type { ModelRole } from '@shared/models'
 import { usePage } from '@/components/page'
 import { useUsage } from '@/lib/use-usage'
 import type { CatalogModel } from './catalog'

@@ -1,6 +1,6 @@
-import { median } from '@shared/median'
+import { median } from '@/lib/median'
 import type { ModelInfo } from '@shared/providers'
-import type { ModelRole } from '@shared/settings'
+import type { ModelRole } from '@shared/models'
 import type { UsageEntry } from '@shared/usage'
 
 /** What the user's own requests of one role say about models and prices. */

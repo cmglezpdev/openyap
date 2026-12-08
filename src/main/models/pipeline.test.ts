@@ -7,10 +7,13 @@ import { sessionId } from '@shared/session'
 import { createDictation } from '@main/dictation/dictation'
 import { createPipeline } from './pipeline'
 import { providers } from '@main/providers'
+import { providersAt } from '@main/providers/test-providers'
 import { providerServer } from '@main/providers/test-server'
 import { createSecretStore } from '@main/secrets/store'
 import { testCipher } from '@main/secrets/test-cipher'
 import { createSettingsStore } from '@main/storage/settings'
+import { savedDictionary } from '@shared/dictionary/schema'
+import { webm } from './recording.fixture'
 
 const audio = new Uint8Array([0x1a, 0x45, 0xdf, 0xa3])
 
@@ -46,10 +49,10 @@ test('transcription on Gateway and cleanup on a custom base URL work in the same
           model: 'cleanup-model',
         },
       },
-      dictionary: [
+      dictionary: savedDictionary.parse([
         { id: 'general', name: 'General', words: ['OpenYap'] },
         { id: 'work', name: 'Private section label', words: ['CMG'] },
-      ],
+      ]),
     })
 
     const recorded: NewUsageRecord[] = []
@@ -63,7 +66,7 @@ test('transcription on Gateway and cleanup on a custom base URL work in the same
       },
       providers: {
         ...providers,
-        gateway: (options) => providers.gateway({ ...options, baseUrl: transcription.url }),
+        gateway: (connection) => providers.gateway({ ...connection, fetch: transcription.fetch }),
       },
     })
 
@@ -291,6 +294,56 @@ test('a saved custom cleanup prompt reaches the provider request', async () => {
       role: 'system',
       content: expect.stringContaining(prompt),
     })
+  } finally {
+    await server.close()
+    await rm(directory, { recursive: true, force: true })
+  }
+})
+
+test('the length of the audio comes from the provider, and from the recording when the provider reports none', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'openyap-pipeline-'))
+  const options = { audioSeconds: 5 as number | null }
+  const server = await providerServer('gateway', options)
+
+  try {
+    const settings = await createSettingsStore(directory)
+    const secrets = createSecretStore({ directory, cipher: testCipher() })
+    const keyRef = await secrets.add('gateway-secret-1234', { provider: 'gateway' })
+
+    await settings.update({
+      models: {
+        transcription: { provider: 'gateway', baseUrl: null, keyRef, model: 'openai/whisper-1' },
+        cleanup: null,
+      },
+    })
+
+    const recorded: NewUsageRecord[] = []
+    let recording = webm()
+
+    const pipeline = createPipeline({
+      settings,
+      secrets,
+      readFile: async () => recording,
+      providers: providersAt(server),
+      recordUsage: (row) => {
+        recorded.push(row)
+      },
+    })
+
+    const transcribe = () =>
+      pipeline.transcribe({
+        sessionId: sessionId.parse(crypto.randomUUID()),
+        audioPath: 'recording.webm',
+      })
+
+    await transcribe()
+    options.audioSeconds = null
+    await transcribe()
+    // A recording that is not WebM has no length to read.
+    recording = new Uint8Array([0x1a, 0x45, 0xdf, 0xa3])
+    await transcribe()
+
+    expect(recorded.map((row) => row.audioSeconds)).toEqual([5, expect.closeTo(2.1, 10), null])
   } finally {
     await server.close()
     await rm(directory, { recursive: true, force: true })

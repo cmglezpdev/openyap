@@ -1,6 +1,7 @@
 import { rmSync, statSync } from 'node:fs'
 import type { SessionId } from '@shared/session'
 import type { HistoryActions } from './actions'
+import { historyErrors } from './errors'
 import type { History, HistoryRow } from '@main/storage/history'
 import type { Usage } from '@main/storage/usage'
 
@@ -61,8 +62,7 @@ export function createHistoryManagement(deps: {
 
       const row = deps.history.get(id)
 
-      if (!row || !removable(row))
-        throw new Error('This dictation cannot be deleted while it is being processed')
+      if (!row || !removable(row)) throw historyErrors.deletedWhileProcessing()
 
       deps.history.hide(id)
 
@@ -82,7 +82,7 @@ export function createHistoryManagement(deps: {
     undoDeleteEntry(id: SessionId): void {
       const cancel = pending.get(id)
 
-      if (!cancel) throw new Error('This dictation is no longer waiting to be deleted')
+      if (!cancel) throw historyErrors.notWaitingForDelete()
 
       cancel()
       pending.delete(id)
@@ -116,7 +116,7 @@ export function createHistoryManagement(deps: {
     revealAudio(id: SessionId): void {
       const row = deps.history.get(id)
 
-      if (!row || !hasAudio(row)) throw new Error('The recording is missing')
+      if (!row || !hasAudio(row)) throw historyErrors.recordingMissing()
 
       deps.showItemInFolder(deps.recordingPath(id))
     },

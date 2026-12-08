@@ -25,6 +25,12 @@ reviews:
         Dictations are pasted in the order they were spoken, one paste at a time, each at most once and
         with its own text, and the pill never stays stuck. src/main/dictation/model.test.ts checks these
         promises in every order of events. Flag a change that weakens that test instead of fixing the code.
+    - path: 'src/renderer/app/**'
+      instructions: >-
+        A page keeps only what belongs to the screen. The rules of a dictionary, a cleanup prompt or an
+        API key live in the folder of that entity in src/shared. Flag code here that decides whether one of
+        them is valid, writes its error message, or builds a changed copy by hand instead of calling the
+        entity, and name the entity file that should hold it.
     - path: '{scripts,site/scripts,.agents/skills/*/scripts}/**'
       instructions: >-
         These scripts build, sign, measure, or drive the app. They do not ship inside it. Flag bugs that

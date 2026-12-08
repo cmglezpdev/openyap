@@ -1,10 +1,8 @@
 import { useState } from 'react'
 import { toast } from 'sonner'
 import type { SettingsView } from '@shared/app-ipc'
-import { defaultCleanupPrompt } from '@shared/settings'
+import { defaultCleanupPrompt } from '@shared/cleanup/prompt'
 import { useSettings } from '@/settings/settings-context'
-
-export const maxPrompt = 20_000
 
 /** The cleanup prompt and its unsaved edits. */
 export function usePrompt(settings: SettingsView) {

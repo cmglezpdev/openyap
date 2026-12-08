@@ -2,7 +2,8 @@ import { useRef, useState } from 'react'
 import { Ellipsis, Pencil, RefreshCw, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import type { SettingsView } from '@shared/app-ipc'
-import type { ModelRole } from '@shared/settings'
+import { keyLimits } from '@shared/secrets/limits'
+import type { ModelRole } from '@shared/models'
 import { Logo } from '@/components/logo'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -97,7 +98,7 @@ function RenameField({
       aria-invalid={invalid}
       variant="inline"
       className="-mt-1.5 mb-0.5 -ml-1.75 w-55"
-      maxLength={60}
+      maxLength={keyLimits.nameLength}
       value={name}
       onChange={(event) => {
         setName(event.target.value)

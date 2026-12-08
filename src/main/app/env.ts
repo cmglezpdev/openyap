@@ -2,6 +2,7 @@ import { microphoneAccess } from '@shared/app-ipc'
 import { isAbsolute } from 'node:path'
 import { app } from 'electron'
 import { z } from 'zod'
+import { appErrors } from './errors'
 
 const feedError = 'must be https, or http on localhost.'
 const flag = z.literal('1', { error: 'must be 1' })
@@ -66,7 +67,7 @@ function read<K extends Name>(name: K): Env[K] {
 
   const result = schema.safeParse(raw)
 
-  if (!result.success) throw new Error(`${name} ${result.error.issues[0]?.message}`)
+  if (!result.success) throw appErrors.badVariable(name, result.error.issues[0]?.message)
 
   return result.data as Env[K]
 }

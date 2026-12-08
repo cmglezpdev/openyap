@@ -1,7 +1,7 @@
 import { memo } from 'react'
 import { CircleDollarSign, History, Zap } from 'lucide-react'
 import type { ReactElement, ReactNode } from 'react'
-import type { ModelRole } from '@shared/settings'
+import type { ModelRole } from '@shared/models'
 import { Logo } from '@/components/logo'
 import { Badge } from '@/components/ui/badge'
 import { ChoiceCheck, ChoiceRow } from '@/components/ui/choice-list'

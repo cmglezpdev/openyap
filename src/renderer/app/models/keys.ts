@@ -1,7 +1,7 @@
 import type { SettingsView } from '@shared/app-ipc'
-import { keyMatches } from '@shared/key-binding'
-import type { ModelRole } from '@shared/settings'
-import { providerInfo } from '@shared/providers'
+import { keyMatches } from '@shared/secrets/binding'
+import type { ModelRole } from '@shared/models'
+import { keyRefusedMessage, providerInfo } from '@shared/providers'
 import type { ProviderSource } from '@shared/providers'
 import { providerOf } from '@/lib/logos'
 import { modelRoles } from './roles'
@@ -55,7 +55,7 @@ export async function keyProblem(source: ProviderSource, key: string): Promise<s
   return reply.ok ? null : reply.error
 }
 
-export const rejected = (problem: string): boolean => problem.includes('rejected this API key')
+export const rejected = (problem: string): boolean => problem.includes(keyRefusedMessage)
 
 export const nameTaken = (name: string, keys: readonly Key[], except?: Key): boolean =>
   keys.some(

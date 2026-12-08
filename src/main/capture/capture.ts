@@ -1,23 +1,15 @@
-import { mkdir, readFile, writeFile } from 'node:fs/promises'
-import { join } from 'node:path'
-import { app, clipboard, ClipboardItem, screen } from 'electron'
+import { mkdir, writeFile } from 'node:fs/promises'
+import { screen } from 'electron'
 import type { BrowserWindow } from 'electron'
-import { recordHistory } from '@main/storage/history'
 import type { Usage } from '@main/storage/usage'
 import type { History } from '@main/storage/history'
-import { createHistoryActions } from '@main/history/actions'
 import type { Platform } from '@main/platform/platform'
-import { createDeliverer } from '@main/platform/deliverer'
 import { pasteLast } from './paste-last'
-import { createPipeline } from '@main/models/pipeline'
-import { providers } from '@main/providers'
-import type { SecretStore } from '@main/secrets/store'
-import { createDictation } from '@main/dictation/dictation'
+import type { Deliverer, Dictation } from '@main/dictation/dictation'
 import { createMediaControl } from './media-control'
 import { createCaptureController } from './controller'
 import { recordingPath } from '@main/history/audio-files'
 import { registerPillIpc, sendPill } from '@main/ipc/pill-ipc'
-import { shutDown } from '@main/app/shutdown'
 import type { SettingsStore } from '@main/storage/settings'
 import { presentationOf, pillWindowSize, notchContentHeight, notchLayouts } from '@shared/pill'
 import type { PillNotice, Notch, PillPlacement } from '@shared/pill'
@@ -31,59 +23,29 @@ import {
   setPillPlacement,
 } from '@main/windows/pill'
 
-export function connectCapture(
-  pill: BrowserWindow,
-  userData: string,
-  settings: SettingsStore,
-  secrets: SecretStore,
-  openSpeech: () => void,
-  platform: Platform,
-  history: History,
-  usage: Usage,
-  closeDatabase: () => void,
-  finishQuit: () => void = () => app.quit(),
-) {
-  const pipeline = createPipeline({
-    settings,
-    secrets,
-    readFile,
-    providers,
-    recordUsage: usage.record,
-  })
-
-  const deliver = createDeliverer({
-    platform,
-    clipboard: {
-      ...clipboard,
-      async read() {
-        return Promise.all(
-          (await clipboard.read()).map(
-            async (item) =>
-              new ClipboardItem(
-                Object.fromEntries(
-                  await Promise.all(
-                    item.types.map(async (type) => [type, await item.getType(type)]),
-                  ),
-                ),
-              ),
-          ),
-        )
-      },
-    },
-  })
-
-  const dictation = createDictation({ ...pipeline, deliver })
-
-  const offHistory = recordHistory(dictation, history)
-  const recordings = join(userData, 'recordings')
-
-  const actions = createHistoryActions({
-    history,
-    pipeline,
-    settings,
-    recordingPath: (id) => recordingPath(recordings, id),
-  })
-
+/** Joins the pill window, the hotkeys and the recorder to the dictation. */
+export function connectCapture({
+  pill,
+  recordings,
+  settings,
+  platform,
+  history,
+  usage,
+  dictation,
+  deliver,
+  openSpeech,
+}: {
+  pill: BrowserWindow
+  /** The folder that holds the recordings. */
+  recordings: string
+  settings: SettingsStore
+  platform: Platform
+  history: History
+  usage: Usage
+  dictation: Dictation
+  deliver: Deliverer
+  openSpeech(): void
+}) {
   const media = createMediaControl({ dictation, settings, platform })
 
   // The window is sized from what the pill shows and whether the pointer is over it, because a
@@ -294,20 +256,6 @@ export function connectCapture(
     if (recording) controller.captureFailed({ id: recording.id, error: 'Capture process closed' })
   })
 
-  app.once('before-quit', (event) => {
-    event.preventDefault()
-
-    // Electron records the cancelled quit when this event returns. A quit that finishQuit starts
-    // before then is forgotten, and the app stays open without windows. So shut down in a later task.
-    setImmediate(() => {
-      void shutDown({
-        drain: [media.dispose, dictation.close, controller.closePasteLast],
-        steps: [offHistory, closeDatabase, settings.flush, finishQuit],
-        timeout: 3_000,
-      })
-    })
-  })
-
   const offHotkey = platform.onHotkey(controller.hotkey)
 
   pill.once('closed', () => {
@@ -322,8 +270,8 @@ export function connectCapture(
   })
 
   return {
-    dictation,
-    actions,
+    /** What must finish before the app quits. */
+    drain: [media.dispose, controller.closePasteLast],
     toggle() {
       if (!controller.toggle()) openSpeech()
     },

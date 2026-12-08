@@ -1,5 +1,5 @@
 import type { ProviderSource } from '@shared/providers'
-import type { KeyRef } from '@shared/settings'
+import type { KeyRef } from '@shared/secrets/schema'
 import type { SecretStore } from '@main/secrets/store'
 import { redactProviderError } from './errors'
 import type { Providers } from './index'
@@ -32,8 +32,12 @@ export function withKey(
   return {
     listModels: () => redacted(() => client.listModels()),
     checkKey: () => redacted(() => client.checkKey()),
-    transcribe: (model, audio) => redacted(() => client.transcribe(model, audio)),
-    clean: (model, input) => redacted(() => client.clean(model, input)),
+    transcriber: (model) => ({
+      transcribe: (audio) => redacted(() => client.transcriber(model).transcribe(audio)),
+    }),
+    cleaner: (model) => ({
+      clean: (input) => redacted(() => client.cleaner(model).clean(input)),
+    }),
   }
 }
 

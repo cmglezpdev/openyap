@@ -1,6 +1,6 @@
 import { AudioLines, WandSparkles } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
-import type { ModelRole } from '@shared/settings'
+import type { ModelRole } from '@shared/models'
 
 export const roles: Record<
   ModelRole,

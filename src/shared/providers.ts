@@ -2,6 +2,10 @@ import { z } from 'zod'
 
 type ProviderInfo = {
   name: string
+  /** The id of its mark in the logo set. */
+  logo: string
+  /** An example name for a key, which the key form shows in the empty field. */
+  keyName: string
   /** `custom` takes a base URL from the user, and its keys are bound to that origin. */
   url: 'fixed' | 'custom'
   /** The URL a provider uses when the settings hold none. */
@@ -12,17 +16,15 @@ type ProviderInfo = {
   details: boolean
 }
 
-/** Everything OpenYap needs to know about a provider outside its adapter. */
+/**
+ * Everything OpenYap needs to know about a provider outside its adapter.
+ * The key form offers the providers in this order.
+ */
 export const providerInfo = {
-  'openai-compatible': {
-    name: 'OpenAI-compatible',
-    url: 'custom',
-    baseUrl: 'https://api.openai.com/v1',
-    publicCatalog: false,
-    details: false,
-  },
   gateway: {
     name: 'Vercel AI Gateway',
+    logo: 'vercel',
+    keyName: 'Personal gateway',
     url: 'fixed',
     baseUrl: 'https://ai-gateway.vercel.sh/v1',
     publicCatalog: true,
@@ -30,18 +32,57 @@ export const providerInfo = {
   },
   openrouter: {
     name: 'OpenRouter',
+    logo: 'openrouter',
+    keyName: 'Personal OpenRouter',
     url: 'fixed',
     baseUrl: 'https://openrouter.ai/api/v1',
     publicCatalog: true,
     details: true,
   },
+  'openai-compatible': {
+    name: 'OpenAI-compatible',
+    logo: 'generic',
+    keyName: 'Groq',
+    url: 'custom',
+    baseUrl: 'https://api.openai.com/v1',
+    publicCatalog: false,
+    details: false,
+  },
 } as const satisfies Record<string, ProviderInfo>
 
 export type ProviderKind = keyof typeof providerInfo
 
-export const providerKind = z.enum(Object.keys(providerInfo) as [ProviderKind, ...ProviderKind[]])
+export const providerKinds = Object.keys(providerInfo) as [ProviderKind, ...ProviderKind[]]
+
+export const providerKind = z.enum(providerKinds)
 
 export type ProviderSource = { provider: ProviderKind; baseUrl: string | null }
+
+/** How the message of a refused key starts. The key form reads it to tell a refusal from another failure. */
+export const keyRefusedMessage = 'The provider rejected this API key'
+
+export const baseUrlMessage =
+  'Enter a full URL starting with https:// (http:// is allowed for localhost). Do not include credentials, a query string, or a fragment.'
+
+export const baseUrl = z
+  .string()
+  .trim()
+  .transform((value) => value.replace(/\/+$/, ''))
+  .refine((value) => {
+    const url = URL.parse(value)
+
+    return (
+      /^https?:\/\//i.test(value) &&
+      url !== null &&
+      (url.protocol === 'https:' ||
+        (url.protocol === 'http:' && ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname))) &&
+      !url.username &&
+      !url.password &&
+      !value.includes('?') &&
+      !value.includes('#')
+    )
+  }, baseUrlMessage)
+  .nullable()
 
 export const urlMessage = 'This provider does not take a base URL'
 

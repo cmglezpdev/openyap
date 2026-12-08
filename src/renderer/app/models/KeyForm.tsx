@@ -1,8 +1,8 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import type { ReactNode, RefObject } from 'react'
 import { ShieldCheck } from 'lucide-react'
-import { baseUrl, keyName, keySecret } from '@shared/settings'
-import { providerInfo, providerKind } from '@shared/providers'
+import { keyName, keySecret } from '@shared/secrets/schema'
+import { baseUrl, providerInfo, providerKind, providerKinds } from '@shared/providers'
 import type { ProviderKind } from '@shared/providers'
 import { Logo } from '@/components/logo'
 import { Collapse } from '@/components/motion'
@@ -10,8 +10,6 @@ import { Button } from '@/components/ui/button'
 import { Field, FieldError, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
-import { logoId } from '@/lib/logos'
-import { offeredProviders, providerOrder } from '@/lib/providers'
 import { useSettings } from '@/settings/settings-context'
 import { keyProblem, nameTaken, rejected } from './keys'
 import type { Key } from './keys'
@@ -51,7 +49,7 @@ export function KeyForm({
 }) {
   const id = useId()
   const { settings, addKey } = useSettings()
-  const [provider, setProvider] = useState<ProviderKind>(providerOrder[0])
+  const [provider, setProvider] = useState<ProviderKind>(providerKinds[0])
   const [values, setValues] = useState<Values>({ name: '', url: '', secret: '' })
   const [problems, setProblems] = useState<Problems>({})
   const [phase, setPhase] = useState<'idle' | 'checking' | 'unverified' | 'storing'>('idle')
@@ -193,16 +191,16 @@ export function KeyForm({
             setProblems({})
           }}
         >
-          {providerOrder.map((kind) => (
+          {providerKinds.map((kind) => (
             <ToggleGroupItem key={kind} value={kind}>
-              <Logo id={logoId(kind)} className="size-3.5" />
+              <Logo id={providerInfo[kind].logo} className="size-3.5" />
               {providerInfo[kind].name}
             </ToggleGroupItem>
           ))}
         </ToggleGroup>
       </Field>
       <div className={wide ? 'mt-3.5 grid grid-cols-2 gap-2' : 'mt-3.5 grid gap-3.5'}>
-        {field('name', 'Name', offeredProviders[provider].keyName, {
+        {field('name', 'Name', providerInfo[provider].keyName, {
           autoFocus: true,
         })}
         {field('secret', 'API key', 'Paste the key', { type: 'password' })}

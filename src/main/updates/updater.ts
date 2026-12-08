@@ -5,6 +5,7 @@ import { autoUpdater } from 'electron-updater'
 import type { UpdateState } from '@shared/update'
 import type { Dictation } from '@main/dictation/dictation'
 import { env } from '@main/app/env'
+import { updateErrors } from './errors'
 import {
   noPublishedRelease,
   parseReleaseNotes,
@@ -27,7 +28,7 @@ export function updateSupport(): UpdateState {
   const bundle = resolve(app.getPath('exe'), '../../..')
 
   try {
-    if (bundle.includes('/AppTranslocation/')) throw new Error('Translocated bundle')
+    if (bundle.includes('/AppTranslocation/')) throw updateErrors.translocated()
 
     accessSync(bundle, constants.W_OK)
     accessSync(dirname(bundle), constants.W_OK)

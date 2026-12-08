@@ -2,97 +2,13 @@ import { z } from 'zod'
 import { projectRule } from './project-rules'
 import { defaultHotkeys, hotkeysSchema, hotkeyConflict } from './hotkeys'
 import { defaultRecordingSound, recordingSound } from './sounds'
-import { providerKind, urlFits, urlMessage } from './providers'
-
-export type KeyRef = string & { readonly __brand: 'KeyRef' }
-
-export const keyRef = z.custom<KeyRef>(
-  (value): value is KeyRef => typeof value === 'string' && /^[a-f0-9-]{36}$/.test(value),
-)
+import { defaultCleanupPrompt } from './cleanup/prompt'
+import { savedDictionary } from './dictionary/schema'
+import { modelConfig } from './models'
+import { notchLayout, pillDock } from './pill'
 
 export const theme = z.enum(['gradient', 'graphite', 'noise'])
 export type Theme = z.infer<typeof theme>
-
-export const pillDock = z.enum(['left', 'center', 'right', 'notch'])
-export const notchLayout = z.enum(['corner', 'wide'])
-export type NotchLayout = z.infer<typeof notchLayout>
-
-export const modelRole = z.enum(['transcription', 'cleanup'])
-
-export const keyName = z
-  .string()
-  .trim()
-  .min(1, 'Enter a name')
-  .max(60, 'Keep the name to 60 characters or fewer')
-
-export const keySecret = z.string().trim().min(5, 'Enter at least 5 characters').max(8192)
-export const cleanupPrompt = z.string().trim().min(1).max(20000)
-
-export const baseUrlMessage =
-  'Enter a full URL starting with https:// (http:// is allowed for localhost). Do not include credentials, a query string, or a fragment.'
-
-export const baseUrl = z
-  .string()
-  .trim()
-  .transform((value) => value.replace(/\/+$/, ''))
-  .refine((value) => {
-    const url = URL.parse(value)
-
-    return (
-      /^https?:\/\//i.test(value) &&
-      url !== null &&
-      (url.protocol === 'https:' ||
-        (url.protocol === 'http:' && ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname))) &&
-      !url.username &&
-      !url.password &&
-      !value.includes('?') &&
-      !value.includes('#')
-    )
-  }, baseUrlMessage)
-  .nullable()
-
-export const modelConfig = z
-  .object({ provider: providerKind, baseUrl, keyRef, model: z.string().trim().min(1) })
-  .strict()
-  .refine(urlFits, urlMessage)
-
-export const defaultCleanupPrompt =
-  'Clean up this dictated text. Fix punctuation, capitalization, and obvious transcription mistakes. Preserve the meaning and language. Return only the cleaned text.'
-
-export const generalSectionId = 'general'
-
-export const dictionarySection = z
-  .object({
-    id: z.string(),
-    name: z.string(),
-    words: z.array(z.string()),
-  })
-  .strict()
-
-export type DictionarySection = z.infer<typeof dictionarySection>
-
-export function dictionaryWords(sections: readonly DictionarySection[]): string[] {
-  return sections.flatMap((section) => section.words)
-}
-
-const generalSection = () => ({ id: generalSectionId, name: 'General', words: [] })
-
-const dictionary = z.preprocess(
-  (value) => {
-    if (value === undefined) return [generalSection()]
-    if (Array.isArray(value) && value.every((word) => typeof word === 'string'))
-      return [{ ...generalSection(), words: value }]
-
-    return value
-  },
-  z
-    .array(dictionarySection)
-    .transform((sections) =>
-      sections.some((section) => section.id === generalSectionId)
-        ? sections
-        : [generalSection(), ...sections],
-    ),
-)
 
 export const settingsSchema = z
   .object({
@@ -110,7 +26,7 @@ export const settingsSchema = z
       .strict()
       .default({ transcription: null, cleanup: null }),
     cleanupPrompt: z.string().default(defaultCleanupPrompt),
-    dictionary,
+    dictionary: savedDictionary,
     projectRules: z.array(projectRule).default([]),
     hotkeys: hotkeysSchema.default(defaultHotkeys),
     recordingSound: recordingSound.default(defaultRecordingSound),
@@ -129,8 +45,6 @@ export const settingsSchema = z
   })
   .strict()
 
-export type ModelRole = z.infer<typeof modelRole>
-export type ModelConfig = z.infer<typeof modelConfig>
 export type Settings = z.infer<typeof settingsSchema>
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {

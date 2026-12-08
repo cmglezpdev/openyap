@@ -1,4 +1,4 @@
-import { median } from '@shared/median'
+import { median } from '@/lib/median'
 import type { UsageRecord } from '@shared/usage'
 
 /**

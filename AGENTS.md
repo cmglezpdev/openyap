@@ -17,12 +17,42 @@ After you change the app window UI, end your report by reminding the user to run
 `src/main` holds one folder per feature and one folder per adapter. `index.ts` is the only file at its root. It builds every part and passes each part what it needs.
 
 - Features: `capture` (the hotkeys and the pill drive a recording), `dictation` (the session state machine, with no Node or Electron imports), `history`, `hotkeys`, `models` (a recording goes through the saved models), `telemetry` and `updates`.
-- Adapters: `platform` (the macOS helper), `providers` (model APIs), `secrets` (API keys), `storage` (SQLite and the settings file), `windows`, and `ipc` (the channels to both windows).
+- Adapters: `http` (requests with a time limit), `platform` (the macOS helper), `providers` (model APIs), `secrets` (API keys), `storage` (SQLite and the settings file), `windows`, and `ipc` (the channels to both windows).
 - `app` holds what belongs to the process: environment variables, the login item, permission prompts and shutdown.
 
-Put a new file in the folder of its feature. `pnpm lint` fails when another file sits at the root of `src/main`.
+Put a new file in the folder of its feature. `pnpm lint` fails when another file sits at the root of `src/main`, and when a folder there is missing from the list in `scripts/lint-rules.mjs`.
 
-`src/preload` has one entry per window, `app.ts` and `pill.ts`. `src/renderer/app` has one folder per page. `src/shared` holds the types and schemas that cross a process boundary.
+`src/preload` has one entry per window, `app.ts` and `pill.ts`. `src/renderer/app` has one folder per page. `src/shared` holds the types and schemas that cross a process boundary, and the entities that both processes use. An entity has its own folder there, such as `dictionary`, `cleanup` and `secrets`.
+
+## Where a piece of logic goes
+
+- An entity keeps its rules, limits, errors and schema in one folder of `src/shared`, as `dictionary` does. Its page in the app window keeps only what belongs to the screen, such as the sort order.
+- A schema goes in the file or the folder of its domain in `src/shared`, such as `models` or `dictionary/schema`. `settings.ts` only joins them.
+- A limit or a timeout goes in the limits object of its domain, such as `dictionaryLimits` or `providerTimeouts`. Schemas and screens read the number from there.
+- An error message goes in the `errors.ts` of its folder. Every folder of `src/main` that creates an error has one.
+- A helper that belongs to no domain goes in `src/shared/lib`, or in `src/renderer/app/lib` when only the app window uses it.
+- An IPC handler translates a request. The rule it applies lives in the feature.
+
+`pnpm lint` checks part of this with the rules in `scripts/lint-rules.mjs`. A new rule there adds its cases to `scripts/lint-rules.test.ts`.
+
+- A caught value becomes text through `errorMessage`.
+- A folder of `src/main`, and any other folder that has an `errors.ts`, creates every error with a written message there.
+- `src/shared/lib` imports no domain file, and `src/shared` has no `types.ts`, `utils.ts` or similar catch-all file.
+- An adapter other than `ipc` imports only types from a feature.
+- A file that `scripts/dictation-model.mjs` loads imports values only from the files listed above it there.
+- A `maxLength` or `minLength` in the renderer, and a `min`, `max` or `length` of a schema, reads its number from a limits object.
+- The renderer compares nothing against a limit and imports no `errors` file of an entity. It asks the entity.
+- No file named after an entity sits next to its folder in `src/shared`.
+- Only `src/shared/dictionary/schema.ts` casts to `CheckedSections`. The compiler then refuses a `Dictionary` built from sections that no schema accepted.
+
+## Adding a provider
+
+A provider lives in four places. The compiler names the second and the third when the first is missing.
+
+1. Its entry in `providerInfo`, in `src/shared/providers.ts`.
+2. Its adapter in `src/main/providers`, a class that implements `Provider`. It hands out a `Transcriber` and a `Cleaner` for a model, and holds its own catalog parser, key check and cost reader.
+3. Its line in the registry, `src/main/providers/index.ts`.
+4. Its answers in the test server, `src/main/providers/test-server.ts`. A provider with a fixed URL also adds its host to `hostedApi` there, so its tests reach the local server.
 
 ## Pull requests
 

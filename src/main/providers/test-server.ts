@@ -5,6 +5,10 @@ import type { ProviderKind } from '@shared/providers'
 // The verify driver loads this file with plain Node, which cannot resolve @shared at runtime.
 const hosted = (kind: ProviderKind) => kind !== 'openai-compatible'
 
+// A hosted adapter takes no URL, so a test sends the requests for its address to the local server.
+const hostedApi =
+  /^https:\/\/(?:ai-gateway\.vercel\.sh\/(?:v1|v\d+\/ai)|openrouter\.ai\/api\/v1)(?=[/?]|$)/
+
 export type ProviderRequest = {
   path: string
   method: string | undefined
@@ -18,8 +22,11 @@ export async function providerServer(
     models?: unknown[]
     /** OpenRouter lists its speech models apart, at /models?output_modalities=transcription. */
     transcriptionModels?: unknown[]
-    transcriptionCost?: number | string | null
-    cleanupCost?: number | string | null
+    /** The cost each provider reports where it reports one. A test may send a value that is not a cost. */
+    transcriptionCost?: unknown
+    cleanupCost?: unknown
+    /** The provider metadata of a gateway response, in place of the one that holds the cost. */
+    gatewayMetadata?: unknown
     audioSeconds?: number | null
     error?: string
     transcriptionError?: string
@@ -168,9 +175,11 @@ export async function providerServer(
               options.transcriptionCost != null && { cost: options.transcriptionCost }),
           },
           ...(kind === 'gateway' &&
-            options.transcriptionCost != null && {
-              providerMetadata: { gateway: { cost: options.transcriptionCost } },
-            }),
+            (options.gatewayMetadata !== undefined
+              ? { providerMetadata: options.gatewayMetadata }
+              : options.transcriptionCost != null && {
+                  providerMetadata: { gateway: { cost: options.transcriptionCost } },
+                })),
           segments: [],
         }),
       )
@@ -203,9 +212,11 @@ export async function providerServer(
           finishReason: { unified: 'stop', raw: 'stop' },
           usage: { inputTokens: { total: 10 }, outputTokens: { total: 3 } },
           warnings: [],
-          ...(options.cleanupCost == null
-            ? {}
-            : { providerMetadata: { gateway: { cost: options.cleanupCost } } }),
+          ...(options.gatewayMetadata !== undefined
+            ? { providerMetadata: options.gatewayMetadata }
+            : options.cleanupCost == null
+              ? {}
+              : { providerMetadata: { gateway: { cost: options.cleanupCost } } }),
         }),
       )
     } else {
@@ -222,9 +233,14 @@ export async function providerServer(
 
   if (!address || typeof address === 'string') throw new Error('Missing test server address')
 
+  const url = `http://127.0.0.1:${address.port}`
+
   return {
     completedTranscriptions,
-    url: `http://127.0.0.1:${address.port}`,
+    url,
+    /** Sends a request for the address of a hosted provider to this server. */
+    fetch: ((input, init) =>
+      fetch(String(input).replace(hostedApi, url), init)) satisfies typeof fetch,
     requests,
     close: () =>
       new Promise<void>((resolve, reject) => {

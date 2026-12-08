@@ -1,6 +1,6 @@
 import { z } from 'zod'
-import { providerInfo, providerKind } from './providers'
-import type { ProviderSource } from './providers'
+import { providerInfo, providerKind } from '@shared/providers'
+import type { ProviderSource } from '@shared/providers'
 
 /** A key for a provider with a custom URL works only at the origin it was added for. */
 export const keyBinding = z

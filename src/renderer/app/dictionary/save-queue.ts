@@ -1,17 +1,17 @@
-import type { DictionarySection } from '@shared/settings'
+import type { Dictionary } from '@shared/dictionary/dictionary'
 
-type Result = { ok: true; words: DictionarySection[] } | { ok: false; error: string }
+type Result = { ok: true; dictionary: Dictionary } | { ok: false; error: string }
 
-export type Change = (words: readonly DictionarySection[]) => DictionarySection[]
+export type Change = (dictionary: Dictionary) => Dictionary
 
-// Each failed edit is removed, then later edits are replayed on the last saved list.
+// Each failed edit is removed, then later edits are replayed on the last saved dictionary.
 export function dictionaryQueue({
   initial,
   save,
   onError,
 }: {
-  initial: DictionarySection[]
-  save: (words: DictionarySection[]) => Promise<Result>
+  initial: Dictionary
+  save: (dictionary: Dictionary) => Promise<Result>
   onError: (error: string) => void
 }) {
   let committed = initial
@@ -21,7 +21,7 @@ export function dictionaryQueue({
   let saving = false
 
   const publish = () => {
-    current = pending.reduce((words, change) => change(words), committed)
+    current = pending.reduce((dictionary, change) => change(dictionary), committed)
     for (const listener of listeners) listener()
   }
 
@@ -43,7 +43,7 @@ export function dictionaryQueue({
         result = { ok: false, error: 'Could not save dictionary' }
       }
 
-      if (result.ok) committed = result.words
+      if (result.ok) committed = result.dictionary
       else onError(result.error)
 
       pending.shift()

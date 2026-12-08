@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest'
-import { baseUrl, parseSettings, salvageSettings, settingsSchema } from './settings'
+import { baseUrl } from './providers'
+import { parseSettings, salvageSettings, settingsSchema } from './settings'
 import { requests } from './app-ipc'
 
 test('salvage reports unknown nested keys and resets only invalid leaves', () => {
