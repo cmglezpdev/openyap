@@ -29,16 +29,19 @@ if (gone.length > 0)
     `Remove these folders from scripts/lint-rules.mjs and from AGENTS.md. They no longer exist.\n${gone.map((folder) => `src/main/${folder}`).join('\n')}`,
   )
 
-// A file in src/shared is named after its domain, or after what it does when it sits in lib.
+// A file at the root of src/shared is named after its domain, and one in lib after what it does.
+// Inside the folder of a domain, the folder gives schema.ts or limits.ts its meaning.
 const catchAll = /^(types?|schemas?|constants?|utils?|helpers?|common|misc)\.ts$/
 
-const vague = readdirSync('src/shared', { withFileTypes: true, recursive: true })
-  .filter((entry) => entry.isFile() && catchAll.test(entry.name))
-  .map((entry) => `${entry.parentPath}/${entry.name}`)
+const vague = ['src/shared', 'src/shared/lib'].flatMap((folder) =>
+  readdirSync(folder, { withFileTypes: true })
+    .filter((entry) => entry.isFile() && catchAll.test(entry.name))
+    .map((entry) => `${folder}/${entry.name}`),
+)
 
 if (vague.length > 0)
   problems.push(
-    `Name these files after their domain. A helper with no domain goes in src/shared/lib, named after what it does.\n${vague.join('\n')}`,
+    `Name these files after their domain, or move them into the folder of their domain. A helper with no domain goes in src/shared/lib, named after what it does.\n${vague.join('\n')}`,
   )
 
 if (problems.length > 0) {

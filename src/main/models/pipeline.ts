@@ -1,4 +1,4 @@
-import { dictionaryWords } from '@shared/dictionary'
+import { Dictionary } from '@shared/dictionary/dictionary'
 import { countWords } from '@shared/lib/words'
 import type { NewUsageRecord } from '@shared/usage'
 import type { SessionId } from '@shared/session'
@@ -104,7 +104,7 @@ export function createPipeline({
       return run('cleanup', sessionId, async (provider, model) => ({
         ...(await provider
           .cleaner(model)
-          .clean({ rawText, prompt, dictionary: dictionaryWords(dictionary) })),
+          .clean({ rawText, prompt, dictionary: Dictionary.of(dictionary).words })),
         audioSeconds: null,
       }))
     },
@@ -115,7 +115,7 @@ export function createPipeline({
 
       const result = await provider
         .cleaner(config.model)
-        .clean({ rawText: text, prompt, dictionary: dictionaryWords(dictionary) })
+        .clean({ rawText: text, prompt, dictionary: Dictionary.of(dictionary).words })
 
       return { ...result, elapsedMs: performance.now() - started }
     },

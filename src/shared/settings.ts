@@ -3,7 +3,7 @@ import { projectRule } from './project-rules'
 import { defaultHotkeys, hotkeysSchema, hotkeyConflict } from './hotkeys'
 import { defaultRecordingSound, recordingSound } from './sounds'
 import { defaultCleanupPrompt } from './cleanup'
-import { savedDictionary } from './dictionary'
+import { savedDictionary } from './dictionary/schema'
 import { modelConfig } from './models'
 import { notchLayout, pillDock } from './pill'
 

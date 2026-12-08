@@ -9,8 +9,9 @@ import {
 } from '@dnd-kit/core'
 import type { CollisionDetection, Modifier } from '@dnd-kit/core'
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable'
-import { dictionaryWords, generalSectionId } from '@shared/dictionary'
-import type { DictionarySection } from '@shared/dictionary'
+import { Dictionary, generalSectionId } from '@shared/dictionary/dictionary'
+import type { DictionarySection } from '@shared/dictionary/dictionary'
+import { wordProblem } from '@shared/dictionary/words'
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
 import type { KeyboardEvent, PointerEvent } from 'react'
 import { SearchIcon, InfoIcon, PlusIcon, FolderInputIcon, Trash2Icon, XIcon } from 'lucide-react'
@@ -49,21 +50,8 @@ import {
 } from '@/components/ui/alert-dialog'
 import { BoardChip } from './BoardChip'
 import { dictionaryQueue } from './save-queue'
-import {
-  addWords,
-  moveSection,
-  moveSectionToGeneral,
-  moveWords,
-  renameWord,
-  sortSections,
-  wordProblem,
-  removeWords,
-  restoreSection,
-  restoreWords,
-  undoMove,
-  undoSectionMove,
-} from './words'
-import type { Order } from './words'
+import { sortSections } from './sort'
+import type { Order } from './sort'
 import { boxSelection, intersects, rectangle } from './box-select'
 import type { BoxMode, Rectangle } from './box-select'
 
@@ -116,9 +104,11 @@ function DictionaryBoard({ initial }: { initial: DictionarySection[] }) {
 
   const [queue] = useState(() =>
     dictionaryQueue({
-      initial,
+      initial: Dictionary.of(initial),
       save: async (dictionary) => {
-        const parsed = requests.saveDictionary.input.safeParse({ dictionary })
+        const parsed = requests.saveDictionary.input.safeParse({
+          dictionary: dictionary.sections,
+        })
 
         if (!parsed.success)
           return { ok: false, error: parsed.error.issues[0]?.message ?? 'Invalid word' }
@@ -128,14 +118,14 @@ function DictionaryBoard({ initial }: { initial: DictionarySection[] }) {
           'Could not save dictionary',
         )
 
-        return reply.ok ? { ok: true, words: reply.value.dictionary } : reply
+        return reply.ok ? { ok: true, dictionary: Dictionary.of(reply.value.dictionary) } : reply
       },
       onError: (error) => toast.error(error),
     }),
   )
 
-  const sections = useSyncExternalStore(queue.subscribe, queue.getSnapshot)
-  const words = dictionaryWords(sections)
+  const dictionary = useSyncExternalStore(queue.subscribe, queue.getSnapshot)
+  const { sections, words } = dictionary
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }))
   const [dragging, setDragging] = useState<Dragging | null>(null)
   const [creating, setCreating] = useState(false)
@@ -174,7 +164,7 @@ function DictionaryBoard({ initial }: { initial: DictionarySection[] }) {
   const needle = query.trim()
   const shownSections = sortSections(sections, order, needle)
   const isFolded = (id: string) => !needle && folded.includes(id)
-  const shown = dictionaryWords(shownSections.filter((section) => !isFolded(section.id)))
+  const shown = shownSections.flatMap((section) => (isFolded(section.id) ? [] : section.words))
   const noMatch = !!needle && !shownSections.length
   const selection = selected.filter((word) => shown.includes(word))
   const selectable = useRef(shown)
@@ -418,28 +408,22 @@ function DictionaryBoard({ initial }: { initial: DictionarySection[] }) {
   }
 
   function add(text: string, sectionId: string) {
-    const result = addWords(queue.getSnapshot(), text, sectionId)
+    const result = queue.getSnapshot().add(text, sectionId)
 
     if (!result.added.length) return result.message
 
-    queue.change((latest) => addWords(latest, text, sectionId).words)
+    queue.change((latest) => latest.add(text, sectionId).dictionary)
     toast.success(result.message)
 
     return ''
   }
 
   function remove(gone: string[]) {
-    const previous = queue.getSnapshot()
-
-    const positions = previous.flatMap((section) =>
-      section.words.flatMap((word, index) =>
-        gone.includes(word) ? [{ sectionId: section.id, word, index }] : [],
-      ),
-    )
+    const positions = queue.getSnapshot().positions(gone)
 
     if (!positions.length) return
 
-    queue.change((latest) => removeWords(latest, gone))
+    queue.change((latest) => latest.remove(gone))
     setSelected([])
 
     toast(
@@ -450,7 +434,7 @@ function DictionaryBoard({ initial }: { initial: DictionarySection[] }) {
         icon: <Trash2Icon className="size-4" />,
         action: {
           label: 'Undo',
-          onClick: () => queue.change((latest) => restoreWords(latest, positions)),
+          onClick: () => queue.change((latest) => latest.restore(positions)),
         },
       },
     )
@@ -458,21 +442,17 @@ function DictionaryBoard({ initial }: { initial: DictionarySection[] }) {
 
   function move(targets: string[], toSectionId: string) {
     const previous = queue.getSnapshot()
-    const destination = previous.find((section) => section.id === toSectionId)
+    const destination = previous.sections.find((section) => section.id === toSectionId)
 
-    const positions = previous.flatMap((section) =>
-      section.id === toSectionId
-        ? []
-        : section.words.flatMap((word, index) =>
-            targets.includes(word) ? [{ sectionId: section.id, word, index }] : [],
-          ),
-    )
+    const positions = previous
+      .positions(targets)
+      .filter(({ sectionId }) => sectionId !== toSectionId)
 
     if (!destination || !positions.length) return
 
     const moved = positions.map(({ word }) => word)
 
-    queue.change((latest) => moveWords(latest, moved, toSectionId))
+    queue.change((latest) => latest.move(moved, toSectionId))
     setSelected([])
 
     toast(
@@ -483,14 +463,15 @@ function DictionaryBoard({ initial }: { initial: DictionarySection[] }) {
         icon: <FolderInputIcon className="size-4" />,
         action: {
           label: 'Undo',
-          onClick: () => queue.change((latest) => undoMove(latest, positions, toSectionId)),
+          onClick: () => queue.change((latest) => latest.undoMove(positions, toSectionId)),
         },
       },
     )
   }
 
   function moveFromMenu(targets: string[], toSectionId: string) {
-    const staying = queue.getSnapshot().find((section) => section.id === toSectionId)?.words ?? []
+    const staying =
+      queue.getSnapshot().sections.find((section) => section.id === toSectionId)?.words ?? []
 
     const moved = targets.filter((word) => !staying.includes(word))
 
@@ -514,14 +495,14 @@ function DictionaryBoard({ initial }: { initial: DictionarySection[] }) {
   }
 
   function rename(from: string, to: string, refocus: boolean) {
-    const result = renameWord(queue.getSnapshot(), from, to)
+    const result = queue.getSnapshot().rename(from, to)
 
     if (!result.ok) return result.error
     if (from !== result.word) {
       queue.change((latest) => {
-        const renamed = renameWord(latest, from, to)
+        const renamed = latest.rename(from, to)
 
-        return renamed.ok ? renamed.words : [...latest]
+        return renamed.ok ? renamed.dictionary : latest
       })
 
       if (refocus) focusWord(result.word)
@@ -531,16 +512,12 @@ function DictionaryBoard({ initial }: { initial: DictionarySection[] }) {
   }
 
   function saveSection(id: string, name: string, create = false) {
-    const change = (latest: readonly DictionarySection[]) =>
-      create
-        ? [...latest, { id, name, words: [] }]
-        : latest.map((section) => (section.id === id ? { ...section, name } : section))
+    const change = (latest: Dictionary) =>
+      create ? latest.addSection(id, name) : latest.renameSection(id, name)
 
-    const result = requests.saveDictionary.input.safeParse({
-      dictionary: change(queue.getSnapshot()),
-    })
+    const problem = change(queue.getSnapshot()).problem()
 
-    if (!result.success) return result.error.issues[0]?.message ?? 'Invalid section'
+    if (problem) return problem
 
     queue.change(change)
     setCreating(false)
@@ -549,12 +526,12 @@ function DictionaryBoard({ initial }: { initial: DictionarySection[] }) {
   }
 
   function deleteSection(section: DictionarySection, deletion: SectionDeletion) {
-    const index = queue.getSnapshot().findIndex((item) => item.id === section.id)
+    const index = queue.getSnapshot().sections.findIndex((item) => item.id === section.id)
 
     queue.change((latest) =>
       deletion === 'move-to-general'
-        ? moveSectionToGeneral(latest, section.id)
-        : latest.filter((item) => item.id !== section.id),
+        ? latest.moveSectionToGeneral(section.id)
+        : latest.removeSection(section.id),
     )
 
     setDeleting(null)
@@ -569,8 +546,8 @@ function DictionaryBoard({ initial }: { initial: DictionarySection[] }) {
           onClick: () =>
             queue.change((latest) =>
               deletion === 'move-to-general'
-                ? undoSectionMove(latest, section, index)
-                : restoreSection(latest, section, index),
+                ? latest.undoSectionMove(section, index)
+                : latest.restoreSection(section, index),
             ),
         },
       },
@@ -852,10 +829,9 @@ function DictionaryBoard({ initial }: { initial: DictionarySection[] }) {
 
                     if (!needle && destinationId !== dragging.sectionId)
                       queue.change((latest) =>
-                        moveSection(
-                          latest,
+                        latest.moveSection(
                           dragging.sectionId,
-                          latest.findIndex((section) => section.id === destinationId),
+                          latest.sections.findIndex((section) => section.id === destinationId),
                         ),
                       )
                   } else if (
@@ -890,19 +866,17 @@ function DictionaryBoard({ initial }: { initial: DictionarySection[] }) {
                         last={sections.at(-1)?.id === section.id}
                         onMoveUp={() =>
                           queue.change((latest) =>
-                            moveSection(
-                              latest,
+                            latest.moveSection(
                               section.id,
-                              latest.findIndex((item) => item.id === section.id) - 1,
+                              latest.sections.findIndex((item) => item.id === section.id) - 1,
                             ),
                           )
                         }
                         onMoveDown={() =>
                           queue.change((latest) =>
-                            moveSection(
-                              latest,
+                            latest.moveSection(
                               section.id,
-                              latest.findIndex((item) => item.id === section.id) + 1,
+                              latest.sections.findIndex((item) => item.id === section.id) + 1,
                             ),
                           )
                         }
@@ -910,7 +884,7 @@ function DictionaryBoard({ initial }: { initial: DictionarySection[] }) {
                         onDelete={() => {
                           const original = queue
                             .getSnapshot()
-                            .find((item) => item.id === section.id)
+                            .sections.find((item) => item.id === section.id)
 
                           if (original) {
                             if (original.words.length) setDeleting(original)

@@ -2,7 +2,7 @@ import { mkdtemp, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promis
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { expect, test } from 'vitest'
-import { dictionaryWords } from '@shared/dictionary'
+import { Dictionary } from '@shared/dictionary/dictionary'
 import { parseSettings, settingsSchema } from '@shared/settings'
 import { keyRef } from '@shared/keys'
 import { createSettingsStore } from './settings'
@@ -164,7 +164,7 @@ test('serialized position and model updates preserve every settings field and su
     })
 
     store.get().dictionary[0]?.words.push('mutation')
-    expect(dictionaryWords(store.get().dictionary)).toEqual(['OpenYap'])
+    expect(Dictionary.of(store.get().dictionary).words).toEqual(['OpenYap'])
   } finally {
     await rm(directory, { recursive: true, force: true })
   }
@@ -209,7 +209,7 @@ test('a failed settings write leaves memory and subscribers unchanged and later 
     const seen: string[][] = []
 
     store.subscribe((value) => {
-      seen.push(dictionaryWords(value.dictionary))
+      seen.push(Dictionary.of(value.dictionary).words)
     })
 
     await rm(join(directory, 'settings.json'))
@@ -219,7 +219,7 @@ test('a failed settings write leaves memory and subscribers unchanged and later 
       store.update({ dictionary: [{ id: 'general', name: 'General', words: ['lost'] }] }),
     ).rejects.toThrow()
 
-    expect(dictionaryWords(store.get().dictionary)).toEqual(['saved'])
+    expect(Dictionary.of(store.get().dictionary).words).toEqual(['saved'])
     expect(seen).toEqual([])
     await rm(join(directory, 'settings.json'), { recursive: true })
 
@@ -238,7 +238,7 @@ test('a failed settings write leaves memory and subscribers unchanged and later 
       })),
     ])
 
-    expect(dictionaryWords((await createSettingsStore(directory)).get().dictionary)).toEqual([
+    expect(Dictionary.of((await createSettingsStore(directory)).get().dictionary).words).toEqual([
       'saved',
       'first',
       'second',
