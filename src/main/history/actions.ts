@@ -1,6 +1,9 @@
 import type { HistoryAction } from '@shared/history'
 import type { SessionId } from '@shared/session'
-import type { createPipeline } from '@main/models/pipeline'
+import { cleaned, transcript } from '@main/dictation/dictation'
+import type { Cleaner } from '@main/dictation/dictation'
+import type { Pipeline } from '@main/models/pipeline'
+import { modelErrors } from '@main/models/errors'
 import type { History, HistoryRow } from '@main/storage/history'
 import type { SettingsStore } from '@main/storage/settings'
 import { errorMessage } from '@shared/lib/error-message'
@@ -25,7 +28,7 @@ export function availableActions(row: HistoryRow): HistoryAction[] {
 // Every action makes text for its history row. None of them pastes.
 export function createHistoryActions(deps: {
   history: History
-  pipeline: ReturnType<typeof createPipeline>
+  pipeline: Pick<Pipeline, 'transcribe' | 'clean'>
   settings: SettingsStore
   recordingPath(id: SessionId): string
 }) {
@@ -42,16 +45,11 @@ export function createHistoryActions(deps: {
     }
   }
 
-  async function transcribe(id: SessionId): Promise<string> {
-    const rawText = await deps.pipeline.transcribe({
-      sessionId: id,
-      audioPath: deps.recordingPath(id),
-    })
+  const transcribe = (id: SessionId): Promise<string> =>
+    transcript(deps.pipeline.transcribe, { sessionId: id, audioPath: deps.recordingPath(id) })
 
-    if (!rawText.trim()) throw new Error('No speech detected')
-
-    return rawText
-  }
+  const clean: Cleaner = async (input) =>
+    deps.settings.get().models.cleanup ? deps.pipeline.clean(input) : input.rawText
 
   // A retry keeps the transcript it already paid for, so a failure or a quit during cleanup does not buy it twice.
   async function retryTranscript(row: HistoryRow): Promise<string> {
@@ -85,7 +83,7 @@ export function createHistoryActions(deps: {
         throw new Error('This action is not available for this dictation')
       if (busy.has(id)) throw new Error('This dictation is already being processed')
       if (action === 'clean' && !deps.settings.get().models.cleanup)
-        throw new Error('Cleanup model is not configured')
+        throw modelErrors.notConfigured('cleanup')
 
       busy.add(id)
       changed()
@@ -101,13 +99,7 @@ export function createHistoryActions(deps: {
         let cleanupError: string | null = null
 
         try {
-          const cleaned = deps.settings.get().models.cleanup
-            ? await deps.pipeline.clean({ sessionId: id, rawText })
-            : rawText
-
-          if (!cleaned.trim()) throw new Error('Cleanup returned no text')
-
-          finalText = cleaned
+          finalText = await cleaned(clean, { sessionId: id, rawText })
         } catch (error) {
           if (action === 'transcribe') throw error
 

@@ -29,6 +29,27 @@ function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error)
 }
 
+/** The transcript of a recording. One with no words means nobody spoke. */
+export async function transcript(
+  transcribe: Transcriber,
+  input: Parameters<Transcriber>[0],
+): Promise<string> {
+  const rawText = await transcribe(input)
+
+  if (!rawText.trim()) throw new Error('No speech detected')
+
+  return rawText
+}
+
+/** The cleaned text. A cleanup that returns no words counts as a failed cleanup. */
+export async function cleaned(clean: Cleaner, input: Parameters<Cleaner>[0]): Promise<string> {
+  const finalText = await clean(input)
+
+  if (!finalText.trim()) throw new Error('Cleanup returned no text')
+
+  return finalText
+}
+
 export function createDictation(deps: {
   transcribe: Transcriber
   clean: Cleaner
@@ -79,8 +100,7 @@ export function createDictation(deps: {
     let rawText: string
 
     try {
-      rawText = await deps.transcribe({ sessionId: id, audioPath })
-      if (!rawText.trim()) throw new Error('No speech detected')
+      rawText = await transcript(deps.transcribe, { sessionId: id, audioPath })
     } catch (error) {
       dispatch({ type: 'failed', id, error: errorMessage(error) })
 
@@ -92,8 +112,7 @@ export function createDictation(deps: {
     let finalText: string
 
     try {
-      finalText = await deps.clean({ sessionId: id, rawText })
-      if (!finalText.trim()) throw new Error('Cleanup returned no text')
+      finalText = await cleaned(deps.clean, { sessionId: id, rawText })
     } catch (error) {
       dispatch({ type: 'cleaned', id, finalText: rawText, cleanupError: errorMessage(error) })
 

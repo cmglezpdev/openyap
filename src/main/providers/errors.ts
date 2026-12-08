@@ -1,4 +1,5 @@
-import { keyRefusedMessage } from '@shared/providers'
+import { keyRefusedMessage, providerInfo } from '@shared/providers'
+import type { ProviderKind } from '@shared/providers'
 import { HttpStatusError, HttpTimeoutError } from '@main/http/http'
 import { errorMessage } from '@shared/lib/error-message'
 
@@ -50,3 +51,7 @@ export function redactProviderError(error: unknown, apiKey: string): string {
 
   return message.replace(/\s+/g, ' ').trim().slice(0, 200)
 }
+
+/** A provider with a fixed URL was given one. */
+export const urlRefused = (provider: ProviderKind) =>
+  new Error(`${providerInfo[provider].name} does not accept a base URL`)

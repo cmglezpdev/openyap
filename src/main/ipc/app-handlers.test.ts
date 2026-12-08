@@ -17,6 +17,7 @@ import { createAppHandlers as buildAppHandlers, handleAppRequest } from './app-h
 import { createCaptureController } from '@main/capture/controller'
 import { createDictation } from '@main/dictation/dictation'
 import { createPipeline } from '@main/models/pipeline'
+import { createSavedModels } from '@main/models/saved-models'
 import { providers } from '@main/providers'
 import { providerServer } from '@main/providers/test-server'
 import { createSecretStore } from '@main/secrets/store'
@@ -39,6 +40,8 @@ function createAppHandlers(
   deps: Omit<
     Parameters<typeof buildAppHandlers>[0],
     | 'history'
+    | 'pipeline'
+    | 'savedModels'
     | 'historyWarning'
     | 'actions'
     | 'copyText'
@@ -101,6 +104,8 @@ function createAppHandlers(
     microphone: { get: () => 'granted', request: async () => true },
     toggleDictation() {},
     ...deps,
+    pipeline,
+    savedModels: createSavedModels(deps),
     history,
     historyWarning,
     usage,

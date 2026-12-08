@@ -6,6 +6,8 @@ import type { Platform } from '@main/platform/platform'
 import { aboutLinks, requests } from '@shared/app-ipc'
 import type { Reply, Request, RequestInput, RequestOutput } from '@shared/app-ipc'
 import type { Providers } from '@main/providers'
+import type { Pipeline } from '@main/models/pipeline'
+import type { SavedModels } from '@main/models/saved-models'
 import type { SecretStore } from '@main/secrets/store'
 import type { SettingsStore } from '@main/storage/settings'
 import type { Updater } from '@main/updates/updater'
@@ -24,6 +26,8 @@ export function createAppHandlers({
   telemetry,
   secrets,
   providers,
+  pipeline,
+  savedModels,
   platform,
   microphone,
   toggleDictation,
@@ -47,6 +51,8 @@ export function createAppHandlers({
   telemetry: Pick<Telemetry, 'setEnabled' | 'preview'>
   secrets: SecretStore
   providers: Providers
+  pipeline: Pick<Pipeline, 'cleanSample' | 'transcribeSample'>
+  savedModels: SavedModels
   usage: Usage
   history: History
   historyManagement: HistoryManagement
@@ -61,7 +67,7 @@ export function createAppHandlers({
 
   return {
     ...createSettingsHandlers({ settings, loginItem, telemetry, settingsView }),
-    ...createModelsHandlers({ settings, secrets, providers, settingsView }),
+    ...createModelsHandlers({ secrets, providers, pipeline, savedModels, settingsView }),
     ...createHistoryHandlers({
       history,
       historyWarning,

@@ -482,8 +482,8 @@ const mutants = [
     property: 'NothingStuck',
     file: 'dictation',
     what: 'a failed transcription is not recorded',
-    from: "      if (!rawText.trim()) throw new Error('No speech detected')\n    } catch (error) {\n      dispatch({ type: 'failed', id, error: errorMessage(error) })\n\n      return",
-    to: "      if (!rawText.trim()) throw new Error('No speech detected')\n    } catch (error) {\n      return",
+    from: "      rawText = await transcript(deps.transcribe, { sessionId: id, audioPath })\n    } catch (error) {\n      dispatch({ type: 'failed', id, error: errorMessage(error) })\n\n      return",
+    to: '      rawText = await transcript(deps.transcribe, { sessionId: id, audioPath })\n    } catch (error) {\n      return',
   },
   {
     property: 'PillStaysUsable',
