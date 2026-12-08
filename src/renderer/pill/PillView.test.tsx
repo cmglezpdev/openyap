@@ -307,8 +307,8 @@ test.each([
 
 test.each([
   [{ left: 110, width: 220, height: 38 }, '220px'],
-  [null, '0'],
-] as const)('a hidden notch island folds into the camera %j', (camera, width) => {
+  [null, '24px'],
+] as const)('a hidden notch island folds into the camera %j and has no height', (camera, width) => {
   const html = renderToStaticMarkup(
     <PillView
       sessions={[]}
@@ -320,6 +320,7 @@ test.each([
 
   expect(html).toContain('class="notch-surface" data-hidden="true"')
   expect(html).toContain(`class="notch-shape" style="width:${width}"`)
+  expect(html).toContain('style="height:0;--camera:')
 })
 
 const summary: DoneSummary = { words: 12345, costUsd: 0.034 }

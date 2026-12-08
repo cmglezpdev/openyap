@@ -454,8 +454,9 @@ body,
   padding: 0;
   justify-content: flex-start;
 }
-/* Shown, the island grows out of the camera sideways, then opens a notice below. Hidden, it folds the
-   notice, then shrinks back into the camera, where the screen has no pixels. */
+/* Shown, the island drops out of the top edge, grows sideways out of the camera, then opens a notice
+   below. Hidden, it folds the notice, shrinks back into the camera, then rises off the screen, so an
+   idle island draws nothing. */
 .notch-surface {
   --ease: cubic-bezier(0.32, 0.72, 0, 1);
 
@@ -498,7 +499,8 @@ body,
 .notch-surface[data-hidden='true'] .notch-shape::before,
 .notch-surface[data-hidden='true'] .notch-shape::after {
   opacity: 0;
-  transition-delay: 380ms;
+  transition-duration: 90ms;
+  transition-delay: 540ms;
 }
 .notch-island {
   display: flex;
@@ -517,6 +519,12 @@ body,
   position: relative;
   flex-shrink: 0;
   width: 100%;
+  /* The duration must equal notchDropMs in PillView.tsx. */
+  transition: height 90ms ease-out;
+}
+/* It rises after the wings fold. */
+.notch-surface[data-hidden='true'] .notch-row {
+  transition-delay: 540ms;
 }
 .notch-row > * {
   transition: opacity 180ms ease 140ms;
