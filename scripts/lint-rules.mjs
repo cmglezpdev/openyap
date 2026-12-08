@@ -153,6 +153,33 @@ const limitFromLimitsObject = rule((context, file) => {
   }
 })
 
+const isLimit = (node) =>
+  node?.type === 'MemberExpression' && /Limits$/.test(node.object.name ?? '')
+
+// A screen shows a limit and hands it to a field. Whether a value breaks it is for the entity to say.
+const screenAppliesNoRule = rule((context, file) => {
+  if (!file.startsWith('src/renderer/') || isTest(file)) return {}
+
+  return {
+    ImportDeclaration(node) {
+      if (/^@shared\/[^/]+\/errors$/.test(node.source.value))
+        context.report({
+          node,
+          message:
+            'A screen shows the message that the entity returns. Ask the entity whether the value is valid, and keep its errors in its folder.',
+        })
+    },
+    BinaryExpression(node) {
+      if (isLimit(node.left) || isLimit(node.right))
+        context.report({
+          node,
+          message:
+            'A screen applies no rule. Move this check into the folder of its entity in src/shared and call it from here.',
+        })
+    },
+  }
+})
+
 export default {
   meta: { name: 'openyap' },
   rules: {
@@ -162,5 +189,6 @@ export default {
     'adapter-knows-no-feature': adapterKnowsNoFeature,
     'dictation-loads-alone': dictationLoadsAlone,
     'limit-from-limits-object': limitFromLimitsObject,
+    'screen-applies-no-rule': screenAppliesNoRule,
   },
 }

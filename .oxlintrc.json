@@ -23,6 +23,7 @@
     "openyap/adapter-knows-no-feature": "error",
     "openyap/dictation-loads-alone": "error",
     "openyap/limit-from-limits-object": "error",
+    "openyap/screen-applies-no-rule": "error",
     "@stylistic/padding-line-between-statements": [
       "error",
       {

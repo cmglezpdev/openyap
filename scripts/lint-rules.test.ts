@@ -94,6 +94,42 @@ const cases = [
     'export const Form = ({ max }: { max: number }) => <input maxLength={max} />\n',
     0,
   ],
+  [
+    'screen-applies-no-rule',
+    'src/renderer/app/dictionary/rules.ts',
+    "import { dictionaryLimits } from '@shared/dictionary/limits'\nexport const long = (word: string) => word.length > dictionaryLimits.wordLength\n",
+    1,
+  ],
+  [
+    'screen-applies-no-rule',
+    'src/renderer/app/dictionary/copy.ts',
+    "import { dictionaryLimits } from '@shared/dictionary/limits'\nexport const room = (name: string) => dictionaryLimits.sectionNameLength - name.length\n",
+    1,
+  ],
+  [
+    'screen-applies-no-rule',
+    'src/renderer/app/dictionary/messages.ts',
+    "import { dictionaryErrors } from '@shared/dictionary/errors'\nexport const full = dictionaryErrors.full\n",
+    1,
+  ],
+  [
+    'screen-applies-no-rule',
+    'src/renderer/app/models/PromptEditor.tsx',
+    "import { cleanupLimits } from '@shared/cleanup/limits'\nexport const Editor = ({ text }: { text: string }) => (\n  <label>\n    {text.length} / {cleanupLimits.promptLength}\n    <textarea maxLength={cleanupLimits.promptLength} />\n  </label>\n)\n",
+    0,
+  ],
+  [
+    'screen-applies-no-rule',
+    'src/renderer/app/dictionary/rules.test.ts',
+    "import { dictionaryLimits } from '@shared/dictionary/limits'\nexport const long = 'a'.repeat(dictionaryLimits.wordLength + 1)\n",
+    0,
+  ],
+  [
+    'screen-applies-no-rule',
+    'src/shared/dictionary/words.ts',
+    "import { dictionaryLimits } from './limits'\nexport const long = (word: string) => word.length > dictionaryLimits.wordLength\n",
+    0,
+  ],
 ] as const
 
 let root = ''

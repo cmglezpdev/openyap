@@ -44,6 +44,28 @@ if (vague.length > 0)
     `Name these files after their domain, or move them into the folder of their domain. A helper with no domain goes in src/shared/lib, named after what it does.\n${vague.join('\n')}`,
   )
 
+// An entity keeps every file in its folder, so no file with its name sits next to that folder.
+const shared = readdirSync('src/shared', { withFileTypes: true })
+
+const entities = shared
+  .filter((entry) => entry.isDirectory() && entry.name !== 'lib')
+  .map((entry) => entry.name)
+
+const beside = shared
+  .filter(
+    (entry) =>
+      entry.isFile() &&
+      entities.some(
+        (entity) => entry.name.startsWith(`${entity}.`) || entry.name.startsWith(`${entity}-`),
+      ),
+  )
+  .map((entry) => `src/shared/${entry.name}`)
+
+if (beside.length > 0)
+  problems.push(
+    `Move these files into the folder of their entity in src/shared.\n${beside.join('\n')}`,
+  )
+
 if (problems.length > 0) {
   console.error(problems.join('\n\n'))
 

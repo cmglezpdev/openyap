@@ -41,6 +41,8 @@ Put a new file in the folder of its feature. `pnpm lint` fails when another file
 - An adapter other than `ipc` imports only types from a feature.
 - A file that `scripts/dictation-model.mjs` loads imports values only from the files listed above it there.
 - A `maxLength` or `minLength` in the renderer reads its number from a limits object.
+- The renderer compares nothing against a limit and imports no `errors` file of an entity. It asks the entity.
+- No file named after an entity sits next to its folder in `src/shared`.
 
 ## Adding a provider
 
