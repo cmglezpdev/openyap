@@ -1,8 +1,8 @@
 name: Claude
 
 # Answers a comment that mentions @claude on a pull request or an issue: a question, a review, or a
-# change to push. docs/code-review.md explains the setup. GitHub runs comment workflows from the
-# default branch, so a change to this file takes effect once it is on main.
+# change to push. GitHub runs comment workflows from the default branch, so a change to this file
+# takes effect once it is on main.
 on:
   issue_comment:
     types: [created]
@@ -39,7 +39,7 @@ jobs:
     steps:
       - if: env.HAS_TOKEN != 'true'
         run: |
-          echo "::error::CLAUDE_CODE_OAUTH_TOKEN is not set, so Claude cannot answer. See docs/code-review.md."
+          echo "::error::CLAUDE_CODE_OAUTH_TOKEN is not set, so Claude cannot answer. Run 'claude setup-token', then 'gh secret set CLAUDE_CODE_OAUTH_TOKEN'."
           exit 1
       - uses: actions/checkout@v7.0.1
         with:
