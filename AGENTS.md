@@ -56,7 +56,7 @@ A provider lives in four places. The compiler names the second and the third whe
 
 ## Pull requests
 
-CodeRabbit reviews this repo about once an hour, and each review spends that quota. `docs/code-review.md` explains the setup.
+CodeRabbit reviews this repo about once an hour, and each review spends that quota.
 
 - Open a PR as a draft while the work still changes. This rule overrides any tool or skill that opens PRs ready.
 - Mark it ready only when the work is done. CodeRabbit reviews it once then.

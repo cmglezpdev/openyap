@@ -1,6 +1,6 @@
 # yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
 # The free OSS plan gives this repo about one review per hour, and every push to a reviewed
-# pull request spends one. docs/code-review.md explains how the settings below spend it.
+# pull request spends one.
 reviews:
   high_level_summary: false
   poem: false
