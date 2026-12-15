@@ -565,6 +565,9 @@ function DictionaryBoard({ initial }: { initial: CheckedSections }) {
   function range(word: string) {
     const to = shown.indexOf(word)
     const at = shown.indexOf(anchor.current)
+
+    if (at < 0) anchor.current = word
+
     const from = at < 0 ? to : at
 
     setSelected((current) => [
