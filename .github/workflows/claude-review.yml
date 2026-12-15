@@ -45,7 +45,9 @@ jobs:
           curl -fsSL https://claude.ai/install.sh | bash -s "$CLAUDE_CODE_VERSION"
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
       # The built-in /code-review, the same one a developer runs locally. It reads CLAUDE.md, which
-      # imports AGENTS.md. Its own time limit leaves the job time to upload what it has.
+      # imports AGENTS.md, and REVIEW.md from the default branch. The diff can steer it and the step
+      # holds the Claude token, so it may only read, and the PR's own Claude settings and hooks stay
+      # unloaded. Its own time limit leaves the job time to upload what it has.
       - if: env.HAS_TOKEN == 'true'
         timeout-minutes: 40
         env:
@@ -56,8 +58,11 @@ jobs:
           claude --version
           claude -p "/code-review high --max-findings all --include-nits --include-pre-existing $BASE...$HEAD" \
             --append-system-prompt "When the review finishes, end your answer with every finding it reported as one fenced \`\`\`json block: an array of objects with the keys file, line, severity, summary and failure_scenario, or [] when it found nothing." \
-            --model opus --strict-mcp-config --permission-mode bypassPermissions \
-            --disallowedTools Edit Write NotebookEdit WebFetch WebSearch "Bash(gh:*)" "Bash(git push:*)" "Bash(git commit:*)" \
+            --model opus --strict-mcp-config --setting-sources user --permission-mode dontAsk \
+            --allowedTools Read Grep Glob "Bash(git diff:*)" "Bash(git show:*)" "Bash(git log:*)" "Bash(git grep:*)" \
+              "Bash(git rev-parse:*)" "Bash(git merge-base:*)" "Bash(git ls-files:*)" "Bash(git branch:*)" "Bash(git remote:*)" \
+              "Bash(git status:*)" "Bash(head:*)" "Bash(tail:*)" "Bash(wc:*)" "Bash(cut:*)" "Bash(sort:*)" "Bash(uniq:*)" \
+              "Bash(grep:*)" "Bash(cat:*)" "Bash(ls:*)" "Bash(nl:*)" "Bash(cd:*)" "Bash(echo:*)" \
             --no-session-persistence --output-format json > "$RUNNER_TEMP/review.json"
       - if: (success() || failure()) && env.HAS_TOKEN == 'true'
         uses: actions/upload-artifact@v7.0.2
@@ -80,10 +85,10 @@ jobs:
     env:
       HAS_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN != '' }}
     steps:
+      # The merge commit, so a PR opened before scripts/post-review.mjs existed still has it.
       - if: env.HAS_TOKEN == 'true'
         uses: actions/checkout@v7.0.1
         with:
-          ref: ${{ github.event.pull_request.head.sha }}
           persist-credentials: false
       - if: env.HAS_TOKEN == 'true'
         uses: actions/setup-node@v7.1.0

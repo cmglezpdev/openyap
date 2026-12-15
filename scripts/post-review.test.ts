@@ -26,6 +26,14 @@ test('reads the last json block of the answer and leaves out malformed findings'
   expect(parseFindings('```json\n[\n```')).toBeNull()
   expect(parseFindings('```json\n{}\n```')).toBeNull()
   expect(parseFindings('You have hit your limit.')).toBeNull()
+  expect(parseFindings('```json\n[]\n```\nThe list:\n```json\n[{"file":')).toBeNull()
+
+  expect(parseFindings('```json\n' + JSON.stringify([finding('./src/a.ts', 3)]) + '\n```')).toEqual(
+    {
+      findings: [{ ...finding('./src/a.ts', 3), file: 'src/a.ts' }],
+      dropped: 0,
+    },
+  )
 })
 
 test('lists the new-file lines a patch shows, context and added, not removed', () => {

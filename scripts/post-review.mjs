@@ -22,10 +22,14 @@ const valid = (item) =>
  * left out. Null when there is no block or it is not a JSON array.
  */
 export function parseFindings(text) {
-  const blocks = [...String(text ?? '').matchAll(/```json\s*\n([\s\S]*?)\n\s*```/g)]
-  const last = blocks.at(-1)?.[1]
+  const answer = String(text ?? '')
+  const blocks = [...answer.matchAll(/```json\s*\n([\s\S]*?)\n\s*```/g)]
+  const block = blocks.at(-1)
 
-  if (last === undefined) return null
+  // A later block that never closed means the answer was cut, and an earlier block is not the list.
+  if (!block || answer.lastIndexOf('```json') > block.index) return null
+
+  const last = block[1]
 
   let items
 
@@ -37,7 +41,9 @@ export function parseFindings(text) {
 
   if (!Array.isArray(items)) return null
 
-  const findings = items.filter(valid)
+  const findings = items
+    .filter(valid)
+    .map((item) => ({ ...item, file: item.file.replace(/^\.\//, '') }))
 
   return { findings, dropped: items.length - findings.length }
 }
@@ -154,8 +160,6 @@ async function all(path) {
   }
 }
 
-const errorText = (error) => (error instanceof Error ? error.message : String(error))
-
 function read(file) {
   try {
     return JSON.parse(readFileSync(file, 'utf8'))
@@ -201,11 +205,30 @@ async function main() {
     await post(review)
   } catch (error) {
     // GitHub refuses the whole review with 422 when one inline line no longer resolves.
-    if (!errorText(error).includes('HTTP 422')) throw error
+    if (!String(error).includes('HTTP 422')) throw error
 
     console.error(error)
     await post(buildReview({ ...parsed, files: [], posted, run }))
   }
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) await main()
+if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
+  try {
+    await main()
+  } catch (error) {
+    console.error(error)
+
+    const { GITHUB_REPOSITORY: repo, PR_NUMBER: number, HEAD_SHA: sha, RUN_URL: run } = process.env
+
+    await github(`/repos/${repo}/pulls/${number}/reviews`, {
+      method: 'POST',
+      body: JSON.stringify({
+        commit_id: sha,
+        event: 'COMMENT',
+        body: `Posting the review failed. See ${run}.\n\nVerdict (code): incomplete`,
+      }),
+    })
+
+    process.exit(1)
+  }
+}
