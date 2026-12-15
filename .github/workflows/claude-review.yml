@@ -45,9 +45,10 @@ jobs:
           curl -fsSL https://claude.ai/install.sh | bash -s "$CLAUDE_CODE_VERSION"
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
       # The built-in /code-review, the same one a developer runs locally. It reads CLAUDE.md, which
-      # imports AGENTS.md, and REVIEW.md from the default branch. The diff can steer it and the step
-      # holds the Claude token, so it may only read, and the PR's own Claude settings and hooks stay
-      # unloaded. Its own time limit leaves the job time to upload what it has.
+      # imports AGENTS.md, and REVIEW.md. The diff can steer it and the step holds the Claude token, so
+      # it gets only reading tools, the PR's own Claude settings and hooks are deleted first, and the
+      # token is blanked out of the answer before it leaves the job. Its own time limit leaves the job
+      # time to upload what it has.
       - if: env.HAS_TOKEN == 'true'
         timeout-minutes: 40
         env:
@@ -55,15 +56,20 @@ jobs:
           BASE: ${{ github.event.pull_request.base.sha }}
           HEAD: ${{ github.event.pull_request.head.sha }}
         run: |
+          rm -f .claude/settings.json .claude/settings.local.json
           claude --version
+          status=0
           claude -p "/code-review high --max-findings all --include-nits --include-pre-existing $BASE...$HEAD" \
             --append-system-prompt "When the review finishes, end your answer with every finding it reported as one fenced \`\`\`json block: an array of objects with the keys file, line, severity, summary and failure_scenario, or [] when it found nothing." \
-            --model opus --strict-mcp-config --setting-sources user --permission-mode dontAsk \
-            --allowedTools Read Grep Glob "Bash(git diff:*)" "Bash(git show:*)" "Bash(git log:*)" "Bash(git grep:*)" \
-              "Bash(git rev-parse:*)" "Bash(git merge-base:*)" "Bash(git ls-files:*)" "Bash(git branch:*)" "Bash(git remote:*)" \
-              "Bash(git status:*)" "Bash(head:*)" "Bash(tail:*)" "Bash(wc:*)" "Bash(cut:*)" "Bash(sort:*)" "Bash(uniq:*)" \
-              "Bash(grep:*)" "Bash(cat:*)" "Bash(ls:*)" "Bash(nl:*)" "Bash(cd:*)" "Bash(echo:*)" \
-            --no-session-persistence --output-format json > "$RUNNER_TEMP/review.json"
+            --model opus --strict-mcp-config --permission-mode dontAsk \
+            --allowedTools Read Grep Glob "Bash(git diff:*)" "Bash(git show:*)" "Bash(git log:*)" \
+              "Bash(git rev-parse:*)" "Bash(git merge-base:*)" "Bash(git ls-files:*)" "Bash(git status:*)" \
+              "Bash(head:*)" "Bash(tail:*)" "Bash(wc:*)" "Bash(cut:*)" "Bash(sort:*)" "Bash(uniq:*)" \
+              "Bash(grep:*)" "Bash(ls:*)" "Bash(nl:*)" "Bash(cd:*)" \
+            --disallowedTools "Bash(git * --output*)" "Bash(git *--output=*)" \
+            --no-session-persistence --output-format json > "$RUNNER_TEMP/review.json" || status=$?
+          node -e 'const fs = require("node:fs"); const file = process.argv[1]; fs.writeFileSync(file, fs.readFileSync(file, "utf8").replaceAll(process.env.CLAUDE_CODE_OAUTH_TOKEN, "[redacted]"))' "$RUNNER_TEMP/review.json"
+          exit "$status"
       - if: (success() || failure()) && env.HAS_TOKEN == 'true'
         uses: actions/upload-artifact@v7.0.2
         with:

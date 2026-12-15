@@ -23,11 +23,11 @@ const valid = (item) =>
  */
 export function parseFindings(text) {
   const answer = String(text ?? '')
-  const blocks = [...answer.matchAll(/^```json[ \t]*\n([\s\S]*?)\n[ \t]*```[ \t]*$/gm)]
+  const blocks = [...answer.matchAll(/^[ \t]*```json[ \t]*\n([\s\S]*?)\n[ \t]*```[ \t]*$/gm)]
   const block = blocks.at(-1)
 
   // A later fence that never closed means the answer was cut, and an earlier block is not the list.
-  if (!block || /^```json/m.test(answer.slice(block.index + block[0].length))) return null
+  if (!block || /^[ \t]*```json/m.test(answer.slice(block.index + block[0].length))) return null
 
   const last = block[1]
 
@@ -135,7 +135,7 @@ export function buildReview({ findings, dropped = 0, files, posted, run }) {
 }
 
 async function github(path, init = {}) {
-  const response = await fetch(`https://api.github.com${path}`, {
+  const response = await fetch(`${process.env.GITHUB_API_URL ?? 'https://api.github.com'}${path}`, {
     ...init,
     headers: {
       accept: 'application/vnd.github+json',
@@ -160,6 +160,13 @@ async function all(path) {
   }
 }
 
+// A review with no commit_id lands on the PR's latest commit, so it still posts after a force-push.
+const postOnLatest = (body) =>
+  github(`/repos/${process.env.GITHUB_REPOSITORY}/pulls/${process.env.PR_NUMBER}/reviews`, {
+    method: 'POST',
+    body: JSON.stringify({ event: 'COMMENT', body }),
+  })
+
 function read(file) {
   try {
     return JSON.parse(readFileSync(file, 'utf8'))
@@ -173,6 +180,8 @@ async function main() {
   const result = read(process.argv[2])
   const parsed = result && !result.is_error ? parseFindings(result.result) : null
   const pull = `/repos/${repo}/pulls/${number}`
+
+  console.log(result?.result ?? 'The review left no answer.')
 
   const post = (review) =>
     github(`${pull}/reviews`, {
@@ -197,8 +206,6 @@ async function main() {
       .map((comment) => `${comment.path}:${comment.line}`),
   )
 
-  console.log(JSON.stringify(parsed.findings, null, 2))
-
   const review = buildReview({ ...parsed, files, posted, run })
 
   try {
@@ -208,7 +215,7 @@ async function main() {
     if (!String(error).includes('HTTP 422')) throw error
 
     console.error(error)
-    await post(buildReview({ ...parsed, files: [], posted, run }))
+    await postOnLatest(buildReview({ ...parsed, files: [], posted, run }).body)
   }
 }
 
@@ -218,16 +225,9 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   } catch (error) {
     console.error(error)
 
-    const { GITHUB_REPOSITORY: repo, PR_NUMBER: number, HEAD_SHA: sha, RUN_URL: run } = process.env
-
-    await github(`/repos/${repo}/pulls/${number}/reviews`, {
-      method: 'POST',
-      body: JSON.stringify({
-        commit_id: sha,
-        event: 'COMMENT',
-        body: `Posting the review failed. See ${run}.\n\nVerdict (code): incomplete`,
-      }),
-    })
+    await postOnLatest(
+      `Posting the review failed. See ${process.env.RUN_URL}.\n\nVerdict (code): incomplete`,
+    ).catch(console.error)
 
     process.exit(1)
   }
