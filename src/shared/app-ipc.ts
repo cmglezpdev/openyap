@@ -110,7 +110,8 @@ export type AboutLink = z.infer<typeof aboutLink>
 
 export const appEvents = {
   update: updateStateSchema,
-  usageChanged: z.undefined(),
+  /** The rows that are new or changed, or null when the whole list must be read again. */
+  usageChanged: z.array(usageEntry).nullable(),
   pillPositionChanged: settingsView.shape.pillPosition,
   historyChanged: z.undefined(),
   navigate: appPage,

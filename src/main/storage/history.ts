@@ -99,7 +99,7 @@ export function recoverInterrupted(db: DatabaseSync): void {
 }
 
 export function createHistory(db: DatabaseSync) {
-  const listeners = new Set<() => void>()
+  const listeners = new Set<(sessionId?: SessionId) => void>()
 
   db.function('history_normalize', { deterministic: true }, (value) =>
     String(value ?? '')
@@ -116,7 +116,8 @@ export function createHistory(db: DatabaseSync) {
   let batching = false
   let batchChanged = false
 
-  function changed(): void {
+  /** Names the session whose row changed, or nothing when many rows did. */
+  function changed(sessionId?: SessionId): void {
     if (batching) {
       batchChanged = true
 
@@ -125,7 +126,7 @@ export function createHistory(db: DatabaseSync) {
 
     for (const listener of [...listeners]) {
       try {
-        listener()
+        listener(sessionId)
       } catch (error) {
         console.error('History subscriber failed', error)
       }
@@ -161,7 +162,7 @@ export function createHistory(db: DatabaseSync) {
         target?.project ?? null,
       )
 
-      changed()
+      changed(session.id)
     },
     list(
       limit: number,
@@ -254,20 +255,20 @@ export function createHistory(db: DatabaseSync) {
     },
     hide(id: SessionId): void {
       db.prepare('INSERT INTO history_pending_delete (id) VALUES (?)').run(id)
-      changed()
+      changed(id)
     },
     restore(id: SessionId): void {
       db.prepare('DELETE FROM history_pending_delete WHERE id = ?').run(id)
-      changed()
+      changed(id)
     },
     delete(id: SessionId): void {
       db.prepare(`DELETE FROM history WHERE id = ? AND ${settled}`).run(id)
       db.prepare('DELETE FROM history_pending_delete WHERE id = ?').run(id)
-      changed()
+      changed(id)
     },
     deleteAudio(id: SessionId): void {
       db.prepare(`UPDATE history SET audio_path = NULL WHERE id = ? AND ${settled}`).run(id)
-      changed()
+      changed(id)
     },
     releasedAudio(): SessionId[] {
       return db
@@ -290,11 +291,11 @@ export function createHistory(db: DatabaseSync) {
         id,
       )
 
-      changed()
+      changed(id)
     },
     saveFailure(id: SessionId, error: string): void {
       db.prepare("UPDATE history SET error = ? WHERE id = ? AND state = 'failed'").run(error, id)
-      changed()
+      changed(id)
     },
     saveText(id: SessionId, result: GeneratedText): void {
       db.prepare(
@@ -302,7 +303,7 @@ export function createHistory(db: DatabaseSync) {
         raw_text = ?, final_text = ?, cleanup_error = ? WHERE id = ? AND state IN ('delivered', 'recovered', 'failed')`,
       ).run(result.rawText, result.finalText, result.cleanupError, id)
 
-      changed()
+      changed(id)
     },
     batch(work: () => void): void {
       batching = true
@@ -315,7 +316,7 @@ export function createHistory(db: DatabaseSync) {
         if (batchChanged) changed()
       }
     },
-    subscribe(listener: () => void): () => void {
+    subscribe(listener: (sessionId?: SessionId) => void): () => void {
       listeners.add(listener)
 
       return () => {

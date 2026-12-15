@@ -22,6 +22,7 @@ export function createMainWindow(
   let loaded = false
   let pending: AppEventPayload<'navigate'> | undefined
   let hiding = false
+  let closing = false
   let dockRetry: ReturnType<typeof setTimeout> | undefined
 
   const hideDock = (): void => {
@@ -40,7 +41,7 @@ export function createMainWindow(
     quitting = true
   })
 
-  // Electron's autoUpdater, not electron-updater's: only it emits this, and without it hide-on-close keeps the app alive and ShipIt waits.
+  // Electron's autoUpdater, not electron-updater's: only it emits this, and without it a page with unsaved work keeps the app alive and ShipIt waits.
   autoUpdater.on('before-quit-for-update', () => {
     quitting = true
   })
@@ -48,6 +49,7 @@ export function createMainWindow(
   function open(page?: AppEventPayload<'navigate'>): void {
     if (window) {
       hiding = false
+      closing = false
       if (!loaded) pending = page ?? pending
       else if (page) sendApp(window, 'navigate', page)
       if (ready) {
@@ -89,6 +91,7 @@ export function createMainWindow(
     loaded = false
     pending = undefined
     hiding = false
+    closing = false
 
     created.webContents.on('ipc-message-sync', (event, channel) => {
       if (channel !== 'openyap:app:appearance') return
@@ -111,22 +114,37 @@ export function createMainWindow(
     created.on('close', (event) => {
       if (quitting) return
 
-      event.preventDefault()
       resumeHotkeys()
 
       if (created.isFullScreen()) {
+        event.preventDefault()
         hiding = true
         created.setFullScreen(false)
-      } else {
-        created.hide()
-        visibilityChanged()
+
+        return
       }
+
+      closing = true
     })
 
     created.on('leave-full-screen', () => {
       if (!hiding) return
 
       hiding = false
+      created.close()
+    })
+
+    // A page with unsaved work blocks the close with beforeunload, so the window hides and keeps it.
+    created.webContents.on('will-prevent-unload', (event) => {
+      if (quitting) {
+        event.preventDefault()
+
+        return
+      }
+
+      if (!closing) return
+
+      closing = false
       created.hide()
       visibilityChanged()
     })
