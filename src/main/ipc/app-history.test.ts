@@ -507,7 +507,7 @@ test('pending delete hides every history query at once, undo restores it, and ex
   expect(h.history.get(row.id)).toBeNull()
   expect(h.usage.list()[0]).toMatchObject({ text: '', costUsd: 0.01, words: 2, audioSeconds: 5 })
   expect(h.usage.list()[0]?.target).toEqual(target)
-  expect(usageChanged).toHaveBeenCalledOnce()
+  expect(usageChanged).toHaveBeenCalledExactlyOnceWith(row.id)
   expect(() => h.historyManagement.undoDeleteEntry(row.id)).toThrow('no longer')
 })
 

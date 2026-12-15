@@ -138,14 +138,16 @@ test('a row shaped like an old proxy row round trips with its null session, elap
   }
 })
 
-test('forSession reads only that session including cleanup and unknown measurements', () => {
+test('forSession and list read only that session, and a change names its session', () => {
   const directory = mkdtempSync(join(tmpdir(), 'openyap-usage-session-'))
   const { db } = openDatabase(directory)
 
   try {
     const usage = createUsage(db)
     const other = sessionId.parse(crypto.randomUUID())
+    const changes: unknown[] = []
 
+    usage.subscribe((id) => changes.push(id))
     usage.record(row)
     usage.record({ ...row, sessionId: other, costUsd: 9 })
     usage.record({ ...row, sessionId: null })
@@ -157,6 +159,8 @@ test('forSession reads only that session including cleanup and unknown measureme
     ])
 
     expect(usage.forSession(sessionId.parse(crypto.randomUUID()))).toEqual([])
+    expect(usage.list(session).map((entry) => entry.id)).toEqual([4, 1])
+    expect(changes).toEqual([session, other, undefined, session])
   } finally {
     db.close()
     rmSync(directory, { recursive: true, force: true })
