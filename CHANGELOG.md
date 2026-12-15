@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.8.1](https://github.com/cmglezpdev/openyap/compare/v0.8.0...v0.8.1) (2026-12-15)
+
+
+### Bug Fixes
+
+* **dictionary:** restore undone words and fix shift-click ranges ([#113](https://github.com/cmglezpdev/openyap/issues/113)) ([ea230ad](https://github.com/cmglezpdev/openyap/commit/ea230ade8c67a5291add9ac3bdb96413cf23eccb))
+
+
+### Performance Improvements
+
+* **history:** skip the search scan and full row loads on a refresh ([#110](https://github.com/cmglezpdev/openyap/issues/110)) ([a0b8c40](https://github.com/cmglezpdev/openyap/commit/a0b8c4083d384b35c6f3ac04a5476f9140448a76))
+* **main-window:** destroy the dashboard window on close ([#109](https://github.com/cmglezpdev/openyap/issues/109)) ([247b044](https://github.com/cmglezpdev/openyap/commit/247b0445c7e9116ce9fe08e2dfcf954ce864a988))
+* **pill:** redraw the notch tape only when a sample is added ([#111](https://github.com/cmglezpdev/openyap/issues/111)) ([cead849](https://github.com/cmglezpdev/openyap/commit/cead849c4abf2e1dd22fb21c72b3d056aa654c4d))
+* **usage:** send usage changes as changed rows ([#112](https://github.com/cmglezpdev/openyap/issues/112)) ([7198a56](https://github.com/cmglezpdev/openyap/commit/7198a56639b6ed86ea6565d9b10b6aa972372293))
+
 ## [0.8.0](https://github.com/cmglezpdev/openyap/compare/v0.7.1...v0.8.0) (2026-12-08)
 
 
