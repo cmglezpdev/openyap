@@ -60,8 +60,12 @@ export function commentableLines(patch) {
 
 const label = { important: 'Important', pre_existing: 'Pre-existing', nit: 'Nit' }
 
-// A zero-width space after each @ keeps a quoted mention from notifying anyone.
-const quiet = (text) => text.replaceAll('@', '@\u200b')
+// A zero-width space after each @ outside code keeps a quoted mention from notifying anyone.
+const quiet = (text) =>
+  text
+    .split(/(`[^`]*`)/)
+    .map((part, index) => (index % 2 ? part : part.replaceAll('@', '@\u200b')))
+    .join('')
 
 const describe = (finding) =>
   quiet(
@@ -150,6 +154,8 @@ async function all(path) {
   }
 }
 
+const errorText = (error) => (error instanceof Error ? error.message : String(error))
+
 function read(file) {
   try {
     return JSON.parse(readFileSync(file, 'utf8'))
@@ -194,7 +200,9 @@ async function main() {
   try {
     await post(review)
   } catch (error) {
-    // GitHub refuses the whole review when one inline line no longer resolves, so post them all in the body.
+    // GitHub refuses the whole review with 422 when one inline line no longer resolves.
+    if (!errorText(error).includes('HTTP 422')) throw error
+
     console.error(error)
     await post(buildReview({ ...parsed, files: [], posted, run }))
   }

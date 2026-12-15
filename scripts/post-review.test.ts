@@ -79,7 +79,11 @@ test('comments on shown lines, puts other findings in the body and skips repeats
 })
 
 test('keeps mentions from notifying and the body under the size limit', () => {
-  const loud = { ...finding('AGENTS.md', 1, 'nit'), summary: 'Comment @coderabbitai review.' }
+  const loud = {
+    ...finding('AGENTS.md', 1, 'nit'),
+    summary: 'Comment @coderabbitai review. Import `@shared/theme`.',
+  }
+
   const long = { ...finding('src/a.ts', 1), summary: 'x'.repeat(5_000) }
 
   const review = buildReview({
@@ -91,6 +95,7 @@ test('keeps mentions from notifying and the body under the size limit', () => {
 
   expect(review.body).toContain('@​coderabbitai')
   expect(review.body).not.toContain('@coderabbitai')
+  expect(review.body).toContain('`@shared/theme`')
   expect(review.body.length).toBeLessThan(65_536)
   expect(review.body).toContain(`more in the run log: ${run}`)
   expect(review.body.endsWith('Verdict (code): 21 new findings')).toBe(true)
