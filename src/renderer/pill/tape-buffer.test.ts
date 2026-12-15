@@ -5,10 +5,10 @@ test('the tape starts silent and new levels enter at the right at a fixed rate',
   const tape = createTapeBuffer(10, 3)
 
   expect(tape.read()).toEqual(Array(30).fill(0))
-  tape.sample(0.5, 0)
-  tape.sample(1, 50)
+  expect(tape.sample(0.5, 0)).toBe(true)
+  expect(tape.sample(1, 50)).toBe(false)
   expect(tape.read().at(-1)).toBe(0.5)
-  tape.sample(1, 100)
+  expect(tape.sample(1, 100)).toBe(true)
   expect(tape.read().slice(-2)).toEqual([0.5, 1])
 })
 
