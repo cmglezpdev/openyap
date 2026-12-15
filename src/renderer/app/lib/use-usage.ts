@@ -20,10 +20,19 @@ function newestFirst(a: UsageEntry, b: UsageEntry): number {
 }
 
 function upsert(changed: UsageEntry[]) {
-  const ids = new Set(changed.map((entry) => entry.id))
+  // A dictation changes its history row several times, and most of those changes leave its usage rows as they were.
+  const fresh = changed.filter((entry) => {
+    const known = usage.entries.find(({ id }) => id === entry.id)
+
+    return !known || JSON.stringify(known) !== JSON.stringify(entry)
+  })
+
+  if (!fresh.length) return
+
+  const ids = new Set(fresh.map((entry) => entry.id))
 
   set({
-    entries: [...usage.entries.filter((entry) => !ids.has(entry.id)), ...changed].sort(newestFirst),
+    entries: [...usage.entries.filter((entry) => !ids.has(entry.id)), ...fresh].sort(newestFirst),
   })
 }
 

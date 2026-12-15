@@ -54,12 +54,14 @@ async function harness(stored: UsageEntry[]) {
   vi.resetModules()
 
   const { usageStore } = await import('./use-usage')
-  const stop = usageStore.subscribe(() => {})
+  const notified = vi.fn()
+  const stop = usageStore.subscribe(notified)
 
   await vi.waitFor(() => expect(usageStore.get().loaded).toBe(true))
 
   return {
     listUsage,
+    notified,
     stop,
     ids: () => usageStore.get().entries.map((entry) => entry.id),
     text: (id: number) => usageStore.get().entries.find((entry) => entry.id === id)?.text,
@@ -75,7 +77,7 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-test('a change while visible adds and replaces rows in list order without reading the list', async () => {
+test('a change while visible adds and replaces rows in list order without reading the list, and rows that did not change notify nobody', async () => {
   const h = await harness([entry(2, '2026-10-02T00:00:00Z'), entry(1, '2026-10-01T00:00:00Z')])
 
   h.change([entry(3, '2026-10-03T00:00:00Z'), entry(1, '2026-10-01T00:00:00Z', '')])
@@ -83,6 +85,9 @@ test('a change while visible adds and replaces rows in list order without readin
 
   expect(h.ids()).toEqual([4, 3, 2, 1])
   expect(h.text(1)).toBe('')
+  h.notified.mockClear()
+  h.change([entry(4, '2026-10-03T00:00:00Z'), entry(1, '2026-10-01T00:00:00Z', '')])
+  expect(h.notified).not.toHaveBeenCalled()
   await settle()
   expect(h.listUsage).toHaveBeenCalledOnce()
   h.stop()
