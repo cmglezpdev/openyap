@@ -95,6 +95,8 @@ jobs:
           # this file, so a change to the review could not review itself.
           github_token: ${{ github.token }}
           track_progress: true
+          # track_progress puts the PR's comments in the prompt. Keep only the owner's and the bots'.
+          include_comments_by_actor: ${{ github.repository_owner }},*[bot]
           # v1.0.282 matches any Claude bot comment, so sticky mode would let code and security overwrite each other.
           use_sticky_comment: false
           prompt: |
