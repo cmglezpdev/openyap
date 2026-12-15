@@ -1,38 +1,45 @@
 // Posts the findings of `claude -p "/code-review ..." --output-format json` on a pull request as one review.
 // Usage: node scripts/post-review.mjs <review.json>
 // Env: GH_TOKEN, GITHUB_REPOSITORY, PR_NUMBER, HEAD_SHA, RUN_URL.
-import { existsSync, readFileSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 
 const severities = ['important', 'pre_existing', 'nit']
 
-/** The findings in the review's answer: its last ```json block. Null when there is none or it is malformed. */
+// GitHub refuses a review body over 65,536 characters.
+const bodyLimit = 60_000
+
+const valid = (item) =>
+  typeof item?.file === 'string' &&
+  Number.isInteger(item.line) &&
+  item.line > 0 &&
+  severities.includes(item.severity) &&
+  typeof item.summary === 'string' &&
+  typeof item.failure_scenario === 'string'
+
+/**
+ * The findings in the review's answer, from its last ```json block, and how many malformed ones it
+ * left out. Null when there is no block or it is not a JSON array.
+ */
 export function parseFindings(text) {
   const blocks = [...String(text ?? '').matchAll(/```json\s*\n([\s\S]*?)\n\s*```/g)]
   const last = blocks.at(-1)?.[1]
 
   if (last === undefined) return null
 
-  let findings
+  let items
 
   try {
-    findings = JSON.parse(last)
+    items = JSON.parse(last)
   } catch {
     return null
   }
 
-  const valid =
-    Array.isArray(findings) &&
-    findings.every(
-      (item) =>
-        typeof item?.file === 'string' &&
-        Number.isInteger(item.line) &&
-        severities.includes(item.severity) &&
-        typeof item.summary === 'string' &&
-        typeof item.failure_scenario === 'string',
-    )
+  if (!Array.isArray(items)) return null
 
-  return valid ? findings : null
+  const findings = items.filter(valid)
+
+  return { findings, dropped: items.length - findings.length }
 }
 
 /** The lines of the new file that a unified diff patch shows, so a review comment can sit on them. */
@@ -44,7 +51,7 @@ export function commentableLines(patch) {
     const hunk = /^@@ -\d+(?:,\d+)? \+(\d+)(?:,\d+)? @@/.exec(text)
 
     if (hunk) line = Number(hunk[1])
-    else if (line === 0 || text.startsWith('-') || text.startsWith('\\')) continue
+    else if (line === 0 || text === '' || text.startsWith('-') || text.startsWith('\\')) continue
     else lines.add(line++)
   }
 
@@ -53,23 +60,29 @@ export function commentableLines(patch) {
 
 const label = { important: 'Important', pre_existing: 'Pre-existing', nit: 'Nit' }
 
+// A zero-width space after each @ keeps a quoted mention from notifying anyone.
+const quiet = (text) => text.replaceAll('@', '@\u200b')
+
 const describe = (finding) =>
-  `**${label[finding.severity]}.** ${finding.summary}\n\nFailure scenario: ${finding.failure_scenario}`
+  quiet(
+    `**${label[finding.severity]}.** ${finding.summary}\n\nFailure scenario: ${finding.failure_scenario}`,
+  )
+
+const listed = (finding) => `- \`${finding.file}:${finding.line}\` ${describe(finding)}`
 
 /**
  * One review for the findings. A finding on a line the diff shows becomes an inline comment, unless an
- * earlier review already commented there. Any other finding goes in the review body.
+ * earlier review already commented on that line. Any other finding goes in the review body, which
+ * stops at GitHub's size limit and points to the run for the rest.
  */
-export function buildReview({ findings, files, posted }) {
+export function buildReview({ findings, dropped = 0, files, posted, run }) {
   const shown = new Map(files.map((file) => [file.filename, commentableLines(file.patch)]))
   const comments = []
   const elsewhere = []
   let repeated = 0
 
   for (const finding of findings) {
-    const key = `${finding.file}:${finding.line}`
-
-    if (posted.has(key)) repeated++
+    if (posted.has(`${finding.file}:${finding.line}`)) repeated++
     else if (shown.get(finding.file)?.has(finding.line))
       comments.push({
         path: finding.file,
@@ -82,17 +95,33 @@ export function buildReview({ findings, files, posted }) {
 
   const fresh = comments.length + elsewhere.length
 
+  const notes = [
+    ...(repeated ? [`${repeated} already posted on the same line.`] : []),
+    ...(dropped
+      ? [`${dropped} malformed ${dropped === 1 ? 'finding' : 'findings'} left out. See ${run}.`]
+      : []),
+  ]
+
   const verdict = fresh
     ? `Verdict (code): ${fresh} new ${fresh === 1 ? 'finding' : 'findings'}`
     : 'Verdict (code): no findings'
 
-  const body = [
-    ...(repeated ? [`${repeated} already posted on the same line.`] : []),
-    ...elsewhere.map((finding) => `- \`${finding.file}:${finding.line}\` ${describe(finding)}`),
-    verdict,
-  ].join('\n\n')
+  const items = []
+  let size = [...notes, verdict].join('\n\n').length + 200
 
-  return { body, comments }
+  for (const [index, finding] of elsewhere.entries()) {
+    const item = listed(finding)
+
+    if (size + item.length > bodyLimit) {
+      items.push(`${elsewhere.length - index} more in the run log: ${run}`)
+      break
+    }
+
+    items.push(item)
+    size += item.length + 2
+  }
+
+  return { body: [...notes, ...items, verdict].join('\n\n'), comments }
 }
 
 async function github(path, init = {}) {
@@ -121,21 +150,29 @@ async function all(path) {
   }
 }
 
+function read(file) {
+  try {
+    return JSON.parse(readFileSync(file, 'utf8'))
+  } catch {
+    return null
+  }
+}
+
 async function main() {
   const { GITHUB_REPOSITORY: repo, PR_NUMBER: number, HEAD_SHA: sha, RUN_URL: run } = process.env
-  const file = process.argv[2]
-  const result = file && existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : null
-  const findings = result && !result.is_error ? parseFindings(result.result) : null
+  const result = read(process.argv[2])
+  const parsed = result && !result.is_error ? parseFindings(result.result) : null
   const pull = `/repos/${repo}/pulls/${number}`
 
-  if (!findings) {
-    await github(`${pull}/reviews`, {
+  const post = (review) =>
+    github(`${pull}/reviews`, {
       method: 'POST',
-      body: JSON.stringify({
-        commit_id: sha,
-        event: 'COMMENT',
-        body: `The review gave no findings list. See ${run}.\n\nVerdict (code): incomplete`,
-      }),
+      body: JSON.stringify({ commit_id: sha, event: 'COMMENT', ...review }),
+    })
+
+  if (!parsed) {
+    await post({
+      body: `The review gave no findings list. See ${run}.\n\nVerdict (code): incomplete`,
     })
 
     process.exit(1)
@@ -143,20 +180,24 @@ async function main() {
 
   const files = await all(`${pull}/files`)
 
+  // An outdated comment has no line on the current diff, so it cannot hide a new finding.
   const posted = new Set(
     (await all(`${pull}/comments`))
-      .filter((comment) => comment.user?.login === 'github-actions[bot]')
-      .map((comment) => `${comment.path}:${comment.line ?? comment.original_line}`),
+      .filter((comment) => comment.user?.login === 'github-actions[bot]' && comment.line !== null)
+      .map((comment) => `${comment.path}:${comment.line}`),
   )
 
-  const review = buildReview({ findings, files, posted })
+  console.log(JSON.stringify(parsed.findings, null, 2))
 
-  await github(`${pull}/reviews`, {
-    method: 'POST',
-    body: JSON.stringify({ commit_id: sha, event: 'COMMENT', ...review }),
-  })
+  const review = buildReview({ ...parsed, files, posted, run })
 
-  console.log(review.body)
+  try {
+    await post(review)
+  } catch (error) {
+    // GitHub refuses the whole review when one inline line no longer resolves, so post them all in the body.
+    console.error(error)
+    await post(buildReview({ ...parsed, files: [], posted, run }))
+  }
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) await main()

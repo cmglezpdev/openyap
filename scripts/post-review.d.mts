@@ -8,11 +8,14 @@ export type Finding = {
 
 export type ReviewComment = { path: string; line: number; side: 'RIGHT'; body: string }
 
-export function parseFindings(text: unknown): Finding[] | null
+export function parseFindings(text: unknown): { findings: Finding[]; dropped: number } | null
+
 export function commentableLines(patch: string | undefined): Set<number>
 
 export function buildReview(input: {
   findings: Finding[]
+  dropped?: number
   files: { filename: string; patch?: string }[]
   posted: Set<string>
+  run: string
 }): { body: string; comments: ReviewComment[] }
