@@ -6,8 +6,6 @@ import { launch, windowByTitle } from '../tests/e2e/helpers.ts'
 import { providerServer } from '../src/main/providers/test-server.ts'
 import { configureCompatible } from '../tests/e2e/provider-helpers.ts'
 
-// The comparison mode destroys the window between opens; the shipped close behavior hides it.
-const recreate = process.argv.includes('--recreate')
 const userData = await realpath(await mkdtemp(join(tmpdir(), 'openyap-perf-main-')))
 
 process.env.OPENYAP_BACKGROUND = '1'
@@ -41,7 +39,7 @@ try {
   await expect(pill.locator('.capsule')).toHaveAttribute('data-presentation', 'idle')
 
   console.log(
-    `Built app; OPENYAP_BACKGROUND=1; ${recreate ? 'recreated' : 'hidden'} main window; 20 tray opens; limit 300 ms for every open.`,
+    'Built app; OPENYAP_BACKGROUND=1; main window closed before each open; 20 tray opens; limit 300 ms for every open.',
   )
 
   console.log(
@@ -49,13 +47,16 @@ try {
   )
 
   for (let run = 0; run < 20; run++) {
-    await app.evaluate(({ BrowserWindow }, recreate) => {
+    await app.evaluate(async ({ BrowserWindow }) => {
       const window = BrowserWindow.getAllWindows().find((window) => window.getTitle() === 'OpenYap')
 
       if (!window) throw new Error('Main window missing before close')
-      if (recreate) window.destroy()
-      else window.close()
-    }, recreate)
+
+      await new Promise((resolve) => {
+        window.once('closed', resolve)
+        window.close()
+      })
+    })
 
     const timing = await app.evaluate(async ({ BrowserWindow, Menu }) => {
       const menu = Reflect.get(globalThis, 'perfTrayMenu')
@@ -76,11 +77,11 @@ try {
         await new Promise((resolve) => window.webContents.once('did-finish-load', resolve))
 
       await window.webContents.executeJavaScript(
-        'new Promise(resolve => { const painted = () => { if (!document.querySelector("main h1")) return; observer.disconnect(); requestAnimationFrame(() => requestAnimationFrame(resolve)) }; const observer = new MutationObserver(painted); observer.observe(document, { childList: true, subtree: true }); painted() })',
+        'new Promise(resolve => { const painted = () => { if (!document.querySelector("header h1") || !document.querySelector(".shell-page:not([hidden]) main")) return; observer.disconnect(); requestAnimationFrame(() => requestAnimationFrame(resolve)) }; const observer = new MutationObserver(painted); observer.observe(document, { childList: true, subtree: true }); painted() })',
       )
 
       const heading = await window.webContents.executeJavaScript(
-        'document.querySelector("main h1")?.textContent',
+        'document.querySelector("header h1")?.textContent',
       )
 
       const capture = await window.webContents.capturePage(undefined, { stayHidden: true })

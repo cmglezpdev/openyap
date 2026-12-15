@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import type { SettingsView } from '@shared/app-ipc'
 import { defaultCleanupPrompt } from '@shared/cleanup/prompt'
@@ -11,7 +11,18 @@ export function usePrompt(settings: SettingsView) {
   const [draft, setDraft] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const text = draft ?? saved
+  const dirty = text !== saved
   const set = (next: string) => setDraft(next === saved ? null : next)
+
+  useEffect(() => {
+    if (!dirty) return
+
+    const keep = (event: BeforeUnloadEvent) => event.preventDefault()
+
+    window.addEventListener('beforeunload', keep)
+
+    return () => window.removeEventListener('beforeunload', keep)
+  }, [dirty])
 
   function replace(next: string, message: string) {
     set(next)
@@ -22,7 +33,7 @@ export function usePrompt(settings: SettingsView) {
   return {
     text,
     saved,
-    dirty: text !== saved,
+    dirty,
     busy,
     set,
     use: replace,
