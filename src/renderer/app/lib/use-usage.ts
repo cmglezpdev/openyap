@@ -38,7 +38,7 @@ function upsert(changed: UsageEntry[]) {
 
 function start() {
   let version = 0
-  // The version of the last list that arrived. A change that comes before it reads the list again.
+  // The version of the last full list that arrived. A change that comes before it reads the list again.
   let settled = -1
   let missed = false
   let timer: ReturnType<typeof setTimeout> | undefined
@@ -51,13 +51,13 @@ function start() {
 
       if (ticket !== version) return
 
-      settled = ticket
+      if (reply.ok) settled = ticket
+
       performance.mark('openyap:analytics:received')
       set(reply.ok ? { entries: reply.value, loaded: true, error: '' } : { error: reply.error })
     } catch {
       if (ticket !== version) return
 
-      settled = ticket
       set({ error: 'Could not load usage' })
     }
   }
