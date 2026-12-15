@@ -1,10 +1,13 @@
-import { useSyncExternalStore } from 'react'
+import { useEffect, useSyncExternalStore } from 'react'
 import type { UsageEntry } from '@shared/usage'
 
 type Usage = { entries: UsageEntry[]; loaded: boolean; error: string }
 
 let usage: Usage = { entries: [], loaded: false, error: '' }
 let stop: (() => void) | undefined
+let reload: (() => void) | undefined
+let activePages = 0
+let stale = false
 const listeners = new Set<() => void>()
 
 function set(patch: Partial<Usage>) {
@@ -17,6 +20,7 @@ function start() {
   let timer: ReturnType<typeof setTimeout> | undefined
 
   async function refresh(ticket: number): Promise<void> {
+    stale = false
     performance.mark('openyap:analytics:request')
 
     try {
@@ -34,22 +38,26 @@ function start() {
   const off = window.openyapApp.onUsageChanged(() => {
     const ticket = ++version
 
+    stale = true
     clearTimeout(timer)
-    if (!document.hidden)
+    if (activePages && !document.hidden)
       timer = setTimeout(() => {
         void refresh(ticket)
       }, 30)
   })
 
   const visible = () => {
-    if (!document.hidden) void refresh(++version)
+    if (!activePages) stale = true
+    else if (!document.hidden) void refresh(++version)
   }
 
+  reload = visible
   document.addEventListener('visibilitychange', visible)
   void refresh(version)
 
   return () => {
     version++
+    reload = undefined
     off()
     clearTimeout(timer)
     document.removeEventListener('visibilitychange', visible)
@@ -69,7 +77,18 @@ function subscribe(listener: () => void) {
   }
 }
 
-/** Every recorded request. All callers share one load, which follows new usage. */
-export function useUsage(): Usage {
+/** Every recorded request. All callers share one load, which follows new usage while a caller's page is active. */
+export function useUsage(active: boolean): Usage {
+  useEffect(() => {
+    if (!active) return
+
+    activePages++
+    if (stale) reload?.()
+
+    return () => {
+      activePages--
+    }
+  }, [active])
+
   return useSyncExternalStore(subscribe, () => usage)
 }

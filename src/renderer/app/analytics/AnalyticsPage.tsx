@@ -21,7 +21,7 @@ import type { Metric } from '@/analytics/domain/totals'
 import { analyticsView } from '@/analytics/domain/view'
 import { metricFormat } from '@/analytics/format'
 import { measureComputation } from '@/analytics/performance'
-import { PageActions } from '@/components/page'
+import { PageActions, usePage } from '@/components/page'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Card, CardTitle } from '@/components/ui/card'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
@@ -38,7 +38,7 @@ type Query = {
 const unitLabel: Record<Unit, string> = { hour: 'Hour', day: 'Day', week: 'Week', month: 'Month' }
 
 export function AnalyticsPage() {
-  const { entries, loaded, error } = useUsage()
+  const { entries, loaded, error } = useUsage(usePage().active)
   const [metric, setMetric] = useState<Metric>('words')
 
   const [query, setQuery] = useState<Query>({
