@@ -10,39 +10,79 @@ on:
 permissions:
   contents: read
   pull-requests: write
-  id-token: write
 
 concurrency:
   group: claude-review-${{ github.event.pull_request.number }}
   cancel-in-progress: true
 
 jobs:
-  review:
+  code:
     # Drafts are still changing, and release-please opens its PRs as a bot. GitHub gives a fork's PR
     # no secrets, so skip it here and show it as skipped instead of a green check that reviewed nothing.
     if: >-
       ${{ !github.event.pull_request.draft
       && github.event.pull_request.user.type != 'Bot'
       && github.event.pull_request.head.repo.full_name == github.repository }}
-    name: Claude ${{ matrix.kind }} review
+    name: Claude code review
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      HAS_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN != '' }}
+      # The Claude Code version whose /code-review was measured against past bot findings.
+      CLAUDE_CODE_VERSION: 2.1.347
+    steps:
+      - if: env.HAS_TOKEN != 'true'
+        run: echo "CLAUDE_CODE_OAUTH_TOKEN is not set, so Claude does not review. Run 'claude setup-token', then 'gh secret set CLAUDE_CODE_OAUTH_TOKEN'."
+      - if: env.HAS_TOKEN == 'true'
+        uses: actions/checkout@v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          # The review step runs commands from the diff's author, so it gets no GitHub token.
+          persist-credentials: false
+      - if: env.HAS_TOKEN == 'true'
+        uses: actions/setup-node@v7.1.0
+        with:
+          node-version-file: .node-version
+      - if: env.HAS_TOKEN == 'true'
+        run: |
+          curl -fsSL https://claude.ai/install.sh | bash -s "$CLAUDE_CODE_VERSION"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      # The built-in /code-review, the same one a developer runs locally. It reads CLAUDE.md, which
+      # imports AGENTS.md, and returns its findings in the answer.
+      - if: env.HAS_TOKEN == 'true'
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          claude --version
+          claude -p "/code-review high --max-findings all --include-nits --include-pre-existing $BASE...$HEAD" \
+            --append-system-prompt "When the review finishes, end your answer with every finding it reported as one fenced \`\`\`json block: an array of objects with the keys file, line, severity, summary and failure_scenario, or [] when it found nothing." \
+            --model opus --strict-mcp-config --permission-mode bypassPermissions \
+            --disallowedTools Edit Write NotebookEdit WebFetch WebSearch "Bash(gh:*)" "Bash(git push:*)" "Bash(git commit:*)" \
+            --no-session-persistence --output-format json > "$RUNNER_TEMP/review.json"
+      # A newer push cancels the run, and a cancelled review posts nothing.
+      - if: (success() || failure()) && env.HAS_TOKEN == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: node scripts/post-review.mjs "$RUNNER_TEMP/review.json"
+
+  security:
+    if: >-
+      ${{ !github.event.pull_request.draft
+      && github.event.pull_request.user.type != 'Bot'
+      && github.event.pull_request.head.repo.full_name == github.repository }}
+    name: Claude security review
     runs-on: ubuntu-24.04
     timeout-minutes: 20
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - kind: code
-            focus: |
-              Find bugs this change introduces: wrong results, crashes, races, broken error handling, and
-              data loss. Also flag a broken rule from AGENTS.md. Skip style, naming, and missing tests unless
-              AGENTS.md asks for them.
-          - kind: security
-            focus: |
-              Find security holes this change introduces that an attacker could use. OpenYap is an Electron
-              app with a Swift helper. Check renderer to main IPC, what the preload exposes, the Content
-              Security Policy, permission handlers, shell and child_process calls, file paths built from
-              input, secret and API key handling, and anything a dictation or a web page can inject.
-              Skip denial of service, rate limits, missing hardening with no attack, and theoretical issues.
+    permissions:
+      contents: read
+      pull-requests: write
+      id-token: write
     env:
       HAS_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN != '' }}
     steps:
@@ -57,8 +97,7 @@ jobs:
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           track_progress: true
-          # v1.0.282 matches any Claude bot comment, not a matrix job. Sticky mode would let
-          # code and security overwrite each other (and replies to @claude).
+          # v1.0.282 matches any Claude bot comment, so sticky mode would overwrite replies to @claude.
           use_sticky_comment: false
           prompt: |
             REPO: ${{ github.repository }}
@@ -66,10 +105,14 @@ jobs:
             BASE: ${{ github.event.pull_request.base.sha }}
             HEAD: ${{ github.event.pull_request.head.sha }}
 
-            You are the ${{ matrix.kind }} reviewer for this pull request. The PR branch is checked out.
+            You are the security reviewer for this pull request. The PR branch is checked out.
             Review only. Do not edit files, commit, or push changes.
 
-            ${{ matrix.focus }}
+            Find security holes this change introduces that an attacker could use. OpenYap is an Electron
+            app with a Swift helper. Check renderer to main IPC, what the preload exposes, the Content
+            Security Policy, permission handlers, shell and child_process calls, file paths built from
+            input, secret and API key handling, and anything a dictation or a web page can inject.
+            Skip denial of service, rate limits, missing hardening with no attack, and theoretical issues.
 
             Review the whole pull request, `git diff BASE...HEAD`, because a newer push cancels a running
             review and its commits would otherwise go unreviewed. Skip docs/prototypes/.
@@ -90,10 +133,10 @@ jobs:
             when you find nothing new.
 
             Always finish by updating your tracking comment with
-            `mcp__github_comment__update_claude_comment`. Identify yourself as the ${{ matrix.kind }}
+            `mcp__github_comment__update_claude_comment`. Identify yourself as the security
             reviewer, summarize the files and call paths checked, and state any limits or incomplete work.
-            End the review text with one line: "Verdict (${{ matrix.kind }}): N new findings" or
-            "Verdict (${{ matrix.kind }}): no findings". Use "Verdict (${{ matrix.kind }}): incomplete"
+            End the review text with one line: "Verdict (security): N new findings" or
+            "Verdict (security): no findings". Use "Verdict (security): incomplete"
             if you could not finish. A clean review must still have a visible verdict.
           claude_args: |
             --model opus
