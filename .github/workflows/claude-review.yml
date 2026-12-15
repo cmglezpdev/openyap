@@ -46,9 +46,9 @@ jobs:
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
       # The built-in /code-review, the same one a developer runs locally. It reads CLAUDE.md, which
       # imports AGENTS.md, and REVIEW.md. The diff can steer it and the step holds the Claude token, so
-      # it gets only reading tools, the PR's own Claude settings and hooks are deleted first, and the
-      # token is blanked out of the answer before it leaves the job. Its own time limit leaves the job
-      # time to upload what it has.
+      # it gets only reading tools and no process files, the PR's own .claude folder is deleted first,
+      # and only a copy of the answer with the token blanked out leaves the job. Its own time limit
+      # leaves the job time to upload what it has.
       - if: env.HAS_TOKEN == 'true'
         timeout-minutes: 40
         env:
@@ -56,7 +56,7 @@ jobs:
           BASE: ${{ github.event.pull_request.base.sha }}
           HEAD: ${{ github.event.pull_request.head.sha }}
         run: |
-          rm -f .claude/settings.json .claude/settings.local.json
+          rm -rf .claude
           claude --version
           status=0
           claude -p "/code-review high --max-findings all --include-nits --include-pre-existing $BASE...$HEAD" \
@@ -66,9 +66,10 @@ jobs:
               "Bash(git rev-parse:*)" "Bash(git merge-base:*)" "Bash(git ls-files:*)" "Bash(git status:*)" \
               "Bash(head:*)" "Bash(tail:*)" "Bash(wc:*)" "Bash(cut:*)" "Bash(sort:*)" "Bash(uniq:*)" \
               "Bash(grep:*)" "Bash(ls:*)" "Bash(nl:*)" "Bash(cd:*)" \
-            --disallowedTools "Bash(git * --output*)" "Bash(git *--output=*)" \
-            --no-session-persistence --output-format json > "$RUNNER_TEMP/review.json" || status=$?
-          node -e 'const fs = require("node:fs"); const file = process.argv[1]; fs.writeFileSync(file, fs.readFileSync(file, "utf8").replaceAll(process.env.CLAUDE_CODE_OAUTH_TOKEN, "[redacted]"))' "$RUNNER_TEMP/review.json"
+            --disallowedTools "Bash(git * --output*)" "Bash(git *--output=*)" "Bash(git diff --no-index*)" \
+              "Read(//proc/**)" "Grep(//proc/**)" "Bash(* /proc/*)" "Bash(*/proc/*)" \
+            --no-session-persistence --output-format json > "$RUNNER_TEMP/answer.json" || status=$?
+          node -e 'const fs = require("node:fs"); fs.writeFileSync(process.argv[2], fs.readFileSync(process.argv[1], "utf8").replaceAll(process.env.CLAUDE_CODE_OAUTH_TOKEN, "[redacted]"))' "$RUNNER_TEMP/answer.json" "$RUNNER_TEMP/review.json"
           exit "$status"
       - if: (success() || failure()) && env.HAS_TOKEN == 'true'
         uses: actions/upload-artifact@v7.0.2
