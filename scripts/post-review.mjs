@@ -17,6 +17,13 @@ const valid = (item) =>
   typeof item.summary === 'string' &&
   typeof item.failure_scenario === 'string'
 
+// A path from the repository root, as the diff names files.
+const relative = (file) => {
+  const root = `${process.env.GITHUB_WORKSPACE ?? process.cwd()}/`
+
+  return file.startsWith(root) ? file.slice(root.length) : file.replace(/^\.\//, '')
+}
+
 /**
  * The findings in the review's answer, from its last ```json block, and how many malformed ones it
  * left out. Null when there is no block or it is not a JSON array.
@@ -41,9 +48,7 @@ export function parseFindings(text) {
 
   if (!Array.isArray(items)) return null
 
-  const findings = items
-    .filter(valid)
-    .map((item) => ({ ...item, file: item.file.replace(/^\.\//, '') }))
+  const findings = items.filter(valid).map((item) => ({ ...item, file: relative(item.file) }))
 
   return { findings, dropped: items.length - findings.length }
 }

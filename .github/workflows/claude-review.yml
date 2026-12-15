@@ -48,7 +48,7 @@ jobs:
       # imports AGENTS.md, and REVIEW.md. The diff can steer it and the step holds the Claude token, so
       # it gets only reading tools and no process files, the PR's own .claude folder is deleted first,
       # and only a copy of the answer with the token blanked out leaves the job. Its own time limit
-      # leaves the job time to upload what it has.
+      # ends a slow review, which uploads nothing, so code-post reports it as incomplete.
       - if: env.HAS_TOKEN == 'true'
         timeout-minutes: 40
         env:
@@ -64,8 +64,7 @@ jobs:
             --model opus --strict-mcp-config --permission-mode dontAsk \
             --allowedTools Read Grep Glob "Bash(git diff:*)" "Bash(git show:*)" "Bash(git log:*)" \
               "Bash(git rev-parse:*)" "Bash(git merge-base:*)" "Bash(git ls-files:*)" "Bash(git status:*)" \
-              "Bash(head:*)" "Bash(tail:*)" "Bash(wc:*)" "Bash(cut:*)" "Bash(sort:*)" "Bash(uniq:*)" \
-              "Bash(grep:*)" "Bash(ls:*)" "Bash(nl:*)" "Bash(cd:*)" \
+              "Bash(head:*)" "Bash(tail:*)" "Bash(wc:*)" "Bash(cut:*)" "Bash(grep:*)" "Bash(ls:*)" "Bash(nl:*)" \
             --disallowedTools "Bash(git * --output*)" "Bash(git *--output=*)" "Bash(git diff --no-index*)" \
               "Read(//proc/**)" "Grep(//proc/**)" "Bash(* /proc/*)" "Bash(*/proc/*)" \
             --no-session-persistence --output-format json > "$RUNNER_TEMP/answer.json" || status=$?
@@ -136,6 +135,9 @@ jobs:
         uses: actions/checkout@v7.0.1
         with:
           fetch-depth: 0
+      # The PR's own Claude commands, skills and settings must not change the review.
+      - if: env.HAS_TOKEN == 'true'
+        run: rm -rf .claude
       - if: env.HAS_TOKEN == 'true'
         uses: anthropics/claude-code-action@v1.0.282
         with:
