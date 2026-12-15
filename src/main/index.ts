@@ -15,7 +15,7 @@ import { createPipeline } from './models/pipeline'
 import { createSavedModels } from './models/saved-models'
 import { systemClipboard } from './platform/clipboard'
 import { createDeliverer } from './platform/deliverer'
-import { shutDown } from './app/shutdown'
+import { shutDown, shutdownTimeouts } from './app/shutdown'
 import type { SessionId } from '@shared/session'
 import { createPageHotkeys } from './hotkeys/pages'
 import { createHotkeyConfig } from './hotkeys/config'
@@ -148,7 +148,7 @@ void app.whenReady().then(async () => {
           settings.flush,
           () => updater.finishQuit(),
         ],
-        timeout: 3_000,
+        timeout: shutdownTimeouts.drainMs,
       })
     })
   })
