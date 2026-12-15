@@ -210,8 +210,14 @@ void app.whenReady().then(async () => {
     sendApp(main.get(), 'historyChanged', undefined)
   }
 
-  const usageChanged = (): void => {
-    sendApp(main.get(), 'usageChanged', undefined)
+  const usageChanged = (sessionId?: SessionId): void => {
+    const window = main.get()
+
+    if (!window) return
+
+    const entries = sessionId === undefined ? null : usage.list(sessionId)
+
+    if (entries === null || entries.length) sendApp(window, 'usageChanged', entries)
   }
 
   settings.subscribe(({ pillPosition }) => {
