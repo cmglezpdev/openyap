@@ -124,8 +124,8 @@ export function createHistoryManagement(deps: {
       let bytes = 0
       let files = 0
 
-      for (const row of deps.history.settled()) {
-        const size = audioSize(deps.recordingPath(row.id))
+      for (const id of deps.history.settledAudio()) {
+        const size = audioSize(deps.recordingPath(id))
 
         if (size === null) continue
 

@@ -168,14 +168,18 @@ export function createHistory(db: DatabaseSync) {
       limit: number,
       query: Omit<HistoryQuery, 'limit'> = { search: '', apps: [], projects: [] },
     ) {
+      const search = query.search
+        ? `AND instr(history_normalize(COALESCE(final_text, raw_text, '')), history_normalize(?)) > 0`
+        : ''
+
       const where = `${visible}
-        AND instr(history_normalize(COALESCE(final_text, raw_text, '')), history_normalize(?)) > 0
+        ${search}
         AND (json_array_length(?) = 0 OR bundle_id IN (SELECT value FROM json_each(?)))
         AND (json_array_length(?) = 0 OR project IN (SELECT value FROM json_each(?)))`
 
       const apps = JSON.stringify(query.apps)
       const projects = JSON.stringify(query.projects)
-      const params = [query.search, apps, apps, projects, projects]
+      const params = [...(query.search ? [query.search] : []), apps, apps, projects, projects]
 
       const total = z
         .number()
@@ -238,6 +242,16 @@ export function createHistory(db: DatabaseSync) {
         .all()
         .map(readRow)
         .filter((row) => row !== null)
+    },
+    settledAudio(): SessionId[] {
+      return db
+        .prepare(
+          `SELECT id FROM history WHERE ${visible} AND ${settled} AND audio_path IS NOT NULL`,
+        )
+        .all()
+        .map((row) => sessionId.safeParse(row.id))
+        .filter((id) => id.success)
+        .map((id) => id.data)
     },
     hide(id: SessionId): void {
       db.prepare('INSERT INTO history_pending_delete (id) VALUES (?)').run(id)
