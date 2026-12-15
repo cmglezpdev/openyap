@@ -1,3 +1,8 @@
+export const shutdownTimeouts = {
+  /** How long quitting waits for recordings and requests in flight. */
+  drainMs: 3_000,
+} as const
+
 // Each step runs even when an earlier one fails, so a broken database never costs the user their settings.
 export async function shutDown({
   drain,

@@ -182,20 +182,24 @@ export class Dictionary {
     )
   }
 
-  /** Puts words back where they sat. It skips one that is back already or that no longer fits. */
+  /**
+   * Puts words back where they sat, or at the end of General when their section is gone. It skips
+   * one that is back already or that no longer fits.
+   */
   restore(positions: readonly WordPosition[]): Dictionary {
     const next = this.sections.map((section) => ({ ...section, words: [...section.words] }))
 
     for (const { sectionId, word, index } of positions) {
       const section = next.find((item) => item.id === sectionId)
+      const destination = section ?? next.find((item) => item.id === generalSectionId)
       const words = next.flatMap((item) => item.words)
 
       if (
-        section &&
+        destination &&
         words.length < dictionaryLimits.words &&
         !words.some((item) => fold(item) === fold(word))
       )
-        section.words.splice(Math.min(index, section.words.length), 0, word)
+        destination.words.splice(section ? index : destination.words.length, 0, word)
     }
 
     return new Dictionary(next)

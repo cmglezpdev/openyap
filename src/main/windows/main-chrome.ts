@@ -1,5 +1,5 @@
 import type { BrowserWindowConstructorOptions } from 'electron'
-import type { Theme } from '@shared/settings'
+import type { Theme } from '@shared/theme'
 
 // Native chrome is drawn before the renderer. Match the background theme tokens.
 const backgrounds: Record<Theme, string> = {

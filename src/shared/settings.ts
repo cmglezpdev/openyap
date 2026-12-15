@@ -6,9 +6,7 @@ import { defaultCleanupPrompt } from './cleanup/prompt'
 import { savedDictionary } from './dictionary/schema'
 import { modelConfig } from './models'
 import { notchLayout, pillDock } from './pill'
-
-export const theme = z.enum(['gradient', 'graphite', 'noise'])
-export type Theme = z.infer<typeof theme>
+import { theme } from './theme'
 
 export const settingsSchema = z
   .object({

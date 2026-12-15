@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { providerKind } from './providers'
 import { modelRole } from './models'
-import { theme } from './settings'
+import { theme } from './theme'
 
 export const telemetryEvent = z
   .object({
