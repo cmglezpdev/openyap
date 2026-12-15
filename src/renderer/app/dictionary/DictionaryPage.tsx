@@ -563,8 +563,9 @@ function DictionaryBoard({ initial }: { initial: CheckedSections }) {
   }
 
   function range(word: string) {
-    const from = Math.max(0, shown.indexOf(anchor.current || word))
     const to = shown.indexOf(word)
+    const at = shown.indexOf(anchor.current)
+    const from = at < 0 ? to : at
 
     setSelected((current) => [
       ...new Set([...current, ...shown.slice(Math.min(from, to), Math.max(from, to) + 1)]),
