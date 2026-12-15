@@ -16,7 +16,8 @@ const electron = vi.hoisted(
 )
 
 type FakeWindow = EventEmitter & {
-  webContents: EventEmitter & { send: ReturnType<typeof vi.fn> }
+  webContents: EventEmitter & { send: ReturnType<typeof vi.fn>; unsaved: boolean }
+  page: string | undefined
   visible: boolean
   fullScreen: boolean
   shows: number
@@ -50,7 +51,14 @@ vi.mock('electron', async () => {
   const app = Object.assign(new EventEmitter(), { isPackaged: true, quit() {}, dock })
 
   class BrowserWindow extends EventEmitter {
-    webContents = Object.assign(new EventEmitter(), { send: vi.fn(), setWindowOpenHandler() {} })
+    webContents = Object.assign(new EventEmitter(), {
+      send: vi.fn(),
+      setWindowOpenHandler() {},
+      // The page's beforeunload cancels the unload.
+      unsaved: false,
+    })
+
+    page: string | undefined
     visible = false
     fullScreen = false
     shows = 0
@@ -101,7 +109,9 @@ vi.mock('electron', async () => {
       this.emit('closed')
     }
 
-    loadFile() {
+    loadFile(_path: string, options?: { hash?: string }) {
+      this.page = options?.hash
+
       return electron.load()
     }
 
@@ -109,8 +119,32 @@ vi.mock('electron', async () => {
       return electron.load()
     }
 
+    // Electron runs beforeunload after an unprevented close, and destroys the window unless the page cancels the unload.
     close() {
-      this.emit('close', { preventDefault() {} })
+      let kept = false
+
+      this.emit('close', {
+        preventDefault() {
+          kept = true
+        },
+      })
+
+      if (kept) return
+
+      if (this.webContents.unsaved) {
+        let unload = false
+
+        this.webContents.emit('will-prevent-unload', {
+          preventDefault() {
+            unload = true
+          },
+        })
+
+        if (!unload) return
+      }
+
+      this.visible = false
+      this.destroy()
     }
   }
 
@@ -173,17 +207,6 @@ test('pages requested while the window loads stay hidden, and the last one is se
   expect(electron.windows).toHaveLength(1)
 })
 
-test('a window closed after its first paint but before it loaded opens again', () => {
-  const { main, window, navigations } = opened()
-
-  window.emit('ready-to-show')
-  window.close()
-  main.open('history')
-  expect(window.visible).toBe(true)
-  window.webContents.emit('did-finish-load')
-  expect(navigations()).toEqual(['history'])
-})
-
 test('a window that fails to load is replaced on the next open', async () => {
   const error = vi.spyOn(console, 'error').mockImplementation(() => {})
 
@@ -206,18 +229,48 @@ test('a window that fails to load is replaced on the next open', async () => {
   error.mockRestore()
 })
 
-test('closing hides the window, and closing from full screen hides it only after full screen ends', () => {
+test('closing destroys the window, the next open builds one on the requested page, and full screen ends first', () => {
   const { main, window } = loaded()
 
   window.close()
+  expect(window.destroyed).toBe(true)
+  expect(main.get()).toBeNull()
+  main.open('history')
+
+  const reopened = electron.windows[1]
+
+  if (!reopened) throw new Error('No window was built')
+
+  expect(reopened.page).toBe('history')
+  reopened.emit('ready-to-show')
+  expect(reopened.visible).toBe(true)
+  reopened.fullScreen = true
+  reopened.close()
+  expect(reopened.destroyed).toBe(false)
+  reopened.emit('leave-full-screen')
+  expect(reopened.destroyed).toBe(true)
+  expect(main.get()).toBeNull()
+})
+
+test('a page with unsaved work hides the window on close and keeps it for the next open, until the app quits', () => {
+  const { main, window, navigations } = loaded()
+
+  window.webContents.unsaved = true
+  window.close()
   expect(window.visible).toBe(false)
-  main.open()
+  expect(main.get()).toBe(window)
+  main.open('settings')
+  expect(window.visible).toBe(true)
+  expect(navigations()).toEqual(['settings'])
   window.fullScreen = true
   window.close()
-  expect(window.visible).toBe(true)
   window.emit('leave-full-screen')
   expect(window.visible).toBe(false)
   expect(main.get()).toBe(window)
+  electron.app?.emit('before-quit')
+  window.close()
+  expect(window.destroyed).toBe(true)
+  expect(electron.windows).toHaveLength(1)
 })
 
 test('opening the window while full screen is ending keeps it open', () => {
@@ -230,19 +283,18 @@ test('opening the window while full screen is ending keeps it open', () => {
   expect(window.visible).toBe(true)
 })
 
-test('closing again while full screen is still ending hides the window, and leaving full screen by hand does not', () => {
+test('closing again while full screen is still ending closes the window, and leaving full screen by hand does not', () => {
   const { main, window } = loaded()
 
+  window.emit('leave-full-screen')
+  expect(window.destroyed).toBe(false)
   window.fullScreen = true
   window.close()
   main.open()
   window.fullScreen = true
   window.close()
   window.emit('leave-full-screen')
-  expect(window.visible).toBe(false)
-  main.open()
-  window.emit('leave-full-screen')
-  expect(window.visible).toBe(true)
+  expect(window.destroyed).toBe(true)
 })
 
 test('dashboard shows notify the updater and native before-quit-for-update lets the window close', () => {
@@ -258,15 +310,13 @@ test('dashboard shows notify the updater and native before-quit-for-update lets 
   expect(shown).not.toHaveBeenCalled()
   window.emit('ready-to-show')
   expect(shown).toHaveBeenCalledTimes(1)
+  window.webContents.unsaved = true
   window.close()
   main.open()
   expect(shown).toHaveBeenCalledTimes(2)
-
-  const preventDefault = vi.fn()
-
   electron.updater?.emit('before-quit-for-update')
-  window.emit('close', { preventDefault })
-  expect(preventDefault).not.toHaveBeenCalled()
+  window.close()
+  expect(window.destroyed).toBe(true)
 })
 
 test('the Dock shows while the window is open and hides again when it closes within a second', () => {
@@ -283,9 +333,11 @@ test('the Dock shows while the window is open and hides again when it closes wit
     vi.advanceTimersByTime(1100)
     expect(dock?.isVisible()).toBe(false)
     main.open()
+    electron.windows[1]?.emit('ready-to-show')
     vi.advanceTimersByTime(200)
-    window.close()
+    electron.windows[1]?.close()
     main.open()
+    electron.windows[2]?.emit('ready-to-show')
     vi.advanceTimersByTime(2000)
     expect(dock?.isVisible()).toBe(true)
   } finally {

@@ -11,7 +11,7 @@ import { modelIn, useRole } from './use-role'
 /** What a page that chooses the model of a role shows. */
 export function useModelPage(kind: ModelRole, settings: SettingsView) {
   const { active, scroller } = usePage()
-  const { entries } = useUsage()
+  const { entries } = useUsage(active)
   const role = useRole(kind, settings)
   const { list, refresh } = useModelList(role.source, active)
   const usage = useMemo(() => usageOf(kind, entries), [kind, entries])

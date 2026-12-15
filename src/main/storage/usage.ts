@@ -7,12 +7,13 @@ import type { NewUsageRecord, UsageEntry, UsageRecord } from '@shared/usage'
 export type Usage = ReturnType<typeof createUsage>
 
 export function createUsage(db: DatabaseSync) {
-  const listeners = new Set<() => void>()
+  const listeners = new Set<(sessionId?: SessionId) => void>()
 
   let batching = false
   let batchChanged = false
 
-  function changed(): void {
+  /** Names the session whose rows changed, or nothing when many rows did. */
+  function changed(sessionId?: SessionId): void {
     if (batching) {
       batchChanged = true
 
@@ -21,7 +22,7 @@ export function createUsage(db: DatabaseSync) {
 
     for (const listener of [...listeners]) {
       try {
-        listener()
+        listener(sessionId)
       } catch (error) {
         console.error('Usage subscriber failed', error)
       }
@@ -51,7 +52,7 @@ export function createUsage(db: DatabaseSync) {
         row.words,
       )
 
-      changed()
+      changed(row.sessionId ?? undefined)
     },
     eraseText(sessionId: SessionId): void {
       db.prepare(
@@ -62,7 +63,7 @@ export function createUsage(db: DatabaseSync) {
         WHERE session_id = ?`,
       ).run(sessionId)
 
-      changed()
+      changed(sessionId)
     },
     forSession(sessionId: SessionId): UsageRecord[] {
       return z.array(usageRecord).parse(
@@ -76,7 +77,8 @@ export function createUsage(db: DatabaseSync) {
           .all(sessionId),
       )
     },
-    list(): UsageEntry[] {
+    /** Every row, or only the rows of one session. */
+    list(sessionId?: SessionId): UsageEntry[] {
       return z.array(usageEntry).parse(
         db
           .prepare(
@@ -87,9 +89,10 @@ export function createUsage(db: DatabaseSync) {
         COALESCE(h.bundle_id, u.bundle_id) AS bundleId, COALESCE(h.app_name, u.app_name) AS appName,
         COALESCE(h.project, u.project) AS project
         FROM usage u LEFT JOIN history h ON h.id = u.session_id
+        ${sessionId === undefined ? '' : 'WHERE u.session_id = ?'}
         ORDER BY u.created_at DESC, u.id DESC`,
           )
-          .all()
+          .all(...(sessionId === undefined ? [] : [sessionId]))
           .map(({ bundleId, appName, project, ...row }) => ({
             ...row,
             target: bundleId === null ? null : { bundleId, appName, project },
@@ -107,7 +110,7 @@ export function createUsage(db: DatabaseSync) {
         if (batchChanged) changed()
       }
     },
-    subscribe(listener: () => void): () => void {
+    subscribe(listener: (sessionId?: SessionId) => void): () => void {
       listeners.add(listener)
 
       return () => {

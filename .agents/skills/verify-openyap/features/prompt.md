@@ -23,6 +23,7 @@ Preconditions: Build, `$C launch --raw-text "dictated into the box" --final-text
 - **Edit.** Run `$C click --role link --name Cleanup`, `$C click --role tab --name "Prompt and test"`, `$C fill --label "Cleanup prompt" --value "  Use short sentences.  "`, and `$C wait --role status --name "Prompt state" --text-is Unsaved`.
 - **Test the draft.** Run `$C click --role button --name Run`. `$C wait --role region --name Result --has-text "10 in · 3 out"` passes and `$C requests` ends with a `POST /chat/completions`.
 - **Keep draft.** Run `$C click --role link --name History`, then `$C click --role link --name Cleanup`. `$C wait --label "Cleanup prompt" --value-is "  Use short sentences.  "` passes.
+- **Close keeps the draft.** Run `$C close-window` and `$C windows`: the `OpenYap` window has `visible: false`. Run `$C activate`. `$C wait --label "Cleanup prompt" --value-is "  Use short sentences.  "` passes.
 - **Save.** Run `$C click --role button --name Save` and `$C wait --role status --name "Prompt state" --text-is Saved`. `$C wait --label "Cleanup prompt" --value-is "Use short sentences."` passes and `$C settings` shows `cleanupPrompt` as `Use short sentences.`, both trimmed.
 - **Compare runs.** `$C wait --role region --name Result --has-text "The prompt changed after this run"` passes, because the saved prompt lost its spaces. Run `$C click --role button --name "Run again"`. `$C wait --css '[aria-label="Last runs"] [role=radio]' --count 2` passes.
 - **Dictate.** Run `$C click --role button --name Dictate`, `$C wait --role button --name Stop --loose --has-text "0:01"`, and `$C click --role button --name Stop --loose`. `$C wait --label "Text to clean" --value-is "dictated into the box"` passes.
@@ -35,5 +36,5 @@ Preconditions: Build, `$C launch --raw-text "dictated into the box" --final-text
 
 - Reset changes the draft. It still needs Save.
 - On a first launch the saved prompt is the default, so `Reset to default` is disabled and a click on it times out. Run Reset after a saved change, as above.
-- Empty or whitespace-only prompts cannot be saved. Closing the main window hides it and preserves drafts; quitting does not.
+- Empty or whitespace-only prompts cannot be saved. Closing the main window with an unsaved draft hides it and keeps the draft. With no draft, closing destroys the window. Quitting closes it either way.
 - Leaving the page, hiding the window, Escape and the cancel button drop a recording without a request.

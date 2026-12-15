@@ -1118,9 +1118,16 @@ async function daemon(name, options) {
       const title = titles[a.window ?? 'settings']
 
       await app.evaluate(({ BrowserWindow }, title) => {
-        BrowserWindow.getAllWindows()
-          .find((window) => window.getTitle() === title)
-          ?.close()
+        const window = BrowserWindow.getAllWindows().find((window) => window.getTitle() === title)
+
+        if (!window) return
+
+        return new Promise((resolve) => {
+          setTimeout(resolve, 5000)
+          window.once('closed', resolve)
+          window.once('hide', resolve)
+          window.close()
+        })
       }, title)
 
       return {}
@@ -1444,7 +1451,7 @@ const usage = `control-openyap <command> [--instance default] [flags]
                   Every --path is relative to the run's artifact folder
   pill-layout     [--label text] [--path file.png] [--motion reduce|no-preference]   capsule dimensions, margins, dot baseline
   reload          [--window]
-  close-window    [--window]   the user closing that window. Closing main hides it
+  close-window    [--window]   the user closing that window. Closing main destroys it, or hides it while a page holds unsaved work
   activate        the user clicking the Dock icon
   set-accessibility --value granted|denied, set-microphone --value not-determined|granted|denied|restricted
                   the user changing the grant in System Settings
