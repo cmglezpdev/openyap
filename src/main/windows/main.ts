@@ -22,6 +22,7 @@ export function createMainWindow(
   let loaded = false
   let pending: AppEventPayload<'navigate'> | undefined
   let hiding = false
+  let closing = false
   let dockRetry: ReturnType<typeof setTimeout> | undefined
 
   const hideDock = (): void => {
@@ -48,6 +49,7 @@ export function createMainWindow(
   function open(page?: AppEventPayload<'navigate'>): void {
     if (window) {
       hiding = false
+      closing = false
       if (!loaded) pending = page ?? pending
       else if (page) sendApp(window, 'navigate', page)
       if (ready) {
@@ -89,6 +91,7 @@ export function createMainWindow(
     loaded = false
     pending = undefined
     hiding = false
+    closing = false
 
     created.webContents.on('ipc-message-sync', (event, channel) => {
       if (channel !== 'openyap:app:appearance') return
@@ -107,8 +110,6 @@ export function createMainWindow(
     })
 
     created.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
-
-    let closing = false
 
     created.on('close', (event) => {
       if (quitting) return

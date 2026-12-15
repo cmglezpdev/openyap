@@ -1118,9 +1118,16 @@ async function daemon(name, options) {
       const title = titles[a.window ?? 'settings']
 
       await app.evaluate(({ BrowserWindow }, title) => {
-        BrowserWindow.getAllWindows()
-          .find((window) => window.getTitle() === title)
-          ?.close()
+        const window = BrowserWindow.getAllWindows().find((window) => window.getTitle() === title)
+
+        if (!window) return
+
+        return new Promise((resolve) => {
+          setTimeout(resolve, 5000)
+          window.once('closed', resolve)
+          window.once('hide', resolve)
+          window.close()
+        })
       }, title)
 
       return {}
