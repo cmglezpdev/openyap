@@ -26,6 +26,17 @@ test('reads the last json block of the answer and leaves out malformed findings'
   expect(parseFindings('```json\n[\n```')).toBeNull()
   expect(parseFindings('```json\n{}\n```')).toBeNull()
   expect(parseFindings('You have hit your limit.')).toBeNull()
+
+  const quoting = {
+    ...finding('scripts/post-review.mjs', 25),
+    summary: 'Reads the last ```json block.',
+  }
+
+  expect(parseFindings('```json\n' + JSON.stringify([quoting], null, 2) + '\n```')).toEqual({
+    findings: [quoting],
+    dropped: 0,
+  })
+
   expect(parseFindings('```json\n[]\n```\nThe list:\n```json\n[{"file":')).toBeNull()
 
   expect(parseFindings('```json\n' + JSON.stringify([finding('./src/a.ts', 3)]) + '\n```')).toEqual(

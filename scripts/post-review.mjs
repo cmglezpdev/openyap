@@ -23,11 +23,11 @@ const valid = (item) =>
  */
 export function parseFindings(text) {
   const answer = String(text ?? '')
-  const blocks = [...answer.matchAll(/```json\s*\n([\s\S]*?)\n\s*```/g)]
+  const blocks = [...answer.matchAll(/^```json[ \t]*\n([\s\S]*?)\n[ \t]*```[ \t]*$/gm)]
   const block = blocks.at(-1)
 
-  // A later block that never closed means the answer was cut, and an earlier block is not the list.
-  if (!block || answer.lastIndexOf('```json') > block.index) return null
+  // A later fence that never closed means the answer was cut, and an earlier block is not the list.
+  if (!block || /^```json/m.test(answer.slice(block.index + block[0].length))) return null
 
   const last = block[1]
 
