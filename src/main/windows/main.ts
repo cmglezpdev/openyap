@@ -108,6 +108,8 @@ export function createMainWindow(
 
     created.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
 
+    let closing = false
+
     created.on('close', (event) => {
       if (quitting) return
 
@@ -117,7 +119,11 @@ export function createMainWindow(
         event.preventDefault()
         hiding = true
         created.setFullScreen(false)
+
+        return
       }
+
+      closing = true
     })
 
     created.on('leave-full-screen', () => {
@@ -135,6 +141,9 @@ export function createMainWindow(
         return
       }
 
+      if (!closing) return
+
+      closing = false
       created.hide()
       visibilityChanged()
     })
