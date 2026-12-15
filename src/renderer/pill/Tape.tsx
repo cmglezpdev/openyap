@@ -19,18 +19,22 @@ export function Tape({ level }: { level(): number }) {
     function draw(at: number): void {
       if (!element || !context) return
 
+      frame = requestAnimationFrame(draw)
+
       const width = element.clientWidth
       const height = element.clientHeight
       const scale = window.devicePixelRatio
       const pixelWidth = Math.round(width * scale)
       const pixelHeight = Math.round(height * scale)
+      const resized = element.width !== pixelWidth || element.height !== pixelHeight
 
-      if (element.width !== pixelWidth || element.height !== pixelHeight) {
+      if (resized) {
         element.width = pixelWidth
         element.height = pixelHeight
       }
 
-      tape.sample(level(), at)
+      if (!tape.sample(level(), at) && !resized) return
+
       context.setTransform(scale, 0, 0, scale, 0, 0)
       context.clearRect(0, 0, width, height)
       context.fillStyle = '#e6e6e6'
@@ -44,8 +48,6 @@ export function Tape({ level }: { level(): number }) {
 
         context.fillRect(start + index * barPitch, (height - amplitude) / 2, barWidth, amplitude)
       })
-
-      frame = requestAnimationFrame(draw)
     }
 
     frame = requestAnimationFrame(draw)

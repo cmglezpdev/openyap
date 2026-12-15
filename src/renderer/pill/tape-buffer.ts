@@ -8,10 +8,10 @@ export function createTapeBuffer(rate = tapeRate, seconds = tapeSeconds) {
   let sampledAt: number | null = null
 
   return {
-    sample(level: number, at: number): void {
+    sample(level: number, at: number): boolean {
       const count = sampledAt === null ? 1 : Math.floor((at - sampledAt) / interval)
 
-      if (count <= 0) return
+      if (count <= 0) return false
 
       sampledAt = sampledAt === null ? at : sampledAt + count * interval
 
@@ -19,6 +19,8 @@ export function createTapeBuffer(rate = tapeRate, seconds = tapeSeconds) {
         levels[head] = Math.max(0, Math.min(1, level))
         head = (head + 1) % levels.length
       }
+
+      return true
     },
     read(): readonly number[] {
       return Array.from(
