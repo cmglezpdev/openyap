@@ -56,6 +56,19 @@ function RangeFilter({
   const peak = Math.max(...bins, 1)
   const step = top / 100
 
+  const rangeOf = (next: readonly number[]): NumberRange | null => {
+    const [from = 0, to = top] = next
+    const open = to >= top - step / 2
+
+    return from <= step / 2 && open ? null : [snap(from), open ? Infinity : snap(to)]
+  }
+
+  // The filter gets snapped ends, but the slider keeps where it moved. Fed the snapped ends back, a key press smaller than the snap would never advance.
+  const [moved, setMoved] = useState<readonly number[]>()
+  const range = value ?? null
+  const kept = moved && rangeOf(moved)
+  const held = moved && kept?.[0] === range?.[0] && kept?.[1] === range?.[1]
+
   return (
     <div>
       <div className="mb-1 flex justify-between text-xs leading-4">
@@ -88,12 +101,12 @@ function RangeFilter({
         step={step}
         largeStep={step * 10}
         minStepsBetweenValues={1}
-        value={[low, high]}
+        value={held ? [...moved] : [low, high]}
         onValueChange={(next) => {
-          const [from = 0, to = top] = Array.isArray(next) ? next : []
-          const open = to >= top - step / 2
+          const ends = Array.isArray(next) ? next : []
 
-          onChange(from <= step / 2 && open ? null : [snap(from), open ? Infinity : snap(to)])
+          setMoved(ends)
+          onChange(rangeOf(ends))
         }}
         getAriaLabel={(index) => `${label}, ${index ? 'most' : 'least'}`}
         getAriaValueText={(_, amount) => text(amount)}
