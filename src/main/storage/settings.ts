@@ -1,5 +1,6 @@
-import { copyFile, readFile, rename } from 'node:fs/promises'
+import { copyFile, lstat, readFile, rename } from 'node:fs/promises'
 import { join } from 'node:path'
+import { errorMessage } from '@shared/lib/error-message'
 import { salvageSettings, settingsSchema } from '@shared/settings'
 import type { Settings } from '@shared/settings'
 import { atomicWrite } from './atomic-write'
@@ -8,20 +9,40 @@ export type SettingsStore = Awaited<ReturnType<typeof createSettingsStore>>
 
 export async function createSettingsStore(directory: string) {
   let recovered = salvageSettings({})
+  let writable = true
+  const path = join(directory, 'settings.json')
 
-  const contents = await readFile(join(directory, 'settings.json'), 'utf8').catch(
-    async (error: unknown) => {
-      if (error instanceof Error && 'code' in error && error.code === 'ENOENT') return null
+  const contents = await readFile(path, 'utf8').catch(async (error: unknown) => {
+    const missing =
+      error instanceof Error &&
+      'code' in error &&
+      error.code === 'ENOENT' &&
+      (await lstat(path).then(
+        () => false,
+        () => true,
+      ))
 
-      const backup = `settings.invalid-${Date.now()}-${crypto.randomUUID()}.json`
+    if (missing) return null
 
-      await rename(join(directory, 'settings.json'), join(directory, backup))
-      recovered = salvageSettings(null)
+    const backup = `settings.invalid-${Date.now()}-${crypto.randomUUID()}.json`
+
+    recovered = salvageSettings(null)
+
+    try {
+      await rename(path, join(directory, backup))
+      await atomicWrite(directory, 'settings.json', JSON.stringify(recovered.settings))
       console.warn('Could not read settings; moved aside:', backup)
+    } catch (cause) {
+      writable = false
 
-      return null
-    },
-  )
+      console.warn(
+        'Could not move unreadable settings aside; keeping changes in memory:',
+        errorMessage(cause),
+      )
+    }
+
+    return null
+  })
 
   if (contents !== null) {
     let value: unknown
@@ -58,7 +79,8 @@ export async function createSettingsStore(directory: string) {
             ...(typeof patch === 'function' ? patch(structuredClone(current)) : patch),
           })
 
-          await atomicWrite(directory, 'settings.json', JSON.stringify(next))
+          if (writable) await atomicWrite(directory, 'settings.json', JSON.stringify(next))
+
           current = next
 
           for (const listener of [...listeners]) {

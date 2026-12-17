@@ -1,4 +1,4 @@
-import { chmod, mkdtemp, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises'
+import { chmod, mkdtemp, mkdir, readFile, readdir, rm, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { expect, test } from 'vitest'
@@ -120,6 +120,11 @@ test('an unreadable settings file is moved aside untouched and loads with sharin
 
     expect(store.get()).toEqual({ ...defaults, telemetry: sharingOff })
 
+    expect((await createSettingsStore(directory)).get()).toEqual({
+      ...defaults,
+      telemetry: sharingOff,
+    })
+
     await store.update({ hideIdlePill: true })
 
     const backups = (await readdir(directory)).filter((name) => name !== 'settings.json')
@@ -133,25 +138,80 @@ test('an unreadable settings file is moved aside untouched and loads with sharin
   }
 })
 
-test.each([
-  { field: 'enabled', value: 'false' },
-  { field: 'installId', value: 'not-a-uuid' },
-  { field: 'sentUsageId', value: -1 },
-  { field: 'pingedDay', value: 'yesterday' },
-])('an invalid telemetry $field never turns sharing on', async ({ field, value }) => {
+const sharingOn = {
+  ...optedOut,
+  telemetry: { ...optedOut.telemetry, enabled: true, sentUsageId: 0 },
+}
+
+test.each(
+  [optedOut, sharingOn].flatMap((saved) =>
+    [
+      { field: 'enabled', value: 'false' },
+      { field: 'installId', value: 'not-a-uuid' },
+      { field: 'sentUsageId', value: -1 },
+      { field: 'pingedDay', value: 'yesterday' },
+    ].map((change) => ({ ...change, saved, sharing: saved.telemetry.enabled })),
+  ),
+)(
+  'an invalid telemetry $field with sharing $sharing turns sharing off',
+  async ({ field, value, saved }) => {
+    const directory = await mkdtemp(join(tmpdir(), 'openyap-settings-'))
+
+    try {
+      await writeFile(
+        join(directory, 'settings.json'),
+        JSON.stringify({ ...saved, telemetry: { ...saved.telemetry, [field]: value } }),
+      )
+
+      const { telemetry } = (await createSettingsStore(directory)).get()
+
+      expect(telemetry.enabled).toBe(false)
+      expect(telemetry.sentUsageId).toBeNull()
+    } finally {
+      await rm(directory, { recursive: true, force: true })
+    }
+  },
+)
+
+test('a settings link to a missing file is moved aside and loads with sharing off', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'openyap-settings-'))
 
   try {
-    await writeFile(
-      join(directory, 'settings.json'),
-      JSON.stringify({ ...optedOut, telemetry: { ...optedOut.telemetry, [field]: value } }),
-    )
+    await symlink(join(directory, 'elsewhere.json'), join(directory, 'settings.json'))
 
-    const { telemetry } = (await createSettingsStore(directory)).get()
+    expect((await createSettingsStore(directory)).get()).toEqual({
+      ...defaults,
+      telemetry: sharingOff,
+    })
 
-    expect(telemetry.enabled).toBe(false)
-    expect(telemetry.sentUsageId).toBeNull()
+    expect((await createSettingsStore(directory)).get().telemetry).toEqual(sharingOff)
+    expect((await readdir(directory)).filter((name) => name !== 'settings.json')).toHaveLength(1)
   } finally {
+    await rm(directory, { recursive: true, force: true })
+  }
+})
+
+test('an unreadable settings file in a read-only folder starts with sharing off and is never replaced', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'openyap-settings-'))
+  const contents = JSON.stringify(optedOut)
+
+  try {
+    await writeFile(join(directory, 'settings.json'), contents)
+    await chmod(join(directory, 'settings.json'), 0o000)
+    await chmod(directory, 0o500)
+
+    const store = await createSettingsStore(directory)
+
+    expect(store.get()).toEqual({ ...defaults, telemetry: sharingOff })
+    await store.update({ hideIdlePill: true })
+    expect(store.get().hideIdlePill).toBe(true)
+
+    await chmod(directory, 0o700)
+    await chmod(join(directory, 'settings.json'), 0o600)
+    expect(await readdir(directory)).toEqual(['settings.json'])
+    expect(await readFile(join(directory, 'settings.json'), 'utf8')).toBe(contents)
+  } finally {
+    await chmod(directory, 0o700)
     await rm(directory, { recursive: true, force: true })
   }
 })

@@ -89,6 +89,7 @@ function salvageObject(
   return result
 }
 
+const telemetryFields = settingsSchema.shape.telemetry.unwrap().shape
 const sharingOff = { enabled: false, installId: null, sentUsageId: null, pingedDay: null }
 
 export function salvageSettings(value: unknown): { settings: Settings; dropped: string[] } {
@@ -99,7 +100,15 @@ export function salvageSettings(value: unknown): { settings: Settings; dropped: 
   const dropped: string[] = []
   const result = salvageObject(value, settingsSchema, '', dropped)
 
-  if (Object.hasOwn(value, 'telemetry') && !Object.hasOwn(result, 'telemetry'))
+  if (
+    Object.hasOwn(value, 'telemetry') &&
+    (!Object.hasOwn(result, 'telemetry') ||
+      dropped.some(
+        (path) =>
+          path.startsWith('telemetry.') &&
+          Object.hasOwn(telemetryFields, path.slice('telemetry.'.length)),
+      ))
+  )
     result.telemetry = sharingOff
 
   const settings = settingsSchema.parse(result)
