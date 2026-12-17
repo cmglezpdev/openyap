@@ -191,7 +191,10 @@ const started = app.whenReady().then(async () => {
 
   app.once('before-quit', historyManagement.flush)
 
-  createApplicationMenu(main)
+  createApplicationMenu(main, () => {
+    void shell.openPath(logs)
+  })
+
   createTray({ dictation, toggle: capture.toggle, main, settings })
 
   const offPageHotkeys = createPageHotkeys({ platform, main })

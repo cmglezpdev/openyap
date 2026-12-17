@@ -1,7 +1,10 @@
 import { Menu } from 'electron'
 import type { AppEventPayload } from '@shared/app-ipc'
 
-export function createApplicationMenu(main: { open(page: AppEventPayload<'navigate'>): void }) {
+export function createApplicationMenu(
+  main: { open(page: AppEventPayload<'navigate'>): void },
+  showLogs: () => void,
+) {
   Menu.setApplicationMenu(
     Menu.buildFromTemplate([
       {
@@ -29,6 +32,7 @@ export function createApplicationMenu(main: { open(page: AppEventPayload<'naviga
       { role: 'editMenu' },
       { role: 'viewMenu' },
       { role: 'windowMenu' },
+      { role: 'help', submenu: [{ label: 'Show Logs', click: showLogs }] },
     ]),
   )
 }
