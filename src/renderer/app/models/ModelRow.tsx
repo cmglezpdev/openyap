@@ -1,6 +1,7 @@
 import { memo } from 'react'
 import { CircleDollarSign, History, Zap } from 'lucide-react'
 import type { ReactElement, ReactNode } from 'react'
+import { calendarDateFormat } from '@shared/lib/format'
 import type { ModelRole } from '@shared/models'
 import { Logo } from '@/components/logo'
 import { Badge } from '@/components/ui/badge'
@@ -37,11 +38,7 @@ export const columnWidth = {
   month: { transcription: '', cleanup: '@max-[620px]/page:hidden' },
 }
 
-const releaseDate = new Intl.DateTimeFormat('en-US', {
-  month: 'short',
-  year: 'numeric',
-  timeZone: 'UTC',
-})
+const releaseMonth = calendarDateFormat({ month: 'short', year: 'numeric' })
 
 export function Cell({
   value,
@@ -90,7 +87,7 @@ function PriceCells({
   const released = (
     <Cell
       className={columnWidth.released[role]}
-      value={model.releasedAt && releaseDate.format(new Date(model.releasedAt))}
+      value={model.releasedAt && releaseMonth(new Date(model.releasedAt))}
     />
   )
 

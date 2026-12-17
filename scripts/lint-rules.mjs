@@ -217,6 +217,35 @@ const checkedByTheSchema = rule((context, file) => {
   return { TSAsExpression: check, TSTypeAssertion: check }
 })
 
+const formatHelper = 'src/shared/lib/format.ts'
+const localeFormats = ['DateTimeFormat', 'NumberFormat', 'RelativeTimeFormat']
+const localeMethods = ['toLocaleString', 'toLocaleDateString', 'toLocaleTimeString']
+
+// The locale is written once, so a new one does not have to be found in every screen.
+const localeFromFormat = rule((context, file) => {
+  if (!file.startsWith('src/') || isTest(file) || file === formatHelper) return {}
+
+  const message =
+    'Format dates and numbers with @shared/lib/format, which holds the locale. Pass Intl options to dateFormat or numberFormat for a new format.'
+
+  return {
+    MemberExpression(node) {
+      const intl = node.object.name === 'Intl' && localeFormats.includes(node.property.name)
+
+      if (intl) context.report({ node, message })
+    },
+    CallExpression(node) {
+      if (localeMethods.includes(node.callee.property?.name)) context.report({ node, message })
+    },
+    ImportDeclaration(node) {
+      if (node.source.value !== 'date-fns') return
+
+      for (const specifier of node.specifiers)
+        if (specifier.imported?.name === 'format') context.report({ node: specifier, message })
+    },
+  }
+})
+
 export default {
   meta: { name: 'openyap' },
   rules: {
@@ -228,5 +257,6 @@ export default {
     'limit-from-limits-object': limitFromLimitsObject,
     'screen-applies-no-rule': screenAppliesNoRule,
     'checked-by-the-schema': checkedByTheSchema,
+    'locale-from-format': localeFromFormat,
   },
 }

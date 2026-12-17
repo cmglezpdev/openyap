@@ -1,13 +1,12 @@
 import { Check, RotateCcw } from 'lucide-react'
 import { cleanupLimits } from '@shared/cleanup/limits'
 import { defaultCleanupPrompt } from '@shared/cleanup/prompt'
+import { integer } from '@shared/lib/format'
 import { Button } from '@/components/ui/button'
 import { Kbd } from '@/components/ui/kbd'
 import { Textarea } from '@/components/ui/textarea'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import type { Prompt } from './use-prompt'
-
-const number = new Intl.NumberFormat('en-US')
 
 export function PromptEditor({ prompt }: { prompt: Prompt }) {
   const { text, dirty, busy } = prompt
@@ -32,7 +31,7 @@ export function PromptEditor({ prompt }: { prompt: Prompt }) {
           </span>
         </span>
         <span className="ml-auto text-xs text-muted-foreground tabular-nums">
-          {number.format(text.length)} / {number.format(cleanupLimits.promptLength)}
+          {integer(text.length)} / {integer(cleanupLimits.promptLength)}
         </span>
       </div>
       <Textarea

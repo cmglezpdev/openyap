@@ -1,4 +1,5 @@
-import { addDays, addMonths, differenceInCalendarDays, format } from 'date-fns'
+import { addDays, addMonths, differenceInCalendarDays } from 'date-fns'
+import { dateFormat, day, shortDay as monthDay } from '@shared/lib/format'
 
 // Calendar days are 'YYYY-MM-DD' strings in local time. They compare with < and >.
 
@@ -68,8 +69,8 @@ export const previousDays = ({ from, to }: Days): Days => ({
   to: addDay(from, -1),
 })
 
-export const shortDay = (day: string): string => format(localDate(day), 'MMM d')
-export const longDay = (day: string): string => format(localDate(day), 'MMM d, yyyy')
+export const shortDay = (value: string): string => monthDay(localDate(value))
+export const longDay = (value: string): string => day(localDate(value))
 
 export function daysLabel({ from, to }: Days): string {
   if (from === to) return longDay(from)
@@ -82,8 +83,10 @@ export const rangeLabel = (range: DateRange): string =>
     ? daysLabel(range)
     : (presets.find((preset) => preset.value === range.preset)?.label ?? '')
 
+const monthName = dateFormat({ month: 'long' })
+
 const months = Array.from({ length: 12 }, (_, month) =>
-  format(new Date(2024, month, 1), 'MMMM').toLowerCase(),
+  monthName(new Date(2024, month, 1)).toLowerCase(),
 )
 
 /** Reads what people type: 2026-11-30, 11/30/2026, Nov 30, 2026 and Nov 30. */

@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { day } from '@shared/lib/format'
 import { Ellipsis, Pencil, RefreshCw, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import type { SettingsView } from '@shared/app-ipc'
@@ -31,8 +32,6 @@ import { mask, nameTaken, providerOfKey, readable, usedBy } from './keys'
 import type { Key } from './keys'
 import { modelRoles, roles } from './roles'
 import type { Role } from './use-role'
-
-const date = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
 
 function focusAndSelect(input: HTMLInputElement | null) {
   input?.focus()
@@ -187,7 +186,7 @@ export function KeyRow({
           {canRead
             ? target.createdAt && (
                 <span className="whitespace-nowrap @max-[640px]/page:hidden">
-                  Added {date.format(new Date(target.createdAt))}
+                  Added {day(new Date(target.createdAt))}
                 </span>
               )
             : 'Delete it and add it again.'}

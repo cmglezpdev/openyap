@@ -1,23 +1,26 @@
 import {
   differenceInCalendarDays,
   differenceInMinutes,
-  format,
   formatDistanceStrict,
+  formatISO,
 } from 'date-fns'
+import { dateFormat, day, time } from '@shared/lib/format'
+
+const weekday = dateFormat({ weekday: 'long' })
 
 export function dayLabel(at: number, now: number): string {
   const days = differenceInCalendarDays(now, at)
 
   if (days === 0) return 'Today'
   if (days === 1) return 'Yesterday'
-  if (days < 7 && days > 0) return format(at, 'EEEE')
+  if (days < 7 && days > 0) return weekday(at)
 
   const distance =
     days >= 14 && days < 30
       ? `${Math.floor(days / 7)} weeks ago`
       : formatDistanceStrict(at, now, { addSuffix: true }).replace(/^1 month/, 'a month')
 
-  return `${format(at, 'MMM d, yyyy')} · ${distance}`
+  return `${day(at)} · ${distance}`
 }
 
 export function timeLabel(at: number, now: number): string {
@@ -29,11 +32,20 @@ export function timeLabel(at: number, now: number): string {
     return formatDistanceStrict(at, now, { unit: 'minute', addSuffix: true })
   }
 
-  return format(at, 'h:mm a')
+  return time(at)
 }
 
-export const dayKey = (at: number): string => format(at, 'yyyy-MM-dd')
-export const exactDate = (at: number): string => format(at, 'EEE, MMM d, yyyy, h:mm:ss a')
+export const dayKey = (at: number): string => formatISO(at, { representation: 'date' })
+
+export const exactDate = dateFormat({
+  weekday: 'short',
+  month: 'short',
+  day: 'numeric',
+  year: 'numeric',
+  hour: 'numeric',
+  minute: '2-digit',
+  second: '2-digit',
+})
 
 export const formatBytes = (bytes: number): string =>
   bytes > 0 && bytes < 1_000_000

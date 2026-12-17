@@ -1,4 +1,4 @@
-import { format } from 'date-fns'
+import { dateFormat, shortDay as monthDay } from '@shared/lib/format'
 import {
   addDay,
   dateInput,
@@ -55,7 +55,10 @@ function groupBy<T>(rows: UsageRow[], key: (row: UsageRow) => T): Map<T, UsageRo
 }
 
 const hourMs = 3_600_000
-const hourName = (time: number): string => format(time, 'h a')
+const hourName = dateFormat({ hour: 'numeric' })
+const weekdayDay = dateFormat({ weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })
+const monthYear = dateFormat({ month: 'long', year: 'numeric' })
+const shortMonth = dateFormat({ month: 'short' })
 
 // Steps in real time, so a day with a clock change has 23 or 25 bars and no request is lost. It stops
 // at now, or at a request from a clock that was ahead.
@@ -119,11 +122,11 @@ export function timeline(
       to,
       label:
         unit === 'day'
-          ? format(date, 'EEE, MMM d, yyyy')
+          ? weekdayDay(date)
           : unit === 'month'
-            ? format(date, 'MMMM yyyy')
+            ? monthYear(date)
             : daysLabel({ from, to }),
-      tick: format(date, unit === 'month' ? 'MMM' : 'MMM d'),
+      tick: unit === 'month' ? shortMonth(date) : monthDay(date),
       startsDay: true,
       totals: totals(groups.get(from) ?? []),
     })

@@ -1,9 +1,8 @@
-const buildDate = new Date(__BUILD_DATE__).toLocaleDateString('en-US', {
-  month: 'short',
-  day: 'numeric',
-  year: 'numeric',
-  timeZone: 'UTC',
-})
+import { calendarDateFormat } from '@shared/lib/format'
+
+const buildDate = calendarDateFormat({ month: 'short', day: 'numeric', year: 'numeric' })(
+  new Date(__BUILD_DATE__),
+)
 
 export function versionLine(version: string) {
   return `Version ${version} · ${buildDate}`

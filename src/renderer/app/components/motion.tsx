@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { Key, ReactNode } from 'react'
+import { integer } from '@shared/lib/format'
 import { Collapsible, CollapsibleContent } from '@/components/ui/collapsible'
 import { animate, reducedMotion } from '@/lib/motion'
 import { cn } from '@/lib/utils'
@@ -113,12 +114,10 @@ export function Swap({
   )
 }
 
-const integer = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 })
-
 /** A number that counts from zero, and then from the number on screen. */
 export function CountUp({
   value,
-  format = integer.format,
+  format = integer,
   duration = 700,
   fromZero = true,
   className,
