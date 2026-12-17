@@ -32,6 +32,7 @@ vi.mock('electron', () => ({ app: electron.app, autoUpdater: electron.native }))
 
 vi.mock('electron-updater', () => ({ autoUpdater: electron.updater }))
 
+import { CancellationError, CancellationToken } from 'builder-util-runtime'
 import { updateTimeouts } from './constants'
 import { createUpdater, updateSupport } from './updater'
 
@@ -387,7 +388,7 @@ test('a Squirrel signature rejection keeps the app running and permits a downloa
 
   expect(electron.app.quit).not.toHaveBeenCalled()
   updater.installUpdate()
-  expect(electron.updater.downloadUpdate).toHaveBeenCalledTimes(2)
+  await vi.waitFor(() => expect(electron.updater.downloadUpdate).toHaveBeenCalledTimes(2))
 })
 
 test('check and download promise failures become retryable states', async () => {
@@ -448,15 +449,23 @@ test('a check that never answers ends in an error, and a retry takes the answer 
   expect(updater.getState()).toMatchObject({ kind: 'available', release: { version: '0.0.3' } })
 })
 
-test('a download that stops making progress is cancelled and can be retried, a slow one is not', () => {
+test('a download that stops making progress is cancelled and can be retried, a slow one is not', async () => {
   vi.useFakeTimers()
-  electron.updater.downloadUpdate.mockReturnValue(new Promise(() => {}))
+
+  // Like electron-updater, a cancelled download rejects only after it deletes its temporary file.
+  electron.updater.downloadUpdate.mockImplementation(
+    (token: CancellationToken) =>
+      new Promise((_, reject) =>
+        token.once('cancel', () => setTimeout(() => reject(new CancellationError()), 10)),
+      ),
+  )
 
   const { updater } = harness()
 
   updater.checkForUpdate()
   events.emit('update-available', { version: '0.0.3' })
   updater.installUpdate()
+  await vi.advanceTimersByTimeAsync(0)
 
   for (let received = 1; received <= 3; received++) {
     vi.advanceTimersByTime(updateTimeouts.stalledMs - 1)
@@ -464,7 +473,6 @@ test('a download that stops making progress is cancelled and can be retried, a s
   }
 
   expect(updater.getState()).toMatchObject({ kind: 'downloading', received: 3 })
-  expect(electron.updater.downloadUpdate.mock.calls[0]?.[0]).toMatchObject({ cancelled: false })
   vi.advanceTimersByTime(updateTimeouts.stalledMs)
   expect(electron.updater.downloadUpdate.mock.calls[0]?.[0]).toMatchObject({ cancelled: true })
 
@@ -475,9 +483,31 @@ test('a download that stops making progress is cancelled and can be retried, a s
   })
 
   updater.installUpdate()
+  await vi.advanceTimersByTimeAsync(0)
+  expect(electron.updater.downloadUpdate).toHaveBeenCalledTimes(1)
+  await vi.advanceTimersByTimeAsync(10)
   expect(electron.updater.downloadUpdate).toHaveBeenCalledTimes(2)
   expect(electron.updater.downloadUpdate.mock.calls[1]?.[0]).toMatchObject({ cancelled: false })
   expect(updater.getState()).toMatchObject({ kind: 'downloading', received: 0 })
+})
+
+test('a stalled download that still finishes does not start Squirrel', async () => {
+  vi.useFakeTimers()
+
+  const finished = Promise.withResolvers<string[]>()
+
+  electron.updater.downloadUpdate.mockReturnValue(finished.promise)
+
+  const { updater } = harness()
+
+  updater.checkForUpdate()
+  events.emit('update-available', { version: '0.0.3' })
+  updater.installUpdate()
+  vi.advanceTimersByTime(updateTimeouts.stalledMs)
+  finished.resolve([])
+  await vi.advanceTimersByTimeAsync(0)
+  expect(electron.native.checkForUpdates).not.toHaveBeenCalled()
+  expect(updater.getState()).toMatchObject({ kind: 'error', retry: 'download' })
 })
 
 test('Squirrel validation after the download is never timed out', async () => {
