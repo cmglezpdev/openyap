@@ -69,8 +69,8 @@ function carryHistory(db: DatabaseSync, from: string): boolean {
 
     try {
       db.exec('INSERT INTO history SELECT * FROM damaged.history')
-      db.exec('COMMIT')
       recoverInterrupted(db)
+      db.exec('COMMIT')
 
       return true
     } catch {
