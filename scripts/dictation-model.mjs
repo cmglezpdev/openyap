@@ -486,16 +486,16 @@ const mutants = [
   {
     property: 'OwnAudio',
     file: 'recorder',
-    what: 'a late audio save is no longer checked against the current recording',
-    from: "      if (phase.type !== 'stopping' || phase.id !== input.id) return\n",
-    to: '',
+    what: 'the recording is emptied before it is saved',
+    from: 'deps.saveAudio(input)',
+    to: 'deps.saveAudio({ ...input, audio: new Uint8Array(0) })',
   },
   {
     property: 'OwnAudio',
     file: 'recorder',
-    what: 'the recording is emptied before it is saved',
-    from: 'await deps.saveAudio(input)',
-    to: 'await deps.saveAudio({ ...input, audio: new Uint8Array(0) })',
+    what: 'a capture failure during the save cancels a recording whose audio already reached main',
+    from: "    if (phase.type === 'stopping' && phase.result === 'saving') return\n",
+    to: '',
   },
   {
     property: 'NothingStuck',

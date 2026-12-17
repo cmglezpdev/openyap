@@ -164,15 +164,8 @@ test('a failed save transcribes the audio in memory and keeps no audio path', as
   expect(recorder.start()).not.toBeNull()
 })
 
-test('a late save after cancellation cannot stop the next session', async () => {
+test('a capture failure while the audio is being saved keeps the recording', async () => {
   const h = setup()
-
-  h.recorder.captureFailed({ id: h.id, error: 'recorder lost' })
-  h.recorder.toggle()
-
-  const id = h.dictation.getState().sessions[1]?.id
-
-  if (!id) throw new Error('Second recording missing')
 
   h.recorder.toggle()
 
@@ -180,18 +173,40 @@ test('a late save after cancellation cannot stop the next session', async () => 
 
   h.saveAudio.mockReturnValueOnce(saving.promise)
 
-  const result = h.recorder.captureFinished({ ...h.audio, id })
+  const result = h.recorder.captureFinished(h.audio)
 
-  h.recorder.captureFailed({ id, error: 'recorder lost' })
-  h.recorder.toggle()
-  saving.resolve('/late.webm')
+  h.recorder.captureClosed()
+  saving.resolve('/recordings/one.webm')
   await result
 
-  expect(h.dictation.getState().sessions.map((session) => session.state)).toEqual([
-    'cancelled',
-    'cancelled',
-    'recording',
-  ])
+  expect(h.errors).toEqual([])
+  expect(h.commands.at(-1)).toEqual({ type: 'stop', id: h.id })
+  expect(h.dictation.getState().sessions[0]?.state).toBe('transcribing')
+  expect(h.recorder.start()).toBeNull()
+  h.recorder.captureLoaded()
+  expect(h.recorder.start()).not.toBeNull()
+})
+
+test('a save that never settles transcribes the audio in memory after the time limit', async () => {
+  vi.useFakeTimers()
+
+  const h = setup()
+
+  h.recorder.toggle()
+  h.saveAudio.mockReturnValueOnce(new Promise(() => {}))
+
+  const result = h.recorder.captureFinished(h.audio)
+
+  await vi.advanceTimersByTimeAsync(recorderTimeouts.saveMs)
+  await result
+  vi.useRealTimers()
+
+  expect(h.dictation.getState().sessions[0]).toMatchObject({
+    state: 'transcribing',
+    audioPath: null,
+  })
+
+  expect(h.recorder.start()).not.toBeNull()
 })
 
 test('cancel discards capture without saving or transcribing and allows a new recording', async () => {
