@@ -10,6 +10,8 @@ type Phase =
 export const recorderTimeouts = {
   /** How long a stop waits for the pill to hand over the audio. */
   stopMs: 10_000,
+  /** How long the recorder waits for the audio file before it transcribes the audio in memory. */
+  saveMs: 10_000,
 } as const
 
 export function createRecorder(deps: {
@@ -81,13 +83,22 @@ export function createRecorder(deps: {
 
       phase = { type: 'stopping', id: input.id, stoppedAt, result: 'saving' }
 
-      let audio: string | Uint8Array
+      let audio: string | Uint8Array = input.audio
+      let timer: ReturnType<typeof setTimeout> | undefined
+      // A capture failure cannot end the save, so a save that never settles must not hold the recorder.
+      const tooSlow = new Promise<null>((resolve) => {
+        timer = setTimeout(resolve, recorderTimeouts.saveMs, null)
+      })
 
       try {
-        audio = await deps.saveAudio(input)
+        const path = await Promise.race([deps.saveAudio(input), tooSlow])
+
+        if (path === null) console.error('Saving the recording took too long')
+        else audio = path
       } catch (error) {
         console.error('Saving the recording failed', error)
-        audio = input.audio
+      } finally {
+        clearTimeout(timer)
       }
 
       deps.dictation.stop(audio, stoppedAt)

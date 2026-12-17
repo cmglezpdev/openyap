@@ -175,13 +175,38 @@ test('a capture failure while the audio is being saved keeps the recording', asy
 
   const result = h.recorder.captureFinished(h.audio)
 
-  h.recorder.captureFailed({ id: h.id, error: 'Capture process closed' })
+  h.recorder.captureClosed()
   saving.resolve('/recordings/one.webm')
   await result
 
   expect(h.errors).toEqual([])
   expect(h.commands.at(-1)).toEqual({ type: 'stop', id: h.id })
   expect(h.dictation.getState().sessions[0]?.state).toBe('transcribing')
+  expect(h.recorder.start()).toBeNull()
+  h.recorder.captureLoaded()
+  expect(h.recorder.start()).not.toBeNull()
+})
+
+test('a save that never settles transcribes the audio in memory after the time limit', async () => {
+  vi.useFakeTimers()
+
+  const h = setup()
+
+  h.recorder.toggle()
+  h.saveAudio.mockReturnValueOnce(new Promise(() => {}))
+
+  const result = h.recorder.captureFinished(h.audio)
+
+  await vi.advanceTimersByTimeAsync(recorderTimeouts.saveMs)
+  await result
+  vi.useRealTimers()
+
+  expect(h.dictation.getState().sessions[0]).toMatchObject({
+    state: 'transcribing',
+    audioPath: null,
+  })
+
+  expect(h.recorder.start()).not.toBeNull()
 })
 
 test('cancel discards capture without saving or transcribing and allows a new recording', async () => {
