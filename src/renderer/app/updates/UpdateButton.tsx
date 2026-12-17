@@ -1,6 +1,7 @@
 import { useEffect, useId, useState, type ReactElement } from 'react'
 import { toast } from 'sonner'
 import type { RequestOutput } from '@shared/app-ipc'
+import { calendarDateFormat } from '@shared/lib/format'
 import { previewChangelog } from '@shared/update'
 import type { ChangelogPreview } from '@shared/update'
 import { Button } from '@/components/ui/button'
@@ -27,12 +28,8 @@ import {
 import { useUpdate } from '@/updates/update-context'
 import { downloadProgress, updateButtonView, updateTooltip } from '@/updates/update-view'
 
-// A CHANGELOG.md date is a day, so it is read and shown in UTC and never moves to the day before.
-const releaseDay = new Intl.DateTimeFormat('en-US', {
-  month: 'short',
-  day: 'numeric',
-  timeZone: 'UTC',
-})
+// A CHANGELOG.md date is a calendar day.
+const releaseDay = calendarDateFormat({ month: 'short', day: 'numeric' })
 
 async function openRelease(version?: string) {
   try {
@@ -67,7 +64,7 @@ function Changelog({ preview }: { preview: ChangelogPreview }) {
             key={release.version}
             version={release.version}
             summary={release.summary}
-            date={releaseDay.format(new Date(release.date))}
+            date={releaseDay(new Date(release.date))}
             defaultOpen={release === newest}
           >
             <UpdateSections sections={release.sections} />
