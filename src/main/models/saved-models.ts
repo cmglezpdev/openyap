@@ -40,7 +40,10 @@ export function createSavedModels({
         await secrets.read(config.keyRef, config)
       }
 
-      await settings.update((current) => ({ models: { ...current.models, [role]: config } }))
+      await settings.update((current) => ({
+        models: { ...current.models, [role]: config },
+        ...(role === 'transcription' && config && { setupDone: true }),
+      }))
     },
     /** Roles that use the key switch to `replacement`, or lose their model when it is null. */
     async deleteKey(ref: KeyRef, replacement: KeyRef | null): Promise<void> {

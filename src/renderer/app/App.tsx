@@ -38,7 +38,7 @@ export function App() {
   const { settings, error: settingsError } = useSettings()
   const permissions = usePermissions()
   const { accessibility, requestAccessibility, error } = permissions
-  // The first answer stays, so clearing the model later does not bring onboarding back.
+  // The first answer stays, so finishing setup in this window does not change it.
   const [configured, setConfigured] = useState<boolean | null>(null)
   const [finished, setFinished] = useState(false)
   const [requestedPage, setPage] = useState(hashPage)
@@ -47,7 +47,7 @@ export function App() {
   const page = requestedPage ?? (showPages ? 'history' : null)
 
   if (configured === null && (settings || settingsError))
-    setConfigured(settings ? settings.models.transcription !== null : false)
+    setConfigured(settings ? settings.setupDone : false)
   if (page && !visited.has(page)) setVisited(new Set([...visited, page]))
 
   useEffect(() => {

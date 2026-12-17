@@ -23,6 +23,7 @@ export const settingsSchema = z
       })
       .strict()
       .default({ transcription: null, cleanup: null }),
+    setupDone: z.boolean().default(false),
     cleanupPrompt: z.string().default(defaultCleanupPrompt),
     dictionary: savedDictionary,
     projectRules: z.array(projectRule).default([]),
@@ -106,6 +107,9 @@ export function salvageSettings(value: unknown): { settings: Settings; dropped: 
     !hotkeyConflict({ ...settings.hotkeys, pasteLast: null })
   )
     settings.hotkeys.pasteLast = null
+
+  if (!Object.hasOwn(result, 'setupDone') && settings.models.transcription !== null)
+    settings.setupDone = true
 
   return { settings, dropped }
 }
