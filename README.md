@@ -22,7 +22,7 @@ OpenYap shares anonymous counts of requests, words, audio time, and cost, groupe
 
 ## Logs
 
-OpenYap keeps a log on your Mac so you can find problems after days of use. Choose Help → Show Logs to open the folder, `~/Library/Application Support/OpenYap/logs/`. The log never leaves your Mac.
+OpenYap keeps a log on your Mac so you can find problems after days of use. Choose Help → Show Logs to open the folder, `~/Library/Application Support/openyap/logs/`. The log never leaves your Mac.
 
 Each UTC day has its own file, `YYYY-MM-DD.jsonl`, with one JSON object per line:
 

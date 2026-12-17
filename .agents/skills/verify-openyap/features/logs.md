@@ -13,7 +13,7 @@ OpenYap keeps a local log of what its main process did, one JSON object per line
 ## How to get to it (user POV)
 
 - Choose Help → Show Logs in the application menu.
-- Open `~/Library/Application Support/OpenYap/logs/` in Finder.
+- Open `~/Library/Application Support/openyap/logs/` in Finder.
 
 ## Driving it with control-openyap
 
