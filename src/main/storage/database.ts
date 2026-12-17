@@ -5,6 +5,7 @@ import { DatabaseSync } from 'node:sqlite'
 import { recoverInterrupted } from './history'
 import { storageErrors } from './errors'
 import { errorMessage } from '@shared/lib/error-message'
+import { log } from '@main/app/log'
 
 const migrations = [
   `CREATE TABLE history (
@@ -124,7 +125,7 @@ export function openDatabase(directory: string): OpenDatabase {
       }
     }
   } catch (error) {
-    console.error('Opening history database failed; using memory', error)
+    log.error('Opening history database failed; using memory', error)
 
     const reason = errorMessage(error)
 

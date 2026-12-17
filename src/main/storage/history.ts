@@ -7,6 +7,7 @@ import type { DictatedApp } from '@shared/history'
 import { sessionId } from '@shared/session'
 import type { Session, SessionId } from '@shared/session'
 import type { Dictation } from '@main/dictation/dictation'
+import { log } from '@main/app/log'
 
 const base = z.object({
   id: sessionId,
@@ -79,10 +80,9 @@ function readRow(row: Record<string, unknown>): HistoryRow | null {
   if (parsed.success) return parsed.data
 
   // Issues name the columns but never hold the dictated text.
-  console.error(
-    'Skipping an unreadable history row',
-    parsed.error.issues.map((issue) => `${issue.path.join('.')}: ${issue.message}`),
-  )
+  log.error('Skipping an unreadable history row', undefined, {
+    issues: parsed.error.issues.map((issue) => `${issue.path.join('.')}: ${issue.message}`),
+  })
 
   return null
 }
@@ -128,7 +128,7 @@ export function createHistory(db: DatabaseSync) {
       try {
         listener(sessionId)
       } catch (error) {
-        console.error('History subscriber failed', error)
+        log.error('History subscriber failed', error)
       }
     }
   }
@@ -340,7 +340,7 @@ export function recordHistory(dictation: Dictation, history: History): () => voi
       try {
         history.record(session)
       } catch (error) {
-        console.error('Recording dictation history failed', error)
+        log.error('Recording dictation history failed', error)
       }
     }
   })

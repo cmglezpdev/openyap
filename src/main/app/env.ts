@@ -3,6 +3,7 @@ import { isAbsolute } from 'node:path'
 import { app } from 'electron'
 import { z } from 'zod'
 import { appErrors } from './errors'
+import { log } from './log'
 
 const feedError = 'must be https, or http on localhost.'
 const flag = z.literal('1', { error: 'must be 1' })
@@ -95,6 +96,6 @@ const problems = Object.keys(variables).flatMap((name) => {
 })
 
 if (problems.length > 0) {
-  console.error(`OpenYap can't start. Fix these environment variables:\n${problems.join('\n')}`)
+  log.error(`OpenYap can't start. Fix these environment variables:\n${problems.join('\n')}`)
   process.exit(1)
 }

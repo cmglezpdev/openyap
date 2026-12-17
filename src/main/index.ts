@@ -35,6 +35,7 @@ import { createLoginItem } from './app/login-item'
 import { createTelemetry } from './telemetry/telemetry'
 import { env, posthogKey } from './app/env'
 import { failStartup } from './app/startup-failure'
+import { log } from './app/log'
 
 app.dock?.hide()
 
@@ -84,14 +85,14 @@ const started = app.whenReady().then(async () => {
   const pathOf = (id: SessionId): string => recordingPath(recordings, id)
 
   void removeReleasedAudio(recordings, history).catch((error) => {
-    console.error('Removing released recordings failed', error)
+    log.error('Removing released recordings failed', error)
   })
 
   const pill = createPill(settings.get())
   const secrets = createSecretStore({ directory: config, cipher: safeStorageCipher })
 
   await secrets.migrateBindings(settings.get().models).catch((error) => {
-    console.error('Migrating key bindings failed', error)
+    log.error('Migrating key bindings failed', error)
   })
 
   const hotkeys = createHotkeyConfig({ settings, platform })

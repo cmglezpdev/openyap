@@ -10,6 +10,7 @@ import {
 import type { TelemetryBatch } from '@shared/telemetry'
 import type { SettingsStore } from '@main/storage/settings'
 import { telemetryErrors } from './errors'
+import { log } from '@main/app/log'
 
 const usageGroup = telemetryEvent.shape.properties
   .pick({
@@ -73,7 +74,7 @@ export function createTelemetry({
           cursorAhead() ? { telemetry: { ...telemetry, sentUsageId: 0 } } : {},
         )
         .catch((error) => {
-          console.error('Checking the anonymous usage cursor failed', error)
+          log.error('Checking the anonymous usage cursor failed', error)
         })
     : Promise.resolve()
 
@@ -196,7 +197,7 @@ export function createTelemetry({
           },
         }))
       } catch (error) {
-        console.error('Sending anonymous usage failed', error)
+        log.error('Sending anonymous usage failed', error)
       } finally {
         sending = false
       }

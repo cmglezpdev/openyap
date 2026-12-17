@@ -11,6 +11,7 @@ import type { SecretStore } from '@main/secrets/store'
 import type { SettingsStore } from '@main/storage/settings'
 import { modelErrors } from './errors'
 import { recordingSeconds } from './recording-seconds'
+import { log } from '@main/app/log'
 
 export type Pipeline = {
   transcribe: Transcriber
@@ -69,7 +70,7 @@ export function createPipeline({
         words,
       })
     } catch (error) {
-      console.error('Recording provider usage failed', { sessionId, kind: role, error })
+      log.error('Recording provider usage failed', error, { sessionId, kind: role })
     }
 
     return result.text

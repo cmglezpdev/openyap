@@ -4,6 +4,7 @@ import { errorMessage } from '@shared/lib/error-message'
 import { salvageSettings, settingsSchema } from '@shared/settings'
 import type { Settings } from '@shared/settings'
 import { atomicWrite } from './atomic-write'
+import { log } from '@main/app/log'
 
 function isMissing(error: unknown): boolean {
   return error instanceof Error && 'code' in error && error.code === 'ENOENT'
@@ -69,7 +70,7 @@ export async function createSettingsStore(directory: string) {
 
       await copyFile(join(directory, 'settings.json'), join(directory, backup))
       await atomicWrite(directory, 'settings.json', JSON.stringify(recovered.settings))
-      console.warn('Recovered settings; dropped paths:', recovered.dropped, 'Backup:', backup)
+      log.warn('Recovered settings', { dropped: recovered.dropped, backup })
     }
   }
 

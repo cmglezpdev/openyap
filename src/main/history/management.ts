@@ -4,6 +4,7 @@ import type { HistoryActions } from './actions'
 import { historyErrors } from './errors'
 import type { History, HistoryRow } from '@main/storage/history'
 import type { Usage } from '@main/storage/usage'
+import { log } from '@main/app/log'
 
 const schedule = (callback: () => void, delay: number): (() => void) => {
   const timer = setTimeout(callback, delay)
@@ -74,7 +75,7 @@ export function createHistoryManagement(deps: {
           } catch (error) {
             pending.delete(id)
             deps.history.restore(id)
-            console.error('Deleting history failed', error)
+            log.error('Deleting history failed', error)
           }
         }, 5000),
       )
@@ -93,7 +94,7 @@ export function createHistoryManagement(deps: {
         try {
           commit(id)
         } catch (error) {
-          console.error('Deleting history failed', error)
+          log.error('Deleting history failed', error)
         }
       }
     },
