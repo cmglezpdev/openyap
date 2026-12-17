@@ -1,4 +1,5 @@
 import { keyMatches } from '@shared/secrets/binding'
+import type { KeyBinding } from '@shared/secrets/binding'
 import type { KeyRef } from '@shared/secrets/schema'
 import type { ModelConfig, ModelRole } from '@shared/models'
 import { modelRole } from '@shared/models'
@@ -41,6 +42,37 @@ export function createSavedModels({
       }
 
       await settings.update((current) => ({ models: { ...current.models, [role]: config } }))
+    },
+    /**
+     * Adds a key. A role whose key is gone, as after a damaged secrets file, takes the new key
+     * when it reaches the same server, so the user does not choose each model again.
+     */
+    async addKey(
+      key: string,
+      binding: KeyBinding,
+      details: { name: string; baseUrl: string | null },
+    ): Promise<KeyRef> {
+      const ref = await secrets.add(key, binding, details)
+      const keys = await secrets.list()
+
+      await settings.update((current) => {
+        const models = { ...current.models }
+
+        for (const role of roles) {
+          const config = models[role]
+
+          if (
+            config &&
+            !keys.some((entry) => entry.ref === config.keyRef) &&
+            keyMatches(binding, config)
+          )
+            models[role] = { ...config, keyRef: ref }
+        }
+
+        return { models }
+      })
+
+      return ref
     },
     /** Roles that use the key switch to `replacement`, or lose their model when it is null. */
     async deleteKey(ref: KeyRef, replacement: KeyRef | null): Promise<void> {

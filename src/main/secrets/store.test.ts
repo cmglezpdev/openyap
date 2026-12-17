@@ -638,13 +638,43 @@ test.each(['', '{"ref": 1}'])(
 
       const backups = (await readdir(directory)).filter((name) => name !== 'secrets.json')
 
-      expect(backups).toEqual([expect.stringMatching(/^secrets\.invalid-\d+-[\da-f-]+\.json$/)])
+      expect(backups).toEqual([expect.stringMatching(/^secrets\.invalid-[\da-f]{16}\.json$/)])
       expect(await readFile(join(directory, backups[0]!), 'utf8')).toBe(contents)
     } finally {
       await rm(directory, { recursive: true, force: true })
     }
   },
 )
+
+test('two instances that read one damaged secrets file both start and keep one copy of it', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'openyap-secrets-'))
+  const cipher = testCipher()
+
+  try {
+    await writeFile(join(directory, 'secrets.json'), '{')
+
+    const first = createSecretStore({ directory, cipher })
+    const second = createSecretStore({ directory, cipher })
+
+    expect(await Promise.all([first.list(), second.list()])).toEqual([[], []])
+    expect(await readFile(join(directory, 'secrets.json'), 'utf8')).toBe('{')
+
+    const ref = await first.add('secret-new-1234', { provider: 'gateway' })
+    const backups = (await readdir(directory)).filter((name) => name !== 'secrets.json')
+
+    expect(backups).toHaveLength(1)
+    expect(await readFile(join(directory, backups[0]!), 'utf8')).toBe('{')
+
+    expect(
+      await createSecretStore({ directory, cipher }).read(ref, {
+        provider: 'gateway',
+        baseUrl: null,
+      }),
+    ).toBe('secret-new-1234')
+  } finally {
+    await rm(directory, { recursive: true, force: true })
+  }
+})
 
 test('a secrets file that cannot be read now is neither moved nor overwritten', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'openyap-secrets-'))

@@ -304,6 +304,77 @@ test('keys survive saving either role and unused keys survive restarts', async (
   }
 })
 
+test('after a damaged secrets file, a key added again reconnects the models of its server', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'openyap-ipc-'))
+  const platform = { accessibility: () => 'granted' as const, requestAccessibility() {} }
+
+  try {
+    const before = createAppHandlers({
+      platform,
+      hotkeys: { suspend() {} },
+      settings: await createSettingsStore(directory),
+      secrets: createSecretStore({ directory, cipher: testCipher() }),
+      providers,
+    })
+
+    const gateway = await before.addKey({
+      name: 'Gateway',
+      key: 'gateway-key-1111',
+      provider: 'gateway',
+      baseUrl: null,
+    })
+
+    const custom = await before.addKey({
+      name: 'Custom',
+      key: 'custom-key-2222',
+      provider: 'openai-compatible',
+      baseUrl: 'https://example.test/v1',
+    })
+
+    const transcription = {
+      provider: 'gateway' as const,
+      baseUrl: null,
+      keyRef: gateway.ref,
+      model: 'model',
+    }
+
+    const cleanup = {
+      provider: 'openai-compatible' as const,
+      baseUrl: 'https://example.test/v1',
+      keyRef: custom.ref,
+      model: 'model',
+    }
+
+    await before.saveModelConfig({ role: 'transcription', config: transcription })
+    await before.saveModelConfig({ role: 'cleanup', config: cleanup })
+    await writeFile(join(directory, 'secrets.json'), '{')
+
+    const settings = await createSettingsStore(directory)
+
+    const after = createAppHandlers({
+      platform,
+      hotkeys: { suspend() {} },
+      settings,
+      secrets: createSecretStore({ directory, cipher: testCipher() }),
+      providers,
+    })
+
+    const added = await after.addKey({
+      name: 'Gateway again',
+      key: 'gateway-key-3333',
+      provider: 'gateway',
+      baseUrl: null,
+    })
+
+    expect(settings.get().models).toEqual({
+      transcription: { ...transcription, keyRef: added.ref },
+      cleanup,
+    })
+  } finally {
+    await rm(directory, { recursive: true, force: true })
+  }
+})
+
 test('app requests validate inputs and outputs before replying', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'openyap-ipc-'))
 

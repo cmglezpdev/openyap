@@ -1,4 +1,5 @@
-import { readFile, rename } from 'node:fs/promises'
+import { createHash } from 'node:crypto'
+import { readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { z } from 'zod'
 import { keyBinding, bindingFor, keyMatches } from '@shared/secrets/binding'
@@ -52,11 +53,17 @@ export function createSecretStore({ directory, cipher }: { directory: string; ci
       try {
         return entries.parse(JSON.parse(contents))
       } catch {
-        const backup = `secrets.invalid-${Date.now()}-${crypto.randomUUID()}.json`
+        // Copy the bytes that failed to parse and leave secrets.json in place until the next write.
+        // Another instance then never loses a newer file, nor finds this one gone.
+        const hash = createHash('sha256').update(contents).digest('hex').slice(0, 16)
+        const backup = `secrets.invalid-${hash}.json`
 
-        await rename(join(directory, 'secrets.json'), join(directory, backup)).catch(() => {
-          throw keyErrors.fileUnreadable()
-        })
+        await writeFile(join(directory, backup), contents, { flag: 'wx', mode: 0o600 }).catch(
+          (error: unknown) => {
+            if (!(error instanceof Error && 'code' in error && error.code === 'EEXIST'))
+              throw keyErrors.fileUnreadable()
+          },
+        )
 
         console.warn(
           'Damaged secrets file set aside; saved keys must be added again. Backup:',
