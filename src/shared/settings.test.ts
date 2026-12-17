@@ -48,7 +48,9 @@ test('salvage reports a whole nested object when a required leaf cannot be recov
 
 test.each([null, [], 'settings', 42, false])('salvage resets a non-object file: %j', (value) => {
   expect(salvageSettings(value)).toEqual({
-    settings: settingsSchema.parse({}),
+    settings: settingsSchema.parse({
+      telemetry: { enabled: false, installId: null, sentUsageId: null, pingedDay: null },
+    }),
     dropped: ['(file)'],
   })
 })

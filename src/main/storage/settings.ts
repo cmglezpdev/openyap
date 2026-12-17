@@ -1,4 +1,4 @@
-import { copyFile, readFile } from 'node:fs/promises'
+import { copyFile, readFile, rename } from 'node:fs/promises'
 import { join } from 'node:path'
 import { salvageSettings, settingsSchema } from '@shared/settings'
 import type { Settings } from '@shared/settings'
@@ -7,8 +7,21 @@ import { atomicWrite } from './atomic-write'
 export type SettingsStore = Awaited<ReturnType<typeof createSettingsStore>>
 
 export async function createSettingsStore(directory: string) {
-  const contents = await readFile(join(directory, 'settings.json'), 'utf8').catch(() => null)
   let recovered = salvageSettings({})
+
+  const contents = await readFile(join(directory, 'settings.json'), 'utf8').catch(
+    async (error: unknown) => {
+      if (error instanceof Error && 'code' in error && error.code === 'ENOENT') return null
+
+      const backup = `settings.invalid-${Date.now()}-${crypto.randomUUID()}.json`
+
+      await rename(join(directory, 'settings.json'), join(directory, backup))
+      recovered = salvageSettings(null)
+      console.warn('Could not read settings; moved aside:', backup)
+
+      return null
+    },
+  )
 
   if (contents !== null) {
     let value: unknown
