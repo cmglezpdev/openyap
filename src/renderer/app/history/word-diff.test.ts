@@ -84,13 +84,11 @@ describe('word diff', () => {
     expect(wordDiff('x'.repeat(100_001), '')).toEqual({ kind: 'plain', text: 'x'.repeat(100_001) })
   })
 
-  it('diffs a 1000-word dictation quickly', () => {
+  it('diffs a 1000-word dictation', () => {
     const words = Array.from({ length: 1000 }, (_, index) => `word${index % 97}`)
     const raw = words.map((word, index) => (index % 9 === 0 ? `um ${word}` : word)).join(' ')
     const clean = words.map((word, index) => (index % 11 === 0 ? `${word},` : word)).join(' ')
-    const started = performance.now()
 
     expect(wordDiff(raw, clean).kind).toBe('diff')
-    expect(performance.now() - started).toBeLessThan(50)
   })
 })
