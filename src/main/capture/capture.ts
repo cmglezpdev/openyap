@@ -203,7 +203,16 @@ export function connectCapture({
   })
 
   const displaysChanged = (): void => {
-    if (settings.get().pillPosition !== 'notch') return
+    const { pillPosition } = settings.get()
+
+    if (pillPosition !== 'notch') {
+      if (drag) return
+
+      movePill(pill, pillPosition)
+      fitPill()
+
+      return
+    }
 
     fitPill()
     void measureNotches()
