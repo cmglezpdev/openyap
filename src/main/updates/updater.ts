@@ -1,10 +1,12 @@
 import { accessSync, constants } from 'node:fs'
 import { dirname, resolve } from 'node:path'
+import { CancellationToken } from 'builder-util-runtime'
 import { app, autoUpdater as nativeUpdater } from 'electron'
 import { autoUpdater } from 'electron-updater'
 import type { UpdateState } from '@shared/update'
 import type { Dictation } from '@main/dictation/dictation'
 import { env } from '@main/app/env'
+import { updateTimeouts } from './constants'
 import { updateErrors } from './errors'
 import {
   noPublishedRelease,
@@ -51,6 +53,9 @@ export function createUpdater({
   let quitting = false
   let installOnQuit = false
   let installAttempted = false
+  let stallTimer: NodeJS.Timeout | undefined
+  let download = new CancellationToken()
+  let downloadSettled: Promise<void> = Promise.resolve()
 
   // Capture registers first and can drain dictation in its quit handler.
   // Only a quit started by the install relaunches. Squirrel still applies a
@@ -87,6 +92,12 @@ export function createUpdater({
     state = next
     publish(state)
 
+    // Electron's request never reports a socket, so electron-updater's own timeout never starts.
+    clearTimeout(stallTimer)
+
+    if (state.kind === 'checking' || state.kind === 'downloading')
+      stallTimer = setTimeout(stalled, updateTimeouts.stalledMs)
+
     if (state.kind === 'checking') {
       lastCheck = Date.now()
 
@@ -104,11 +115,31 @@ export function createUpdater({
     } else if (state.kind === 'downloading' && previous.kind !== 'downloading') {
       // With autoInstallOnAppQuit=false, electron-updater only downloads the zip.
       // Ask Squirrel to validate it before shutting down storage or dictation.
-      void autoUpdater
-        .downloadUpdate()
-        .then(() => nativeUpdater.checkForUpdates())
-        .catch(failed)
+      const token = (download = new CancellationToken())
+
+      // electron-updater hands a retry the cancelled download until that one settles.
+      // A cancelled download already reported its stall, so its outcome is dropped.
+      downloadSettled = downloadSettled
+        .then(() => autoUpdater.downloadUpdate(token))
+        .then(() => {
+          if (token.cancelled) return
+
+          // Squirrel reads the zip from electron-updater's local server and cannot be cancelled.
+          // A retry while it runs would be refused, so its validation is never timed.
+          clearTimeout(stallTimer)
+          nativeUpdater.checkForUpdates()
+        })
+        .catch((error: unknown) => {
+          if (!token.cancelled) failed(error)
+        })
     } else if (state.kind === 'installing' && !quitting) app.quit()
+  }
+
+  function stalled(): void {
+    // A stuck check cannot be cancelled. A retry joins it, so two checks never race to set the release.
+    if (state.kind === 'downloading') download.cancel()
+
+    failed(updateErrors.stalled())
   }
 
   function failed(error: unknown): void {
