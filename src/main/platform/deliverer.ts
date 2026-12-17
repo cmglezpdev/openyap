@@ -54,7 +54,8 @@ export function createDeliverer<Item>({
 
     await new Promise((resolve) => setTimeout(resolve, clipboardRestoreDelayMs))
 
-    if (await clipboard.has(pasteMarker)) {
+    // Other apps also mark a copy transient, so the text must still be the dictation too.
+    if ((await clipboard.has(pasteMarker)) && (await clipboard.readText()) === finalText) {
       if (snapshot.length) await clipboard.write(snapshot)
       else clipboard.clear()
     }

@@ -255,3 +255,23 @@ test('a rich copy with the same text made after paste is left alone', async () =
   expect(h.items()).toEqual(rich)
   expect(h.calls).not.toContain('restore')
 })
+
+test('a transient copy from another app made after paste is left alone', async () => {
+  const h = setup([{ type: 'text/plain', data: 'Marker' }])
+
+  const other = [
+    { type: 'text/plain', data: 'Password' },
+    { type: pasteMarker, data: '' },
+  ]
+
+  const result = h.deliver({ sessionId, finalText: 'Dictation' })
+
+  await vi.advanceTimersByTimeAsync(1)
+  await h.clipboard.write(other)
+
+  h.calls.length = 0
+  await vi.advanceTimersByTimeAsync(clipboardRestoreDelayMs)
+  await result
+  expect(h.items()).toEqual(other)
+  expect(h.calls).not.toContain('restore')
+})
