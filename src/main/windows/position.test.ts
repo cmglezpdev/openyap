@@ -65,6 +65,18 @@ test('a window pushed in from the edge reports the anchor that reproduces its bo
   expect(dragged.x).toBe(bounds.x - 50)
 })
 
+test('a window of odd width drags by exactly the pointer distance', async () => {
+  const { anchorFromBounds, pillBoundsFromAnchor } = await import('./position')
+  const bounds = { x: 647, y: 400, width: 147, height: 54 }
+  const origin = anchorFromBounds(bounds)
+
+  const dragged = pillBoundsFromAnchor({ ...origin, x: origin.x - 50 }, bounds, [primary], primary)
+
+  expect(Number.isInteger(origin.x)).toBe(true)
+  expect(pillBoundsFromAnchor(origin, bounds, [primary], primary).x).toBe(bounds.x)
+  expect(dragged.x).toBe(bounds.x - 50)
+})
+
 test('a window that must grow does so at once and one that must shrink waits', () => {
   const idle = { width: 128, height: 54 }
   const recording = { width: 152, height: 68 }

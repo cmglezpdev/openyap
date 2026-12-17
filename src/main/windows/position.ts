@@ -73,7 +73,7 @@ export function pillBoundsFromAnchor(
 // The anchor of a window as it sits now, even when it was pushed in from the edge to fit its size.
 export function anchorFromBounds(bounds: Rectangle) {
   return {
-    x: bounds.x + (bounds.width - pillSize.width) / 2,
+    x: bounds.x + Math.floor((bounds.width - pillSize.width) / 2),
     y: bounds.y + bounds.height - pillSize.height,
   }
 }
