@@ -26,6 +26,8 @@ export function createDeliverer<Item>({
   clipboard: Clipboard<Item>
 }): Deliverer {
   let pending: Promise<unknown> = Promise.resolve()
+  // The clipboard from before a paste that no app read, kept while that dictation is still on the clipboard.
+  let unread: { snapshot: Item[]; text: string } | undefined
 
   return (input) => {
     const next = pending.catch(() => {}).then(() => paste(input))
@@ -39,18 +41,30 @@ export function createDeliverer<Item>({
     // An unread dictation is served on demand, so reading the clipboard here would mark it read. Let its target take it first.
     await platform.settle()
 
-    const snapshot = await clipboard.read()
+    const current = await clipboard.read()
+
+    const snapshot =
+      unread && (await clipboard.readText()) === unread.text ? unread.snapshot : current
+
+    unread = undefined
+
     let pasted
 
     try {
       pasted = await platform.paste(finalText)
     } catch (error) {
       await clipboard.writeText(finalText)
+      // The dictation now sits on the clipboard unread, so the next paste restores what was there before it.
+      unread = { snapshot, text: finalText }
       throw platformErrors.pasteFailed(errorMessage(error))
     }
 
     // A target that has not read the dictation yet would paste the restored clipboard, so the dictation stays. The next delivery settles first.
-    if (!pasted.read) return pasted.target
+    if (!pasted.read) {
+      unread = { snapshot, text: finalText }
+
+      return pasted.target
+    }
 
     await new Promise((resolve) => setTimeout(resolve, clipboardRestoreDelayMs))
 

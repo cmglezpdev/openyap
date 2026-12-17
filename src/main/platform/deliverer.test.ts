@@ -176,6 +176,66 @@ test('an unread dictation holds the next delivery off the clipboard until the pl
   expect(h.calls).toEqual(['read', 'paste Second', 'restore'])
 })
 
+test('the next read paste after an unread one restores the clipboard from before both', async () => {
+  const initial = [{ type: 'text/plain', data: 'Marker' }]
+  const h = setup(initial)
+
+  h.paste.mockImplementationOnce(async (text) => {
+    await h.clipboard.writeText(text)
+
+    return { target, read: false }
+  })
+
+  await h.deliver({ sessionId, finalText: 'First' })
+
+  const second = h.deliver({ sessionId, finalText: 'Second' })
+
+  await vi.advanceTimersByTimeAsync(clipboardRestoreDelayMs)
+  await second
+  expect(h.items()).toEqual(initial)
+})
+
+test('a copy made after an unread paste is what the next read paste restores', async () => {
+  const h = setup([{ type: 'text/plain', data: 'Marker' }])
+
+  h.paste.mockImplementationOnce(async (text) => {
+    await h.clipboard.writeText(text)
+
+    return { target, read: false }
+  })
+
+  await h.deliver({ sessionId, finalText: 'First' })
+  await h.clipboard.writeText('New user copy')
+
+  const second = h.deliver({ sessionId, finalText: 'Second' })
+
+  await vi.advanceTimersByTimeAsync(clipboardRestoreDelayMs)
+  await second
+  expect(await h.clipboard.readText()).toBe('New user copy')
+})
+
+test('a failed paste after an unread one keeps the clipboard from before both', async () => {
+  const initial = [{ type: 'text/plain', data: 'Marker' }]
+  const h = setup(initial)
+
+  h.paste.mockImplementationOnce(async (text) => {
+    await h.clipboard.writeText(text)
+
+    return { target, read: false }
+  })
+
+  await h.deliver({ sessionId, finalText: 'First' })
+
+  h.paste.mockRejectedValueOnce(new Error('Accessibility denied'))
+  await expect(h.deliver({ sessionId, finalText: 'Second' })).rejects.toThrow()
+
+  const third = h.deliver({ sessionId, finalText: 'Third' })
+
+  await vi.advanceTimersByTimeAsync(clipboardRestoreDelayMs)
+  await third
+  expect(h.items()).toEqual(initial)
+})
+
 test('a clipboard changed after paste is left alone', async () => {
   const h = setup([{ type: 'text/plain', data: 'Marker' }])
   const result = h.deliver({ sessionId, finalText: 'Dictation' })
