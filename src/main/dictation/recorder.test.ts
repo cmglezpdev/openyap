@@ -2,6 +2,7 @@ import { expect, test, vi } from 'vitest'
 import { intents } from '@shared/ipc'
 import type { CaptureCommand } from '@shared/ipc'
 import { createDictation } from './dictation'
+import type { Transcriber } from './dictation'
 import { createRecorder } from './recorder'
 
 function setup() {
@@ -116,14 +117,54 @@ test('capture failure cancels, releases capture, and allows another recording', 
   ])
 })
 
-test('save failure reports an error, cancels, and a late save after cancellation cannot stop the next session', async () => {
+test('a failed save transcribes the audio in memory and keeps no audio path', async () => {
+  const transcribe = vi.fn<Transcriber>(async () => 'kept words')
+
+  const dictation = createDictation({
+    transcribe,
+    clean: async ({ rawText }) => rawText,
+    deliver: async () => ({
+      bundleId: 'test.app',
+      appName: 'Test',
+      windowTitle: null,
+      project: null,
+    }),
+  })
+
+  const recorder = createRecorder({
+    dictation,
+    sendCommand: () => {},
+    saveAudio: async () => {
+      throw new Error('ENOSPC: no space left on device, write')
+    },
+    reportError: () => {},
+  })
+
+  const id = recorder.start()
+
+  if (!id) throw new Error('Recording not started')
+
+  recorder.stop(id)
+
+  const audio = new Uint8Array([1, 2])
+
+  await recorder.captureFinished({ id, audio, mimeType: 'audio/webm;codecs=opus' })
+  await vi.waitFor(() => expect(dictation.getState().sessions[0]?.state).toBe('delivered'))
+
+  expect(transcribe).toHaveBeenCalledWith({ sessionId: id, audioPath: null, audio })
+
+  expect(dictation.getState().sessions[0]).toMatchObject({
+    audioPath: null,
+    finalText: 'kept words',
+  })
+
+  expect(recorder.start()).not.toBeNull()
+})
+
+test('a late save after cancellation cannot stop the next session', async () => {
   const h = setup()
 
-  h.recorder.toggle()
-  h.saveAudio.mockRejectedValueOnce(new Error('disk full'))
-  await h.recorder.captureFinished(h.audio)
-  expect(h.errors).toEqual(['Could not save audio'])
-  expect(h.dictation.getState().sessions[0]?.state).toBe('cancelled')
+  h.recorder.captureFailed({ id: h.id, error: 'recorder lost' })
   h.recorder.toggle()
 
   const id = h.dictation.getState().sessions[1]?.id

@@ -1,4 +1,3 @@
-import { mkdir, writeFile } from 'node:fs/promises'
 import { screen } from 'electron'
 import type { BrowserWindow } from 'electron'
 import type { Usage } from '@main/storage/usage'
@@ -8,7 +7,7 @@ import { pasteLast } from './paste-last'
 import type { Deliverer, Dictation } from '@main/dictation/dictation'
 import { createMediaControl } from './media-control'
 import { createCaptureController } from './controller'
-import { recordingPath } from '@main/history/audio-files'
+import { saveRecording } from '@main/history/audio-files'
 import { registerPillIpc, sendPill } from '@main/ipc/pill-ipc'
 import type { SettingsStore } from '@main/storage/settings'
 import { presentationOf, pillWindowSize, notchContentHeight, notchLayouts } from '@shared/pill'
@@ -166,15 +165,7 @@ export function connectCapture({
       sendPill(pill, 'configured', configured)
       sendPill(pill, 'recordingSound', recordingSound)
     },
-    saveAudio: async ({ id, audio }) => {
-      await mkdir(recordings, { recursive: true })
-
-      const path = recordingPath(recordings, id)
-
-      await writeFile(path, audio, { mode: 0o600 })
-
-      return path
-    },
+    saveAudio: ({ id, audio }) => saveRecording(recordings, id, audio),
   })
 
   let drag: { x: number; y: number } | null = null
