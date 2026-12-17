@@ -151,7 +151,7 @@ export const numberFormat: Record<
   latency: {
     label: 'Latency',
     text: latency,
-    snap: (value) => (value < 1000 ? Math.round(value) : roundTo(value, -1)),
+    snap: (value) => (value < 1000 ? Math.round(value) : Math.round(value / 10) * 10),
   },
   words: { label: 'Words', text: integer, snap: Math.round },
 }
