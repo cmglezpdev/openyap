@@ -10,7 +10,7 @@ Use `feat:` commits to raise the minor version and `fix:` commits to raise the p
 2. Merge the version PR. release-please creates a `v<version>` tag and a draft GitHub release. Its workflow dispatches `release.yml` at that tag because tags made with `GITHUB_TOKEN` do not start other workflows.
 3. The release workflow builds on `macos-26`, signs the app, checks its signature and certificate requirement, and uploads the DMG, the zip and `latest-mac.yml`. It then publishes the draft release.
 
-The repository needs two Actions secrets, both from the same certificate used for local release builds:
+The `release` environment needs two secrets, both from the same certificate used for local release builds. Limit the environment to tags matching `v*` and keep no copy of them in the repository secrets, so only a release run can read them:
 
 - `OPENYAP_SIGNING_CERTIFICATE`: the base64 contents of `certificate.p12`.
 - `OPENYAP_SIGNING_PASSWORD`: the contents of `password`.
