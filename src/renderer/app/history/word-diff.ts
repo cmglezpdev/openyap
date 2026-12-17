@@ -7,7 +7,7 @@ export function wordDiff(raw: string, clean: string): WordDiff {
   const before = raw.match(/\s+|\S+/gu) ?? []
   const after = clean.match(/\s+|\S+/gu) ?? []
 
-  if (before.length * after.length > 250_000) return { kind: 'plain', text: raw }
+  if (before.length * after.length > 6_000_000) return { kind: 'plain', text: raw }
 
   const width = after.length + 1
   const lengths = new Uint32Array((before.length + 1) * width)

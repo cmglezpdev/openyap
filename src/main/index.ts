@@ -34,10 +34,11 @@ import { createUpdater } from './updates/updater'
 import { createLoginItem } from './app/login-item'
 import { createTelemetry } from './telemetry/telemetry'
 import { env, posthogKey } from './app/env'
+import { failStartup } from './app/startup-failure'
 
 app.dock?.hide()
 
-void app.whenReady().then(async () => {
+const started = app.whenReady().then(async () => {
   if (!app.isPackaged) app.dock?.setIcon(join(app.getAppPath(), 'resources/icon.png'))
 
   nativeTheme.themeSource = 'dark'
@@ -240,6 +241,8 @@ void app.whenReady().then(async () => {
     main.open()
   })
 })
+
+void started.catch(failStartup)
 
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') app.quit()

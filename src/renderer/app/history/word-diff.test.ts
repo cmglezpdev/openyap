@@ -78,9 +78,17 @@ describe('word diff', () => {
   })
 
   it('falls back to plain raw before allocating a huge matrix', () => {
-    const raw = 'long '.repeat(1000)
+    const raw = 'long '.repeat(2500)
 
-    expect(wordDiff(raw, 'other '.repeat(1000))).toEqual({ kind: 'plain', text: raw })
+    expect(wordDiff(raw, 'other '.repeat(2500))).toEqual({ kind: 'plain', text: raw })
     expect(wordDiff('x'.repeat(100_001), '')).toEqual({ kind: 'plain', text: 'x'.repeat(100_001) })
+  })
+
+  it('diffs a 1000-word dictation', () => {
+    const words = Array.from({ length: 1000 }, (_, index) => `word${index % 97}`)
+    const raw = words.map((word, index) => (index % 9 === 0 ? `um ${word}` : word)).join(' ')
+    const clean = words.map((word, index) => (index % 11 === 0 ? `${word},` : word)).join(' ')
+
+    expect(wordDiff(raw, clean).kind).toBe('diff')
   })
 })
