@@ -5,7 +5,13 @@ import { dictationErrors } from './errors'
 import { initialState, nextDeliverable, transition } from './reducer'
 import type { DictationState, SessionEvent } from './reducer'
 
-export type Transcriber = (input: { sessionId: SessionId; audioPath: string }) => Promise<string>
+// A recording that could not be saved is transcribed from the audio in memory.
+export type Transcriber = (
+  input: { sessionId: SessionId } & (
+    { audioPath: string } | { audioPath: null; audio: Uint8Array }
+  ),
+) => Promise<string>
+
 export type Cleaner = (input: { sessionId: SessionId; rawText: string }) => Promise<string>
 
 export type Deliverer = (input: {
@@ -18,8 +24,9 @@ export type CommandResult =
 
 export type Dictation = {
   start(): CommandResult
+  // Takes the saved file's path, or the audio itself when it could not be saved.
   // stoppedAt is when the user stopped, before the audio was saved.
-  stop(audioPath: string, stoppedAt?: number): CommandResult
+  stop(audio: string | Uint8Array, stoppedAt?: number): CommandResult
   cancel(): CommandResult
   close(): Promise<void>
   getState(): DictationState
@@ -93,11 +100,12 @@ export function createDictation(deps: {
     dispatch({ type: 'delivered', id, target })
   }
 
-  async function process(id: SessionId, audioPath: string): Promise<void> {
+  async function process(recording: Parameters<Transcriber>[0]): Promise<void> {
+    const id = recording.sessionId
     let rawText: string
 
     try {
-      rawText = await transcript(deps.transcribe, { sessionId: id, audioPath })
+      rawText = await transcript(deps.transcribe, recording)
     } catch (error) {
       dispatch({ type: 'failed', id, error: errorMessage(error) })
 
@@ -131,13 +139,20 @@ export function createDictation(deps: {
 
       return { ok: true, id }
     },
-    stop(audioPath, stoppedAt = Date.now()) {
+    stop(audio, stoppedAt = Date.now()) {
       const recording = state.sessions.find((session) => session.state === 'recording')
 
       if (!recording) return { ok: false, reason: 'not-recording' }
 
-      dispatch({ type: 'stopped', audioPath, stoppedAt })
-      void process(recording.id, audioPath)
+      const sessionId = recording.id
+
+      const input =
+        typeof audio === 'string'
+          ? { sessionId, audioPath: audio }
+          : { sessionId, audioPath: null, audio }
+
+      dispatch({ type: 'stopped', audioPath: input.audioPath, stoppedAt })
+      void process(input)
 
       return { ok: true, id: recording.id }
     },

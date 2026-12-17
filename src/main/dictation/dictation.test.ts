@@ -59,7 +59,7 @@ function setup() {
   const cleanups = new Map<SessionId, PromiseWithResolvers<string>>()
   const deliveries = new Map<SessionId, PromiseWithResolvers<DeliveryTarget>>()
 
-  const transcribe = vi.fn(({ sessionId }: { sessionId: SessionId; audioPath: string }) => {
+  const transcribe = vi.fn(({ sessionId }: { sessionId: SessionId }) => {
     const operation = Promise.withResolvers<string>()
 
     transcriptions.set(sessionId, operation)

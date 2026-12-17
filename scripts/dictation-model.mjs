@@ -68,14 +68,18 @@ function createWorld(modules) {
   }
 
   const dictation = modules.dictation.createDictation({
-    transcribe({ sessionId, audioPath }) {
+    transcribe({ sessionId, audioPath, audio }) {
       const seq = seqOf(sessionId)
       const state = bySeq(seq)?.state
 
       if (state !== 'transcribing')
         world.violate('OwnAudio', `dictation ${seq} was sent to the transcriber while ${state}`)
-      if (audioPath !== `audio-${seq}`)
-        world.violate('OwnAudio', `dictation ${seq} was transcribed from ${audioPath}`)
+
+      // A recording that could not be saved is transcribed from its audio in memory.
+      const own =
+        audioPath === null ? audio?.length === 1 && audio[0] === seq : audioPath === `audio-${seq}`
+
+      if (!own) world.violate('OwnAudio', `dictation ${seq} was transcribed from ${audioPath}`)
       if (world.calls.transcribe[seq])
         world.violate('OwnAudio', `dictation ${seq} was transcribed twice`)
 
@@ -483,7 +487,7 @@ const mutants = [
     property: 'OwnAudio',
     file: 'recorder',
     what: 'a late audio save is no longer checked against the current recording',
-    from: "        if (phase.type !== 'stopping' || phase.id !== input.id) return\n",
+    from: "      if (phase.type !== 'stopping' || phase.id !== input.id) return\n",
     to: '',
   },
   {
@@ -497,8 +501,8 @@ const mutants = [
     property: 'NothingStuck',
     file: 'dictation',
     what: 'a failed transcription is not recorded',
-    from: "      rawText = await transcript(deps.transcribe, { sessionId: id, audioPath })\n    } catch (error) {\n      dispatch({ type: 'failed', id, error: errorMessage(error) })\n\n      return",
-    to: '      rawText = await transcript(deps.transcribe, { sessionId: id, audioPath })\n    } catch (error) {\n      return',
+    from: "      rawText = await transcript(deps.transcribe, recording)\n    } catch (error) {\n      dispatch({ type: 'failed', id, error: errorMessage(error) })\n\n      return",
+    to: '      rawText = await transcript(deps.transcribe, recording)\n    } catch (error) {\n      return',
   },
   {
     property: 'PillStaysUsable',

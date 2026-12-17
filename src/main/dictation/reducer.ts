@@ -10,7 +10,7 @@ export const initialState: DictationState = { sessions: [], nextSeq: 1 }
 
 export type SessionEvent =
   | { type: 'started'; id: SessionId; startedAt: number }
-  | { type: 'stopped'; audioPath: string; stoppedAt: number }
+  | { type: 'stopped'; audioPath: string | null; stoppedAt: number }
   | { type: 'cancelled' }
   | { type: 'transcribed'; id: SessionId; rawText: string }
   | { type: 'cleaned'; id: SessionId; finalText: string; cleanupError: string | null }

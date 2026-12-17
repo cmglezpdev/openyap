@@ -81,16 +81,19 @@ export function createRecorder(deps: {
 
       phase = { type: 'stopping', id: input.id, stoppedAt, result: 'saving' }
 
+      let audio: string | Uint8Array
+
       try {
-        const audioPath = await deps.saveAudio(input)
-
-        if (phase.type !== 'stopping' || phase.id !== input.id) return
-
-        deps.dictation.stop(audioPath, stoppedAt)
-        phase = { type: 'idle' }
-      } catch {
-        captureFailed({ id: input.id, error: 'Could not save audio' })
+        audio = await deps.saveAudio(input)
+      } catch (error) {
+        console.error('Saving the recording failed', error)
+        audio = input.audio
       }
+
+      if (phase.type !== 'stopping' || phase.id !== input.id) return
+
+      deps.dictation.stop(audio, stoppedAt)
+      phase = { type: 'idle' }
     },
     captureFailed,
     captureLoaded(): void {
