@@ -304,6 +304,140 @@ test('keys survive saving either role and unused keys survive restarts', async (
   }
 })
 
+test('after a damaged secrets file, a key added again reconnects the models of its server', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'openyap-ipc-'))
+  const platform = { accessibility: () => 'granted' as const, requestAccessibility() {} }
+
+  try {
+    const before = createAppHandlers({
+      platform,
+      hotkeys: { suspend() {} },
+      settings: await createSettingsStore(directory),
+      secrets: createSecretStore({ directory, cipher: testCipher() }),
+      providers,
+    })
+
+    const gateway = await before.addKey({
+      name: 'Gateway',
+      key: 'gateway-key-1111',
+      provider: 'gateway',
+      baseUrl: null,
+    })
+
+    const custom = await before.addKey({
+      name: 'Custom',
+      key: 'custom-key-2222',
+      provider: 'openai-compatible',
+      baseUrl: 'https://example.test/v1',
+    })
+
+    const transcription = {
+      provider: 'gateway' as const,
+      baseUrl: null,
+      keyRef: gateway.ref,
+      model: 'model',
+    }
+
+    const cleanup = {
+      provider: 'openai-compatible' as const,
+      baseUrl: 'https://example.test/v1',
+      keyRef: custom.ref,
+      model: 'model',
+    }
+
+    await before.saveModelConfig({ role: 'transcription', config: transcription })
+    await before.saveModelConfig({ role: 'cleanup', config: cleanup })
+    await writeFile(join(directory, 'secrets.json'), '{')
+
+    const settings = await createSettingsStore(directory)
+
+    const after = createAppHandlers({
+      platform,
+      hotkeys: { suspend() {} },
+      settings,
+      secrets: createSecretStore({ directory, cipher: testCipher() }),
+      providers,
+    })
+
+    const added = await after.addKey({
+      name: 'Gateway again',
+      key: 'gateway-key-3333',
+      provider: 'gateway',
+      baseUrl: null,
+    })
+
+    expect(settings.get().models).toEqual({
+      transcription: { ...transcription, keyRef: added.ref },
+      cleanup,
+    })
+  } finally {
+    await rm(directory, { recursive: true, force: true })
+  }
+})
+
+test('a key added after a loss leaves roles that lost different keys, and a failed reconnection keeps the key', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'openyap-ipc-'))
+  const platform = { accessibility: () => 'granted' as const, requestAccessibility() {} }
+
+  const start = async () => {
+    const settings = await createSettingsStore(directory)
+    const secrets = createSecretStore({ directory, cipher: testCipher() })
+
+    const handlers = createAppHandlers({
+      platform,
+      hotkeys: { suspend() {} },
+      settings,
+      secrets,
+      providers,
+    })
+
+    return { settings, secrets, handlers }
+  }
+
+  const gatewayKey = (name: string) =>
+    ({ name, key: `${name}-key-1234`, provider: 'gateway', baseUrl: null }) as const
+
+  try {
+    const before = await start()
+    const update = vi.spyOn(before.settings, 'update')
+    const first = await before.handlers.addKey(gatewayKey('first'))
+    const second = await before.handlers.addKey(gatewayKey('second'))
+
+    expect(update).not.toHaveBeenCalled()
+
+    const config = { provider: 'gateway', baseUrl: null, model: 'model' } as const
+
+    await before.handlers.saveModelConfig({
+      role: 'transcription',
+      config: { ...config, keyRef: first.ref },
+    })
+
+    await before.handlers.saveModelConfig({
+      role: 'cleanup',
+      config: { ...config, keyRef: second.ref },
+    })
+
+    const models = before.settings.get().models
+
+    await writeFile(join(directory, 'secrets.json'), '{')
+
+    const after = await start()
+
+    await after.handlers.addKey(gatewayKey('third'))
+    expect(after.settings.get().models).toEqual(models)
+
+    await after.handlers.saveModelConfig({ role: 'cleanup', config: null })
+    vi.spyOn(after.settings, 'update').mockRejectedValueOnce(new Error('Write failed'))
+
+    const kept = await after.handlers.addKey(gatewayKey('fourth'))
+
+    expect(after.settings.get().models.transcription).toEqual(models.transcription)
+    expect(await after.secrets.read(kept.ref, config)).toBe('fourth-key-1234')
+  } finally {
+    await rm(directory, { recursive: true, force: true })
+  }
+})
+
 test('app requests validate inputs and outputs before replying', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'openyap-ipc-'))
 
@@ -868,6 +1002,34 @@ test('failed settings persistence leaves a deleted key available and undo surviv
     await expect(handlers.restoreKey({ ref: key.ref })).rejects.toThrow('Restore write failed')
     expect(await secrets.read(key.ref, config)).toBe('key-value-1234')
     expect((await handlers.restoreKey({ ref: key.ref })).models.transcription).toEqual(config)
+  } finally {
+    await rm(directory, { recursive: true, force: true })
+  }
+})
+
+test('removing the only key keeps the setup finished', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'openyap-setup-done-'))
+
+  try {
+    const { handlers } = await keyTestEnvironment(directory)
+
+    expect((await handlers.getSettings(undefined)).setupDone).toBe(false)
+
+    const key = await handlers.addKey({
+      name: 'Gateway',
+      key: 'key-value-1234',
+      provider: 'gateway',
+      baseUrl: null,
+    })
+
+    const config = { provider: 'gateway', baseUrl: null, keyRef: key.ref, model: 'model' } as const
+
+    expect((await handlers.saveModelConfig({ role: 'transcription', config })).setupDone).toBe(true)
+
+    const view = await handlers.deleteKey({ ref: key.ref, replacement: null })
+
+    expect(view.models.transcription).toBeNull()
+    expect(view.setupDone).toBe(true)
   } finally {
     await rm(directory, { recursive: true, force: true })
   }

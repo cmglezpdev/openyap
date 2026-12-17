@@ -49,7 +49,11 @@ export function createModelsHandlers({
     },
     addKey({ name, key, provider, baseUrl }) {
       return mutate(async () => {
-        const ref = await secrets.add(key, bindingFor({ provider, baseUrl }), { name, baseUrl })
+        const ref = await savedModels.addKey(key, bindingFor({ provider, baseUrl }), {
+          name,
+          baseUrl,
+        })
+
         const entry = (await secrets.list()).find((entry) => entry.ref === ref)
 
         if (!entry) throw keyErrors.missing()

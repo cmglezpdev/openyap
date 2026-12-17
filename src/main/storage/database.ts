@@ -35,6 +35,10 @@ function initialize(path: string): DatabaseSync {
     if (typeof version !== 'number') throw storageErrors.noVersion()
     if (version > migrations.length) throw storageErrors.newerVersion()
 
+    const problems = db.prepare('PRAGMA quick_check').all()
+
+    if (problems.length !== 1 || problems[0]?.quick_check !== 'ok') throw storageErrors.damaged()
+
     for (let index = version; index < migrations.length; index++) {
       db.exec('BEGIN')
 
@@ -54,6 +58,30 @@ function initialize(path: string): DatabaseSync {
   } catch (error) {
     db.close()
     throw error
+  }
+}
+
+/** Copies the dictations out of a moved-aside file, so a damaged usage table does not empty the history. */
+function carryHistory(db: DatabaseSync, from: string): boolean {
+  try {
+    db.prepare('ATTACH DATABASE ? AS damaged').run(from)
+    db.exec('BEGIN')
+
+    try {
+      db.exec('INSERT INTO history SELECT * FROM damaged.history')
+      recoverInterrupted(db)
+      db.exec('COMMIT')
+
+      return true
+    } catch {
+      db.exec('ROLLBACK')
+
+      return false
+    } finally {
+      db.exec('DETACH DATABASE damaged')
+    }
+  } catch {
+    return false
   }
 }
 
@@ -86,9 +114,13 @@ export function openDatabase(directory: string): OpenDatabase {
       for (const suffix of ['', '-wal', '-shm'])
         if (existsSync(`${path}${suffix}`)) renameSync(`${path}${suffix}`, `${backup}${suffix}`)
 
+      const db = initialize(path)
+
       return {
-        db: initialize(path),
-        warning: `The history file was damaged. OpenYap kept it as ${basename(backup)} and started a new one.`,
+        db,
+        warning: carryHistory(db, backup)
+          ? `The usage records in the history file were damaged. OpenYap kept your dictations, kept the old file as ${basename(backup)} and started new usage records.`
+          : `The history file was damaged. OpenYap kept it as ${basename(backup)} and started a new one.`,
       }
     }
   } catch (error) {

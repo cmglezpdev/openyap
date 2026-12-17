@@ -4,6 +4,7 @@ import type { Settings } from '@shared/settings'
 import { env } from '@main/app/env'
 import { background, showOverlay } from './background'
 import {
+  anchorFromBounds,
   pillBoundsFromAnchor,
   pillPosition,
   pillSize,
@@ -188,4 +189,8 @@ export function savedPillPosition(pill: BrowserWindow) {
   if (!anchor) throw windowErrors.pillPositionUnavailable()
 
   return { ...anchor }
+}
+
+export function pillDragOrigin(pill: BrowserWindow) {
+  return anchorFromBounds(pill.getBounds())
 }

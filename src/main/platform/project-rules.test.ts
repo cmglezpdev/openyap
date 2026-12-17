@@ -177,3 +177,11 @@ test('a repeated separator cannot freeze the app', () => {
   expect(matchProject('*-*-*-*-*-{project}-X', `${'-'.repeat(20_000)}name-X`)).toBe('name')
   expect(performance.now() - started).toBeLessThan(1000)
 })
+
+test('a custom rule matches its app when the bundle ID differs only in letter case', () => {
+  expect(
+    projectFor('com.example.App', { windowTitle: 'Work: yap', documentUrl: null }, [
+      { bundleId: 'COM.Example.app', pattern: 'Work: {project}' },
+    ]),
+  ).toBe('yap')
+})

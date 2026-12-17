@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { AlertCircle, EllipsisVertical, FolderOpen, RotateCcw, Trash2 } from 'lucide-react'
 import { cn } from 'cn'
 import { toast } from 'sonner'
@@ -19,6 +19,7 @@ import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { HistoryCardFrame, HistoryMetadata } from './CardParts'
 import { exactDate, timeLabel } from './format'
 import { Added, RawDiff, Removed } from './RawDiff'
+import { wordDiff } from './word-diff'
 import { useSaved } from '@/settings/use-saved'
 import { historyAction } from './use-history'
 
@@ -58,6 +59,14 @@ export function HistoryCard({
   const [clamped, setClamped] = useState(false)
   const busy = entry.busy || action.kind === 'running' || !settled.has(entry.state)
   const raw = mode.kind === 'raw' && entry.rawText !== null
+
+  const diff = useMemo(
+    () =>
+      raw && entry.rawText !== null && entry.text !== null
+        ? wordDiff(entry.rawText, entry.text)
+        : null,
+    [raw, entry.rawText, entry.text],
+  )
 
   const hasFooter = [entry.words, entry.audioSeconds, entry.costUsd, entry.target].some(
     (value) => value !== null,
@@ -270,7 +279,7 @@ export function HistoryCard({
             )}
           >
             {raw && entry.rawText !== null ? (
-              <RawDiff raw={entry.rawText} clean={entry.text} />
+              <RawDiff raw={entry.rawText} diff={diff} />
             ) : (
               entry.text
             )}
@@ -287,7 +296,7 @@ export function HistoryCard({
             {mode.expanded ? 'Show less' : 'Expand text'}
           </Button>
         )}
-        {raw && (
+        {diff?.kind === 'diff' && (
           <div className="mt-1.25 flex gap-2.5 text-xs">
             <Removed>removed</Removed>
             <Added>added</Added>

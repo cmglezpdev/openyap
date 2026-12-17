@@ -1,6 +1,6 @@
 {
   "name": "openyap",
-  "version": "0.8.1",
+  "version": "0.8.2",
   "private": true,
   "description": "An open source macOS dictation app",
   "license": "MIT",
@@ -14,7 +14,7 @@
     "build": "node scripts/build-helper.mjs && electron-vite build",
     "dist": "pnpm build && electron-builder --mac --publish never",
     "icons": "env -u ELECTRON_RUN_AS_NODE electron scripts/build-icons.mjs",
-    "lint": "node scripts/check-ui.mjs && node scripts/check-layout.mjs && oxlint . && prettier --check .",
+    "lint": "node scripts/check-actions.mjs && node scripts/check-ui.mjs && node scripts/check-layout.mjs && oxlint . && prettier --check .",
     "format": "prettier --write . && oxlint --fix . && prettier --write .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run --project app",
@@ -72,6 +72,7 @@
     "tailwindcss": "4.3.5",
     "typescript": "7.0.2",
     "vite": "8.4.0",
-    "vitest": "5.1.2"
+    "vitest": "5.1.2",
+    "yaml": "^2.9.1"
   }
 }

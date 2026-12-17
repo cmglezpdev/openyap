@@ -55,6 +55,7 @@ export function createUpdater({
   let installAttempted = false
   let stallTimer: NodeJS.Timeout | undefined
   let download = new CancellationToken()
+  let downloadSettled: Promise<void> = Promise.resolve()
 
   // Capture registers first and can drain dictation in its quit handler.
   // Only a quit started by the install relaunches. Squirrel still applies a
@@ -114,21 +115,29 @@ export function createUpdater({
     } else if (state.kind === 'downloading' && previous.kind !== 'downloading') {
       // With autoInstallOnAppQuit=false, electron-updater only downloads the zip.
       // Ask Squirrel to validate it before shutting down storage or dictation.
-      download = new CancellationToken()
+      const token = (download = new CancellationToken())
 
-      void autoUpdater
-        .downloadUpdate(download)
-        .then(() => nativeUpdater.checkForUpdates())
-        .catch(failed)
+      // electron-updater hands a retry the cancelled download until that one settles.
+      // A cancelled download already reported its stall, so its outcome is dropped.
+      downloadSettled = downloadSettled
+        .then(() => autoUpdater.downloadUpdate(token))
+        .then(() => {
+          if (token.cancelled) return
+
+          // Squirrel reads the zip from electron-updater's local server and cannot be cancelled.
+          // A retry while it runs would be refused, so its validation is never timed.
+          clearTimeout(stallTimer)
+          nativeUpdater.checkForUpdates()
+        })
+        .catch((error: unknown) => {
+          if (!token.cancelled) failed(error)
+        })
     } else if (state.kind === 'installing' && !quitting) app.quit()
   }
 
   function stalled(): void {
-    // A stuck check cannot be cancelled and electron-updater keeps handing out its promise.
-    // Dropping the promise lets a retry start a new request.
-    if (state.kind === 'checking')
-      (autoUpdater as unknown as { checkForUpdatesPromise: null }).checkForUpdatesPromise = null
-    else download.cancel()
+    // A stuck check cannot be cancelled. A retry joins it, so two checks never race to set the release.
+    if (state.kind === 'downloading') download.cancel()
 
     failed(updateErrors.stalled())
   }

@@ -1,5 +1,27 @@
 # Changelog
 
+## [0.8.2](https://github.com/cmglezpdev/openyap/compare/v0.8.1...v0.8.2) (2026-12-17)
+
+
+### Bug Fixes
+
+* **analytics:** make a range filter match the value its label shows ([#133](https://github.com/cmglezpdev/openyap/issues/133)) ([50fff72](https://github.com/cmglezpdev/openyap/commit/50fff72d451993c3e45ebe18e6804854f3ae6bcf))
+* **app:** show an error and quit when startup fails ([#127](https://github.com/cmglezpdev/openyap/issues/127)) ([265be2d](https://github.com/cmglezpdev/openyap/commit/265be2d59301587b9beb45b27eddab9cdcc54feb))
+* **deliverer:** restore the user's clipboard after an unread paste ([#125](https://github.com/cmglezpdev/openyap/issues/125)) ([c3145e6](https://github.com/cmglezpdev/openyap/commit/c3145e6322e3eea6201702f73a9e25d71392fa3d))
+* **history:** show the Raw diff for long dictations ([#135](https://github.com/cmglezpdev/openyap/issues/135)) ([f7b8270](https://github.com/cmglezpdev/openyap/commit/f7b82702bb1d597cff93bdfe8d2d302aeaffb7b8))
+* **install:** refuse an app not signed with OpenYap's certificate ([#118](https://github.com/cmglezpdev/openyap/issues/118)) ([6a782e7](https://github.com/cmglezpdev/openyap/commit/6a782e77b9b6b7503d3b07d5d2c29d8851add1b7))
+* **onboarding:** keep the pages after the speech model or key is removed ([#120](https://github.com/cmglezpdev/openyap/issues/120)) ([221f5fa](https://github.com/cmglezpdev/openyap/commit/221f5fa98e6136b9151e915c9f8138272f7262b1))
+* **pill:** place the pill again when a display changes ([#134](https://github.com/cmglezpdev/openyap/issues/134)) ([e3a95ff](https://github.com/cmglezpdev/openyap/commit/e3a95ff3d77b7ac19995a59d1b2bf2428e404cbd))
+* **pill:** start a drag from where the window sits ([#132](https://github.com/cmglezpdev/openyap/issues/132)) ([717bbbc](https://github.com/cmglezpdev/openyap/commit/717bbbcd1633b7f4e530cb843d373d682394f514))
+* **platform:** keep a copy made while the clipboard is restored ([#129](https://github.com/cmglezpdev/openyap/issues/129)) ([b19175b](https://github.com/cmglezpdev/openyap/commit/b19175b626b268226ce13e1c50cecc800a162501))
+* **platform:** never paste a dictation twice after a helper crash ([#128](https://github.com/cmglezpdev/openyap/issues/128)) ([7061752](https://github.com/cmglezpdev/openyap/commit/7061752962913c97b3cfc767f1293f89644be4e8))
+* **projects:** match a project rule's bundle ID without letter case ([#130](https://github.com/cmglezpdev/openyap/issues/130)) ([29ea663](https://github.com/cmglezpdev/openyap/commit/29ea6630f4b263eec58063a2821da63fd7abd62a))
+* **secrets:** set a damaged secrets file aside and start with no keys ([#117](https://github.com/cmglezpdev/openyap/issues/117)) ([7308ba3](https://github.com/cmglezpdev/openyap/commit/7308ba3468ebe9b5ef974925c6f831ea05a4baab))
+* **settings:** keep sharing off and the file safe when settings cannot be read ([#116](https://github.com/cmglezpdev/openyap/issues/116)) ([30fb74d](https://github.com/cmglezpdev/openyap/commit/30fb74d4cde8c97c5148ed5aa18be5d989c1cd71))
+* **storage:** recognise a damaged usage page at open ([#136](https://github.com/cmglezpdev/openyap/issues/136)) ([9e7108e](https://github.com/cmglezpdev/openyap/commit/9e7108eaa0ba51c8cbaae4c5ec5447376743bb14))
+* **telemetry:** send a fixed label for models of user-run servers ([#115](https://github.com/cmglezpdev/openyap/issues/115)) ([388e4fa](https://github.com/cmglezpdev/openyap/commit/388e4fa2c2af149c3c892e2ec7bc4ff33e94d6ca))
+* **updates:** refuse an update that is an older version ([#131](https://github.com/cmglezpdev/openyap/issues/131)) ([d779697](https://github.com/cmglezpdev/openyap/commit/d7796974aa535d4927471ed3f120badf73018139))
+
 ## [0.8.1](https://github.com/cmglezpdev/openyap/compare/v0.8.0...v0.8.1) (2026-12-15)
 
 

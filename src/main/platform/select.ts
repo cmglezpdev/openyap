@@ -1,6 +1,7 @@
 import type { ProjectRule } from '@shared/project-rules'
-import { clipboard } from 'electron'
+import { clipboard, ClipboardItem } from 'electron'
 import { env } from '@main/app/env'
+import { pasteMarker } from './deliverer'
 import { createMacosPlatform } from './macos'
 import type { Platform } from './platform'
 
@@ -11,7 +12,9 @@ export function createPlatform(getRules: () => readonly ProjectRule[] = () => []
         return []
       },
       async paste(text) {
-        await clipboard.writeText(text)
+        await clipboard.write([
+          new ClipboardItem({ 'text/plain': text, [pasteMarker]: new Blob([]) }),
+        ])
 
         return {
           read: true,

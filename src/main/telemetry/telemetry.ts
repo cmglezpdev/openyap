@@ -1,6 +1,12 @@
 import type { DatabaseSync } from 'node:sqlite'
 import { z } from 'zod'
-import { telemetryBatch, telemetryEvent, telemetryPing } from '@shared/telemetry'
+import { providerInfo, providerKinds } from '@shared/providers'
+import {
+  telemetryBatch,
+  telemetryEvent,
+  telemetryPing,
+  userServerModelLabel,
+} from '@shared/telemetry'
 import type { TelemetryBatch } from '@shared/telemetry'
 import type { SettingsStore } from '@main/storage/settings'
 import { telemetryErrors } from './errors'
@@ -16,6 +22,11 @@ const usageGroup = telemetryEvent.shape.properties
     cost_usd: true,
   })
   .extend({ day: z.iso.date(), maxId: z.number().int().positive() })
+
+// A server the user runs or types a URL for can name its models after a file path.
+const userServerProviders = providerKinds.filter((kind) => providerInfo[kind].url === 'custom')
+
+const modelColumn = `CASE WHEN provider IN (${userServerProviders.map((kind) => `'${kind}'`).join(', ')}) THEN '${userServerModelLabel}' ELSE model END`
 
 export type Telemetry = ReturnType<typeof createTelemetry>
 
@@ -106,10 +117,10 @@ export function createTelemetry({
         ? z.array(usageGroup).parse(
             db
               .prepare(
-                `SELECT substr(created_at, 1, 10) AS day, kind, provider, model, COUNT(*) AS requests,
+                `SELECT substr(created_at, 1, 10) AS day, kind, provider, ${modelColumn} AS model, COUNT(*) AS requests,
         COALESCE(SUM(words), 0) AS words, COALESCE(SUM(audio_seconds), 0) AS audio_seconds,
         SUM(cost_usd) AS cost_usd, MAX(id) AS maxId
-        FROM usage WHERE id > ? GROUP BY substr(created_at, 1, 10), kind, provider, model`,
+        FROM usage WHERE id > ? GROUP BY substr(created_at, 1, 10), kind, provider, ${modelColumn}`,
               )
               .all(telemetry.sentUsageId),
           )
