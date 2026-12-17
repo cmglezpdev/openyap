@@ -85,6 +85,7 @@ export function createRecorder(deps: {
 
       let audio: string | Uint8Array = input.audio
       let timer: ReturnType<typeof setTimeout> | undefined
+
       // A capture failure cannot end the save, so a save that never settles must not hold the recorder.
       const tooSlow = new Promise<null>((resolve) => {
         timer = setTimeout(resolve, recorderTimeouts.saveMs, null)
