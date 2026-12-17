@@ -14,7 +14,7 @@ import { editedDictionary } from './dictionary/schema'
 import { notchLayout, pillDock } from './pill'
 import { maxAudioBytes } from './ipc'
 import { baseUrl, modelInfo, providerKind, urlFits, urlMessage } from './providers'
-import { updateStateSchema } from './update'
+import { releaseVersion, updateStateSchema } from './update'
 import { telemetryBatch } from './telemetry'
 
 export const keyView = z
@@ -126,6 +126,11 @@ export type MicrophoneAccess = z.infer<typeof microphoneAccess>
 
 export const requests = {
   openLink: { input: z.object({ link: aboutLink }).strict(), output: z.undefined() },
+  /** Opens the GitHub page of a release, or the list of releases without a version. */
+  openRelease: {
+    input: z.object({ version: releaseVersion.optional() }).strict(),
+    output: z.undefined(),
+  },
   getUpdate: {
     input: z.undefined(),
     output: z.object({ state: updateStateSchema, version: z.string() }).strict(),

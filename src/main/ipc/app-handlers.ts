@@ -79,6 +79,9 @@ export function createAppHandlers({
     async openLink({ link }) {
       await openExternal(aboutLinks[link])
     },
+    async openRelease({ version }) {
+      await openExternal(`${aboutLinks.source}/releases${version ? `/tag/v${version}` : ''}`)
+    },
     async getUpdate() {
       return { state: updater.getState(), version }
     },

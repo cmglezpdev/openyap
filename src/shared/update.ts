@@ -1,5 +1,8 @@
 import { z } from 'zod'
 
+// The shape keeps a link built from a version on its GitHub release page.
+export const releaseVersion = z.string().regex(/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.]+)?$/)
+
 export const releaseSchema = z
   .object({
     version: z.string().min(1),
