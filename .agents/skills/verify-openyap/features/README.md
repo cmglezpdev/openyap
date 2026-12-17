@@ -12,7 +12,7 @@ Each file here is the recipe for one feature a user can reach. `C` is the driver
 
 - Pill and Settings proof includes a screenshot, and an ARIA snapshot where the state has named elements.
 - Mutation proof includes a second view of the stored value: `$C settings`, `$C files`, or a `$C reload` followed by a read.
-- Save artifacts under `<feature>/` in the run folder.
+- Save artifacts under `<feature>/` in the run folder. [SKILL.md](../SKILL.md) says how to publish them on the pull request.
 - Report an entry point you could not reach, with the command you tried and the precondition that was missing.
 - Do not report a skipped entry point as verified through a different one. Hotkey entry points are not reachable in this instance.
 

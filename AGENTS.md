@@ -63,6 +63,20 @@ CodeRabbit reviews this repo about once an hour, and each review spends that quo
 - If you push after CodeRabbit's first review, comment `@coderabbitai review` once you stop pushing.
 - When CodeRabbit answers "Review limit reached", wait the time it names, then comment `@coderabbitai review`.
 
+### Proof on the PR
+
+A PR shows its proof as a PR artifact, a Markdown or HTML page attached to the PR. Publish it with `gh pr-artifact publish` (install it once with `gh extension install github/gh-pr-artifact`).
+
+- A change a user can see publishes the screenshots of its `verify-openyap` run, as that skill says.
+- Any other change publishes what proves it:
+  - A bug fix: the test that failed before the fix and passes after, with its output.
+  - A performance change: the measurement before and after.
+  - A refactor: a table of what moved where, and the proof that behavior stayed the same.
+  - A release or CI change: the output it generates, such as the feed file, from a run that publishes nothing.
+  - A decision between options: the options and the reason for the choice. An HTML mockup counts.
+- Publish under a fixed name. A later push then replaces the artifact's content with a new version and adds no second artifact.
+- The repo is public, and so are its artifacts. Publish only data from a test instance or a fixture, and look at every screenshot before it goes up.
+
 ## Linear
 
 - A PR that finishes an issue has `Closes CMG-XX` on its own line in its description, one line per issue.
