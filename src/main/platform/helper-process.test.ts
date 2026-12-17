@@ -81,7 +81,7 @@ test('settle resolves on its own reply and a mismatched reply fails the helper',
   helper.dispose()
 })
 
-test('one crash restarts and resends the request and a successful reply resets the budget', async () => {
+test('one crash restarts and resends a paste the helper never received, and a successful reply resets the budget', async () => {
   const children = [fake(), fake(), fake()]
 
   const spawn = vi.fn(() => {
@@ -93,9 +93,12 @@ test('one crash restarts and resends the request and a successful reply resets t
   })
 
   const helper = createHelperProcess({ spawn })
+
+  children[0]?.child.stdin.destroy()
+
   const first = helper.paste('Dictation')
 
-  children[0]?.child.stdin.emit('error', new Error('write EPIPE'))
+  await new Promise((resolve) => setImmediate(resolve))
   children[0]?.exit(1)
 
   expect(children[1]?.writes.map((line) => JSON.parse(line))).toEqual([
@@ -105,11 +108,34 @@ test('one crash restarts and resends the request and a successful reply resets t
   children[1]?.reply(1)
   expect((await first).result).toEqual(target)
 
-  const second = helper.paste('Dictation')
+  const second = helper.settle()
 
   children[1]?.exit(2)
-  children[2]?.reply(2)
-  expect((await second).result).toEqual(target)
+  children[2]?.child.stdout.write(JSON.stringify({ id: 2, ok: true }) + '\n')
+  await expect(second).resolves.toBeUndefined()
+  helper.dispose()
+})
+
+test('a helper that dies after it received a paste does not paste it again', async () => {
+  const children = [fake(), fake()]
+  let index = 0
+
+  const spawn = vi.fn(() => {
+    const child = children[index++]
+
+    if (!child) throw new Error('Too many spawns')
+
+    return child.child
+  })
+
+  const helper = createHelperProcess({ spawn })
+  const pasted = helper.paste('Dictation')
+
+  await new Promise((resolve) => setImmediate(resolve))
+  children[0]?.exit(1)
+
+  await expect(pasted).rejects.toThrow('Helper exited with code 1')
+  expect(children[1]?.writes ?? []).toEqual([])
   helper.dispose()
 })
 
@@ -126,7 +152,7 @@ test('a second crash rejects with the exit and the next paste starts a fresh hel
   })
 
   const helper = createHelperProcess({ spawn })
-  const result = helper.paste('Dictation')
+  const result = helper.settle()
   const rejected = expect(result).rejects.toThrow('Helper exited with code 23')
 
   children[0]?.exit(1)

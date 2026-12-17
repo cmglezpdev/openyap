@@ -1,4 +1,6 @@
+import { errorMessage } from '@shared/lib/error-message'
 import { keyMatches } from '@shared/secrets/binding'
+import type { KeyBinding } from '@shared/secrets/binding'
 import type { KeyRef } from '@shared/secrets/schema'
 import type { ModelConfig, ModelRole } from '@shared/models'
 import { modelRole } from '@shared/models'
@@ -40,7 +42,56 @@ export function createSavedModels({
         await secrets.read(config.keyRef, config)
       }
 
-      await settings.update((current) => ({ models: { ...current.models, [role]: config } }))
+      await settings.update((current) => ({
+        models: { ...current.models, [role]: config },
+        ...(role === 'transcription' && config && { setupDone: true }),
+      }))
+    },
+    /**
+     * Adds a key. Roles whose key is gone, as after a damaged secrets file, take the new key when
+     * they all lost the same key on its server. Roles that lost different keys are left for the
+     * user, since only they know which account each one used.
+     */
+    async addKey(
+      key: string,
+      binding: KeyBinding,
+      details: { name: string; baseUrl: string | null },
+    ): Promise<KeyRef> {
+      const ref = await secrets.add(key, binding, details)
+      const keys = await secrets.list()
+      const models = settings.get().models
+
+      const lost = roles.filter((role) => {
+        const config = models[role]
+
+        return (
+          config !== null &&
+          !keys.some((entry) => entry.ref === config.keyRef) &&
+          keyMatches(binding, config)
+        )
+      })
+
+      if (new Set(lost.map((role) => models[role]?.keyRef)).size !== 1) return ref
+
+      // The key is saved either way. A failed reconnection leaves the roles for the user to fix.
+      await settings
+        .update((current) => {
+          const next = { ...current.models }
+
+          for (const role of lost) {
+            const config = next[role]
+
+            if (config && config.keyRef === models[role]?.keyRef)
+              next[role] = { ...config, keyRef: ref }
+          }
+
+          return { models: next }
+        })
+        .catch((error: unknown) =>
+          console.warn('Could not reconnect models to the new key:', errorMessage(error)),
+        )
+
+      return ref
     },
     /** Roles that use the key switch to `replacement`, or lose their model when it is null. */
     async deleteKey(ref: KeyRef, replacement: KeyRef | null): Promise<void> {

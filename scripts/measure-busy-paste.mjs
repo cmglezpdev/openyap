@@ -98,6 +98,7 @@ app.whenReady().then(() => {
         clipboard.writeText(value)
       }, text),
     readText: () => app.evaluate(({ clipboard }) => clipboard.readText()),
+    has: (type) => app.evaluate(({ clipboard }, value) => clipboard.has(value), type),
     clear: () =>
       app.evaluate(({ clipboard }) => {
         clipboard.clear()

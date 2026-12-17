@@ -48,7 +48,9 @@ test('salvage reports a whole nested object when a required leaf cannot be recov
 
 test.each([null, [], 'settings', 42, false])('salvage resets a non-object file: %j', (value) => {
   expect(salvageSettings(value)).toEqual({
-    settings: settingsSchema.parse({}),
+    settings: settingsSchema.parse({
+      telemetry: { enabled: false, installId: null, sentUsageId: null, pingedDay: null },
+    }),
     dropped: ['(file)'],
   })
 })
@@ -91,6 +93,18 @@ test.each([
   'file:///tmp/models',
 ])('base URLs reject unsafe or incomplete URLs: %s', (value) => {
   expect(baseUrl.safeParse(value).success).toBe(false)
+})
+
+test('settings saved before the setup flag count as finished when they hold a speech model', () => {
+  const model = {
+    provider: 'gateway',
+    baseUrl: null,
+    keyRef: crypto.randomUUID(),
+    model: 'whisper',
+  }
+
+  expect(parseSettings(JSON.stringify({ models: { transcription: model } })).setupDone).toBe(true)
+  expect(parseSettings('{}').setupDone).toBe(false)
 })
 
 test('legacy settings gain the gradient theme and pinned sidebar without losing choices', () => {

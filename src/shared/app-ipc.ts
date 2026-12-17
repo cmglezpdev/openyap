@@ -41,6 +41,7 @@ export const settingsView = z
     notchLayout,
     theme: settingsSchema.shape.theme.removeDefault(),
     sidebarOpen: z.boolean(),
+    setupDone: settingsSchema.shape.setupDone.removeDefault(),
     cleanupPrompt: settingsSchema.shape.cleanupPrompt,
     dictionary: settingsSchema.shape.dictionary,
     projectRules: settingsSchema.shape.projectRules,

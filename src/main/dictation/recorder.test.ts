@@ -143,8 +143,6 @@ test('a failed save transcribes the audio in memory and keeps no audio path', as
 
   recorder.captureLoaded()
 
-  recorder.captureLoaded()
-
   const id = recorder.start()
 
   if (!id) throw new Error('Recording not started')

@@ -1,4 +1,3 @@
-import { mkdir, writeFile } from 'node:fs/promises'
 import { screen } from 'electron'
 import type { BrowserWindow } from 'electron'
 import type { Usage } from '@main/storage/usage'
@@ -6,10 +5,10 @@ import type { History } from '@main/storage/history'
 import type { Platform } from '@main/platform/platform'
 import { pasteLast } from './paste-last'
 import type { Deliverer, Dictation } from '@main/dictation/dictation'
-import { recorderTimeouts } from '@main/dictation/recorder'
 import { createMediaControl } from './media-control'
 import { createCaptureController } from './controller'
-import { recordingPath } from '@main/history/audio-files'
+import { createPillReloader } from './pill-reload'
+import { saveRecording } from '@main/history/audio-files'
 import { registerPillIpc, sendPill } from '@main/ipc/pill-ipc'
 import type { SettingsStore } from '@main/storage/settings'
 import { presentationOf, pillWindowSize, notchContentHeight, notchLayouts } from '@shared/pill'
@@ -19,6 +18,7 @@ import { notchBounds, notchWindowWidth } from '@main/windows/position'
 import {
   loadPill,
   movePill,
+  pillDragOrigin,
   resizePill,
   savedPillPosition,
   setPillHidden,
@@ -167,15 +167,7 @@ export function connectCapture({
       sendPill(pill, 'configured', configured)
       sendPill(pill, 'recordingSound', recordingSound)
     },
-    saveAudio: async ({ id, audio }) => {
-      await mkdir(recordings, { recursive: true })
-
-      const path = recordingPath(recordings, id)
-
-      await writeFile(path, audio, { mode: 0o600 })
-
-      return path
-    },
+    saveAudio: ({ id, audio }) => saveRecording(recordings, id, audio),
   })
 
   let drag: { x: number; y: number } | null = null
@@ -205,7 +197,16 @@ export function connectCapture({
   })
 
   const displaysChanged = (): void => {
-    if (settings.get().pillPosition !== 'notch') return
+    const { pillPosition } = settings.get()
+
+    if (pillPosition !== 'notch') {
+      if (drag) return
+
+      movePill(pill, pillPosition)
+      fitPill()
+
+      return
+    }
 
     fitPill()
     void measureNotches()
@@ -232,7 +233,7 @@ export function connectCapture({
     dragStart() {
       if (settings.get().pillPosition === 'notch') return
 
-      drag = savedPillPosition(pill)
+      drag = pillDragOrigin(pill)
     },
     dragMove({ dx, dy }) {
       if (!drag) return
@@ -252,12 +253,17 @@ export function connectCapture({
     },
   })
 
-  pill.webContents.on('render-process-gone', () => {
-    controller.captureClosed()
+  const reloader = createPillReloader(() => {
+    if (!pill.isDestroyed()) loadPill(pill)
+  })
 
-    setTimeout(() => {
-      if (!pill.isDestroyed()) loadPill(pill)
-    }, recorderTimeouts.reloadMs)
+  pill.webContents.on('render-process-gone', () => {
+    drag = null
+    hovered = false
+    controller.hover(false)
+    fitPill()
+    controller.captureClosed()
+    reloader.crashed()
   })
 
   const offHotkey = platform.onHotkey(controller.hotkey)
@@ -269,6 +275,7 @@ export function connectCapture({
     screen.removeListener('display-metrics-changed', displaysChanged)
     offPosition()
     offHotkey()
+    reloader.dispose()
     void media.dispose()
     controller.dispose()
   })

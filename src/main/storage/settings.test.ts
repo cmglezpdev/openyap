@@ -1,4 +1,4 @@
-import { mkdtemp, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises'
+import { chmod, mkdtemp, mkdir, readFile, readdir, rm, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { expect, test } from 'vitest'
@@ -9,6 +9,18 @@ import { keyRef } from '@shared/secrets/schema'
 import { createSettingsStore } from './settings'
 
 const defaults = settingsSchema.parse({})
+const sharingOff = { enabled: false, installId: null, sentUsageId: null, pingedDay: null }
+
+const optedOut = {
+  ...defaults,
+  cleanupPrompt: 'My tuned prompt',
+  telemetry: {
+    enabled: false,
+    installId: crypto.randomUUID(),
+    sentUsageId: null,
+    pingedDay: '2026-12-15',
+  },
+}
 
 const customSettings = settingsSchema.parse({
   pillPosition: 'right',
@@ -66,7 +78,7 @@ test.each([
   {
     name: 'unparsable JSON',
     contents: '{broken json',
-    expected: defaults,
+    expected: { ...defaults, telemetry: sharingOff },
   },
 ])('salvages $name and backs up the original only once', async ({ contents, expected }) => {
   const directory = await mkdtemp(join(tmpdir(), 'openyap-settings-'))
@@ -96,6 +108,131 @@ test.each([
   }
 })
 
+test('an unreadable settings file is moved aside untouched and loads with sharing off', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'openyap-settings-'))
+  const contents = JSON.stringify(optedOut)
+
+  try {
+    await writeFile(join(directory, 'settings.json'), contents)
+    await chmod(join(directory, 'settings.json'), 0o000)
+
+    const store = await createSettingsStore(directory)
+
+    expect(store.get()).toEqual({ ...defaults, telemetry: sharingOff })
+
+    expect((await createSettingsStore(directory)).get()).toEqual({
+      ...defaults,
+      telemetry: sharingOff,
+    })
+
+    await store.update({ hideIdlePill: true })
+
+    const backups = (await readdir(directory)).filter((name) => name !== 'settings.json')
+
+    expect(backups).toHaveLength(1)
+    expect(backups[0]).toMatch(/^settings\.invalid-\d+-[\da-f-]+\.json$/)
+    await chmod(join(directory, backups[0] ?? ''), 0o600)
+    expect(await readFile(join(directory, backups[0] ?? ''), 'utf8')).toBe(contents)
+  } finally {
+    await rm(directory, { recursive: true, force: true })
+  }
+})
+
+const sharingOn = {
+  ...optedOut,
+  telemetry: { ...optedOut.telemetry, enabled: true, sentUsageId: 0 },
+}
+
+test.each(
+  [optedOut, sharingOn].flatMap((saved) =>
+    [
+      { field: 'enabled', value: 'false' },
+      { field: 'installId', value: 'not-a-uuid' },
+      { field: 'sentUsageId', value: -1 },
+      { field: 'pingedDay', value: 'yesterday' },
+    ].map((change) => ({ ...change, saved, sharing: saved.telemetry.enabled })),
+  ),
+)(
+  'an invalid telemetry $field with sharing $sharing turns sharing off',
+  async ({ field, value, saved }) => {
+    const directory = await mkdtemp(join(tmpdir(), 'openyap-settings-'))
+
+    try {
+      await writeFile(
+        join(directory, 'settings.json'),
+        JSON.stringify({ ...saved, telemetry: { ...saved.telemetry, [field]: value } }),
+      )
+
+      const { telemetry } = (await createSettingsStore(directory)).get()
+
+      expect(telemetry.enabled).toBe(false)
+      expect(telemetry.sentUsageId).toBeNull()
+    } finally {
+      await rm(directory, { recursive: true, force: true })
+    }
+  },
+)
+
+test('a settings link to a missing file is moved aside and loads with sharing off', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'openyap-settings-'))
+
+  try {
+    await symlink(join(directory, 'elsewhere.json'), join(directory, 'settings.json'))
+
+    expect((await createSettingsStore(directory)).get()).toEqual({
+      ...defaults,
+      telemetry: sharingOff,
+    })
+
+    expect((await createSettingsStore(directory)).get().telemetry).toEqual(sharingOff)
+    expect((await readdir(directory)).filter((name) => name !== 'settings.json')).toHaveLength(1)
+  } finally {
+    await rm(directory, { recursive: true, force: true })
+  }
+})
+
+test('an unreadable settings file in a read-only folder starts with sharing off and is never replaced', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'openyap-settings-'))
+  const contents = JSON.stringify(optedOut)
+
+  try {
+    await writeFile(join(directory, 'settings.json'), contents)
+    await chmod(join(directory, 'settings.json'), 0o000)
+    await chmod(directory, 0o500)
+
+    const store = await createSettingsStore(directory)
+
+    expect(store.get()).toEqual({ ...defaults, telemetry: sharingOff })
+    await store.update({ hideIdlePill: true })
+    expect(store.get().hideIdlePill).toBe(true)
+
+    await chmod(directory, 0o700)
+    await chmod(join(directory, 'settings.json'), 0o600)
+    expect(await readdir(directory)).toEqual(['settings.json'])
+    expect(await readFile(join(directory, 'settings.json'), 'utf8')).toBe(contents)
+  } finally {
+    await chmod(directory, 0o700)
+    await rm(directory, { recursive: true, force: true })
+  }
+})
+
+test('a recovery cut off after the move aside still loads with sharing off', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'openyap-settings-'))
+  const recovered = { ...defaults, telemetry: sharingOff }
+
+  try {
+    await writeFile(
+      join(directory, `settings.invalid-1-${crypto.randomUUID()}.json`),
+      JSON.stringify(optedOut),
+    )
+
+    expect((await createSettingsStore(directory)).get()).toEqual(recovered)
+    expect(JSON.parse(await readFile(join(directory, 'settings.json'), 'utf8'))).toEqual(recovered)
+  } finally {
+    await rm(directory, { recursive: true, force: true })
+  }
+})
+
 test('missing settings use defaults without creating a file or backup', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'openyap-settings-'))
 
@@ -114,10 +251,14 @@ test('existing settings with only pillPosition keep their position and receive n
   })
 })
 
+test.each(['', 'null', '{'])(
+  'an unparsable settings file loads with sharing off: %s',
+  (contents) => {
+    expect(parseSettings(contents)).toEqual({ ...defaults, telemetry: sharingOff })
+  },
+)
+
 test.each([
-  '',
-  'null',
-  '{',
   '{"pillPosition":{"x":"3","y":4}}',
   '{"pillPosition":{"x":3}}',
   '{"pillPosition":{"x":1.5,"y":3}}',

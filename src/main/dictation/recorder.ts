@@ -10,8 +10,6 @@ type Phase =
 export const recorderTimeouts = {
   /** How long a stop waits for the pill to hand over the audio. */
   stopMs: 10_000,
-  /** The pause before a crashed pill loads again, so a page that always crashes does not spin. */
-  reloadMs: 500,
 } as const
 
 export function createRecorder(deps: {

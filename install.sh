@@ -3,6 +3,8 @@
 set -eu
 
 repo=https://github.com/cmglezpdev/openyap
+# The release workflow checks that it signs with this certificate.
+requirement='identifier "io.github.cmglezpdev.openyap" and certificate leaf = H"6fceacb4927882e6ecd31ae4bc77a19ecec5c5ab"'
 
 fail() {
 	echo "install.sh: $1" >&2
@@ -57,7 +59,8 @@ main() {
 	# Stage on the destination volume so replacement uses renames.
 	stage=$(mktemp -d "$apps/.openyap.XXXXXX")
 	ditto "$tmp/unpacked/OpenYap.app" "$stage/OpenYap.app"
-	codesign --verify --deep --strict "$stage/OpenYap.app"
+	codesign --verify --deep --strict -R "=$requirement" "$stage/OpenYap.app" ||
+		fail "the download is not signed with OpenYap's certificate"
 
 	# Without a count, a copy may still be running, so stop before the app is replaced.
 	copies=$(running_copies quit) || fail "could not look for running copies of OpenYap"

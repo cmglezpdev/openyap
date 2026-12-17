@@ -1,6 +1,13 @@
 import { money } from '@/lib/money'
 import { expect, test } from 'vitest'
-import { clock, metricFormat, minutes, moneyExact, numberRangeText } from '@/analytics/format'
+import {
+  clock,
+  metricFormat,
+  minutes,
+  moneyExact,
+  numberFormat,
+  numberRangeText,
+} from '@/analytics/format'
 import { modelName } from '@/analytics/models'
 
 test('money shows the digits that matter', () => {
@@ -45,6 +52,16 @@ test('a range names its open end', () => {
   expect(numberRangeText('words', [10, Infinity])).toBe('from 10')
   expect(numberRangeText('latency', [0, 900])).toBe('up to 900 ms')
   expect(numberRangeText('audio', [5, 30])).toBe('5 s to 30 s')
+})
+
+test('a range end snaps to the value its label shows', () => {
+  expect(numberFormat.words.snap(4.4)).toBe(4)
+  expect(numberFormat.audio.snap(59.6)).toBe(60)
+  expect(numberFormat.latency.snap(1234)).toBe(1230)
+  expect(numberFormat.latency.snap(412.4)).toBe(412)
+  expect(numberFormat.cost.snap(0.012345)).toBe(0.0123)
+  expect(numberFormat.cost.snap(2.345)).toBe(2.35)
+  expect(numberRangeText('words', [numberFormat.words.snap(4.4), Infinity])).toBe('from 4')
 })
 
 test('model names are read from ids', () => {
