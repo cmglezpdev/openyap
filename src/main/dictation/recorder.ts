@@ -7,6 +7,13 @@ type Phase =
   | { type: 'capturing'; id: SessionId }
   | { type: 'stopping'; id: SessionId; stoppedAt: number; result: 'pending' | 'saving' }
 
+export const recorderTimeouts = {
+  /** How long a stop waits for the pill to hand over the audio. */
+  stopMs: 10_000,
+  /** The pause before a crashed pill loads again, so a page that always crashes does not spin. */
+  reloadMs: 500,
+} as const
+
 export function createRecorder(deps: {
   dictation: Dictation
   sendCommand: (command: CaptureCommand) => void
@@ -14,24 +21,22 @@ export function createRecorder(deps: {
   reportError: (error: string) => void
 }) {
   let phase: Phase = { type: 'idle' }
-
-  function fail(id: SessionId, error: string): void {
-    deps.reportError(error)
-    deps.sendCommand({ type: 'cancel', id })
-    deps.dictation.cancel()
-    phase = { type: 'idle' }
-  }
+  // The pill drops a command that arrives before its page has loaded.
+  let loaded = false
 
   function captureFailed({ id, error }: CaptureFailed): void {
     if (phase.type === 'idle' || phase.id !== id) return
     // The audio already reached main, so a late capture failure cannot lose it.
     if (phase.type === 'stopping' && phase.result === 'saving') return
 
-    fail(id, error)
+    deps.reportError(error)
+    deps.sendCommand({ type: 'cancel', id })
+    deps.dictation.cancel()
+    phase = { type: 'idle' }
   }
 
   function start(cue: StartCue = 'now'): SessionId | null {
-    if (phase.type !== 'idle') return null
+    if (phase.type !== 'idle' || !loaded) return null
 
     const started = deps.dictation.start()
 
@@ -48,6 +53,11 @@ export function createRecorder(deps: {
 
     phase = { type: 'stopping', id, stoppedAt: Date.now(), result: 'pending' }
     deps.sendCommand({ type: 'stop', id })
+
+    setTimeout(() => {
+      if (phase.type === 'stopping' && phase.id === id && phase.result === 'pending')
+        captureFailed({ id, error: 'Recording did not finish' })
+    }, recorderTimeouts.stopMs)
   }
 
   function cancel(id?: SessionId): void {
@@ -73,15 +83,25 @@ export function createRecorder(deps: {
 
       phase = { type: 'stopping', id: input.id, stoppedAt, result: 'saving' }
 
-      try {
-        const audioPath = await deps.saveAudio(input)
+      let audio: string | Uint8Array
 
-        deps.dictation.stop(audioPath, stoppedAt)
-        phase = { type: 'idle' }
-      } catch {
-        fail(input.id, 'Could not save audio')
+      try {
+        audio = await deps.saveAudio(input)
+      } catch (error) {
+        console.error('Saving the recording failed', error)
+        audio = input.audio
       }
+
+      deps.dictation.stop(audio, stoppedAt)
+      phase = { type: 'idle' }
     },
     captureFailed,
+    captureLoaded(): void {
+      loaded = true
+    },
+    captureClosed(): void {
+      loaded = false
+      if (phase.type !== 'idle') captureFailed({ id: phase.id, error: 'Capture process closed' })
+    },
   }
 }

@@ -6,6 +6,7 @@ import type { History } from '@main/storage/history'
 import type { Platform } from '@main/platform/platform'
 import { pasteLast } from './paste-last'
 import type { Deliverer, Dictation } from '@main/dictation/dictation'
+import { recorderTimeouts } from '@main/dictation/recorder'
 import { createMediaControl } from './media-control'
 import { createCaptureController } from './controller'
 import { recordingPath } from '@main/history/audio-files'
@@ -16,6 +17,7 @@ import type { PillNotice, Notch, PillPlacement } from '@shared/pill'
 import type { Session } from '@shared/session'
 import { notchBounds, notchWindowWidth } from '@main/windows/position'
 import {
+  loadPill,
   movePill,
   resizePill,
   savedPillPosition,
@@ -251,9 +253,11 @@ export function connectCapture({
   })
 
   pill.webContents.on('render-process-gone', () => {
-    const recording = dictation.getState().sessions.find((session) => session.state === 'recording')
+    controller.captureClosed()
 
-    if (recording) controller.captureFailed({ id: recording.id, error: 'Capture process closed' })
+    setTimeout(() => {
+      if (!pill.isDestroyed()) loadPill(pill)
+    }, recorderTimeouts.reloadMs)
   })
 
   const offHotkey = platform.onHotkey(controller.hotkey)

@@ -68,14 +68,18 @@ function createWorld(modules) {
   }
 
   const dictation = modules.dictation.createDictation({
-    transcribe({ sessionId, audioPath }) {
+    transcribe({ sessionId, audioPath, audio }) {
       const seq = seqOf(sessionId)
       const state = bySeq(seq)?.state
 
       if (state !== 'transcribing')
         world.violate('OwnAudio', `dictation ${seq} was sent to the transcriber while ${state}`)
-      if (audioPath !== `audio-${seq}`)
-        world.violate('OwnAudio', `dictation ${seq} was transcribed from ${audioPath}`)
+
+      // A recording that could not be saved is transcribed from its audio in memory.
+      const own =
+        audioPath === null ? audio?.length === 1 && audio[0] === seq : audioPath === `audio-${seq}`
+
+      if (!own) world.violate('OwnAudio', `dictation ${seq} was transcribed from ${audioPath}`)
       if (world.calls.transcribe[seq])
         world.violate('OwnAudio', `dictation ${seq} was transcribed twice`)
 
@@ -149,6 +153,8 @@ function createWorld(modules) {
     },
     reportError() {},
   })
+
+  recorder.captureLoaded()
 
   const lastCommand = (seq) => world.commands[seq]?.at(-1)
   const recording = () => sessions().find((session) => session.state === 'recording')
@@ -488,15 +494,15 @@ const mutants = [
     property: 'NothingStuck',
     file: 'dictation',
     what: 'a failed transcription is not recorded',
-    from: "      rawText = await transcript(deps.transcribe, { sessionId: id, audioPath })\n    } catch (error) {\n      dispatch({ type: 'failed', id, error: errorMessage(error) })\n\n      return",
-    to: '      rawText = await transcript(deps.transcribe, { sessionId: id, audioPath })\n    } catch (error) {\n      return',
+    from: "      rawText = await transcript(deps.transcribe, recording)\n    } catch (error) {\n      dispatch({ type: 'failed', id, error: errorMessage(error) })\n\n      return",
+    to: '      rawText = await transcript(deps.transcribe, recording)\n    } catch (error) {\n      return',
   },
   {
     property: 'PillStaysUsable',
     file: 'recorder',
     what: 'the recorder does not return to idle after a failed capture',
-    from: "    deps.dictation.cancel()\n    phase = { type: 'idle' }\n  }\n\n  function captureFailed(",
-    to: '    deps.dictation.cancel()\n  }\n\n  function captureFailed(',
+    from: "    deps.dictation.cancel()\n    phase = { type: 'idle' }\n  }\n\n  function start(cue: StartCue = 'now')",
+    to: "    deps.dictation.cancel()\n  }\n\n  function start(cue: StartCue = 'now')",
   },
   {
     property: 'NoPasteAfterClose',
