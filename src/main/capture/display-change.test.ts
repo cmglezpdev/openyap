@@ -1,9 +1,9 @@
 // A docked or dragged pill follows a display change. Real modules: connectCapture, createPill,
 // pillPosition, the controller, the dictation, the stores. Only Electron and the macOS helper are faked.
-import { mkdtemp } from 'node:fs/promises'
+import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { expect, test, vi } from 'vitest'
+import { afterEach, expect, test, vi } from 'vitest'
 
 type Rect = { x: number; y: number; width: number; height: number }
 type Display = { id: number; bounds: Rect; workArea: Rect }
@@ -97,16 +97,34 @@ const external: Display = {
   workArea: { x: 0, y: 25, width: 1920, height: 1055 },
 }
 
+const disposals: (() => void | Promise<void>)[] = []
+
+afterEach(async () => {
+  for (const dispose of disposals.splice(0).reverse()) await dispose()
+})
+
 async function launch(pillPosition: Parameters<typeof createPill>[0]['pillPosition']) {
   fake.displays = [laptop(0, 0)]
 
   const directory = await mkdtemp(join(tmpdir(), 'openyap-display-'))
+
+  disposals.push(() => rm(directory, { recursive: true, force: true }))
+
   const settings = await createSettingsStore(directory)
 
   await settings.update({ pillPosition })
 
   const { db } = openDatabase(directory)
+
+  disposals.push(() => {
+    if (db.isOpen) db.close()
+  })
+
   const pill = createPill(settings.get())
+
+  disposals.push(() => {
+    pill.emit('closed')
+  })
 
   connectCapture({
     pill,
