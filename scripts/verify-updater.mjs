@@ -1,6 +1,7 @@
 // Drives packaged updater IPC with a temporary wrapper in generated output only.
 // Usage: node scripts/verify-updater.mjs <scratch folder> prepare|accept|reject
-// scratch/install/OpenYap.app is the installed version; scratch/feed holds the newer zip and manifest.
+// scratch/install/OpenYap.app is the installed version; scratch/feed holds the newer zip and manifest,
+// with the changelog line that scripts/release-notes.mjs writes from scratch/CHANGELOG.md.
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { createReadStream } from 'node:fs'
@@ -193,9 +194,15 @@ try {
 
   const available = await main.evaluate(() => window.openyapApp.getUpdate())
 
-  assert.deepEqual(available.value.state.release.notes, [
-    { title: 'Features', items: ['Install updates from the dashboard.'] },
-    { title: 'Fixes', items: ['Flush history before restarting.'] },
+  assert.deepEqual(available.value.state.release.changelog, [
+    {
+      version: '0.0.2',
+      date: '2026-12-17',
+      sections: [
+        { title: 'Features', items: ['Install updates from the dashboard.'] },
+        { title: 'Fixes', items: ['Flush history before restarting.'] },
+      ],
+    },
   ])
 
   const windows = await app.evaluate(({ BrowserWindow }) =>
