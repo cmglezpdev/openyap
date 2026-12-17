@@ -10,6 +10,7 @@ import { createDictation } from '@main/dictation/dictation'
 import { removeReleasedAudio } from '@main/history/audio-files'
 import { openDatabase } from './database'
 import { createHistory, recordHistory } from './history'
+import { createUsage } from './usage'
 
 const target = {
   bundleId: 'com.todesktop.230313mzl4w4u92',
@@ -191,6 +192,54 @@ test('a damaged table behind an intact header is moved aside instead of failing 
   disposals.push(() => reopened.close())
   expect(warning).toContain('was damaged')
   expect(createHistory(reopened).list(10).rows).toEqual([])
+
+  expect((await readdir(directory)).some((name) => /^openyap.invalid-.+\.db$/.test(name))).toBe(
+    true,
+  )
+})
+
+test('a damaged usage page is moved aside at open and the dictations are kept', async () => {
+  const { history, db, directory } = await setup()
+  const usage = createUsage(db)
+  const kept = delivered()
+
+  db.exec('BEGIN')
+  history.record(kept)
+
+  for (let index = 0; index < 100; index++)
+    usage.record({
+      sessionId: kept.id,
+      kind: 'transcription',
+      createdAt: new Date().toISOString(),
+      provider: 'openrouter',
+      model: 'm',
+      text: `USAGEMARK-${index}-${'x'.repeat(200)}`,
+      elapsedMs: 1,
+      audioSeconds: 1,
+      inputTokens: null,
+      outputTokens: null,
+      costUsd: 0.1,
+      words: 1,
+    })
+
+  db.exec('COMMIT')
+  db.exec('PRAGMA wal_checkpoint(TRUNCATE)')
+  db.close()
+
+  const path = join(directory, 'openyap.db')
+  const bytes = await readFile(path)
+  const page = Math.floor(bytes.indexOf('USAGEMARK-50-') / 4096) * 4096
+
+  bytes.fill(0xff, page, page + 16)
+  await writeFile(path, bytes)
+
+  const { db: reopened, warning } = openDatabase(directory)
+
+  disposals.push(() => reopened.close())
+  expect(warning).toContain('usage')
+  expect(createUsage(reopened).list()).toEqual([])
+  expect(createHistory(reopened).settled()).toHaveLength(1)
+  expect(createHistory(reopened).get(kept.id)).toMatchObject({ rawText: 'spoken' })
 
   expect((await readdir(directory)).some((name) => /^openyap.invalid-.+\.db$/.test(name))).toBe(
     true,
