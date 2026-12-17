@@ -21,11 +21,11 @@ const base = z.object({
   audioSeconds: z.number().nullable(),
 })
 
-const paid = { audioPath: z.string(), rawText: z.string(), finalText: z.string() }
+const paid = { rawText: z.string(), finalText: z.string() }
 
 const historyRow = z.discriminatedUnion('state', [
-  base.extend({ state: z.literal('transcribing'), audioPath: z.string() }),
-  base.extend({ state: z.literal('cleaning'), audioPath: z.string(), rawText: z.string() }),
+  base.extend({ state: z.literal('transcribing') }),
+  base.extend({ state: z.literal('cleaning'), rawText: z.string() }),
   base.extend({ state: z.literal('ready'), ...paid }),
   base.extend({ state: z.literal('delivering'), ...paid }),
   base.extend({

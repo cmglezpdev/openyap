@@ -16,34 +16,34 @@ export type Session =
   | (Base & ({ state: 'recording' } | { state: 'cancelled' }))
   | (Stopped &
       (
-        | { state: 'transcribing'; audioPath: string }
-        | { state: 'cleaning'; audioPath: string; rawText: string }
+        | { state: 'transcribing'; audioPath: string | null }
+        | { state: 'cleaning'; audioPath: string | null; rawText: string }
         | {
             state: 'ready'
-            audioPath: string
+            audioPath: string | null
             rawText: string
             finalText: string
             cleanupError: string | null
           }
         | {
             state: 'delivering'
-            audioPath: string
+            audioPath: string | null
             rawText: string
             finalText: string
             cleanupError: string | null
           }
         | {
             state: 'delivered'
-            audioPath: string
+            audioPath: string | null
             rawText: string
             finalText: string
             cleanupError: string | null
             target: DeliveryTarget
           }
-        | { state: 'failed'; audioPath: string; error: string; step: 'transcribing' }
+        | { state: 'failed'; audioPath: string | null; error: string; step: 'transcribing' }
         | {
             state: 'failed'
-            audioPath: string
+            audioPath: string | null
             error: string
             step: 'delivering'
             rawText: string

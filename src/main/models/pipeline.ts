@@ -87,8 +87,11 @@ export function createPipeline({
   }
 
   return {
-    transcribe: async ({ sessionId, audioPath }) => {
-      const audio = await readRecording(audioPath)
+    transcribe: async (recording) => {
+      const { sessionId } = recording
+
+      const audio =
+        recording.audioPath === null ? recording.audio : await readRecording(recording.audioPath)
 
       return run('transcription', sessionId, async (provider, model) => {
         const result = await provider.transcriber(model).transcribe(audio)
