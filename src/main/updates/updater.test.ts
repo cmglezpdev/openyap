@@ -431,22 +431,21 @@ test('a feed with no published release counts as up to date', async () => {
   await vi.waitFor(() => expect(updater.getState()).toMatchObject({ kind: 'idle' }))
 })
 
-test('a check that never answers is dropped and can be retried', () => {
+test('a check that never answers ends in an error, and a retry takes the answer that comes late', () => {
   vi.useFakeTimers()
   electron.updater.checkForUpdates.mockReturnValue(new Promise(() => {}))
 
   const { updater } = harness()
 
   updater.checkForUpdate()
-  Object.assign(electron.updater, { checkForUpdatesPromise: Promise.resolve() })
   vi.advanceTimersByTime(updateTimeouts.stalledMs - 1)
   expect(updater.getState()).toEqual({ kind: 'checking' })
   vi.advanceTimersByTime(1)
-  expect(electron.updater).toMatchObject({ checkForUpdatesPromise: null })
   expect(updater.getState()).toMatchObject({ kind: 'error', retry: 'check' })
   updater.checkForUpdate()
-  expect(electron.updater.checkForUpdates).toHaveBeenCalledTimes(2)
   expect(updater.getState()).toEqual({ kind: 'checking' })
+  events.emit('update-available', { version: '0.0.3' })
+  expect(updater.getState()).toMatchObject({ kind: 'available', release: { version: '0.0.3' } })
 })
 
 test('a download that stops making progress is cancelled and can be retried, a slow one is not', () => {
@@ -479,4 +478,20 @@ test('a download that stops making progress is cancelled and can be retried, a s
   expect(electron.updater.downloadUpdate).toHaveBeenCalledTimes(2)
   expect(electron.updater.downloadUpdate.mock.calls[1]?.[0]).toMatchObject({ cancelled: false })
   expect(updater.getState()).toMatchObject({ kind: 'downloading', received: 0 })
+})
+
+test('Squirrel validation after the download is never timed out', async () => {
+  vi.useFakeTimers()
+
+  const { updater } = harness()
+
+  updater.checkForUpdate()
+  events.emit('update-available', { version: '0.0.3' })
+  updater.installUpdate()
+  await vi.advanceTimersByTimeAsync(0)
+  expect(electron.native.checkForUpdates).toHaveBeenCalledTimes(1)
+  await vi.advanceTimersByTimeAsync(updateTimeouts.stalledMs * 2)
+  expect(updater.getState()).toMatchObject({ kind: 'downloading', release: { version: '0.0.3' } })
+  native.emit('update-downloaded')
+  expect(updater.getState()).toMatchObject({ kind: 'installing' })
 })

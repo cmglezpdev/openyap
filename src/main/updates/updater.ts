@@ -118,17 +118,19 @@ export function createUpdater({
 
       void autoUpdater
         .downloadUpdate(download)
-        .then(() => nativeUpdater.checkForUpdates())
+        .then(() => {
+          // Squirrel reads the zip from electron-updater's local server and cannot be cancelled.
+          // A retry while it runs would be refused, so its validation is never timed.
+          clearTimeout(stallTimer)
+          nativeUpdater.checkForUpdates()
+        })
         .catch(failed)
     } else if (state.kind === 'installing' && !quitting) app.quit()
   }
 
   function stalled(): void {
-    // A stuck check cannot be cancelled and electron-updater keeps handing out its promise.
-    // Dropping the promise lets a retry start a new request.
-    if (state.kind === 'checking')
-      (autoUpdater as unknown as { checkForUpdatesPromise: null }).checkForUpdatesPromise = null
-    else download.cancel()
+    // A stuck check cannot be cancelled. A retry joins it, so two checks never race to set the release.
+    if (state.kind === 'downloading') download.cancel()
 
     failed(updateErrors.stalled())
   }
