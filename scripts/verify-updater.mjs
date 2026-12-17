@@ -194,16 +194,22 @@ try {
 
   const available = await main.evaluate(() => window.openyapApp.getUpdate())
 
-  assert.deepEqual(available.value.state.release.changelog, [
-    {
-      version: '0.0.2',
-      date: '2026-12-17',
-      sections: [
-        { title: 'Features', items: ['Install updates from the dashboard.'] },
-        { title: 'Fixes', items: ['Flush history before restarting.'] },
-      ],
-    },
-  ])
+  // The 0.0.3 feed has no changelog line, so reject also proves that an update without one is still offered.
+  assert.deepEqual(
+    available.value.state.release.changelog,
+    mode === 'accept'
+      ? [
+          {
+            version: '0.0.2',
+            date: '2026-12-17',
+            sections: [
+              { title: 'Features', items: ['Install updates from the dashboard.'] },
+              { title: 'Fixes', items: ['Flush history before restarting.'] },
+            ],
+          },
+        ]
+      : [],
+  )
 
   const windows = await app.evaluate(({ BrowserWindow }) =>
     BrowserWindow.getAllWindows().map((window) => ({
