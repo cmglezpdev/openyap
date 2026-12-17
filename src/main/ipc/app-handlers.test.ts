@@ -1007,6 +1007,34 @@ test('failed settings persistence leaves a deleted key available and undo surviv
   }
 })
 
+test('removing the only key keeps the setup finished', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'openyap-setup-done-'))
+
+  try {
+    const { handlers } = await keyTestEnvironment(directory)
+
+    expect((await handlers.getSettings(undefined)).setupDone).toBe(false)
+
+    const key = await handlers.addKey({
+      name: 'Gateway',
+      key: 'key-value-1234',
+      provider: 'gateway',
+      baseUrl: null,
+    })
+
+    const config = { provider: 'gateway', baseUrl: null, keyRef: key.ref, model: 'model' } as const
+
+    expect((await handlers.saveModelConfig({ role: 'transcription', config })).setupDone).toBe(true)
+
+    const view = await handlers.deleteKey({ ref: key.ref, replacement: null })
+
+    expect(view.models.transcription).toBeNull()
+    expect(view.setupDone).toBe(true)
+  } finally {
+    await rm(directory, { recursive: true, force: true })
+  }
+})
+
 test('concurrent model saves and deletes cannot persist a reference to a deleted key', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'openyap-key-race-'))
 

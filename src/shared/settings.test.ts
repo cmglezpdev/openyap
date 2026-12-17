@@ -95,6 +95,18 @@ test.each([
   expect(baseUrl.safeParse(value).success).toBe(false)
 })
 
+test('settings saved before the setup flag count as finished when they hold a speech model', () => {
+  const model = {
+    provider: 'gateway',
+    baseUrl: null,
+    keyRef: crypto.randomUUID(),
+    model: 'whisper',
+  }
+
+  expect(parseSettings(JSON.stringify({ models: { transcription: model } })).setupDone).toBe(true)
+  expect(parseSettings('{}').setupDone).toBe(false)
+})
+
 test('legacy settings gain the gradient theme and pinned sidebar without losing choices', () => {
   const legacy = parseSettings('{"dictionary":["OpenYap"],"recordingSound":"off"}')
 

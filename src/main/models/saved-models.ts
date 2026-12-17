@@ -42,7 +42,10 @@ export function createSavedModels({
         await secrets.read(config.keyRef, config)
       }
 
-      await settings.update((current) => ({ models: { ...current.models, [role]: config } }))
+      await settings.update((current) => ({
+        models: { ...current.models, [role]: config },
+        ...(role === 'transcription' && config && { setupDone: true }),
+      }))
     },
     /**
      * Adds a key. Roles whose key is gone, as after a damaged secrets file, take the new key when
