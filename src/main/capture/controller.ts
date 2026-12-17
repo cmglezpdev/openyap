@@ -272,7 +272,11 @@ export function createCaptureController(deps: {
     cancel: recorder.cancel,
     captureFinished: recorder.captureFinished,
     captureFailed: recorder.captureFailed,
-    loaded: publish,
+    loaded(): void {
+      recorder.captureLoaded()
+      publish()
+    },
+    captureClosed: recorder.captureClosed,
     dispose(): void {
       clearSummary()
       notices.dispose()

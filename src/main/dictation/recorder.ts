@@ -7,6 +7,11 @@ type Phase =
   | { type: 'capturing'; id: SessionId }
   | { type: 'stopping'; id: SessionId; stoppedAt: number; result: 'pending' | 'saving' }
 
+export const recorderTimeouts = {
+  /** How long a stop waits for the pill to hand over the audio. */
+  stopMs: 10_000,
+} as const
+
 export function createRecorder(deps: {
   dictation: Dictation
   sendCommand: (command: CaptureCommand) => void
@@ -14,6 +19,8 @@ export function createRecorder(deps: {
   reportError: (error: string) => void
 }) {
   let phase: Phase = { type: 'idle' }
+  // The pill drops a command that arrives before its page has loaded.
+  let loaded = false
 
   function captureFailed({ id, error }: CaptureFailed): void {
     if (phase.type === 'idle' || phase.id !== id) return
@@ -25,7 +32,7 @@ export function createRecorder(deps: {
   }
 
   function start(cue: StartCue = 'now'): SessionId | null {
-    if (phase.type !== 'idle') return null
+    if (phase.type !== 'idle' || !loaded) return null
 
     const started = deps.dictation.start()
 
@@ -42,6 +49,11 @@ export function createRecorder(deps: {
 
     phase = { type: 'stopping', id, stoppedAt: Date.now(), result: 'pending' }
     deps.sendCommand({ type: 'stop', id })
+
+    setTimeout(() => {
+      if (phase.type === 'stopping' && phase.id === id && phase.result === 'pending')
+        captureFailed({ id, error: 'Recording did not finish' })
+    }, recorderTimeouts.stopMs)
   }
 
   function cancel(id?: SessionId): void {
@@ -79,5 +91,12 @@ export function createRecorder(deps: {
       }
     },
     captureFailed,
+    captureLoaded(): void {
+      loaded = true
+    },
+    captureClosed(): void {
+      loaded = false
+      if (phase.type !== 'idle') captureFailed({ id: phase.id, error: 'Capture process closed' })
+    },
   }
 }

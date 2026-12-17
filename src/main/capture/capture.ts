@@ -16,6 +16,7 @@ import type { PillNotice, Notch, PillPlacement } from '@shared/pill'
 import type { Session } from '@shared/session'
 import { notchBounds, notchWindowWidth } from '@main/windows/position'
 import {
+  loadPill,
   movePill,
   resizePill,
   savedPillPosition,
@@ -251,9 +252,8 @@ export function connectCapture({
   })
 
   pill.webContents.on('render-process-gone', () => {
-    const recording = dictation.getState().sessions.find((session) => session.state === 'recording')
-
-    if (recording) controller.captureFailed({ id: recording.id, error: 'Capture process closed' })
+    controller.captureClosed()
+    if (!pill.isDestroyed()) loadPill(pill)
   })
 
   const offHotkey = platform.onHotkey(controller.hotkey)
