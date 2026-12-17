@@ -29,8 +29,10 @@ const electron = vi.hoisted(() => ({
 }))
 
 vi.mock('electron', () => ({ app: electron.app, autoUpdater: electron.native }))
+
 vi.mock('electron-updater', () => ({ autoUpdater: electron.updater }))
 
+import { updateTimeouts } from './constants'
 import { createUpdater, updateSupport } from './updater'
 
 let events: EventEmitter
@@ -427,4 +429,54 @@ test('a feed with no published release counts as up to date', async () => {
   updater.checkForUpdate()
 
   await vi.waitFor(() => expect(updater.getState()).toMatchObject({ kind: 'idle' }))
+})
+
+test('a check that never answers is dropped and can be retried', () => {
+  vi.useFakeTimers()
+  electron.updater.checkForUpdates.mockReturnValue(new Promise(() => {}))
+
+  const { updater } = harness()
+
+  updater.checkForUpdate()
+  Object.assign(electron.updater, { checkForUpdatesPromise: Promise.resolve() })
+  vi.advanceTimersByTime(updateTimeouts.stalledMs - 1)
+  expect(updater.getState()).toEqual({ kind: 'checking' })
+  vi.advanceTimersByTime(1)
+  expect(electron.updater).toMatchObject({ checkForUpdatesPromise: null })
+  expect(updater.getState()).toMatchObject({ kind: 'error', retry: 'check' })
+  updater.checkForUpdate()
+  expect(electron.updater.checkForUpdates).toHaveBeenCalledTimes(2)
+  expect(updater.getState()).toEqual({ kind: 'checking' })
+})
+
+test('a download that stops making progress is cancelled and can be retried, a slow one is not', () => {
+  vi.useFakeTimers()
+  electron.updater.downloadUpdate.mockReturnValue(new Promise(() => {}))
+
+  const { updater } = harness()
+
+  updater.checkForUpdate()
+  events.emit('update-available', { version: '0.0.3' })
+  updater.installUpdate()
+
+  for (let received = 1; received <= 3; received++) {
+    vi.advanceTimersByTime(updateTimeouts.stalledMs - 1)
+    events.emit('download-progress', { transferred: received, total: 10 })
+  }
+
+  expect(updater.getState()).toMatchObject({ kind: 'downloading', received: 3 })
+  expect(electron.updater.downloadUpdate.mock.calls[0]?.[0]).toMatchObject({ cancelled: false })
+  vi.advanceTimersByTime(updateTimeouts.stalledMs)
+  expect(electron.updater.downloadUpdate.mock.calls[0]?.[0]).toMatchObject({ cancelled: true })
+
+  expect(updater.getState()).toMatchObject({
+    kind: 'error',
+    retry: 'download',
+    release: { version: '0.0.3' },
+  })
+
+  updater.installUpdate()
+  expect(electron.updater.downloadUpdate).toHaveBeenCalledTimes(2)
+  expect(electron.updater.downloadUpdate.mock.calls[1]?.[0]).toMatchObject({ cancelled: false })
+  expect(updater.getState()).toMatchObject({ kind: 'downloading', received: 0 })
 })
