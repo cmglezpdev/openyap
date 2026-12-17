@@ -70,6 +70,14 @@ export function pillBoundsFromAnchor(
   }
 }
 
+// The anchor of a window as it sits now, even when it was pushed in from the edge to fit its size.
+export function anchorFromBounds(bounds: Rectangle) {
+  return {
+    x: bounds.x + (bounds.width - pillSize.width) / 2,
+    y: bounds.y + bounds.height - pillSize.height,
+  }
+}
+
 // A window that must get smaller keeps its current size until the transition has played out, so
 // the outgoing animation is never clipped. A window that must get larger grows at once.
 export function sizeStep(

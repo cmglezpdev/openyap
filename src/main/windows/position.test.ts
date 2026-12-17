@@ -53,6 +53,18 @@ test('a drag moves the window even when the size comes from its current bounds',
   })
 })
 
+test('a window pushed in from the edge reports the anchor that reproduces its bounds', async () => {
+  const { anchorFromBounds, pillBoundsFromAnchor } = await import('./position')
+  const anchor = { x: primary.width - pillSize.width, y: 400 }
+  const bounds = pillBoundsFromAnchor(anchor, { width: 328, height: 150 }, [primary], primary)
+  const origin = anchorFromBounds(bounds)
+
+  const dragged = pillBoundsFromAnchor({ ...origin, x: origin.x - 50 }, bounds, [primary], primary)
+
+  expect(pillBoundsFromAnchor(origin, bounds, [primary], primary)).toEqual(bounds)
+  expect(dragged.x).toBe(bounds.x - 50)
+})
+
 test('a window that must grow does so at once and one that must shrink waits', () => {
   const idle = { width: 128, height: 54 }
   const recording = { width: 152, height: 68 }
