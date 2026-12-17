@@ -216,6 +216,23 @@ test('an unreadable settings file in a read-only folder starts with sharing off 
   }
 })
 
+test('a recovery cut off after the move aside still loads with sharing off', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'openyap-settings-'))
+  const recovered = { ...defaults, telemetry: sharingOff }
+
+  try {
+    await writeFile(
+      join(directory, `settings.invalid-1-${crypto.randomUUID()}.json`),
+      JSON.stringify(optedOut),
+    )
+
+    expect((await createSettingsStore(directory)).get()).toEqual(recovered)
+    expect(JSON.parse(await readFile(join(directory, 'settings.json'), 'utf8'))).toEqual(recovered)
+  } finally {
+    await rm(directory, { recursive: true, force: true })
+  }
+})
+
 test('missing settings use defaults without creating a file or backup', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'openyap-settings-'))
 
