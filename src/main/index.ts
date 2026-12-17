@@ -35,9 +35,11 @@ import { createLoginItem } from './app/login-item'
 import { createTelemetry } from './telemetry/telemetry'
 import { env, posthogKey } from './app/env'
 import { failStartup } from './app/startup-failure'
-import { log } from './app/log'
+import { log, openLog } from './app/log'
+import { logCrashes } from './app/log-crashes'
 
 app.dock?.hide()
+logCrashes()
 
 const started = app.whenReady().then(async () => {
   if (!app.isPackaged) app.dock?.setIcon(join(app.getAppPath(), 'resources/icon.png'))
@@ -46,6 +48,17 @@ const started = app.whenReady().then(async () => {
 
   const userData = app.getPath('userData')
   const config = env.OPENYAP_CONFIG_DIR ?? userData
+  const logs = join(config, 'logs')
+
+  openLog(logs, app.getVersion())
+
+  log.info('OpenYap started', {
+    electron: process.versions.electron,
+    os: process.getSystemVersion(),
+    arch: process.arch,
+    packaged: app.isPackaged,
+  })
+
   const settings = await createSettingsStore(config)
   const loginItem = createLoginItem()
   const platform = createPlatform(() => settings.get().projectRules)
