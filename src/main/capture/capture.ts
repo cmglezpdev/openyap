@@ -17,6 +17,7 @@ import type { Session } from '@shared/session'
 import { notchBounds, notchWindowWidth } from '@main/windows/position'
 import {
   movePill,
+  pillDragOrigin,
   resizePill,
   savedPillPosition,
   setPillHidden,
@@ -239,7 +240,7 @@ export function connectCapture({
     dragStart() {
       if (settings.get().pillPosition === 'notch') return
 
-      drag = savedPillPosition(pill)
+      drag = pillDragOrigin(pill)
     },
     dragMove({ dx, dy }) {
       if (!drag) return
