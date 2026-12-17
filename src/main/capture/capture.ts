@@ -258,6 +258,10 @@ export function connectCapture({
   })
 
   pill.webContents.on('render-process-gone', () => {
+    drag = null
+    hovered = false
+    controller.hover(false)
+    fitPill()
     controller.captureClosed()
     reloader.crashed()
   })
