@@ -3,7 +3,7 @@ import { intents } from '@shared/ipc'
 import type { CaptureCommand } from '@shared/ipc'
 import { createDictation } from './dictation'
 import type { Transcriber } from './dictation'
-import { createRecorder } from './recorder'
+import { createRecorder, recorderTimeouts } from './recorder'
 
 function setup() {
   const dictation = createDictation({
@@ -32,6 +32,7 @@ function setup() {
     },
   })
 
+  recorder.captureLoaded()
   recorder.toggle()
 
   const id = dictation.getState().sessions[0]?.id
@@ -139,6 +140,8 @@ test('a failed save transcribes the audio in memory and keeps no audio path', as
     },
     reportError: () => {},
   })
+
+  recorder.captureLoaded()
 
   const id = recorder.start()
 
@@ -248,4 +251,33 @@ test('the session keeps the time the user stopped, not the time the audio finish
     startedAt: 1_000,
     stoppedAt: 13_400,
   })
+})
+
+test('a stop the pill never answers fails after the time limit and allows another recording', () => {
+  vi.useFakeTimers()
+
+  const h = setup()
+  const states = () => h.dictation.getState().sessions.map((session) => session.state)
+
+  h.recorder.toggle()
+  vi.advanceTimersByTime(recorderTimeouts.stopMs - 1)
+  expect(states()).toEqual(['recording'])
+  vi.advanceTimersByTime(1)
+  vi.useRealTimers()
+
+  expect(h.errors).toEqual(['Recording did not finish'])
+  expect(h.commands.at(-1)).toEqual({ type: 'cancel', id: h.id })
+  h.recorder.toggle()
+  expect(states()).toEqual(['cancelled', 'recording'])
+})
+
+test('a closed pill fails the recording, and nothing starts until the pill has loaded again', () => {
+  const h = setup()
+
+  h.recorder.captureClosed()
+  expect(h.errors).toEqual(['Capture process closed'])
+  expect(h.dictation.getState().sessions[0]?.state).toBe('cancelled')
+  expect(h.recorder.start()).toBeNull()
+  h.recorder.captureLoaded()
+  expect(h.recorder.start()).not.toBeNull()
 })

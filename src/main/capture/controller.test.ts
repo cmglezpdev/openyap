@@ -83,6 +83,8 @@ async function harness(
     },
   })
 
+  controller.loaded()
+
   cleanups.push(async () => {
     controller.dispose()
     await rm(directory, { recursive: true, force: true })

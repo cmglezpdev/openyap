@@ -7,6 +7,7 @@ import { pasteLast } from './paste-last'
 import type { Deliverer, Dictation } from '@main/dictation/dictation'
 import { createMediaControl } from './media-control'
 import { createCaptureController } from './controller'
+import { createPillReloader } from './pill-reload'
 import { saveRecording } from '@main/history/audio-files'
 import { registerPillIpc, sendPill } from '@main/ipc/pill-ipc'
 import type { SettingsStore } from '@main/storage/settings'
@@ -15,6 +16,7 @@ import type { PillNotice, Notch, PillPlacement } from '@shared/pill'
 import type { Session } from '@shared/session'
 import { notchBounds, notchWindowWidth } from '@main/windows/position'
 import {
+  loadPill,
   movePill,
   pillDragOrigin,
   resizePill,
@@ -251,10 +253,17 @@ export function connectCapture({
     },
   })
 
-  pill.webContents.on('render-process-gone', () => {
-    const recording = dictation.getState().sessions.find((session) => session.state === 'recording')
+  const reloader = createPillReloader(() => {
+    if (!pill.isDestroyed()) loadPill(pill)
+  })
 
-    if (recording) controller.captureFailed({ id: recording.id, error: 'Capture process closed' })
+  pill.webContents.on('render-process-gone', () => {
+    drag = null
+    hovered = false
+    controller.hover(false)
+    fitPill()
+    controller.captureClosed()
+    reloader.crashed()
   })
 
   const offHotkey = platform.onHotkey(controller.hotkey)
@@ -266,6 +275,7 @@ export function connectCapture({
     screen.removeListener('display-metrics-changed', displaysChanged)
     offPosition()
     offHotkey()
+    reloader.dispose()
     void media.dispose()
     controller.dispose()
   })

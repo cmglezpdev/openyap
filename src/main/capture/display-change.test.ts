@@ -11,6 +11,7 @@ type Display = { id: number; bounds: Rect; workArea: Rect }
 const fake = vi.hoisted(() => ({
   displays: [] as Display[],
   screen: null as unknown as import('node:events').EventEmitter,
+  ipc: new Map<string, (event: unknown, payload?: unknown) => void>(),
 }))
 
 vi.mock('electron', async () => {
@@ -72,7 +73,12 @@ vi.mock('electron', async () => {
     app: { isPackaged: false, dock: undefined, getPath: () => tmpdir() },
     screen,
     BrowserWindow,
-    ipcMain: { on() {}, removeListener() {} },
+    ipcMain: {
+      on(channel: string, handler: (event: unknown, payload?: unknown) => void) {
+        fake.ipc.set(channel, handler)
+      },
+      removeListener() {},
+    },
   }
 })
 
@@ -197,4 +203,25 @@ test('a dragged pill comes back on screen when its display goes away', async () 
 
   expect(x + width).toBeLessThanOrEqual(1024)
   expect(y + height).toBeLessThanOrEqual(768)
+})
+
+test('a pill whose page crashed during a drag follows a display change again', async () => {
+  const pill = await launch('center')
+  const { webContents } = pill
+
+  fake.ipc.get('openyap:dragStart')?.({ sender: webContents, senderFrame: webContents.mainFrame })
+  webContents.emit('render-process-gone')
+  dock(pill)
+
+  const { width, height } = pill.getBounds()
+
+  expect(pill.getBounds()).toEqual({
+    ...pillPosition(
+      'center',
+      fake.displays.map((display) => display.workArea),
+      external.workArea,
+    ),
+    width,
+    height,
+  })
 })

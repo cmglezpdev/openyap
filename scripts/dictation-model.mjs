@@ -154,6 +154,8 @@ function createWorld(modules) {
     reportError() {},
   })
 
+  recorder.captureLoaded()
+
   const lastCommand = (seq) => world.commands[seq]?.at(-1)
   const recording = () => sessions().find((session) => session.state === 'recording')
 
