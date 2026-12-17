@@ -646,24 +646,26 @@ test.each(['', '{"ref": 1}'])(
   },
 )
 
-test('two instances that read one damaged secrets file both start and keep one copy of it', async () => {
+test('two instances that read one damaged secrets file both start and keep one exact copy of it', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'openyap-secrets-'))
   const cipher = testCipher()
+  // A lone UTF-8 lead byte, which decoding would replace.
+  const damaged = Buffer.from([0x7b, 0xc3])
 
   try {
-    await writeFile(join(directory, 'secrets.json'), '{')
+    await writeFile(join(directory, 'secrets.json'), damaged)
 
     const first = createSecretStore({ directory, cipher })
     const second = createSecretStore({ directory, cipher })
 
     expect(await Promise.all([first.list(), second.list()])).toEqual([[], []])
-    expect(await readFile(join(directory, 'secrets.json'), 'utf8')).toBe('{')
+    expect(await readFile(join(directory, 'secrets.json'))).toEqual(damaged)
 
     const ref = await first.add('secret-new-1234', { provider: 'gateway' })
     const backups = (await readdir(directory)).filter((name) => name !== 'secrets.json')
 
     expect(backups).toHaveLength(1)
-    expect(await readFile(join(directory, backups[0]!), 'utf8')).toBe('{')
+    expect(await readFile(join(directory, backups[0]!))).toEqual(damaged)
 
     expect(
       await createSecretStore({ directory, cipher }).read(ref, {

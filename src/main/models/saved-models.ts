@@ -1,3 +1,4 @@
+import { errorMessage } from '@shared/lib/error-message'
 import { keyMatches } from '@shared/secrets/binding'
 import type { KeyBinding } from '@shared/secrets/binding'
 import type { KeyRef } from '@shared/secrets/schema'
@@ -44,8 +45,9 @@ export function createSavedModels({
       await settings.update((current) => ({ models: { ...current.models, [role]: config } }))
     },
     /**
-     * Adds a key. A role whose key is gone, as after a damaged secrets file, takes the new key
-     * when it reaches the same server, so the user does not choose each model again.
+     * Adds a key. Roles whose key is gone, as after a damaged secrets file, take the new key when
+     * they all lost the same key on its server. Roles that lost different keys are left for the
+     * user, since only they know which account each one used.
      */
     async addKey(
       key: string,
@@ -54,23 +56,37 @@ export function createSavedModels({
     ): Promise<KeyRef> {
       const ref = await secrets.add(key, binding, details)
       const keys = await secrets.list()
+      const models = settings.get().models
 
-      await settings.update((current) => {
-        const models = { ...current.models }
+      const lost = roles.filter((role) => {
+        const config = models[role]
 
-        for (const role of roles) {
-          const config = models[role]
-
-          if (
-            config &&
-            !keys.some((entry) => entry.ref === config.keyRef) &&
-            keyMatches(binding, config)
-          )
-            models[role] = { ...config, keyRef: ref }
-        }
-
-        return { models }
+        return (
+          config !== null &&
+          !keys.some((entry) => entry.ref === config.keyRef) &&
+          keyMatches(binding, config)
+        )
       })
+
+      if (new Set(lost.map((role) => models[role]?.keyRef)).size !== 1) return ref
+
+      // The key is saved either way. A failed reconnection leaves the roles for the user to fix.
+      await settings
+        .update((current) => {
+          const next = { ...current.models }
+
+          for (const role of lost) {
+            const config = next[role]
+
+            if (config && config.keyRef === models[role]?.keyRef)
+              next[role] = { ...config, keyRef: ref }
+          }
+
+          return { models: next }
+        })
+        .catch((error: unknown) =>
+          console.warn('Could not reconnect models to the new key:', errorMessage(error)),
+        )
 
       return ref
     },

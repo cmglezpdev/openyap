@@ -375,6 +375,69 @@ test('after a damaged secrets file, a key added again reconnects the models of i
   }
 })
 
+test('a key added after a loss leaves roles that lost different keys, and a failed reconnection keeps the key', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'openyap-ipc-'))
+  const platform = { accessibility: () => 'granted' as const, requestAccessibility() {} }
+
+  const start = async () => {
+    const settings = await createSettingsStore(directory)
+    const secrets = createSecretStore({ directory, cipher: testCipher() })
+
+    const handlers = createAppHandlers({
+      platform,
+      hotkeys: { suspend() {} },
+      settings,
+      secrets,
+      providers,
+    })
+
+    return { settings, secrets, handlers }
+  }
+
+  const gatewayKey = (name: string) =>
+    ({ name, key: `${name}-key-1234`, provider: 'gateway', baseUrl: null }) as const
+
+  try {
+    const before = await start()
+    const update = vi.spyOn(before.settings, 'update')
+    const first = await before.handlers.addKey(gatewayKey('first'))
+    const second = await before.handlers.addKey(gatewayKey('second'))
+
+    expect(update).not.toHaveBeenCalled()
+
+    const config = { provider: 'gateway', baseUrl: null, model: 'model' } as const
+
+    await before.handlers.saveModelConfig({
+      role: 'transcription',
+      config: { ...config, keyRef: first.ref },
+    })
+
+    await before.handlers.saveModelConfig({
+      role: 'cleanup',
+      config: { ...config, keyRef: second.ref },
+    })
+
+    const models = before.settings.get().models
+
+    await writeFile(join(directory, 'secrets.json'), '{')
+
+    const after = await start()
+
+    await after.handlers.addKey(gatewayKey('third'))
+    expect(after.settings.get().models).toEqual(models)
+
+    await after.handlers.saveModelConfig({ role: 'cleanup', config: null })
+    vi.spyOn(after.settings, 'update').mockRejectedValueOnce(new Error('Write failed'))
+
+    const kept = await after.handlers.addKey(gatewayKey('fourth'))
+
+    expect(after.settings.get().models.transcription).toEqual(models.transcription)
+    expect(await after.secrets.read(kept.ref, config)).toBe('fourth-key-1234')
+  } finally {
+    await rm(directory, { recursive: true, force: true })
+  }
+})
+
 test('app requests validate inputs and outputs before replying', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'openyap-ipc-'))
 

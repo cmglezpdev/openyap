@@ -4,7 +4,7 @@ import { join } from 'node:path'
 export async function atomicWrite(
   directory: string,
   name: string,
-  contents: string,
+  contents: string | Uint8Array,
 ): Promise<void> {
   await mkdir(directory, { recursive: true })
 
