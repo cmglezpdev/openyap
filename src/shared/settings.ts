@@ -89,13 +89,27 @@ function salvageObject(
   return result
 }
 
+const telemetryFields = settingsSchema.shape.telemetry.unwrap().shape
+const sharingOff = { enabled: false, installId: null, sentUsageId: null, pingedDay: null }
+
 export function salvageSettings(value: unknown): { settings: Settings; dropped: string[] } {
   if (!isPlainObject(value)) {
-    return { settings: settingsSchema.parse({}), dropped: ['(file)'] }
+    return { settings: settingsSchema.parse({ telemetry: sharingOff }), dropped: ['(file)'] }
   }
 
   const dropped: string[] = []
   const result = salvageObject(value, settingsSchema, '', dropped)
+
+  if (
+    Object.hasOwn(value, 'telemetry') &&
+    (!Object.hasOwn(result, 'telemetry') ||
+      dropped.some(
+        (path) =>
+          path.startsWith('telemetry.') &&
+          Object.hasOwn(telemetryFields, path.slice('telemetry.'.length)),
+      ))
+  )
+    result.telemetry = sharingOff
 
   const settings = settingsSchema.parse(result)
 
@@ -114,6 +128,6 @@ export function parseSettings(contents: string): Settings {
   try {
     return salvageSettings(JSON.parse(contents)).settings
   } catch {
-    return settingsSchema.parse({})
+    return salvageSettings(null).settings
   }
 }
