@@ -1,16 +1,23 @@
 import { readFileSync, readdirSync } from 'node:fs'
+import { pathToFileURL } from 'node:url'
+import { parse } from 'yaml'
 
 // A tag can move, so a third-party action runs only at a full commit SHA. Local ./ actions are ours.
-export const unpinnedActions = (file, text) =>
-  text.split('\n').flatMap((line, index) => {
-    const ref = /^\s*(?:-\s+)?uses:\s*['"]?([^\s'"#]+)/.exec(line)?.[1]
+export function unpinnedActions(file, text) {
+  const { jobs = {} } = parse(text) ?? {}
 
-    if (!ref || ref.startsWith('./') || /@[0-9a-f]{40}$/.test(ref)) return []
+  return Object.entries(jobs)
+    .flatMap(([job, { uses, steps = [] }]) => [
+      ...(uses ? [[`jobs.${job}`, uses]] : []),
+      ...steps.flatMap((step, index) =>
+        step?.uses ? [[`jobs.${job}.steps[${index}]`, step.uses]] : [],
+      ),
+    ])
+    .filter(([, ref]) => !ref.startsWith('./') && !/@[0-9a-f]{40}$/.test(ref))
+    .map(([where, ref]) => `${file} ${where}: ${ref}`)
+}
 
-    return [`${file}:${index + 1}: ${ref}`]
-  })
-
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const dir = '.github/workflows'
 
   const problems = readdirSync(dir)
