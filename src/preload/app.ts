@@ -32,6 +32,7 @@ function subscribe<K extends AppEvent>(name: K) {
 
 contextBridge.exposeInMainWorld('openyapApp', {
   openLink: request('openLink'),
+  openRelease: request('openRelease'),
   getUpdate: request('getUpdate'),
   checkForUpdate: request('checkForUpdate'),
   installUpdate: request('installUpdate'),

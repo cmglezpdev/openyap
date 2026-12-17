@@ -3,17 +3,13 @@ import { dirname, resolve } from 'node:path'
 import { CancellationToken } from 'builder-util-runtime'
 import { app, autoUpdater as nativeUpdater } from 'electron'
 import { autoUpdater } from 'electron-updater'
+import { changelogSchema } from '@shared/update'
 import type { UpdateState } from '@shared/update'
 import type { Dictation } from '@main/dictation/dictation'
 import { env } from '@main/app/env'
 import { updateTimeouts } from './constants'
 import { updateErrors } from './errors'
-import {
-  noPublishedRelease,
-  parseReleaseNotes,
-  updateErrorMessage,
-  updateTransition,
-} from './reducer'
+import { noPublishedRelease, releasesSince, updateErrorMessage, updateTransition } from './reducer'
 import type { UpdateEvent } from './reducer'
 
 export type Updater = {
@@ -164,11 +160,16 @@ export function createUpdater({
   }
 
   autoUpdater.on('update-available', (info) => {
+    // info is the whole latest-mac.yml, so it carries the changelog line that the release workflow adds.
+    const changelog = changelogSchema.safeParse('changelog' in info ? info.changelog : undefined)
+
+    if (!changelog.success) console.error('Update changelog is missing or invalid', changelog.error)
+
     dispatch({
       type: 'available',
       release: {
         version: info.version,
-        notes: parseReleaseNotes(typeof info.releaseNotes === 'string' ? info.releaseNotes : ''),
+        changelog: changelog.success ? releasesSince(changelog.data, app.getVersion()) : [],
       },
     })
   })

@@ -11,6 +11,7 @@ const electron = vi.hoisted(() => ({
   app: {
     isPackaged: true,
     getPath: vi.fn(),
+    getVersion: () => '0.0.1',
     once: vi.fn(),
     prependOnceListener: vi.fn(),
     quit: vi.fn(),

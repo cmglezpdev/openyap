@@ -1,4 +1,4 @@
-import type { Release, UpdateState } from '@shared/update'
+import type { Release, ReleaseNotes, UpdateState } from '@shared/update'
 import { errorMessage } from '@shared/lib/error-message'
 
 export type UpdateEvent =
@@ -71,18 +71,11 @@ export function updateTransition(state: UpdateState, event: UpdateEvent): Update
   }
 }
 
-export function parseReleaseNotes(text: string): Release['notes'] {
-  const notes: Release['notes'] = []
-  let section: Release['notes'][number] | undefined
+/** The releases after the installed version. A changelog without that version is kept whole. */
+export function releasesSince(changelog: ReleaseNotes[], installed: string): ReleaseNotes[] {
+  const end = changelog.findIndex((release) => release.version === installed)
 
-  for (const line of text.split(/\r?\n/)) {
-    if (line.startsWith('### ')) {
-      section = { title: line.slice(4).trim(), items: [] }
-      notes.push(section)
-    } else if (line.startsWith('* ') && section) section.items.push(line.slice(2).trim())
-  }
-
-  return notes
+  return end === -1 ? changelog : changelog.slice(0, end)
 }
 
 // electron-updater errors carry the full HTTP response, headers and cookies included.

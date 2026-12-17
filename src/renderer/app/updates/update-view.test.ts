@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { UpdateState } from '@shared/update'
 import { downloadProgress, updateButtonView, updateTooltip } from './update-view'
 
-const release = { version: '0.1.1', notes: [] }
+const release = { version: '0.1.1', changelog: [] }
 
 describe('update button presentation', () => {
   it.each([

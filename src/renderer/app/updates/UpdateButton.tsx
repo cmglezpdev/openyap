@@ -1,5 +1,8 @@
 import { useEffect, useId, useState, type ReactElement } from 'react'
+import { toast } from 'sonner'
 import type { RequestOutput } from '@shared/app-ipc'
+import { previewChangelog } from '@shared/update'
+import type { ChangelogPreview } from '@shared/update'
 import { Button } from '@/components/ui/button'
 import {
   Popover,
@@ -14,11 +17,72 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import {
   UpdateDownloadLabel,
   UpdateIconButton,
+  UpdateLink,
   UpdateNotes,
+  UpdateRelease,
+  UpdateReleases,
+  UpdateSections,
   UpdateStatus,
 } from '@/components/ui/update'
 import { useUpdate } from '@/updates/update-context'
 import { downloadProgress, updateButtonView, updateTooltip } from '@/updates/update-view'
+
+// A CHANGELOG.md date is a day, so it is read and shown in UTC and never moves to the day before.
+const releaseDay = new Intl.DateTimeFormat('en-US', {
+  month: 'short',
+  day: 'numeric',
+  timeZone: 'UTC',
+})
+
+async function openRelease(version?: string) {
+  try {
+    const reply = await window.openyapApp.openRelease({ version })
+
+    if (!reply.ok) toast.error(reply.error)
+  } catch {
+    toast.error('Could not open the link')
+  }
+}
+
+function Changelog({ preview }: { preview: ChangelogPreview }) {
+  const [newest, ...older] = preview.releases
+
+  if (!newest) return null
+
+  if (older.length === 0)
+    return (
+      <UpdateNotes>
+        <UpdateSections sections={newest.sections} />
+        {newest.more && (
+          <UpdateLink onClick={() => void openRelease(newest.version)}>{newest.more}</UpdateLink>
+        )}
+      </UpdateNotes>
+    )
+
+  return (
+    <UpdateNotes>
+      <UpdateReleases>
+        {preview.releases.map((release) => (
+          <UpdateRelease
+            key={release.version}
+            version={release.version}
+            summary={release.summary}
+            date={releaseDay.format(new Date(release.date))}
+            defaultOpen={release === newest}
+          >
+            <UpdateSections sections={release.sections} />
+            {release.more && (
+              <UpdateLink onClick={() => void openRelease(release.version)}>
+                {release.more}
+              </UpdateLink>
+            )}
+          </UpdateRelease>
+        ))}
+      </UpdateReleases>
+      {preview.older && <UpdateLink onClick={() => void openRelease()}>{preview.older}</UpdateLink>}
+    </UpdateNotes>
+  )
+}
 
 export function UpdateButton({ onOpenChange }: { onOpenChange(open: boolean): void }) {
   const { snapshot, confirmed, check } = useUpdate()
@@ -88,6 +152,7 @@ function UpdatePopover({
   }, [open, onOpenChange])
 
   const release = 'release' in state ? state.release : null
+  const preview = release ? previewChangelog(release.changelog) : null
 
   const progress =
     state.kind === 'downloading' ? downloadProgress(state.received, state.total) : null
@@ -129,10 +194,12 @@ function UpdatePopover({
               : `OpenYap ${release?.version} is available`}
           </PopoverTitle>
           <PopoverDescription>
-            {state.kind === 'error' ? state.message : `You have ${version}`}
+            {state.kind === 'error'
+              ? state.message
+              : `You have ${version}${preview?.behind ? ` · ${preview.behind}` : ''}`}
           </PopoverDescription>
         </PopoverHeader>
-        {state.kind === 'available' && release && <UpdateNotes notes={release.notes} />}
+        {state.kind === 'available' && preview && <Changelog preview={preview} />}
         {progress && (
           <>
             <Progress aria-label="Update download" value={progress.value} />
