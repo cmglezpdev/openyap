@@ -76,11 +76,14 @@ jobs:
           codesign --verify --deep --strict dist/mac-arm64/OpenYap.app
           codesign -d -r- dist/mac-arm64/OpenYap.app 2>&1 | tee "$RUNNER_TEMP/requirement.txt"
           grep -F 'certificate leaf' "$RUNNER_TEMP/requirement.txt"
-          requirement=$(sed -n "s/^requirement='\(.*\)'$/\1/p" install.sh)
-          grep -Fx "designated => $requirement" "$RUNNER_TEMP/requirement.txt" || {
-            echo '::error::install.sh would refuse this app. Sign with the release certificate, or update the requirement in install.sh.'
-            exit 1
-          }
+          # A test build uses a throwaway certificate, so only a release must match install.sh.
+          if [ "${GITHUB_REF#refs/tags/}" != "$GITHUB_REF" ]; then
+            requirement=$(sed -n "s/^requirement='\(.*\)'$/\1/p" install.sh)
+            grep -Fx "designated => $requirement" "$RUNNER_TEMP/requirement.txt" || {
+              echo '::error::install.sh would refuse this app. Sign with the release certificate, or update the requirement in install.sh.'
+              exit 1
+            }
+          fi
           if grep -Fi 'cdhash' "$RUNNER_TEMP/requirement.txt"; then
             echo '::error::Sign with a certificate requirement, so updates retain macOS permissions without a cdhash.'
             exit 1
