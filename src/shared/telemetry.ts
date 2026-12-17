@@ -3,6 +3,9 @@ import { providerKind } from './providers'
 import { modelRole } from './models'
 import { theme } from './theme'
 
+/** Sent in place of a model id that a user's own server chose. */
+export const userServerModelLabel = 'user-server'
+
 export const telemetryEvent = z
   .object({
     event: z.literal('openyap_usage'),
