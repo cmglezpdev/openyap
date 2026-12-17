@@ -3,12 +3,18 @@ import { updateStateSchema } from '@shared/update'
 import type { UpdateState } from '@shared/update'
 import {
   noPublishedRelease,
-  parseReleaseNotes,
+  releasesSince,
   updateErrorMessage,
   updateTransition as next,
 } from './reducer'
 
-const release = { version: '0.0.2', notes: [{ title: 'Features', items: ['Updates'] }] }
+const notes = (version: string) => ({
+  version,
+  date: '2026-12-17',
+  sections: [{ title: 'Features', items: [`Updates in ${version}`] }],
+})
+
+const release = { version: '0.0.2', changelog: [notes('0.0.2')] }
 const available: UpdateState = { kind: 'available', release }
 
 test('checks find nothing, a release, or a retryable error and ignore overlapping manual checks', () => {
@@ -92,18 +98,14 @@ test.each(['development', 'read-only-location'] as const)(
   },
 )
 
-test('release notes are plain sections with CRLF, empty sections, and no interpreted markup', () => {
-  expect(
-    parseReleaseNotes(
-      'ignored\r\n* orphan\r\n### Features\r\n\r\n* Updates\r\n* <b>plain text</b>\r\n### Fixes\r\n* Restart\r\n### Empty\r\n',
-    ),
-  ).toEqual([
-    { title: 'Features', items: ['Updates', '<b>plain text</b>'] },
-    { title: 'Fixes', items: ['Restart'] },
-    { title: 'Empty', items: [] },
-  ])
+test('the release offers only the notes after the installed version', () => {
+  const changelog = [notes('0.8.3'), notes('0.8.2'), notes('0.8.1'), notes('0.8.0')]
 
-  expect(parseReleaseNotes('')).toEqual([])
+  expect(releasesSince(changelog, '0.8.1')).toEqual([notes('0.8.3'), notes('0.8.2')])
+  expect(releasesSince(changelog, '0.8.3')).toEqual([])
+  // An installed version the changelog does not list, such as a test build, keeps every release.
+  expect(releasesSince(changelog, '0.7.9')).toEqual(changelog)
+  expect(releasesSince([], '0.8.1')).toEqual([])
 })
 
 test('update errors become one short line', () => {
