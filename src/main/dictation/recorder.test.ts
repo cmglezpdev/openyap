@@ -116,7 +116,7 @@ test('capture failure cancels, releases capture, and allows another recording', 
   ])
 })
 
-test('save failure reports an error, cancels, and a late save after cancellation cannot stop the next session', async () => {
+test('save failure reports an error and cancels', async () => {
   const h = setup()
 
   h.recorder.toggle()
@@ -124,11 +124,10 @@ test('save failure reports an error, cancels, and a late save after cancellation
   await h.recorder.captureFinished(h.audio)
   expect(h.errors).toEqual(['Could not save audio'])
   expect(h.dictation.getState().sessions[0]?.state).toBe('cancelled')
-  h.recorder.toggle()
+})
 
-  const id = h.dictation.getState().sessions[1]?.id
-
-  if (!id) throw new Error('Second recording missing')
+test('a capture failure while the audio is being saved keeps the recording', async () => {
+  const h = setup()
 
   h.recorder.toggle()
 
@@ -136,18 +135,15 @@ test('save failure reports an error, cancels, and a late save after cancellation
 
   h.saveAudio.mockReturnValueOnce(saving.promise)
 
-  const result = h.recorder.captureFinished({ ...h.audio, id })
+  const result = h.recorder.captureFinished(h.audio)
 
-  h.recorder.captureFailed({ id, error: 'recorder lost' })
-  h.recorder.toggle()
-  saving.resolve('/late.webm')
+  h.recorder.captureFailed({ id: h.id, error: 'Capture process closed' })
+  saving.resolve('/recordings/one.webm')
   await result
 
-  expect(h.dictation.getState().sessions.map((session) => session.state)).toEqual([
-    'cancelled',
-    'cancelled',
-    'recording',
-  ])
+  expect(h.errors).toEqual([])
+  expect(h.commands.at(-1)).toEqual({ type: 'stop', id: h.id })
+  expect(h.dictation.getState().sessions[0]?.state).toBe('transcribing')
 })
 
 test('cancel discards capture without saving or transcribing and allows a new recording', async () => {

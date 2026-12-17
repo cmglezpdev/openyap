@@ -480,13 +480,6 @@ const mutants = [
   {
     property: 'OwnAudio',
     file: 'recorder',
-    what: 'a late audio save is no longer checked against the current recording',
-    from: "        if (phase.type !== 'stopping' || phase.id !== input.id) return\n",
-    to: '',
-  },
-  {
-    property: 'OwnAudio',
-    file: 'recorder',
     what: 'the recording is emptied before it is saved',
     from: 'await deps.saveAudio(input)',
     to: 'await deps.saveAudio({ ...input, audio: new Uint8Array(0) })',
@@ -502,8 +495,8 @@ const mutants = [
     property: 'PillStaysUsable',
     file: 'recorder',
     what: 'the recorder does not return to idle after a failed capture',
-    from: "    deps.dictation.cancel()\n    phase = { type: 'idle' }\n  }\n\n  function start(cue: StartCue = 'now')",
-    to: "    deps.dictation.cancel()\n  }\n\n  function start(cue: StartCue = 'now')",
+    from: "    deps.dictation.cancel()\n    phase = { type: 'idle' }\n  }\n\n  function captureFailed(",
+    to: '    deps.dictation.cancel()\n  }\n\n  function captureFailed(',
   },
   {
     property: 'NoPasteAfterClose',

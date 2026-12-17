@@ -15,13 +15,19 @@ export function createRecorder(deps: {
 }) {
   let phase: Phase = { type: 'idle' }
 
-  function captureFailed({ id, error }: CaptureFailed): void {
-    if (phase.type === 'idle' || phase.id !== id) return
-
+  function fail(id: SessionId, error: string): void {
     deps.reportError(error)
     deps.sendCommand({ type: 'cancel', id })
     deps.dictation.cancel()
     phase = { type: 'idle' }
+  }
+
+  function captureFailed({ id, error }: CaptureFailed): void {
+    if (phase.type === 'idle' || phase.id !== id) return
+    // The audio already reached main, so a late capture failure cannot lose it.
+    if (phase.type === 'stopping' && phase.result === 'saving') return
+
+    fail(id, error)
   }
 
   function start(cue: StartCue = 'now'): SessionId | null {
@@ -70,12 +76,10 @@ export function createRecorder(deps: {
       try {
         const audioPath = await deps.saveAudio(input)
 
-        if (phase.type !== 'stopping' || phase.id !== input.id) return
-
         deps.dictation.stop(audioPath, stoppedAt)
         phase = { type: 'idle' }
       } catch {
-        captureFailed({ id: input.id, error: 'Could not save audio' })
+        fail(input.id, 'Could not save audio')
       }
     },
     captureFailed,
