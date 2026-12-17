@@ -5,9 +5,9 @@ import type { History } from '@main/storage/history'
 import type { Platform } from '@main/platform/platform'
 import { pasteLast } from './paste-last'
 import type { Deliverer, Dictation } from '@main/dictation/dictation'
-import { recorderTimeouts } from '@main/dictation/recorder'
 import { createMediaControl } from './media-control'
 import { createCaptureController } from './controller'
+import { createPillReloader } from './pill-reload'
 import { saveRecording } from '@main/history/audio-files'
 import { registerPillIpc, sendPill } from '@main/ipc/pill-ipc'
 import type { SettingsStore } from '@main/storage/settings'
@@ -253,12 +253,13 @@ export function connectCapture({
     },
   })
 
+  const reloader = createPillReloader(() => {
+    if (!pill.isDestroyed()) loadPill(pill)
+  })
+
   pill.webContents.on('render-process-gone', () => {
     controller.captureClosed()
-
-    setTimeout(() => {
-      if (!pill.isDestroyed()) loadPill(pill)
-    }, recorderTimeouts.reloadMs)
+    reloader.crashed()
   })
 
   const offHotkey = platform.onHotkey(controller.hotkey)
@@ -270,6 +271,7 @@ export function connectCapture({
     screen.removeListener('display-metrics-changed', displaysChanged)
     offPosition()
     offHotkey()
+    reloader.dispose()
     void media.dispose()
     controller.dispose()
   })
