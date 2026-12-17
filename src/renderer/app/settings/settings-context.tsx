@@ -83,6 +83,15 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
 
   const addKey = useCallback<SettingsContextValue['addKey']>((key) => {
     setSettings((current) => current && { ...current, keys: [...current.keys, key] })
+
+    // A new key can reconnect models whose key was lost, so read the models again.
+    void window.openyapApp
+      .getSettings()
+      .then((reply) => {
+        if (reply.ok)
+          setSettings((current) => current && { ...current, models: reply.value.models })
+      })
+      .catch(() => {})
   }, [])
 
   const value = useMemo(() => ({ settings, error, save, addKey }), [settings, error, save, addKey])

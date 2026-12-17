@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { z } from 'zod'
@@ -47,14 +48,35 @@ const entries = z.record(keyRef, z.union([ciphertext, sealedEntry, legacyEntry])
 const payload = z.object({ key: z.string(), binding: keyBinding }).strict()
 
 export function createSecretStore({ directory, cipher }: { directory: string; cipher: Cipher }) {
-  const loaded = readFile(join(directory, 'secrets.json'), 'utf8')
-    .then((contents) => entries.parse(JSON.parse(contents)))
-    .catch((error: unknown) => {
+  const loaded = readFile(join(directory, 'secrets.json')).then(
+    async (contents) => {
+      try {
+        return entries.parse(JSON.parse(contents.toString('utf8')))
+      } catch {
+        // Copy the bytes that failed to parse and leave secrets.json in place until the next write.
+        // Another instance then never loses a newer file, nor finds this one gone.
+        const hash = createHash('sha256').update(contents).digest('hex').slice(0, 16)
+        const backup = `secrets.invalid-${hash}.json`
+
+        await atomicWrite(directory, backup, contents).catch(() => {
+          throw keyErrors.fileUnreadable()
+        })
+
+        console.warn(
+          'Damaged secrets file set aside; saved keys must be added again. Backup:',
+          backup,
+        )
+
+        return entries.parse({})
+      }
+    },
+    (error: unknown) => {
       if (error instanceof Error && 'code' in error && error.code === 'ENOENT')
         return entries.parse({})
 
       throw keyErrors.fileUnreadable()
-    })
+    },
+  )
 
   let pending: Promise<unknown> = loaded.catch(() => {})
 
