@@ -8,6 +8,7 @@ on:
       - .release-please-manifest.json
       - electron-builder.yml
       - scripts/sign-mac.mjs
+      - scripts/release-notes.mjs
       - scripts/create-signing-cert.sh
       - install.sh
       - scripts/build-helper.mjs
@@ -58,20 +59,28 @@ jobs:
         if: "!startsWith(github.ref, 'refs/tags/')"
         run: scripts/create-signing-cert.sh "$RUNNER_TEMP/openyap-signing"
       # latest-mac.yml carries these notes, and the app shows them before it updates.
+      # releaseNotes holds this version's notes, which apps up to 0.8.3 read. changelog holds every release up to it.
       - name: Write the release notes
         run: |
           if [ "${GITHUB_REF#refs/tags/}" != "$GITHUB_REF" ]; then
-            node scripts/release-notes.mjs "${GITHUB_REF_NAME#v}" > "$RUNNER_TEMP/release-notes.md"
+            version="${GITHUB_REF_NAME#v}"
+            changelog=CHANGELOG.md
           else
-            printf '### Features\n\n* Test build\n' > "$RUNNER_TEMP/release-notes.md"
+            version=$(node -p 'require("./package.json").version')
+            changelog="$RUNNER_TEMP/CHANGELOG.md"
+            printf '## %s (%s)\n\n### Features\n\n* Test build\n' "$version" "$(date -u +%F)" > "$changelog"
           fi
+          node scripts/release-notes.mjs "$version" "$changelog" > "$RUNNER_TEMP/release-notes.md"
+          node scripts/release-notes.mjs --changelog "$version" "$changelog" > "$RUNNER_TEMP/changelog.yml"
       - name: Build the signed installers
         env:
           MAIN_VITE_POSTHOG_KEY: ${{ vars.POSTHOG_KEY }}
         run: |
           export OPENYAP_SIGNING_DIR="$RUNNER_TEMP/openyap-signing"
           pnpm dist "-c.releaseInfo.releaseNotesFile=$RUNNER_TEMP/release-notes.md"
+          cat "$RUNNER_TEMP/changelog.yml" >> dist/latest-mac.yml
           grep -F 'releaseNotes:' dist/latest-mac.yml
+          grep '^changelog: \[' dist/latest-mac.yml
       - name: Verify the app signature
         run: |
           codesign --verify --deep --strict dist/mac-arm64/OpenYap.app

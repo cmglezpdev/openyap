@@ -25,7 +25,7 @@ If a build fails, rerun it at the same tag:
 gh workflow run release.yml --ref v0.1.0
 ```
 
-A PR that changes release files builds with a throwaway certificate and publishes nothing. A manual run at a branch also uses a throwaway certificate. Test builds are available as the `macos-arm64` workflow artifact. The release workflow publishes the DMG, the zip, and `latest-mac.yml`. The app's updater reads `latest-mac.yml` from the newest published release. Its `releaseNotes` field holds the version's section of `CHANGELOG.md` in plain text, made by `scripts/release-notes.mjs`.
+A PR that changes release files builds with a throwaway certificate and publishes nothing. A manual run at a branch also uses a throwaway certificate. Test builds are available as the `macos-arm64` workflow artifact. The release workflow publishes the DMG, the zip, and `latest-mac.yml`. The app's updater reads `latest-mac.yml` from the newest published release. `scripts/release-notes.mjs` writes its notes from `CHANGELOG.md`. The `releaseNotes` field holds the version's section in plain text, which apps up to 0.8.3 read. The `changelog` field holds every release up to the version, newest first, so the app can show each release the user skipped.
 
 ## When an update is interrupted
 
