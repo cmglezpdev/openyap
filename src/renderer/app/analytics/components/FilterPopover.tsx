@@ -42,7 +42,7 @@ function RangeFilter({
   value: NumberRange | undefined
   onChange: (range: NumberRange | null) => void
 }) {
-  const { label, text } = numberFormat[name]
+  const { label, text, snap } = numberFormat[name]
 
   const { top, bins } = useMemo(() => {
     const values = rows.flatMap((row) => numberOf[name](row) ?? [])
@@ -93,11 +93,7 @@ function RangeFilter({
           const [from = 0, to = top] = Array.isArray(next) ? next : []
           const open = to >= top - step / 2
 
-          onChange(
-            from <= step / 2 && open
-              ? null
-              : [Number(from.toPrecision(6)), open ? Infinity : Number(to.toPrecision(6))],
-          )
+          onChange(from <= step / 2 && open ? null : [snap(from), open ? Infinity : snap(to)])
         }}
         getAriaLabel={(index) => `${label}, ${index ? 'most' : 'least'}`}
         getAriaValueText={(_, amount) => text(amount)}

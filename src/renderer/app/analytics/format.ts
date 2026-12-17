@@ -128,11 +128,32 @@ export const calendarFormat: Record<
   minutes: { label: 'Minutes', text: minutes, short: minutes },
 }
 
-export const numberFormat: Record<NumberKey, { label: string; text: (value: number) => string }> = {
-  cost: { label: 'Cost', text: (value) => (value === 0 ? '$0' : money(value)) },
-  audio: { label: 'Audio length', text: (value) => `${Math.round(value)} s` },
-  latency: { label: 'Latency', text: latency },
-  words: { label: 'Words', text: integer },
+const roundTo = (value: number, digits: number): number => Number(value.toFixed(digits))
+
+/** The value as its label shows it, so a range filters what it reads. */
+export const numberFormat: Record<
+  NumberKey,
+  { label: string; text: (value: number) => string; snap: (value: number) => number }
+> = {
+  cost: {
+    label: 'Cost',
+    text: (value) => (value === 0 ? '$0' : money(value)),
+    snap: (value) =>
+      value >= 1
+        ? roundTo(value, 2)
+        : value >= 0.001
+          ? roundTo(value, 4)
+          : value > 0
+            ? roundTo(value, Math.min(8, 1 - Math.floor(Math.log10(value))))
+            : 0,
+  },
+  audio: { label: 'Audio length', text: (value) => `${Math.round(value)} s`, snap: Math.round },
+  latency: {
+    label: 'Latency',
+    text: latency,
+    snap: (value) => (value < 1000 ? Math.round(value) : roundTo(value, -1)),
+  },
+  words: { label: 'Words', text: integer, snap: Math.round },
 }
 
 export function numberRangeText(key: NumberKey, [low, high]: NumberRange): string {
