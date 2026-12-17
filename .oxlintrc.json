@@ -25,6 +25,7 @@
     "openyap/limit-from-limits-object": "error",
     "openyap/screen-applies-no-rule": "error",
     "openyap/checked-by-the-schema": "error",
+    "openyap/locale-from-format": "error",
     "@stylistic/padding-line-between-statements": [
       "error",
       {

@@ -157,6 +157,24 @@ const cases = [
     "import type { CheckedSections } from './dictionary'\nexport const accept = (sections: unknown) => sections as CheckedSections\n",
     0,
   ],
+  [
+    'locale-from-format',
+    'src/renderer/app/models/ReleaseDate.tsx',
+    "import { format } from 'date-fns'\nexport const day = new Intl.DateTimeFormat('en-US', { month: 'short' })\nexport const count = (n: number) => n.toLocaleString('en-US')\nexport const at = (n: number) => format(n, 'MMM d')\n",
+    3,
+  ],
+  [
+    'locale-from-format',
+    'src/renderer/app/history/format.ts',
+    "import { formatISO } from 'date-fns'\nimport { dateFormat } from '@shared/lib/format'\nexport const weekday = dateFormat({ weekday: 'long' })\nexport const key = (n: number) => formatISO(n)\nexport const name = (text: string) => text.toLocaleLowerCase()\n",
+    0,
+  ],
+  [
+    'locale-from-format',
+    'src/shared/lib/format.ts',
+    "export const integer = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 })\n",
+    0,
+  ],
 ] as const
 
 let root = ''
