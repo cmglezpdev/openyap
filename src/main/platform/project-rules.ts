@@ -48,7 +48,7 @@ export function projectFor(
 ): string | null {
   if (window.windowTitle !== null) {
     for (const rule of custom) {
-      if (rule.bundleId !== bundleId) continue
+      if (rule.bundleId.toLowerCase() !== bundleId.toLowerCase()) continue
 
       const project = matchProject(rule.pattern, window.windowTitle)?.trim()
 

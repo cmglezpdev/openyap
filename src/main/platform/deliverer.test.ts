@@ -1,5 +1,5 @@
 import { afterEach, expect, test, vi } from 'vitest'
-import { createDeliverer, clipboardRestoreDelayMs } from './deliverer'
+import { createDeliverer, clipboardRestoreDelayMs, pasteMarker } from './deliverer'
 import type { Clipboard } from './deliverer'
 import { intents } from '@shared/ipc'
 
@@ -42,16 +42,26 @@ function setup(initial: { type: string; data: string }[]) {
     async readText() {
       return items.find((item) => item.type === 'text/plain')?.data ?? ''
     },
+    async has(type) {
+      return items.some((item) => item.type === type)
+    },
     clear() {
       calls.push('clear')
       items = []
     },
   }
 
+  const helperWrite = (text: string) => {
+    items = [
+      { type: 'text/plain', data: text },
+      { type: pasteMarker, data: '' },
+    ]
+  }
+
   // Like the helper: owns the clipboard write, then replies once the target reads it.
   const paste = vi.fn(async (text: string) => {
     calls.push(`paste ${text}`)
-    items = [{ type: 'text/plain', data: text }]
+    helperWrite(text)
 
     return { target, read: true }
   })
@@ -65,6 +75,7 @@ function setup(initial: { type: string; data: string }[]) {
     calls,
     paste,
     settle,
+    helperWrite,
     items: () => items,
     deliver: createDeliverer({ platform: { paste, settle }, clipboard }),
   }
@@ -99,7 +110,7 @@ test('restore waits for the paste reply, however late the target reads', async (
 
   h.paste.mockImplementationOnce(async (text) => {
     h.calls.push(`paste ${text}`)
-    await h.clipboard.writeText(text)
+    h.helperWrite(text)
 
     return new Promise((resolve) => {
       read = resolve
@@ -165,6 +176,66 @@ test('an unread dictation holds the next delivery off the clipboard until the pl
   expect(h.calls).toEqual(['read', 'paste Second', 'restore'])
 })
 
+test('the next read paste after an unread one restores the clipboard from before both', async () => {
+  const initial = [{ type: 'text/plain', data: 'Marker' }]
+  const h = setup(initial)
+
+  h.paste.mockImplementationOnce(async (text) => {
+    await h.clipboard.writeText(text)
+
+    return { target, read: false }
+  })
+
+  await h.deliver({ sessionId, finalText: 'First' })
+
+  const second = h.deliver({ sessionId, finalText: 'Second' })
+
+  await vi.advanceTimersByTimeAsync(clipboardRestoreDelayMs)
+  await second
+  expect(h.items()).toEqual(initial)
+})
+
+test('a copy made after an unread paste is what the next read paste restores', async () => {
+  const h = setup([{ type: 'text/plain', data: 'Marker' }])
+
+  h.paste.mockImplementationOnce(async (text) => {
+    await h.clipboard.writeText(text)
+
+    return { target, read: false }
+  })
+
+  await h.deliver({ sessionId, finalText: 'First' })
+  await h.clipboard.writeText('New user copy')
+
+  const second = h.deliver({ sessionId, finalText: 'Second' })
+
+  await vi.advanceTimersByTimeAsync(clipboardRestoreDelayMs)
+  await second
+  expect(await h.clipboard.readText()).toBe('New user copy')
+})
+
+test('a failed paste after an unread one keeps the clipboard from before both', async () => {
+  const initial = [{ type: 'text/plain', data: 'Marker' }]
+  const h = setup(initial)
+
+  h.paste.mockImplementationOnce(async (text) => {
+    await h.clipboard.writeText(text)
+
+    return { target, read: false }
+  })
+
+  await h.deliver({ sessionId, finalText: 'First' })
+
+  h.paste.mockRejectedValueOnce(new Error('Accessibility denied'))
+  await expect(h.deliver({ sessionId, finalText: 'Second' })).rejects.toThrow()
+
+  const third = h.deliver({ sessionId, finalText: 'Third' })
+
+  await vi.advanceTimersByTimeAsync(clipboardRestoreDelayMs)
+  await third
+  expect(h.items()).toEqual(initial)
+})
+
 test('a clipboard changed after paste is left alone', async () => {
   const h = setup([{ type: 'text/plain', data: 'Marker' }])
   const result = h.deliver({ sessionId, finalText: 'Dictation' })
@@ -223,4 +294,44 @@ test('a dictation becoming ready during replay waits for clipboard restoration',
   await vi.advanceTimersByTimeAsync(clipboardRestoreDelayMs)
   await dictation
   expect(h.items()).toEqual(initial)
+})
+
+test('a rich copy with the same text made after paste is left alone', async () => {
+  const h = setup([{ type: 'text/plain', data: 'Marker' }])
+
+  const rich = [
+    { type: 'text/plain', data: 'Dictation' },
+    { type: 'text/html', data: '<b>Dictation</b>' },
+  ]
+
+  const result = h.deliver({ sessionId, finalText: 'Dictation' })
+
+  await vi.advanceTimersByTimeAsync(1)
+  await h.clipboard.write(rich)
+
+  h.calls.length = 0
+  await vi.advanceTimersByTimeAsync(clipboardRestoreDelayMs)
+  await result
+  expect(h.items()).toEqual(rich)
+  expect(h.calls).not.toContain('restore')
+})
+
+test('a transient copy from another app made after paste is left alone', async () => {
+  const h = setup([{ type: 'text/plain', data: 'Marker' }])
+
+  const other = [
+    { type: 'text/plain', data: 'Password' },
+    { type: pasteMarker, data: '' },
+  ]
+
+  const result = h.deliver({ sessionId, finalText: 'Dictation' })
+
+  await vi.advanceTimersByTimeAsync(1)
+  await h.clipboard.write(other)
+
+  h.calls.length = 0
+  await vi.advanceTimersByTimeAsync(clipboardRestoreDelayMs)
+  await result
+  expect(h.items()).toEqual(other)
+  expect(h.calls).not.toContain('restore')
 })

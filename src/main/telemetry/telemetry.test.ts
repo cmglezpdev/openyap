@@ -124,6 +124,31 @@ test.each([
   else expect(preview).not.toHaveProperty('historical_migration')
 })
 
+test('a user-chosen server model id is never sent, including rows already waiting', async () => {
+  const { telemetry, send } = setup()
+  const path = '/Users/someone/models/ggml-base.bin'
+
+  usage.record({ ...row, model: path })
+  usage.record({ ...row, model: 'other-model' })
+  usage.record({ ...row, provider: 'gateway', model: 'whisper-1' })
+
+  const preview = await telemetry.preview()
+
+  expect(
+    usageEvents(preview).map(({ properties: { provider, model, requests } }) => [
+      provider,
+      model,
+      requests,
+    ]),
+  ).toEqual([
+    ['gateway', 'whisper-1', 1],
+    ['openai-compatible', 'user-server', 2],
+  ])
+
+  await telemetry.flush()
+  expect(JSON.stringify(send.mock.calls[0]?.[0])).not.toContain('someone')
+})
+
 test('preview and send contain strict grouped totals and no private data', async () => {
   const { telemetry, send } = setup()
 
@@ -144,7 +169,7 @@ test('preview and send contain strict grouped totals and no private data', async
     expect.objectContaining({
       kind: 'cleanup',
       provider: 'openai-compatible',
-      model: 'whisper-1',
+      model: 'user-server',
       requests: 1,
       words: 20,
       audio_seconds: 0,
@@ -171,7 +196,7 @@ test('preview and send contain strict grouped totals and no private data', async
     expect.objectContaining({
       kind: 'transcription',
       provider: 'openai-compatible',
-      model: 'whisper-1',
+      model: 'user-server',
       requests: 2,
       words: 20,
       audio_seconds: 10,

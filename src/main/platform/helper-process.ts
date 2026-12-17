@@ -80,7 +80,7 @@ type HelperChild = {
 type Pasted = { result: z.infer<typeof pasteResult>; read: boolean }
 
 type Pending = { id: number; reject(error: Error): void } & (
-  | { command: 'paste'; text: string; resolve(value: Pasted): void }
+  | { command: 'paste'; text: string; unsent?: boolean; resolve(value: Pasted): void }
   | { command: 'settle'; resolve(): void }
   | { command: 'notches'; resolve(value: readonly Notch[] | null): void }
   | { command: 'media'; action: 'pause' | 'play'; resolve(): void }
@@ -140,8 +140,10 @@ export function createHelperProcess({
     if (before.kind === 'running') before.child.kill()
   }
 
-  function write(child: HelperChild, request: object): void {
-    child.stdin.write(`${JSON.stringify(request)}\n`)
+  function write(child: HelperChild, request: object, onError?: () => void): void {
+    child.stdin.write(`${JSON.stringify(request)}\n`, (error) => {
+      if (error) onError?.()
+    })
   }
 
   function send(request: Pending): void {
@@ -151,7 +153,12 @@ export function createHelperProcess({
 
     switch (request.command) {
       case 'paste':
-        write(state.child, { id, command, text: request.text })
+        request.unsent = false
+
+        write(state.child, { id, command, text: request.text }, () => {
+          request.unsent = true
+        })
+
         break
       case 'media':
         write(state.child, { id, command, action: request.action })
@@ -254,6 +261,15 @@ export function createHelperProcess({
 
       state = { kind: 'stopped' }
       acks.clear()
+
+      // A helper that read a paste may have sent Command+V before it died, so only a paste whose write failed goes again.
+      for (const request of pending.values()) {
+        if (request.command !== 'paste' || request.unsent) continue
+
+        pending.delete(request.id)
+        request.reject(error)
+      }
+
       if (pending.size === 0 && !hotkeys) return
 
       restarts++
