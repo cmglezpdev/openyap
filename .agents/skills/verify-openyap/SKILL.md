@@ -48,7 +48,29 @@ The driver writes each run to `verify-artifacts/<instance>-<UTC timestamp>/`, wh
 - Drive the path a user takes: clicks, typed text, and key presses. Do not call `window.openyap` or `window.openyapApp` from the page, and do not edit `settings.json` to reach a state.
 - Capture the state under test while it holds, such as a screenshot while recording, and again after. A screenshot of the final screen alone is not proof.
 - Check side effects beside what is visible: `sessions` for the delivered text and target, `requests` for what reached the provider, `files` for recordings, `settings` for what was saved, and `clipboard` before and after a delivery for the same SHA-256.
-- Never commit `verify-artifacts/` or other proof files. Report the proof instead.
+- Never commit `verify-artifacts/` or other proof files. Report the proof, and publish its screenshots on the pull request.
+
+## Publish to the pull request
+
+When the branch has an open pull request (`gh pr view --json number -q .number`), publish the screenshots of each feature as one PR artifact. Without a pull request, skip this and say so in the report.
+
+1. Look at every screenshot first. A run of this instance shows only empty user data and the fake provider. Never publish a [features/live.md](features/live.md) run, because it drives the user's real apps.
+2. Write `report.md` in the feature folder of the run:
+   - An H1 that names the feature and what the pull request changes.
+   - One line with the recipe and the fixture the run used.
+   - For each screenshot, a short heading, one sentence on what it proves, and `![<alt text>](<file>.png)` by file name.
+   - What the run does not prove, the same as in your report.
+3. Publish it from the repo root, with each screenshot attached under the same file name:
+
+   ```sh
+   F=verify-artifacts/<run>/<feature>
+   gh pr-artifact publish <pr> "$F/report.md#Verify: <feature>" \
+     --attach "$F/<file>.png#<alt text>" --attach "$F/<other>.png#<alt text>"
+   ```
+
+   The name `Verify: <feature>` stays the same across runs, so a new run replaces the artifact's content with a new version and adds no second artifact.
+
+4. Put the artifact's URL from `gh pr-artifact list <pr>` in your report.
 
 ## Restart
 
