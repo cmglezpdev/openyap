@@ -50,6 +50,14 @@ jobs:
           SH
           chmod +x "$RUNNER_TEMP/install-bin/curl"
           export PATH="$RUNNER_TEMP/install-bin:$PATH"
+          # The throwaway certificate stands in for the release certificate.
+          requirement=$(codesign -d -r- dist/mac-arm64/OpenYap.app 2>&1 | sed -n 's/^designated => //p')
+          sed -i '' "s|^requirement=.*|requirement='$requirement'|" install.sh
+          # An app signed with another certificate must not install.
+          codesign --force --deep --sign - dist/mac-arm64/OpenYap.app
+          (cd dist/mac-arm64 && ditto -c -k --keepParent OpenYap.app "$RUNNER_TEMP/adhoc.zip")
+          if OPENYAP_TEST_ZIP="$RUNNER_TEMP/adhoc.zip" sh < install.sh; then exit 1; fi
+          test ! -e "$OPENYAP_INSTALL_DIR/OpenYap.app"
           sh < install.sh
           sleep 5
           # shellcheck disable=SC2009
