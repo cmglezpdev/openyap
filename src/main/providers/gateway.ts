@@ -22,9 +22,9 @@ const catalogModel = z.object({
   tags: z.array(z.string()).catch([]),
   pricing: z
     .object({
-      input: z.unknown(),
-      output: z.unknown(),
-      transcription_duration_cost_per_second: z.unknown(),
+      input: z.unknown().optional(),
+      output: z.unknown().optional(),
+      transcription_duration_cost_per_second: z.unknown().optional(),
     })
     .catch({ input: null, output: null, transcription_duration_cost_per_second: null }),
 })
