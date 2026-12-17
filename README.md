@@ -20,6 +20,18 @@ OpenYap is self-signed and is not notarized by Apple. The script uses `curl`, wh
 
 OpenYap shares anonymous counts of requests, words, audio time, and cost, grouped by provider and model. It never sends your text or target apps through telemetry. OpenYap also sends one daily ping with its version and sharing state, even when sharing is off. The ping and the usage counts share one random install ID, which says nothing about you or your Mac. Turn usage sharing off or see the pending JSON in Settings → About. See [telemetry](docs/telemetry.md) for the full field list and retention rules.
 
+## Logs
+
+OpenYap keeps a log on your Mac so you can find problems after days of use. Choose Help → Show Logs to open the folder, `~/Library/Application Support/OpenYap/logs/`. The log never leaves your Mac.
+
+Each UTC day has its own file, `YYYY-MM-DD.jsonl`, with one JSON object per line:
+
+```json
+{"time":"2026-12-16T14:03:11.204Z","level":"info","msg":"Dictation delivered","version":"0.9.0","sessionId":"…","recordedSeconds":4.2,"processingMs":1830,"target":{"bundleId":"com.apple.Notes","appName":"Notes"},"words":12}
+```
+
+`level` is `info`, `warn` or `error`. An error line has an `err` object with `name`, `message` and `stack`. The log records startup, each dictation that ends, errors, crashes and warnings. It holds counts and durations, never your dictated text, prompts or API keys. OpenYap deletes files older than 14 days when it starts. A dev run writes to `.openyap-dev/logs/` instead.
+
 ## Develop
 
 Use macOS with the Node.js version in `.node-version` and the pnpm version in `packageManager`.

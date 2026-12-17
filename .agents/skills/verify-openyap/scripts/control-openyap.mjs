@@ -1067,7 +1067,7 @@ async function daemon(name, options) {
       const all = await tree(userData)
 
       const mine = all.filter((file) =>
-        /^(settings.*\.json|secrets\.json|recordings\/)/.test(file.path),
+        /^(settings.*\.json|secrets\.json|recordings\/|logs\/)/.test(file.path),
       )
 
       return { userData, files: mine, otherFiles: all.length - mine.length }
@@ -1438,7 +1438,7 @@ const usage = `control-openyap <command> [--instance default] [flags]
   sessions        [--wait-state delivered] [--count n] [--timeout ms]      session states the pill received, with rawText, finalText, target and notices.
                   --count counts every session in that state since launch
   requests        requests the fake provider received, with body size and the key's last four characters
-  files           settings.json, secrets.json and recordings/ in the user-data directory
+  files           settings.json, secrets.json, recordings/ and logs/ in the user-data directory
   settings        settings.json, or null before the first save
   grep-data       --text t   user-data files that contain the byte string
   windows         title, visibility, focus and bounds of each window
