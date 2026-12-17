@@ -1,6 +1,7 @@
 import { Fragment, useMemo } from 'react'
 import type { ReactNode } from 'react'
 import { ChevronDown, CircleAlert, History, WandSparkles } from 'lucide-react'
+import { integer } from '@shared/lib/format'
 import { Alert, AlertAction, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Card, CardFooter } from '@/components/ui/card'
@@ -22,8 +23,6 @@ import { diffWords } from './diff'
 import type { DiffPart } from './diff'
 import { requestCost, seconds } from './pricing'
 import type { Bench, Run } from './use-bench'
-
-const number = new Intl.NumberFormat('en-US')
 
 const look = {
   same: '',
@@ -178,7 +177,7 @@ function Finished({ run, bench }: { run: Run; bench: Bench }) {
         <Fact hint="Time">{seconds(elapsedMs)}</Fact>
         {inputTokens !== null && outputTokens !== null && (
           <Fact hint="Tokens sent and received">
-            {number.format(inputTokens)} in · {number.format(outputTokens)} out
+            {integer(inputTokens)} in · {integer(outputTokens)} out
           </Fact>
         )}
         <Fact hint="Cost of this run">{requestCost(costUsd)}</Fact>

@@ -1,21 +1,10 @@
-import { format } from 'date-fns'
+import { compact, dateFormat, exactTime, fixed, integer, time } from '@shared/lib/format'
 import { money } from '@/lib/money'
 import type { CalendarMetric } from '@/analytics/domain/activity'
 import type { NumberKey, NumberRange } from '@/analytics/domain/filters'
 import type { Metric } from '@/analytics/domain/totals'
 
-const formatter = (options?: Intl.NumberFormatOptions) => {
-  const numbers = new Intl.NumberFormat('en-US', options)
-
-  return (value: number): string => numbers.format(value)
-}
-
-export const integer = formatter({ maximumFractionDigits: 0 })
-
-const compact = formatter({ notation: 'compact', maximumFractionDigits: 1 })
-
-const fixed = (value: number, digits: number): string =>
-  value.toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits })
+export { exactTime, integer, time as timeOfDay }
 
 export const plural = (value: number, noun: string): string =>
   `${integer(value)} ${noun}${Math.round(value) === 1 ? '' : 's'}`
@@ -43,9 +32,12 @@ export function clock(seconds: number): string {
   return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`
 }
 
-export const timeOfDay = (at: number): string => format(at, 'h:mm a')
-export const exactTime = (at: number): string => format(at, 'MMM d, yyyy, h:mm:ss a')
-export const fullDay = (date: Date): string => format(date, 'EEEE, MMMM d, yyyy')
+export const fullDay = dateFormat({
+  weekday: 'long',
+  month: 'long',
+  day: 'numeric',
+  year: 'numeric',
+})
 
 /** A number in parts. A unit is small and quiet, and a rest is only quiet. */
 export type FigurePart = { text: string; role?: 'unit' | 'rest' }

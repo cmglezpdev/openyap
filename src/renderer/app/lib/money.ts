@@ -1,5 +1,4 @@
-const fixed = (value: number, digits: number): string =>
-  value.toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits })
+import { fixed } from '@shared/lib/format'
 
 export function money(value: number): string {
   if (value === 0) return '$0.00'

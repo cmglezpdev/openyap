@@ -13,6 +13,7 @@ import {
   Unplug,
   X,
 } from 'lucide-react'
+import { compact } from '@shared/lib/format'
 import { providerInfo } from '@shared/providers'
 import { StickyBar } from '@/components/page'
 import { Button } from '@/components/ui/button'
@@ -57,7 +58,6 @@ const sorts = [
 ] as const
 
 const none: CatalogModel[] = []
-const compact = new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1 })
 
 // Animating hundreds of rows drops frames, and only the first ones are on screen.
 const movingRows = 40
@@ -127,7 +127,7 @@ function Titles({
   const spent = month
     ? role === 'transcription'
       ? `Your last 30 days (${month.minutes.toFixed(1)} min) at this price`
-      : `Your last 30 days (${compact.format(month.tokensIn)} tokens in, ${compact.format(month.tokensOut)} out) at this price`
+      : `Your last 30 days (${compact(month.tokensIn)} tokens in, ${compact(month.tokensOut)} out) at this price`
     : 'What your last 30 days would cost with each model'
 
   const days = <ColumnTitle label="30 days" hint={spent} className={columnWidth.month[role]} />

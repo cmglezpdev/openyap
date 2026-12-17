@@ -1,8 +1,10 @@
-import { format } from 'date-fns'
+import { dateFormat } from '@shared/lib/format'
 import { addDay, dateInput, localDate, startOfPeriod } from '@/analytics/domain/dates'
 import type { UsageRow } from '@/analytics/domain/rows'
 import { totals } from '@/analytics/domain/totals'
 import type { Totals } from '@/analytics/domain/totals'
+
+const shortMonth = dateFormat({ month: 'short' })
 
 /** Runs of local days with a transcription, over all history. The current run must end today. */
 export function activityStreaks(rows: UsageRow[], today: string) {
@@ -57,7 +59,7 @@ export function calendarWeeks(today: string): CalendarWeeks {
     if (week === 0 && Number(monday.slice(8)) > 14) continue
 
     column = week
-    months.push({ week, label: format(localDate(monday), 'MMM') })
+    months.push({ week, label: shortMonth(localDate(monday)) })
   }
 
   return { weeks, months }
