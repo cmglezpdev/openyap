@@ -49,6 +49,8 @@ export function createDeliverer<Item>({
       pasted = await platform.paste(finalText)
     } catch (error) {
       await clipboard.writeText(finalText)
+      // The dictation now sits on the clipboard unread, so the next paste restores what was there before it.
+      unread = { snapshot, text: finalText }
       throw platformErrors.pasteFailed(errorMessage(error))
     }
 

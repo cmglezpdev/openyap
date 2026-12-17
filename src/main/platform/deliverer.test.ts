@@ -203,6 +203,28 @@ test('a copy made after an unread paste is what the next read paste restores', a
   expect(await h.clipboard.readText()).toBe('New user copy')
 })
 
+test('a failed paste after an unread one keeps the clipboard from before both', async () => {
+  const initial = [{ type: 'text/plain', data: 'Marker' }]
+  const h = setup(initial)
+
+  h.paste.mockImplementationOnce(async (text) => {
+    await h.clipboard.writeText(text)
+
+    return { target, read: false }
+  })
+
+  await h.deliver({ sessionId, finalText: 'First' })
+
+  h.paste.mockRejectedValueOnce(new Error('Accessibility denied'))
+  await expect(h.deliver({ sessionId, finalText: 'Second' })).rejects.toThrow()
+
+  const third = h.deliver({ sessionId, finalText: 'Third' })
+
+  await vi.advanceTimersByTimeAsync(clipboardRestoreDelayMs)
+  await third
+  expect(h.items()).toEqual(initial)
+})
+
 test('a clipboard changed after paste is left alone', async () => {
   const h = setup([{ type: 'text/plain', data: 'Marker' }])
   const result = h.deliver({ sessionId, finalText: 'Dictation' })
