@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.8.3](https://github.com/cmglezpdev/openyap/compare/v0.8.2...v0.8.3) (2026-12-17)
+
+
+### Bug Fixes
+
+* **capture:** recover dictation after the pill page crashes ([#121](https://github.com/cmglezpdev/openyap/issues/121)) ([46171dd](https://github.com/cmglezpdev/openyap/commit/46171dd8df08c058b4754bad4a27a84b9c53edba))
+* **deps:** upgrade zod to 4.6.7 ([#126](https://github.com/cmglezpdev/openyap/issues/126)) ([a1b9872](https://github.com/cmglezpdev/openyap/commit/a1b9872a4fc54d27e0fa0465308c751250980ef0))
+* **dictation:** keep a dictation when its recording cannot be saved ([#119](https://github.com/cmglezpdev/openyap/issues/119)) ([c71acfb](https://github.com/cmglezpdev/openyap/commit/c71acfb9dcd24c868b5180c872c783c601744a1b))
+* **dictation:** keep a recording when the capture fails during the save ([#124](https://github.com/cmglezpdev/openyap/issues/124)) ([416471e](https://github.com/cmglezpdev/openyap/commit/416471eac0161d0113b7b20fe59677c4f8666b77))
+* **updates:** end a stalled update check or download with a retryable error ([#122](https://github.com/cmglezpdev/openyap/issues/122)) ([083e8a4](https://github.com/cmglezpdev/openyap/commit/083e8a4fbd767809f0107bfa31f49d2233707120))
+
 ## [0.8.2](https://github.com/cmglezpdev/openyap/compare/v0.8.1...v0.8.2) (2026-12-17)
 
 
