@@ -37,6 +37,7 @@ import { env, posthogKey } from './app/env'
 import { failStartup } from './app/startup-failure'
 import { log, openLog } from './app/log'
 import { logCrashes } from './app/log-crashes'
+import { logSessions } from './app/log-sessions'
 
 app.dock?.hide()
 logCrashes()
@@ -130,6 +131,9 @@ const started = app.whenReady().then(async () => {
   const deliver = createDeliverer({ platform, clipboard: systemClipboard() })
   const dictation = createDictation({ ...pipeline, deliver })
   const offHistory = recordHistory(dictation, history)
+
+  logSessions(dictation)
+
   const actions = createHistoryActions({ history, pipeline, settings, recordingPath: pathOf })
 
   const capture = connectCapture({
