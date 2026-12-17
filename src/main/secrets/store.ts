@@ -1,4 +1,4 @@
-import { readFile } from 'node:fs/promises'
+import { readFile, rename } from 'node:fs/promises'
 import { join } from 'node:path'
 import { z } from 'zod'
 import { keyBinding, bindingFor, keyMatches } from '@shared/secrets/binding'
@@ -47,14 +47,32 @@ const entries = z.record(keyRef, z.union([ciphertext, sealedEntry, legacyEntry])
 const payload = z.object({ key: z.string(), binding: keyBinding }).strict()
 
 export function createSecretStore({ directory, cipher }: { directory: string; cipher: Cipher }) {
-  const loaded = readFile(join(directory, 'secrets.json'), 'utf8')
-    .then((contents) => entries.parse(JSON.parse(contents)))
-    .catch((error: unknown) => {
+  const loaded = readFile(join(directory, 'secrets.json'), 'utf8').then(
+    async (contents) => {
+      try {
+        return entries.parse(JSON.parse(contents))
+      } catch {
+        const backup = `secrets.invalid-${Date.now()}-${crypto.randomUUID()}.json`
+
+        await rename(join(directory, 'secrets.json'), join(directory, backup)).catch(() => {
+          throw keyErrors.fileUnreadable()
+        })
+
+        console.warn(
+          'Damaged secrets file set aside; saved keys must be added again. Backup:',
+          backup,
+        )
+
+        return entries.parse({})
+      }
+    },
+    (error: unknown) => {
       if (error instanceof Error && 'code' in error && error.code === 'ENOENT')
         return entries.parse({})
 
       throw keyErrors.fileUnreadable()
-    })
+    },
+  )
 
   let pending: Promise<unknown> = loaded.catch(() => {})
 

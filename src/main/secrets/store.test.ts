@@ -1,4 +1,4 @@
-import { chmod, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises'
+import { chmod, mkdir, mkdtemp, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { expect, test } from 'vitest'
@@ -617,5 +617,51 @@ test('keys of a host longer than a key name migrate to unique names that can be 
     expect(names.every((name) => name.length <= 60)).toBe(true)
   } finally {
     await rm(directory, { recursive: true })
+  }
+})
+
+test.each(['', '{"ref": 1}'])(
+  'a damaged secrets file is set aside and the store starts with no keys: %j',
+  async (contents) => {
+    const directory = await mkdtemp(join(tmpdir(), 'openyap-secrets-'))
+
+    try {
+      await writeFile(join(directory, 'secrets.json'), contents)
+
+      const store = createSecretStore({ directory, cipher: testCipher() })
+
+      expect(await store.list()).toEqual([])
+
+      const ref = await store.add('secret-new-1234', { provider: 'gateway' })
+
+      expect(await store.read(ref, { provider: 'gateway', baseUrl: null })).toBe('secret-new-1234')
+
+      const backups = (await readdir(directory)).filter((name) => name !== 'secrets.json')
+
+      expect(backups).toEqual([expect.stringMatching(/^secrets\.invalid-\d+-[\da-f-]+\.json$/)])
+      expect(await readFile(join(directory, backups[0]!), 'utf8')).toBe(contents)
+    } finally {
+      await rm(directory, { recursive: true, force: true })
+    }
+  },
+)
+
+test('a secrets file that cannot be read now is neither moved nor overwritten', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'openyap-secrets-'))
+
+  try {
+    await mkdir(join(directory, 'secrets.json'))
+
+    const store = createSecretStore({ directory, cipher: testCipher() })
+
+    await expect(store.list()).rejects.toThrow('Could not read encrypted keys')
+
+    await expect(store.add('secret-new-1234', { provider: 'gateway' })).rejects.toThrow(
+      'Could not read encrypted keys',
+    )
+
+    expect(await readdir(directory)).toEqual(['secrets.json'])
+  } finally {
+    await rm(directory, { recursive: true, force: true })
   }
 })
