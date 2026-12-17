@@ -5,11 +5,16 @@ import { errorMessage } from '@shared/lib/error-message'
 
 export const clipboardRestoreDelayMs = 80
 
+/** A type every paste puts on the clipboard. Any later copy drops it. */
+export const pasteMarker =
+  'electron application/osclipboard;format="org.nspasteboard.TransientType"'
+
 export type Clipboard<Item> = {
   read(): Promise<Item[]>
   write(items: Item[]): Promise<void>
   writeText(text: string): Promise<void>
   readText(): Promise<string>
+  has(type: string): Promise<boolean>
   clear(): void
 }
 
@@ -49,7 +54,8 @@ export function createDeliverer<Item>({
 
     await new Promise((resolve) => setTimeout(resolve, clipboardRestoreDelayMs))
 
-    if ((await clipboard.readText()) === finalText) {
+    // Other apps also mark a copy transient, so the text must still be the dictation too.
+    if ((await clipboard.has(pasteMarker)) && (await clipboard.readText()) === finalText) {
       if (snapshot.length) await clipboard.write(snapshot)
       else clipboard.clear()
     }
