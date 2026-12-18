@@ -50,6 +50,32 @@ test.each([{}, { gateway: {} }, { other: { cost: 1 } }, { openrouter: { cost: 1 
   },
 )
 
+function routedWith(credentialType: string) {
+  return {
+    modelAttempts: [
+      { providerAttempts: [{ provider: 'anthropic', credentialType, success: true }] },
+    ],
+  }
+}
+
+test.each([
+  { credentialType: 'byok', cost: '0', marketCost: '0.0000038', expected: 0.0000038 },
+  { credentialType: 'system', cost: '0.0000011', marketCost: '0.0000013', expected: 0.0000011 },
+])(
+  "the gateway reports the market cost of a request on the user's own key: $credentialType",
+  async ({ credentialType, cost, marketCost, expected }) => {
+    const server = await providerServer('gateway', {
+      gatewayMetadata: { gateway: { cost, marketCost, routing: routedWith(credentialType) } },
+    })
+
+    try {
+      expect(await costs('gateway', server)).toEqual({ transcription: expected, cleanup: expected })
+    } finally {
+      await server.close()
+    }
+  },
+)
+
 test.each(['gateway', 'openrouter'] as const)(
   'parses a reported cost, including a real zero: %s',
   async (kind) => {
