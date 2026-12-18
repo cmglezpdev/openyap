@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.9.1](https://github.com/cmglezpdev/openyap/compare/v0.9.0...v0.9.1) (2026-12-18)
+
+
+### Bug Fixes
+
+* **providers:** record what a BYOK request through the gateway costs ([#150](https://github.com/cmglezpdev/openyap/issues/150)) ([bff0abc](https://github.com/cmglezpdev/openyap/commit/bff0abc6634d47d3a15f5d20e8327d212d31f546))
+
 ## [0.9.0](https://github.com/cmglezpdev/openyap/compare/v0.8.3...v0.9.0) (2026-12-18)
 
 
