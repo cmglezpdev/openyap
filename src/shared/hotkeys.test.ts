@@ -368,7 +368,7 @@ test('saved settings without Paste last load it as null only when its default cl
   )
 })
 
-const pageActions = ['openHistory', 'openAnalytics', 'openSettings'] as const
+const pageActions = ['openHistory', 'openAnalytics', 'openDictionary', 'openSettings'] as const
 
 test('old settings without page shortcuts load them as unset', () => {
   const oldHotkeys = {

@@ -25,10 +25,10 @@ test('page hotkeys open their page on down and ignore other actions and phases',
 
   expect(main.open).not.toHaveBeenCalled()
 
-  for (const action of ['openHistory', 'openAnalytics', 'openSettings'] as const)
+  for (const action of ['openHistory', 'openAnalytics', 'openDictionary', 'openSettings'] as const)
     listener({ action, phase: 'down', at: 1 })
 
-  expect(main.open.mock.calls).toEqual([['history'], ['analytics'], ['settings']])
+  expect(main.open.mock.calls).toEqual([['history'], ['analytics'], ['dictionary'], ['settings']])
   dispose()
   expect(off).toHaveBeenCalledOnce()
 })

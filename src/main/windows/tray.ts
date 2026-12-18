@@ -47,7 +47,7 @@ export function createTray({
             ...item,
             registerAccelerator: false,
             click() {
-              if (['about', 'settings', 'history', 'analytics'].includes(item.id))
+              if (['about', 'settings', 'history', 'analytics', 'dictionary'].includes(item.id))
                 performance.mark('openyap:main-window:open')
 
               switch (item.id) {
@@ -59,6 +59,9 @@ export function createTray({
                   break
                 case 'history':
                   main.open('history')
+                  break
+                case 'dictionary':
+                  main.open('dictionary')
                   break
                 case 'settings':
                   main.open('settings')

@@ -10,7 +10,7 @@ describe('tray menu', () => {
   it('groups dictation, pages, and the app', () => {
     expect(trayModel([], defaultHotkeys).map((group) => group.map((item) => item.id))).toEqual([
       ['toggle'],
-      ['analytics', 'history', 'settings'],
+      ['analytics', 'history', 'dictionary', 'settings'],
       ['about', 'quit'],
     ])
   })
@@ -43,6 +43,7 @@ test('page items show only the saved hotkey accelerators', () => {
   expect(pages).toEqual([
     { id: 'analytics', label: 'Analytics', enabled: true, accelerator: undefined },
     { id: 'history', label: 'History', enabled: true, accelerator: 'Control+Alt+H' },
+    { id: 'dictionary', label: 'Dictionary', enabled: true, accelerator: undefined },
     { id: 'settings', label: 'Settings…', enabled: true, accelerator: 'Shift+Command+F5' },
   ])
 

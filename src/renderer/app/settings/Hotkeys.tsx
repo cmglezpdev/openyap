@@ -62,6 +62,11 @@ const rows: Record<HotkeyAction, { title: string; hint: string; prompt: string }
     hint: 'Bring the OpenYap window forward on Analytics.',
     prompt: chordPrompt,
   },
+  openDictionary: {
+    title: 'Open Dictionary',
+    hint: 'Bring the OpenYap window forward on Dictionary.',
+    prompt: chordPrompt,
+  },
   openSettings: {
     title: 'Open Settings',
     hint: 'Bring the OpenYap window forward on Settings.',
