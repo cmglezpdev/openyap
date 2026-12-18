@@ -32,6 +32,8 @@ Each UTC day has its own file, `YYYY-MM-DD.jsonl`, with one JSON object per line
 
 `level` is `info`, `warn` or `error`. An error line has an `err` object with `name`, `message` and `stack`. The log records startup, each dictation that ends, errors, crashes and warnings. It holds counts and durations, never your dictated text, prompts or API keys. OpenYap deletes files older than 14 days when it starts. A dev run writes to `.openyap-dev/logs/` instead.
 
+To see what went wrong without reading the files, run `pnpm logs` from a checkout. It counts starts, dictations, errors and warnings, groups warnings and errors by message and prints the latest ones. `--days 1` limits it to today, `--all` adds info lines and `--dir` reads another folder.
+
 ## Develop
 
 Use macOS with the Node.js version in `.node-version` and the pnpm version in `packageManager`.

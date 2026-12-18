@@ -20,6 +20,7 @@
     "test": "vitest run --project app",
     "test:site": "vitest run --project site",
     "test:e2e": "playwright test",
+    "logs": "node scripts/logs.mjs",
     "perf:cold-start": "node scripts/measure-cold-start.mjs",
     "perf:pill": "node scripts/measure-pill.mjs",
     "perf:pill-frames": "node scripts/measure-pill-frames.mjs",
