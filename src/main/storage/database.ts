@@ -116,10 +116,16 @@ export function openDatabase(directory: string): OpenDatabase {
         if (existsSync(`${path}${suffix}`)) renameSync(`${path}${suffix}`, `${backup}${suffix}`)
 
       const db = initialize(path)
+      const kept = carryHistory(db, backup)
+
+      log.warn('Damaged history database set aside', {
+        backup: basename(backup),
+        keptDictations: kept,
+      })
 
       return {
         db,
-        warning: carryHistory(db, backup)
+        warning: kept
           ? `The usage records in the history file were damaged. OpenYap kept your dictations, kept the old file as ${basename(backup)} and started new usage records.`
           : `The history file was damaged. OpenYap kept it as ${basename(backup)} and started a new one.`,
       }

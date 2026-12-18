@@ -140,6 +140,7 @@ function createWorld(modules) {
 
   const recorder = modules.recorder.createRecorder({
     dictation,
+    logError() {},
     sendCommand(command) {
       ;(world.commands[seqOf(command.id)] ??= []).push(command.type)
     },

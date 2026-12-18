@@ -27,7 +27,7 @@ export async function createSettingsStore(directory: string) {
 
       await atomicWrite(directory, 'settings.json', JSON.stringify(recovered.settings)).catch(
         (cause: unknown) => {
-          console.warn('Could not finish settings recovery:', errorMessage(cause))
+          log.warn('Could not finish settings recovery', { error: errorMessage(cause) })
         },
       )
 
@@ -41,14 +41,13 @@ export async function createSettingsStore(directory: string) {
     try {
       await rename(path, join(directory, backup))
       await atomicWrite(directory, 'settings.json', JSON.stringify(recovered.settings))
-      console.warn('Could not read settings; moved aside:', backup)
+      log.warn('Could not read settings; moved aside', { backup })
     } catch (cause) {
       writable = false
 
-      console.warn(
-        'Could not move unreadable settings aside; keeping changes in memory:',
-        errorMessage(cause),
-      )
+      log.warn('Could not move unreadable settings aside; keeping changes in memory', {
+        error: errorMessage(cause),
+      })
     }
 
     return null

@@ -163,7 +163,7 @@ export function createUpdater({
     // info is the whole latest-mac.yml, so it carries the changelog line that the release workflow adds.
     const changelog = changelogSchema.safeParse('changelog' in info ? info.changelog : undefined)
 
-    if (!changelog.success) console.error('Update changelog is missing or invalid', changelog.error)
+    if (!changelog.success) log.error('Update changelog is missing or invalid', changelog.error)
 
     dispatch({
       type: 'available',
