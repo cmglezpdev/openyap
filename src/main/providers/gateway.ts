@@ -58,13 +58,39 @@ function parseModels(value: unknown): ModelInfo[] {
   })
 }
 
-const costMetadata = z.object({ gateway: reportedCost })
+const providerAttempt = z.object({ credentialType: z.unknown(), success: z.unknown() })
 
-/** The gateway reports the cost of a transcription and of a cleanup in its provider metadata. */
+const costMetadata = z.object({
+  gateway: z.object({
+    cost: z.unknown().optional(),
+    marketCost: z.unknown().optional(),
+    routing: z
+      .object({ modelAttempts: z.array(z.object({ providerAttempts: z.array(providerAttempt) })) })
+      .optional()
+      .catch(undefined),
+  }),
+})
+
+/**
+ * The gateway reports the cost of a transcription and of a cleanup in its provider metadata.
+ * It charges nothing for a request on the user's own provider key (BYOK): the provider bills the market cost to that key.
+ */
 function cost(metadata: unknown): number | null {
   const parsed = costMetadata.safeParse(metadata)
 
-  return parsed.success ? parsed.data.gateway : null
+  if (!parsed.success) return null
+
+  const { cost, marketCost, routing } = parsed.data.gateway
+
+  const byok = routing?.modelAttempts.some(({ providerAttempts }) =>
+    providerAttempts.some(
+      (attempt) => attempt.success === true && attempt.credentialType === 'byok',
+    ),
+  )
+
+  const reported = reportedCost.safeParse({ cost: byok ? marketCost : cost })
+
+  return reported.success ? reported.data : null
 }
 
 // The catalog and the credits live here. The SDK sends its requests to an address of its own.
