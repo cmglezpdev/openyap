@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.9.0](https://github.com/cmglezpdev/openyap/compare/v0.8.3...v0.9.0) (2026-12-18)
+
+
+### Features
+
+* **app:** keep a local log of errors, crashes and dictations ([#147](https://github.com/cmglezpdev/openyap/issues/147)) ([7c0caf8](https://github.com/cmglezpdev/openyap/commit/7c0caf8746192b88c8cbc3fb5831a1053c42aa7c))
+* **hotkeys:** open Dictionary from the tray and a shortcut ([#149](https://github.com/cmglezpdev/openyap/issues/149)) ([18a7f61](https://github.com/cmglezpdev/openyap/commit/18a7f6100a2ff129f06f8571a9944be098c14fb3))
+* **updates:** show the notes of every release since the installed version ([#142](https://github.com/cmglezpdev/openyap/issues/142)) ([493459c](https://github.com/cmglezpdev/openyap/commit/493459c90f705b8ae6c869b312577853756f14f3))
+
+
+### Code Refactoring
+
+* **format:** format every date and number with one locale ([#143](https://github.com/cmglezpdev/openyap/issues/143)) ([48508ff](https://github.com/cmglezpdev/openyap/commit/48508ff5dd1ab07f37146be366ca85cf9fa75793))
+
 ## [0.8.3](https://github.com/cmglezpdev/openyap/compare/v0.8.2...v0.8.3) (2026-12-17)
 
 
