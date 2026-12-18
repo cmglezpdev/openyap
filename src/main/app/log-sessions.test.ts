@@ -81,9 +81,9 @@ test('a delivered dictation logs one line with its counts and never its text', a
   expect(text).not.toContain('Private window title')
 })
 
-test('a dictation delivered without cleanup logs a warning with the cleanup error', async () => {
-  const { dictation, off } = setup(async () => {
-    throw new Error('cleanup offline')
+test('a dictation delivered without cleanup logs a warning with the failure category, not the provider text', async () => {
+  const { dictation, off } = setup(async (rawText) => {
+    throw new Error(`HTTP 400: could not clean "${rawText}"`)
   })
 
   dictation.start()
@@ -97,7 +97,7 @@ test('a dictation delivered without cleanup logs a warning with the cleanup erro
     {
       level: 'warn',
       msg: 'Dictation delivered without cleanup',
-      cleanupError: 'cleanup offline',
+      failure: { reason: 'http', status: 400 },
       words: 5,
     },
   ])
@@ -105,10 +105,10 @@ test('a dictation delivered without cleanup logs a warning with the cleanup erro
   expect(text).not.toContain('secret')
 })
 
-test('a failed dictation logs an error with its step', async () => {
+test('a failed dictation logs an error with its step and failure category', async () => {
   const dictation = createDictation({
     transcribe: async () => {
-      throw new Error('provider down')
+      throw new Error(`Request timed out while sending ${spoken}`)
     },
     clean: async ({ rawText }) => rawText,
     deliver: async () => ({ bundleId: 'b', appName: 'a', windowTitle: null, project: null }),
@@ -121,12 +121,16 @@ test('a failed dictation logs an error with its step', async () => {
   await vi.waitFor(() => expect(dictation.getState().sessions[0]?.state).toBe('failed'))
   off()
 
-  expect((await logged()).lines).toMatchObject([
+  const { text, lines } = await logged()
+
+  expect(lines).toMatchObject([
     {
       level: 'error',
       msg: 'Dictation failed',
       step: 'transcribing',
-      err: { message: expect.stringContaining('provider down') },
+      failure: { reason: 'timeout', status: null },
     },
   ])
+
+  expect(text).not.toContain('secret')
 })

@@ -6,7 +6,7 @@ OpenYap keeps a local log of what its main process did, one JSON object per line
 
 - `logs-file` writes one file per UTC day, `logs/YYYY-MM-DD.jsonl`, with `time`, `level`, `msg` and `version` on every line.
 - `logs-started` writes `OpenYap started` with the Electron version, macOS version, architecture and whether the app is packaged.
-- `logs-session` writes one line for each dictation that ends: `Dictation delivered` with `recordedSeconds`, `processingMs`, `target` and `words`, `Dictation delivered without cleanup` as a warning, `Dictation failed` as an error with its `step`, or `Dictation cancelled`.
+- `logs-session` writes one line for each dictation that ends: `Dictation delivered` with `recordedSeconds`, `processingMs`, `target` and `words`, `Dictation delivered without cleanup` as a warning, `Dictation failed` as an error with its `step` and `failure`, or `Dictation cancelled`.
 - `logs-private` never writes the dictated text, the prompt, or the window title.
 - `logs-menu` adds Help → Show Logs to the application menu.
 
@@ -23,7 +23,7 @@ Preconditions: `$C launch --final-text "Verified dictation text."`, `$C doctor`,
 - **Dictate.** Run `$C click --window pill --role button --name "Start recording"`, `$C wait-audio`, `$C click --window pill --role button --name "Confirm recording"`, and `$C sessions --wait-state delivered --count 1`.
 - **Session line.** Run `cat "<userData>/logs/"*.jsonl` again. One new line has `"msg":"Dictation delivered"`, the session's `sessionId` from `$C sessions`, `"words":3`, `"target":{"bundleId":"test.clipboard",…}`, and numbers for `recordedSeconds` and `processingMs`.
 - **Private.** Run `grep -ci "verified\|hello" "<userData>/logs/"*.jsonl`. It prints `0`, so neither the cleaned text nor the raw transcript is in the log.
-- **Failed and cleanup lines.** Run `$C provider --cleanup-error "cleanup offline"` and dictate again. The new line is `"level":"warn"`, `"msg":"Dictation delivered without cleanup"`, `"cleanupError":"HTTP 400: cleanup offline"`. Run `$C provider --clear --transcription-error "provider down"` and dictate again. The new line is `"level":"error"`, `"msg":"Dictation failed"`, `"step":"transcribing"`, `"err":{"message":"HTTP 400: provider down"}`. Start a recording and click `Cancel recording`. The new line is `"msg":"Dictation cancelled"`.
+- **Failed and cleanup lines.** Run `$C provider --cleanup-error "cleanup offline"` and dictate again. The new line is `"level":"warn"`, `"msg":"Dictation delivered without cleanup"`, `"failure":{"reason":"http","status":400}`, and no `cleanup offline` text. Run `$C provider --clear --transcription-error "provider down"` and dictate again. The new line is `"level":"error"`, `"msg":"Dictation failed"`, `"step":"transcribing"`, `"failure":{"reason":"http","status":400}`, and no `provider down` text. Start a recording and click `Cancel recording`. The new line is `"msg":"Dictation cancelled"`.
 - **Menu.** Run `$C app-menu`. The last item is Help, with Show Logs in its submenu.
 - **Proof.** Keep the `cat` output in the report. Run `$C stop`. It deletes the user data, logs included, so read the lines before you stop.
 
