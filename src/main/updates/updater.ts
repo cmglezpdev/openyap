@@ -11,6 +11,7 @@ import { updateTimeouts } from './constants'
 import { updateErrors } from './errors'
 import { noPublishedRelease, releasesSince, updateErrorMessage, updateTransition } from './reducer'
 import type { UpdateEvent } from './reducer'
+import { log } from '@main/app/log'
 
 export type Updater = {
   getState(): UpdateState
@@ -141,7 +142,7 @@ export function createUpdater({
   function failed(error: unknown): void {
     // Storage is already closed, so a failed install must still end the process.
     if (installAttempted) {
-      console.error('Update install failed', error)
+      log.error('Update install failed', error)
       app.quit()
 
       return
@@ -153,8 +154,7 @@ export function createUpdater({
       return
     }
 
-    if (state.kind === 'checking' || state.kind === 'downloading')
-      console.error('Update failed', error)
+    if (state.kind === 'checking' || state.kind === 'downloading') log.error('Update failed', error)
 
     dispatch({ type: 'failed', message: updateErrorMessage(error) })
   }
@@ -163,7 +163,7 @@ export function createUpdater({
     // info is the whole latest-mac.yml, so it carries the changelog line that the release workflow adds.
     const changelog = changelogSchema.safeParse('changelog' in info ? info.changelog : undefined)
 
-    if (!changelog.success) console.error('Update changelog is missing or invalid', changelog.error)
+    if (!changelog.success) log.error('Update changelog is missing or invalid', changelog.error)
 
     dispatch({
       type: 'available',

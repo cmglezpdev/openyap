@@ -7,6 +7,7 @@ import { env } from '@main/app/env'
 import { background, showWindow } from './background'
 import type { SettingsStore } from '@main/storage/settings'
 import { mainWindowChrome } from './main-chrome'
+import { log } from '@main/app/log'
 
 // Electron's DockHide returns early for one second after DockShow (shell/browser/browser_mac.mm).
 const dockShowGuardMs = 1100
@@ -187,7 +188,7 @@ export function createMainWindow(
     const loadFailed = (error: unknown): void => {
       if (quitting || created.isDestroyed()) return
 
-      console.error('Loading the main window failed', error)
+      log.error('Loading the main window failed', error)
       created.destroy()
     }
 

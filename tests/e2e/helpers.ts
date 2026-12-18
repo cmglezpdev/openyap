@@ -16,6 +16,7 @@ export async function launch(userData: string, fakeUi = true): Promise<ElectronA
   delete env.ELECTRON_RENDERER_URL
   delete env.OPENYAP_PERF
   delete env.OPENYAP_GATEWAY_KEY
+  delete env.OPENYAP_CONFIG_DIR
   env.OPENYAP_PLATFORM = 'clipboard-only'
   env.OPENYAP_ACCESSIBILITY = 'granted'
   env.OPENYAP_MICROPHONE = 'granted'

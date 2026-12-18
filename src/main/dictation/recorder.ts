@@ -19,6 +19,7 @@ export function createRecorder(deps: {
   sendCommand: (command: CaptureCommand) => void
   saveAudio: (input: CaptureFinished) => Promise<string>
   reportError: (error: string) => void
+  logError: (msg: string, error?: unknown) => void
 }) {
   let phase: Phase = { type: 'idle' }
   // The pill drops a command that arrives before its page has loaded.
@@ -94,10 +95,10 @@ export function createRecorder(deps: {
       try {
         const path = await Promise.race([deps.saveAudio(input), tooSlow])
 
-        if (path === null) console.error('Saving the recording took too long')
+        if (path === null) deps.logError('Saving the recording took too long')
         else audio = path
       } catch (error) {
-        console.error('Saving the recording failed', error)
+        deps.logError('Saving the recording failed', error)
       } finally {
         clearTimeout(timer)
       }

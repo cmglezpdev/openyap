@@ -1,3 +1,5 @@
+import { log } from './log'
+
 export const shutdownTimeouts = {
   /** How long quitting waits for recordings and requests in flight. */
   drainMs: 3_000,
@@ -17,7 +19,7 @@ export async function shutDown({
     try {
       await run()
     } catch (error) {
-      console.error('Quitting step failed', error)
+      log.error('Quitting step failed', error)
     }
   }
 

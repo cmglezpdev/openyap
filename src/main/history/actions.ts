@@ -8,6 +8,7 @@ import { historyErrors } from './errors'
 import type { History, HistoryRow } from '@main/storage/history'
 import type { SettingsStore } from '@main/storage/settings'
 import { errorMessage } from '@shared/lib/error-message'
+import { log } from '@main/app/log'
 
 export function availableActions(row: HistoryRow): HistoryAction[] {
   if (row.state === 'failed' && row.step === 'transcribing')
@@ -41,7 +42,7 @@ export function createHistoryActions(deps: {
       try {
         listener()
       } catch (error) {
-        console.error('History action subscriber failed', error)
+        log.error('History action subscriber failed', error)
       }
     }
   }

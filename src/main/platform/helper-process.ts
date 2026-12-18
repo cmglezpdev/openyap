@@ -5,6 +5,7 @@ import type { Notch } from '@shared/pill'
 import { hotkeyEventSchema } from '@shared/hotkeys'
 import type { HotkeyAction, HotkeyEvent, Hotkeys } from '@shared/hotkeys'
 import { errorMessage } from '@shared/lib/error-message'
+import { log } from '@main/app/log'
 import { platformErrors } from './errors'
 
 export const pasteResult = z
@@ -140,6 +141,12 @@ export function createHelperProcess({
     if (before.kind === 'running') before.child.kill()
   }
 
+  // Only dispose stops the helper on purpose. Every other failure goes in the log.
+  function broke(error: Error): void {
+    log.error('The macOS helper failed', error)
+    fail(error)
+  }
+
   function write(child: HelperChild, request: object, onError?: () => void): void {
     child.stdin.write(`${JSON.stringify(request)}\n`, (error) => {
       if (error) onError?.()
@@ -185,7 +192,7 @@ export function createHelperProcess({
     try {
       child = spawn()
     } catch (error) {
-      fail(error instanceof Error ? error : new Error(String(error)))
+      broke(error instanceof Error ? error : new Error(String(error)))
 
       return
     }
@@ -237,12 +244,12 @@ export function createHelperProcess({
           else if ('result' in value) request.resolve({ result: value.result, read: value.read })
         }
       } catch (error) {
-        fail(platformErrors.malformedReply(errorMessage(error)))
+        broke(platformErrors.malformedReply(errorMessage(error)))
       }
     })
 
     child.once('error', (error) => {
-      if (state.kind === 'running' && state.child === child) fail(error)
+      if (state.kind === 'running' && state.child === child) broke(error)
     })
 
     child.once('exit', (code, signal) => {
@@ -254,11 +261,12 @@ export function createHelperProcess({
       releaseHeld()
       if (now() - state.startedAt >= crashBudgetResetMs) restarts = 0
       if (restarts >= 1) {
-        fail(error)
+        broke(error)
 
         return
       }
 
+      log.warn('The macOS helper exited and will restart', { code, signal })
       state = { kind: 'stopped' }
       acks.clear()
 

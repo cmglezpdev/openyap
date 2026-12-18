@@ -43,6 +43,7 @@ Each feature file starts with an H1 title and one paragraph on the user-visible 
 - [Analytics](./analytics.md) covers totals, cost coverage, the requests table, filters, custom dates, and the activity calendar.
 - [Anonymous usage sharing](./telemetry.md) covers the daily active ping, the preview, what it never contains, turning sharing off and on, and the onboarding notice.
 - [Updates](./updates.md) covers the check, the changelog, install progress, both waits, restart, retries, and reaching the changelog while the sidebar peeks.
+- [Logs](./logs.md) covers the daily log file, the started line, one line per finished dictation, and Help → Show Logs.
 - [Real paste, global hotkeys and media](./live.md) covers paste into TextEdit and Cursor, shortcuts pressed in another app, and Music pausing. It runs outside the isolated instance and takes keyboard focus, so ask the user first.
 
 [Main window shell](./shell.md) drives Settings `General` (Open at login), [pill.md](./pill.md) drives the `Position` radios, and [model-settings.md](./model-settings.md) drives `Replace key…`.

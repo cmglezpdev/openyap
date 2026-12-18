@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { newUsageRecord, usageEntry, usageRecord } from '@shared/usage'
 import type { SessionId } from '@shared/session'
 import type { NewUsageRecord, UsageEntry, UsageRecord } from '@shared/usage'
+import { log } from '@main/app/log'
 
 export type Usage = ReturnType<typeof createUsage>
 
@@ -24,7 +25,7 @@ export function createUsage(db: DatabaseSync) {
       try {
         listener(sessionId)
       } catch (error) {
-        console.error('Usage subscriber failed', error)
+        log.error('Usage subscriber failed', error)
       }
     }
   }

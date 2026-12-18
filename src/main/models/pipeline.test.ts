@@ -202,7 +202,13 @@ test('an unconfigured cleanup delivers raw text even when recording usage fails'
 
     expect(server.requests).toHaveLength(1)
     expect(recordUsage).toHaveBeenCalledTimes(1)
-    expect(logged).toHaveBeenCalledWith('Recording provider usage failed', expect.anything())
+
+    expect(logged).toHaveBeenCalledWith(
+      'Recording provider usage failed',
+      expect.any(Error),
+      expect.objectContaining({ kind: 'transcription' }),
+    )
+
     logged.mockRestore()
   } finally {
     await server.close()

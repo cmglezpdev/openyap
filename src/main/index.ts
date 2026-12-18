@@ -35,8 +35,12 @@ import { createLoginItem } from './app/login-item'
 import { createTelemetry } from './telemetry/telemetry'
 import { env, posthogKey } from './app/env'
 import { failStartup } from './app/startup-failure'
+import { log, openLog } from './app/log'
+import { logCrashes } from './app/log-crashes'
+import { logSessions } from './app/log-sessions'
 
 app.dock?.hide()
+logCrashes()
 
 const started = app.whenReady().then(async () => {
   if (!app.isPackaged) app.dock?.setIcon(join(app.getAppPath(), 'resources/icon.png'))
@@ -45,6 +49,17 @@ const started = app.whenReady().then(async () => {
 
   const userData = app.getPath('userData')
   const config = env.OPENYAP_CONFIG_DIR ?? userData
+  const logs = join(config, 'logs')
+
+  openLog(logs, app.getVersion())
+
+  log.info('OpenYap started', {
+    electron: process.versions.electron,
+    os: process.getSystemVersion(),
+    arch: process.arch,
+    packaged: app.isPackaged,
+  })
+
   const settings = await createSettingsStore(config)
   const loginItem = createLoginItem()
   const platform = createPlatform(() => settings.get().projectRules)
@@ -84,14 +99,14 @@ const started = app.whenReady().then(async () => {
   const pathOf = (id: SessionId): string => recordingPath(recordings, id)
 
   void removeReleasedAudio(recordings, history).catch((error) => {
-    console.error('Removing released recordings failed', error)
+    log.error('Removing released recordings failed', error)
   })
 
   const pill = createPill(settings.get())
   const secrets = createSecretStore({ directory: config, cipher: safeStorageCipher })
 
   await secrets.migrateBindings(settings.get().models).catch((error) => {
-    console.error('Migrating key bindings failed', error)
+    log.error('Migrating key bindings failed', error)
   })
 
   const hotkeys = createHotkeyConfig({ settings, platform })
@@ -116,6 +131,9 @@ const started = app.whenReady().then(async () => {
   const deliver = createDeliverer({ platform, clipboard: systemClipboard() })
   const dictation = createDictation({ ...pipeline, deliver })
   const offHistory = recordHistory(dictation, history)
+
+  logSessions(dictation)
+
   const actions = createHistoryActions({ history, pipeline, settings, recordingPath: pathOf })
 
   const capture = connectCapture({
@@ -173,7 +191,10 @@ const started = app.whenReady().then(async () => {
 
   app.once('before-quit', historyManagement.flush)
 
-  createApplicationMenu(main)
+  createApplicationMenu(main, () => {
+    void shell.openPath(logs)
+  })
+
   createTray({ dictation, toggle: capture.toggle, main, settings })
 
   const offPageHotkeys = createPageHotkeys({ platform, main })

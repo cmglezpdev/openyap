@@ -13,6 +13,7 @@ import type { RequestOutput } from '@shared/app-ipc'
 import type { KeyRef } from '@shared/secrets/schema'
 import { atomicWrite } from '@main/storage/atomic-write'
 import { keyErrors } from './errors'
+import { log } from '@main/app/log'
 
 export type Cipher = {
   isAvailable(): Promise<boolean>
@@ -62,10 +63,7 @@ export function createSecretStore({ directory, cipher }: { directory: string; ci
           throw keyErrors.fileUnreadable()
         })
 
-        console.warn(
-          'Damaged secrets file set aside; saved keys must be added again. Backup:',
-          backup,
-        )
+        log.warn('Damaged secrets file set aside; saved keys must be added again', { backup })
 
         return entries.parse({})
       }

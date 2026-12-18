@@ -1,6 +1,7 @@
 import type { Dictation } from '@main/dictation/dictation'
 import type { Platform } from '@main/platform/platform'
 import type { SettingsStore } from '@main/storage/settings'
+import { log } from '@main/app/log'
 
 export const resumeGraceMs = 750
 export const resumeObservationMs = 163
@@ -30,7 +31,7 @@ export function createMediaControl({
     const sent = platform.media(action).then(
       () => true,
       (error) => {
-        console.error(`Media ${action} failed`, error)
+        log.error(`Media ${action} failed`, error)
 
         return false
       },

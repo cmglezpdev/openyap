@@ -11,6 +11,7 @@ import { keyErrors } from '@main/secrets/errors'
 import type { SecretStore } from '@main/secrets/store'
 import type { SettingsStore } from '@main/storage/settings'
 import { modelErrors } from './errors'
+import { log } from '@main/app/log'
 
 type Models = Settings['models']
 
@@ -87,9 +88,9 @@ export function createSavedModels({
 
           return { models: next }
         })
-        .catch((error: unknown) =>
-          console.warn('Could not reconnect models to the new key:', errorMessage(error)),
-        )
+        .catch((error: unknown) => {
+          log.warn('Could not reconnect models to the new key', { error: errorMessage(error) })
+        })
 
       return ref
     },

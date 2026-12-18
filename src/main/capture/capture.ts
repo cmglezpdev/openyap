@@ -15,6 +15,7 @@ import { presentationOf, pillWindowSize, notchContentHeight, notchLayouts } from
 import type { PillNotice, Notch, PillPlacement } from '@shared/pill'
 import type { Session } from '@shared/session'
 import { notchBounds, notchWindowWidth } from '@main/windows/position'
+import { log } from '@main/app/log'
 import {
   loadPill,
   movePill,
@@ -248,7 +249,7 @@ export function connectCapture({
       const { x, y } = savedPillPosition(pill)
 
       void settings.update({ pillPosition: { x, y } }).catch((error) => {
-        console.error('Saving pill position failed', error)
+        log.error('Saving pill position failed', error)
       })
     },
   })

@@ -4,6 +4,7 @@ import { errorMessage } from '@shared/lib/error-message'
 import { salvageSettings, settingsSchema } from '@shared/settings'
 import type { Settings } from '@shared/settings'
 import { atomicWrite } from './atomic-write'
+import { log } from '@main/app/log'
 
 function isMissing(error: unknown): boolean {
   return error instanceof Error && 'code' in error && error.code === 'ENOENT'
@@ -26,7 +27,7 @@ export async function createSettingsStore(directory: string) {
 
       await atomicWrite(directory, 'settings.json', JSON.stringify(recovered.settings)).catch(
         (cause: unknown) => {
-          console.warn('Could not finish settings recovery:', errorMessage(cause))
+          log.warn('Could not finish settings recovery', { error: errorMessage(cause) })
         },
       )
 
@@ -40,14 +41,13 @@ export async function createSettingsStore(directory: string) {
     try {
       await rename(path, join(directory, backup))
       await atomicWrite(directory, 'settings.json', JSON.stringify(recovered.settings))
-      console.warn('Could not read settings; moved aside:', backup)
+      log.warn('Could not read settings; moved aside', { backup })
     } catch (cause) {
       writable = false
 
-      console.warn(
-        'Could not move unreadable settings aside; keeping changes in memory:',
-        errorMessage(cause),
-      )
+      log.warn('Could not move unreadable settings aside; keeping changes in memory', {
+        error: errorMessage(cause),
+      })
     }
 
     return null
@@ -69,7 +69,7 @@ export async function createSettingsStore(directory: string) {
 
       await copyFile(join(directory, 'settings.json'), join(directory, backup))
       await atomicWrite(directory, 'settings.json', JSON.stringify(recovered.settings))
-      console.warn('Recovered settings; dropped paths:', recovered.dropped, 'Backup:', backup)
+      log.warn('Recovered settings', { dropped: recovered.dropped, backup })
     }
   }
 

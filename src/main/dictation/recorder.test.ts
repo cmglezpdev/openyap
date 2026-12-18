@@ -30,6 +30,7 @@ function setup() {
     reportError: (error) => {
       errors.push(error)
     },
+    logError: () => {},
   })
 
   recorder.captureLoaded()
@@ -139,6 +140,7 @@ test('a failed save transcribes the audio in memory and keeps no audio path', as
       throw new Error('ENOSPC: no space left on device, write')
     },
     reportError: () => {},
+    logError: () => {},
   })
 
   recorder.captureLoaded()

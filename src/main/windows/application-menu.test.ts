@@ -12,7 +12,7 @@ vi.mock('electron', () => ({
 test('the application About item opens the About page and standard editing menus remain available', () => {
   const open = vi.fn()
 
-  createApplicationMenu({ open })
+  createApplicationMenu({ open }, () => {})
 
   const template = vi.mocked(Menu.buildFromTemplate).mock.calls[0]?.[0]
   const submenu = template?.[0]?.submenu
@@ -32,6 +32,7 @@ test('the application About item opens the About page and standard editing menus
     'editMenu',
     'viewMenu',
     'windowMenu',
+    'help',
   ])
 
   expect(submenu.map((item) => item.role).filter(Boolean)).toEqual([
@@ -41,4 +42,22 @@ test('the application About item opens the About page and standard editing menus
     'unhide',
     'quit',
   ])
+})
+
+test('Help, Show Logs opens the log folder', () => {
+  const showLogs = vi.fn()
+
+  createApplicationMenu({ open: vi.fn() }, showLogs)
+
+  const template = vi.mocked(Menu.buildFromTemplate).mock.calls.at(-1)?.[0]
+  const help = template?.find((item) => item.role === 'help')?.submenu
+
+  if (!Array.isArray(help)) throw new Error('Help menu is missing')
+
+  const show = help.find((item) => item.label === 'Show Logs')
+
+  if (!show?.click) throw new Error('Show Logs is missing')
+
+  Reflect.apply(show.click, undefined, [])
+  expect(showLogs).toHaveBeenCalledOnce()
 })

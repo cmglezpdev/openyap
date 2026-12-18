@@ -104,6 +104,18 @@
   },
   "overrides": [
     {
+      "files": ["src/main/**/*.ts"],
+      "rules": {
+        "no-console": "error"
+      }
+    },
+    {
+      "files": ["src/main/app/log.ts", "src/main/**/*.test.ts"],
+      "rules": {
+        "no-console": "off"
+      }
+    },
+    {
       "files": ["src/renderer/app/components/ui/**"],
       "rules": {
         "@stylistic/padding-line-between-statements": "off",

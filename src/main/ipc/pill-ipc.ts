@@ -2,6 +2,7 @@ import { ipcMain } from 'electron'
 import type { BrowserWindow } from 'electron'
 import { channel, intents } from '@shared/ipc'
 import type { Intent, Payload, PillEvents } from '@shared/ipc'
+import { log } from '@main/app/log'
 
 export type IntentHandlers = { [K in Intent]: (payload: Payload<K>) => void | Promise<void> }
 
@@ -24,7 +25,7 @@ export function registerPillIpc(pill: BrowserWindow, handlers: IntentHandlers): 
       if (!parsed.success) return
 
       void Promise.resolve(handlers[name](parsed.data as Payload<K>)).catch((error) => {
-        console.error(`Pill intent ${name} failed`, error)
+        log.error(`Pill intent ${name} failed`, error)
       })
     }
 

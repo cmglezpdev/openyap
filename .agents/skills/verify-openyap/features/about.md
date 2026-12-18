@@ -27,7 +27,7 @@ Preconditions: Build, `$C launch`, `$C doctor`, and `$C configure-models`.
 - **Return.** `$C click --css 'header a[href="#settings"]'`, then `$C wait --role heading --name Settings`.
 - **Themes.** In Settings, `$C click --section Appearance --role radio --name Graphite`, then open About from its row. `$C wait --css html --attr-is data-theme=graphite`, `$C screenshot --path about/graphite.png`. Return through the breadcrumb and repeat for Noise and Gradient. Capture `$C settings` after each selection.
 - **Tray entry.** Start then cancel recording from the pill to capture a tray rebuild, then `$C tray`. Its final group is About OpenYap and Quit OpenYap. `$C close-window`, `$C tray --id about`, `$C wait --role heading --name About`, and `$C windows` prove it reopens the page.
-- **Application entry.** `$C click --css 'header a[href="#settings"]'`, `$C app-menu --id about`, then `$C wait --role heading --name About`. `$C app-menu` lists Services, Hide, Hide Others, Show All and Quit under OpenYap, plus File, Edit, View and Window, with no Help menu.
+- **Application entry.** `$C click --css 'header a[href="#settings"]'`, `$C app-menu --id about`, then `$C wait --role heading --name About`. `$C app-menu` lists Services, Hide, Hide Others, Show All and Quit under OpenYap, plus File, Edit, View, Window and Help. Help holds Show Logs. See [logs.md](./logs.md).
 - **Proof.** Capture `$C screenshot --path about/gradient.png` and `$C snapshot --path about/page.aria.txt`. Hover MIT License and capture `$C screenshot --path about/footer.png` if the page scrolls. Run `$C stop` to retain actions and final state.
 
 ## Gotchas
