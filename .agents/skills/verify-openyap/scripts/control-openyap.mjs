@@ -157,6 +157,7 @@ async function daemon(name, options) {
     'ELECTRON_RENDERER_URL',
     'OPENYAP_PERF',
     'OPENYAP_GATEWAY_KEY',
+    'OPENYAP_CONFIG_DIR',
   ])
     delete env[key]
   // --real-platform also drops a clipboard-only override inherited from the shell.
