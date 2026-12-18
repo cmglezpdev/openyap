@@ -14,8 +14,9 @@ if [ -n "$VERCEL_GIT_PREVIOUS_SHA" ] && git cat-file -e "$VERCEL_GIT_PREVIOUS_SH
 fi
 
 # A branch's first deployment compares the whole branch with main.
-# Vercel's clone has no remote, so fetch by URL.
-git fetch --quiet --depth=100 https://github.com/cmglezpdev/openyap.git main || exit 1
+# Vercel's clone has no remote, so fetch by URL. Its clone holds only the branch's
+# last 10 commits, so deepen the branch too, or a longer branch never reaches main.
+git fetch --quiet --depth=100 https://github.com/cmglezpdev/openyap.git main "$(git rev-parse HEAD)" || exit 1
 base=$(git merge-base FETCH_HEAD HEAD) || exit 1
 git diff --quiet "$base" HEAD -- . && exit 0
 exit 1
