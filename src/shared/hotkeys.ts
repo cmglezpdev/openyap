@@ -15,6 +15,7 @@ export const hotkeyActions = [
   'pasteLast',
   'openHistory',
   'openAnalytics',
+  'openDictionary',
   'openSettings',
 ] as const
 
@@ -208,6 +209,7 @@ export const defaultHotkeys: Hotkeys = {
   pasteLast: { kind: 'chord', keyCode: 9, modifiers: ['control', 'option'] },
   openHistory: null,
   openAnalytics: null,
+  openDictionary: null,
   openSettings: null,
 }
 
@@ -219,6 +221,7 @@ export const hotkeysSchema = z
     pasteLast: chordSchema(1).nullable().default(defaultHotkeys.pasteLast),
     openHistory: chordSchema(1).nullable().default(null),
     openAnalytics: chordSchema(1).nullable().default(null),
+    openDictionary: chordSchema(1).nullable().default(null),
     openSettings: chordSchema(1).nullable().default(null),
   })
   .strict() satisfies z.ZodType<Hotkeys>
@@ -252,6 +255,7 @@ export const hotkeyAccepts: Record<HotkeyAction, Accepts> = {
   pasteLast: 'chord',
   openHistory: 'chord',
   openAnalytics: 'chord',
+  openDictionary: 'chord',
   openSettings: 'chord',
 }
 
@@ -335,6 +339,7 @@ const hotkeyLabels: Record<HotkeyAction, string> = {
   pasteLast: 'Paste last',
   openHistory: 'Open History',
   openAnalytics: 'Open Analytics',
+  openDictionary: 'Open Dictionary',
   openSettings: 'Open Settings',
 }
 

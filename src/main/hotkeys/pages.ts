@@ -5,6 +5,7 @@ import type { Platform } from '@main/platform/platform'
 const pages = {
   openHistory: 'history',
   openAnalytics: 'analytics',
+  openDictionary: 'dictionary',
   openSettings: 'settings',
 } satisfies Record<Extract<HotkeyAction, `open${string}`>, AppEventPayload<'navigate'>>
 

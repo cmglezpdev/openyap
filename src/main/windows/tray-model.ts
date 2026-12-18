@@ -102,6 +102,12 @@ export function trayModel(sessions: readonly Session[], hotkeys: Hotkeys): TrayI
         accelerator: acceleratorOf(hotkeys.openHistory),
       },
       {
+        id: 'dictionary',
+        label: 'Dictionary',
+        enabled: true,
+        accelerator: acceleratorOf(hotkeys.openDictionary),
+      },
+      {
         id: 'settings',
         label: 'Settings…',
         enabled: true,

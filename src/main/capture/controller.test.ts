@@ -846,7 +846,7 @@ test('page hotkeys leave capture, an active hold and replay untouched', async ()
   const pasteLast = vi.fn(async () => {})
   const h = await harness({ pasteLast })
 
-  const pages = ['openHistory', 'openAnalytics', 'openSettings'] as const
+  const pages = ['openHistory', 'openAnalytics', 'openDictionary', 'openSettings'] as const
 
   for (const action of pages)
     for (const phase of ['down', 'up', 'cancel'] as const)
