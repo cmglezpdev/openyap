@@ -13,9 +13,14 @@ import { fmt, MON, keyOf, short, DATA, rangeView, METRIC, ticksFor } from '../..
 export const MODEL_NAMES: Record<string, string> = {
   'openai/gpt-4o-mini-transcribe': 'GPT-4o mini Transcribe',
   'google/gemini-2.5-flash-lite': 'Gemini 2.5 Flash Lite',
+  'openai/gpt-4o-transcribe': 'GPT-4o Transcribe',
+  'anthropic/claude-haiku-5.5': 'Claude Haiku 5.5',
   'openai/gpt-5-nano': 'GPT-5 nano',
   'openai/whisper-1': 'Whisper',
+  'openai/gpt-oss-120b': 'gpt-oss-120b',
+  'whisper-large-v3-turbo': 'Whisper Large v3 Turbo',
   'assemblyai/universal-2': 'Universal 2',
+  'gemma4:12b': 'Gemma 4 12B',
   'fish-audio/transcribe-2-pro': 'Transcribe 2 Pro',
 }
 

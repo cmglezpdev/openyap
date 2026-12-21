@@ -1,20 +1,20 @@
 {
-  "updated": "2026-12-04",
+  "updated": "2026-12-21",
   "totals": {
-    "dictations": 2969,
-    "words": 628540,
-    "audioSeconds": 285604,
-    "costUsd": 8.34,
+    "dictations": 3697,
+    "words": 720798,
+    "audioSeconds": 329029,
+    "costUsd": 10.73,
     "wordsPerMinute": 128
   },
   "byHourUtc": [
-    159,
-    189,
-    164,
-    199,
-    167,
-    110,
-    20,
+    217,
+    254,
+    201,
+    229,
+    211,
+    133,
+    21,
     0,
     0,
     0,
@@ -22,33 +22,49 @@
     0,
     0,
     7,
-    116,
-    90,
-    172,
-    209,
-    191,
-    148,
-    208,
-    268,
-    273,
-    280
+    126,
+    112,
+    211,
+    247,
+    238,
+    186,
+    266,
+    332,
+    354,
+    353
   ],
   "models": [
     {
       "kind": "transcription",
       "model": "openai/gpt-4o-mini-transcribe",
-      "requests": 2942,
-      "avgMs": 5014,
-      "words": 625187,
-      "costUsd": 7.601
+      "requests": 3173,
+      "avgMs": 4865,
+      "words": 657437,
+      "costUsd": 7.989
     },
     {
       "kind": "cleanup",
       "model": "google/gemini-2.5-flash-lite",
-      "requests": 2908,
-      "avgMs": 1463,
-      "words": 564349,
-      "costUsd": 0.56
+      "requests": 3130,
+      "avgMs": 1437,
+      "words": 596164,
+      "costUsd": 0.584
+    },
+    {
+      "kind": "transcription",
+      "model": "openai/gpt-4o-transcribe",
+      "requests": 483,
+      "avgMs": 3881,
+      "words": 58073,
+      "costUsd": 1.982
+    },
+    {
+      "kind": "cleanup",
+      "model": "anthropic/claude-haiku-5.5",
+      "requests": 482,
+      "avgMs": 1951,
+      "words": 53036,
+      "costUsd": 0
     },
     {
       "kind": "cleanup",
@@ -67,11 +83,35 @@
       "costUsd": 0.141
     },
     {
+      "kind": "cleanup",
+      "model": "openai/gpt-oss-120b",
+      "requests": 16,
+      "avgMs": 1457,
+      "words": 1727,
+      "costUsd": 0
+    },
+    {
+      "kind": "transcription",
+      "model": "whisper-large-v3-turbo",
+      "requests": 15,
+      "avgMs": 1695,
+      "words": 1935,
+      "costUsd": 0
+    },
+    {
       "kind": "transcription",
       "model": "assemblyai/universal-2",
       "requests": 3,
       "avgMs": 4012,
       "words": 20,
+      "costUsd": 0
+    },
+    {
+      "kind": "cleanup",
+      "model": "gemma4:12b",
+      "requests": 1,
+      "avgMs": 71853,
+      "words": 252,
       "costUsd": 0
     },
     {
@@ -1516,14 +1556,190 @@
     },
     {
       "date": "2026-12-04",
+      "dictations": 98,
+      "transcriptions": 98,
+      "cleanups": 82,
+      "words": 12871,
+      "audioSeconds": 5763,
+      "costUsd": 0.1623,
+      "transcribeMs": 2773,
+      "cleanupMs": 992
+    },
+    {
+      "date": "2026-12-05",
+      "dictations": 59,
+      "transcriptions": 59,
+      "cleanups": 59,
+      "words": 6617,
+      "audioSeconds": 3208,
+      "costUsd": 0.088,
+      "transcribeMs": 2616,
+      "cleanupMs": 967
+    },
+    {
+      "date": "2026-12-06",
       "dictations": 56,
       "transcriptions": 56,
-      "cleanups": 40,
-      "words": 8371,
-      "audioSeconds": 3717,
-      "costUsd": 0.1044,
-      "transcribeMs": 2875,
+      "cleanups": 50,
+      "words": 6236,
+      "audioSeconds": 2762,
+      "costUsd": 0.079,
+      "transcribeMs": 2696,
       "cleanupMs": 1026
+    },
+    {
+      "date": "2026-12-07",
+      "dictations": 41,
+      "transcriptions": 41,
+      "cleanups": 39,
+      "words": 4375,
+      "audioSeconds": 2184,
+      "costUsd": 0.0585,
+      "transcribeMs": 2604,
+      "cleanupMs": 968
+    },
+    {
+      "date": "2026-12-08",
+      "dictations": 64,
+      "transcriptions": 65,
+      "cleanups": 65,
+      "words": 15538,
+      "audioSeconds": 6351,
+      "costUsd": 0.2031,
+      "transcribeMs": 4209,
+      "cleanupMs": 1952
+    },
+    {
+      "date": "2026-12-09",
+      "dictations": 22,
+      "transcriptions": 22,
+      "cleanups": 22,
+      "words": 1780,
+      "audioSeconds": 843,
+      "costUsd": 0.0438,
+      "transcribeMs": 3173,
+      "cleanupMs": 1626
+    },
+    {
+      "date": "2026-12-10",
+      "dictations": 17,
+      "transcriptions": 17,
+      "cleanups": 17,
+      "words": 1776,
+      "audioSeconds": 906,
+      "costUsd": 0.0453,
+      "transcribeMs": 3739,
+      "cleanupMs": 1572
+    },
+    {
+      "date": "2026-12-11",
+      "dictations": 22,
+      "transcriptions": 22,
+      "cleanups": 22,
+      "words": 2484,
+      "audioSeconds": 1144,
+      "costUsd": 0.0601,
+      "transcribeMs": 3434,
+      "cleanupMs": 2191
+    },
+    {
+      "date": "2026-12-13",
+      "dictations": 11,
+      "transcriptions": 11,
+      "cleanups": 11,
+      "words": 1462,
+      "audioSeconds": 721,
+      "costUsd": 0.035,
+      "transcribeMs": 3539,
+      "cleanupMs": 1217
+    },
+    {
+      "date": "2026-12-14",
+      "dictations": 47,
+      "transcriptions": 47,
+      "cleanups": 47,
+      "words": 7961,
+      "audioSeconds": 4052,
+      "costUsd": 0.1971,
+      "transcribeMs": 4917,
+      "cleanupMs": 3243
+    },
+    {
+      "date": "2026-12-15",
+      "dictations": 86,
+      "transcriptions": 86,
+      "cleanups": 86,
+      "words": 13842,
+      "audioSeconds": 6453,
+      "costUsd": 0.4329,
+      "transcribeMs": 4740,
+      "cleanupMs": 2505
+    },
+    {
+      "date": "2026-12-16",
+      "dictations": 80,
+      "transcriptions": 80,
+      "cleanups": 80,
+      "words": 8307,
+      "audioSeconds": 3998,
+      "costUsd": 0.3452,
+      "transcribeMs": 3509,
+      "cleanupMs": 1821
+    },
+    {
+      "date": "2026-12-17",
+      "dictations": 78,
+      "transcriptions": 78,
+      "cleanups": 78,
+      "words": 8720,
+      "audioSeconds": 4398,
+      "costUsd": 0.3759,
+      "transcribeMs": 3568,
+      "cleanupMs": 2060
+    },
+    {
+      "date": "2026-12-18",
+      "dictations": 70,
+      "transcriptions": 70,
+      "cleanups": 70,
+      "words": 6752,
+      "audioSeconds": 3437,
+      "costUsd": 0.2921,
+      "transcribeMs": 3607,
+      "cleanupMs": 1652
+    },
+    {
+      "date": "2026-12-19",
+      "dictations": 22,
+      "transcriptions": 22,
+      "cleanups": 22,
+      "words": 1220,
+      "audioSeconds": 557,
+      "costUsd": 0.0494,
+      "transcribeMs": 2640,
+      "cleanupMs": 1695
+    },
+    {
+      "date": "2026-12-20",
+      "dictations": 3,
+      "transcriptions": 3,
+      "cleanups": 3,
+      "words": 361,
+      "audioSeconds": 161,
+      "costUsd": 0.0143,
+      "transcribeMs": 4375,
+      "cleanupMs": 2544
+    },
+    {
+      "date": "2026-12-21",
+      "dictations": 8,
+      "transcriptions": 8,
+      "cleanups": 8,
+      "words": 327,
+      "audioSeconds": 202,
+      "costUsd": 0.0165,
+      "transcribeMs": 2177,
+      "cleanupMs": 900
     }
   ]
 }
