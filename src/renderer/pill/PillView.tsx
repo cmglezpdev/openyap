@@ -283,8 +283,9 @@ const silent = (): number => 0
 const notchWingPadding = 26
 // Without a camera, the island drops as a nub this wide before its wings grow.
 const notchNubWidth = 24
+
 // The island drops to its full height before its wings grow. Keep equal to the .notch-row transition.
-const notchDropMs = 90
+export const notchDropMs = 90
 
 function NotchIsland({
   placement,
