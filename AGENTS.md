@@ -12,14 +12,6 @@ To add a missing control, run `pnpm dlx shadcn@latest add <name>`. Never pass `-
 
 After you change the app window UI, end your report by reminding the user to run `/shadcn-audit` (Codex: `$shadcn-audit`). Do not run it yourself.
 
-## Where a piece of logic goes
-
-`pnpm lint` fails when a file or an import is in the wrong place, and says where it goes. It cannot see these:
-
-- An entity keeps its rules, limits, errors and schema in one folder of `src/shared`, as `dictionary` does. Its page in the app window keeps only what belongs to the screen, such as the sort order.
-- An IPC handler translates a request. The rule it applies lives in the feature.
-- A new provider starts at `providerInfo` in `src/shared/providers.ts`. The compiler and `src/main/providers/providers.test.ts` then name what is missing.
-
 ## Pull requests
 
 CodeRabbit reviews this repo about once an hour, and each review spends that quota.
