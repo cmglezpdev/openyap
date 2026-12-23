@@ -73,7 +73,6 @@ export function totals(rows: readonly UsageRecord[]): Totals {
   }
 }
 
-/** The median of the known latencies, or null. */
 export const medianLatency = (rows: readonly UsageRecord[]): number | null =>
   median(rows.flatMap((row) => (row.elapsedMs === null ? [] : [row.elapsedMs])))
 

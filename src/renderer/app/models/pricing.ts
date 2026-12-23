@@ -3,7 +3,6 @@ import type { ModelInfo } from '@shared/providers'
 import type { ModelRole } from '@shared/models'
 import type { UsageEntry } from '@shared/usage'
 
-/** What the user's own requests of one role say about models and prices. */
 export type RoleUsage = {
   /** The last 30 days. Null without requests. */
   month: Month | null
@@ -103,7 +102,6 @@ export function columnMoney(value: number): string {
   return value < 1 ? `$${value.toFixed(4)}` : `$${value.toFixed(2)}`
 }
 
-/** The cost of one request. */
 export function requestCost(value: number | null): string {
   if (value === null) return 'no price'
   if (value === 0) return 'free'
@@ -135,7 +133,6 @@ export function contextSize(value: number): string {
 
 export type Tag = { kind: 'cheapest' | 'fastest'; label: string; tip: string }
 
-/** The models that the user's own data singles out. */
 export function tagsOf(
   role: ModelRole,
   models: readonly Pick<ModelInfo, 'id' | 'price'>[],

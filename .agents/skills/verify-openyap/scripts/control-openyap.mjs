@@ -126,8 +126,6 @@ async function tree(directory, base = directory) {
   return found
 }
 
-// ---------------------------------------------------------------- daemon
-
 async function daemon(name, options) {
   const { _electron, expect } = await import('@playwright/test')
   const { providerServer } = await import(join(repo, 'src/main/providers/test-server.ts'))
@@ -1384,8 +1382,6 @@ async function daemon(name, options) {
       void shutdown(signal).then(() => process.exit(0))
     })
 }
-
-// ---------------------------------------------------------------- client
 
 const usage = `control-openyap <command> [--instance default] [flags]
 

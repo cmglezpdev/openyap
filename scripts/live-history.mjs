@@ -3,7 +3,6 @@ import { basename } from 'node:path'
 import { expect } from '@playwright/test'
 import { harness, wait } from './paste-harness.mjs'
 
-// The history row of a dictation into Cursor holds the bundle id and the workspace folder.
 let h
 
 try {

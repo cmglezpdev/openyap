@@ -44,7 +44,6 @@ function ChartContainer({
   )
 }
 
-// A bar for the shape of a recharts Bar. It grows from the base line, and an empty one is a short dash.
 function ChartBar({
   x,
   y,

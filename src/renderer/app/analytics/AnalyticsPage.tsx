@@ -79,7 +79,6 @@ export function AnalyticsPage() {
     [],
   )
 
-  // Its chip goes back to the range before.
   const zoom = useCallback(
     (from: string, to: string) =>
       setQuery((last) => ({

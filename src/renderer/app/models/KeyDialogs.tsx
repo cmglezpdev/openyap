@@ -45,7 +45,6 @@ type Save = (
   failure: string,
 ) => Promise<Reply<SettingsView>>
 
-/** Deletes the key and offers to undo it. */
 export async function deleteKey(save: Save, key: Key, replacement: KeyRef | null): Promise<void> {
   const reply = await save(
     () => window.openyapApp.deleteKey({ ref: key.ref, replacement }),

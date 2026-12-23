@@ -77,7 +77,6 @@ function BarListItem({
   )
 }
 
-// A value at the end of a row. The main one is the value that the bars show.
 function BarListValue({
   className,
   main = false,

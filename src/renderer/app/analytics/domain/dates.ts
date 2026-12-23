@@ -63,7 +63,6 @@ export function resolveRange(range: DateRange, first: string | null, today: stri
   return { from: addDay(today, 1 - Number.parseInt(range.preset, 10)), to: today }
 }
 
-/** The days of the same length just before. */
 export const previousDays = ({ from, to }: Days): Days => ({
   from: addDay(from, -dayCount(from, to)),
   to: addDay(from, -1),

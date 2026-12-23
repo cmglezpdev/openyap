@@ -66,7 +66,7 @@ nonisolated(unsafe) var provider: LazyText?
 let readCap: TimeInterval = 1.0
 // How long after its keystroke an unread paste holds the next clipboard write back.
 let unreadHold: TimeInterval = 5.0
-// The target is still inside its read when the provider is called. Same margin as the deliverer's restore.
+// The target is still inside its read when the provider is called.
 let readMargin: TimeInterval = 0.080
 
 typealias MediaSend = @convention(c) (UInt32, CFDictionary?) -> Bool

@@ -1,6 +1,5 @@
 import { dictionaryLimits } from './limits'
 
-/** What the dictionary answers when an edit breaks one of its rules. */
 export const dictionaryErrors = {
   emptyWord: 'Enter a word',
   longWord: `Keep each entry to ${dictionaryLimits.wordLength} characters or fewer`,

@@ -22,7 +22,6 @@ import {
 } from '@/components/ui/select'
 import { cn } from 'cn'
 
-// A select that keeps its list open and takes many options.
 function MultiSelect({
   options,
   value,
@@ -36,11 +35,8 @@ function MultiSelect({
   options: readonly Option[]
   value: readonly string[]
   onToggle: (value: string) => void
-  /** The accessible name of the control. */
   label: string
-  /** The text while nothing is chosen. */
   all: string
-  /** One chosen option, such as model. */
   noun: string
   className?: string
   contentClassName?: string

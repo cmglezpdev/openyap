@@ -1,7 +1,7 @@
 import type { KeyBinding } from '@shared/secrets/binding'
 import { providerInfo } from '@shared/providers'
 
-/** Every way the key store fails. The app window shows these messages as they are. */
+/** The app window shows these messages as they are. */
 export const keyErrors = {
   missing: () => new Error('Stored key is missing'),
   nameTaken: () => new Error('Another key has this name'),

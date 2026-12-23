@@ -18,7 +18,6 @@ import {
 import { labOf } from '@/lib/logos'
 import { useFlip } from '@/lib/motion'
 
-/** The models with their requests, latency and the metric of the chart. A press filters by one. */
 export const ModelsPanel = memo(function ModelsPanel({
   view,
   metric,

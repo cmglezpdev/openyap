@@ -3,7 +3,6 @@ import { useRender } from '@base-ui/react/use-render'
 import { cva, type VariantProps } from 'class-variance-authority'
 import { cn } from 'cn'
 
-// Rows with media, text and actions in one bordered box.
 function ItemGroup({ className, ...props }: React.ComponentProps<'div'>) {
   return (
     <div

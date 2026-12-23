@@ -47,7 +47,6 @@ body,
   align-items: center;
   justify-content: flex-end;
   gap: 4px;
-  /* Keep equal to windowMargin in src/shared/pill.ts. */
   padding: 12px;
 }
 .pill-surface {
@@ -89,7 +88,6 @@ body,
   user-select: none;
   touch-action: none;
   cursor: pointer;
-  /* The size duration must equal sizeTransitionMs in src/shared/pill.ts. */
   transition:
     width 520ms var(--spring),
     height 520ms var(--spring),
@@ -486,8 +484,7 @@ body,
 .notch-surface[data-hidden='true'] .notch-shape {
   transition-delay: 160ms;
 }
-/* Where the island meets the top of the screen, the corners curve outward like the notch. The window
-   leaves notchFillet in src/shared/pill.ts on each side for them. */
+/* Where the island meets the top of the screen, the corners curve outward like the notch. */
 .notch-shape::before,
 .notch-shape::after {
   content: '';
@@ -528,7 +525,6 @@ body,
   position: relative;
   flex-shrink: 0;
   width: 100%;
-  /* The duration must equal notchDropMs in PillView.tsx. */
   transition: height 90ms ease-out;
 }
 /* It rises after the wings fold. */

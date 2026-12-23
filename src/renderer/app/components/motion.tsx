@@ -24,7 +24,6 @@ export function Collapse({
   )
 }
 
-/** Animates its height when its content changes it. */
 export function AutoHeight({ className, children }: { className?: string; children: ReactNode }) {
   const outer = useRef<HTMLDivElement>(null)
   const inner = useRef<HTMLDivElement>(null)
@@ -114,7 +113,6 @@ export function Swap({
   )
 }
 
-/** A number that counts from zero, and then from the number on screen. */
 export function CountUp({
   value,
   format = integer,

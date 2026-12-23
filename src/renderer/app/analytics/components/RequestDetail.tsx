@@ -31,7 +31,6 @@ function Fact({
 
 const unknown = <span className="text-muted-foreground">Not recorded</span>
 
-/** One request, and the other request of the same dictation. */
 export function RequestDetail({
   row,
   other,

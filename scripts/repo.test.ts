@@ -249,6 +249,6 @@ test('e2e tests prove only behavior that needs the built app or Swift helper', (
 
   expect(
     titles.sort(),
-    'Put logic in vitest and user actions in a verify-openyap feature recipe. E2E is only for startup, quit, CSP, permissions, first dictation, ordering, restart recovery and the Swift protocol; changes require a proof and reason in scripts/repo.test.ts.',
+    'Put logic in vitest and prove user actions with the verify-openyap skill. E2E is only for startup, quit, CSP, permissions, first dictation, ordering, restart recovery and the Swift protocol; changes require a proof and reason in scripts/repo.test.ts.',
   ).toEqual(Object.keys(e2eProofs).sort())
 })

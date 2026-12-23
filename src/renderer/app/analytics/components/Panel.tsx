@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react'
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 
-/** A card with a title on the left and a control on the right. */
 export function Panel({
   title,
   note,

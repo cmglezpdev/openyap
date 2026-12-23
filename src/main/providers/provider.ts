@@ -9,12 +9,10 @@ export type Cleanup = Usage & { text: string }
 
 export type CleanupInput = { rawText: string; prompt: string; dictionary: readonly string[] }
 
-/** One transcription model of a provider. */
 export interface Transcriber {
   transcribe(audio: Uint8Array): Promise<Transcription>
 }
 
-/** One cleanup model of a provider. */
 export interface Cleaner {
   clean(input: CleanupInput): Promise<Cleanup>
 }

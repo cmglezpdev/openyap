@@ -13,7 +13,6 @@ import { medianLatency, totals } from '@/analytics/domain/totals'
 export type ViewQuery = { range: DateRange; filters: UsageFilters; unit: Unit | null }
 export type AnalyticsView = ReturnType<typeof analyticsView>
 
-/** Everything the page draws. The rows are newest first. */
 export function analyticsView(
   all: UsageRow[],
   { range, filters, unit: wanted }: ViewQuery,
@@ -67,7 +66,6 @@ export function analyticsView(
     daily: dailyTotals(anyDay, weeks[0]?.[0] ?? today),
     models: modelBreakdown(rows),
     places: { app: placeBreakdown(rows, 'app'), project: placeBreakdown(rows, 'project') },
-    /** The names of the places of every request, by id. */
     names: { app: apps, project: projects },
   }
 }

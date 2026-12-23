@@ -1,4 +1,3 @@
-/** Every way the macOS helper and a paste fail. */
 export const platformErrors = {
   /** The paste failed after the text was left on the clipboard. */
   pasteFailed: (reason: string) =>
