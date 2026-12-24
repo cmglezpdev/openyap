@@ -29,6 +29,7 @@ import {
   ItemMedia,
   ItemTitle,
 } from '@/components/ui/item'
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import {
   Command,
@@ -47,7 +48,6 @@ import {
   PatternInput,
   RuleGrip,
 } from '@/components/ui/settings'
-import { Collapse } from '@/components/motion'
 import { useSettings } from '@/settings/settings-context'
 import { useFlip } from '@/lib/motion'
 import { useSaved } from './use-saved'
@@ -616,71 +616,67 @@ export function Projects({ rules }: { rules: ProjectRule[] }) {
                 }
               }}
             >
-              <div className="flex items-center">
-                <Item
-                  interactive
-                  render={<button type="button" />}
-                  aria-expanded={expanded}
-                  onClick={() => {
-                    if (pending) return
-                    if (expanded) close()
-                    else {
-                      close()
-                      setOpen(row.id)
-                    }
-                  }}
-                >
-                  <ItemMedia>
-                    <AppMark bundleId={row.draft.bundleId} />
-                  </ItemMedia>
-                  <ItemContent>
-                    <ItemTitle>
-                      {name || 'New rule'}
-                      <Saved visible={saved.visible && savedId === row.id} />
-                    </ItemTitle>
-                    <ItemDescription>
-                      {row.draft.pattern ? (
-                        <Pattern value={row.draft.pattern} />
-                      ) : (
-                        'Choose an app and write a pattern'
-                      )}
-                    </ItemDescription>
-                  </ItemContent>
-                  <ChevronDownIcon
-                    className={`size-4 shrink-0 text-muted-foreground transition-transform duration-420 ease-spring ${expanded ? 'rotate-180' : ''}`}
+              <Collapsible
+                open={expanded}
+                onOpenChange={(next) => {
+                  if (pending) return
+
+                  close()
+                  if (next) setOpen(row.id)
+                }}
+              >
+                <div className="flex items-center">
+                  <Item interactive render={<CollapsibleTrigger />}>
+                    <ItemMedia>
+                      <AppMark bundleId={row.draft.bundleId} />
+                    </ItemMedia>
+                    <ItemContent>
+                      <ItemTitle>
+                        {name || 'New rule'}
+                        <Saved visible={saved.visible && savedId === row.id} />
+                      </ItemTitle>
+                      <ItemDescription>
+                        {row.draft.pattern ? (
+                          <Pattern value={row.draft.pattern} />
+                        ) : (
+                          'Choose an app and write a pattern'
+                        )}
+                      </ItemDescription>
+                    </ItemContent>
+                    <ChevronDownIcon className="size-4 shrink-0 text-muted-foreground transition-transform duration-420 ease-spring group-aria-expanded/item:rotate-180" />
+                  </Item>
+                  {multiple && (
+                    <div className="mr-2">
+                      <RuleGrip
+                        aria-label={`Reorder rule ${index + 1}. Use Up and Down arrows`}
+                        onPointerDown={(event) => drag(event, row.id)}
+                        onKeyDown={(event) => {
+                          if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
+                            event.preventDefault()
+                            event.stopPropagation()
+                            move(row.id, event.key === 'ArrowUp' ? -1 : 1)
+                          }
+                        }}
+                      >
+                        <GripVerticalIcon />
+                      </RuleGrip>
+                    </div>
+                  )}
+                </div>
+                <CollapsibleContent>
+                  <RuleEditor
+                    row={row}
+                    apps={apps}
+                    refresh={loadApps}
+                    change={(draft) => change(row.id, draft)}
+                    remove={() => {
+                      if (!pending) remove(row.id)
+                    }}
+                    done={close}
+                    busy={pending > 0}
                   />
-                </Item>
-                {multiple && (
-                  <div className="mr-2">
-                    <RuleGrip
-                      aria-label={`Reorder rule ${index + 1}. Use Up and Down arrows`}
-                      onPointerDown={(event) => drag(event, row.id)}
-                      onKeyDown={(event) => {
-                        if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
-                          event.preventDefault()
-                          event.stopPropagation()
-                          move(row.id, event.key === 'ArrowUp' ? -1 : 1)
-                        }
-                      }}
-                    >
-                      <GripVerticalIcon />
-                    </RuleGrip>
-                  </div>
-                )}
-              </div>
-              <Collapse open={expanded}>
-                <RuleEditor
-                  row={row}
-                  apps={apps}
-                  refresh={loadApps}
-                  change={(draft) => change(row.id, draft)}
-                  remove={() => {
-                    if (!pending) remove(row.id)
-                  }}
-                  done={close}
-                  busy={pending > 0}
-                />
-              </Collapse>
+                </CollapsibleContent>
+              </Collapsible>
             </div>
           )
         })}
