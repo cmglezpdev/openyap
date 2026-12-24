@@ -16,7 +16,6 @@ const tokens = z.object({
   output_tokens: z.number().int().nonnegative().optional(),
 })
 
-/** The tokens in the usage of a transcription response. */
 export function readTranscriptionTokens(usage: unknown) {
   const parsed = tokens.safeParse(usage)
 

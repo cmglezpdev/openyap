@@ -1,7 +1,6 @@
 import { cn } from 'cn'
 import { RadioGroup, RadioGroupOption } from '@/components/ui/radio-group'
 
-// Numbers side by side. The chosen one is underlined, and the line glides between them.
 function MetricGroup({
   className,
   children,

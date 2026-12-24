@@ -68,7 +68,6 @@ export function BoardChip({
   word: string
   query: string
   selected: boolean
-  /** The words that the menu acts on. */
   targets: string[]
   destinations: Pick<DictionarySection, 'id' | 'name'>[]
   tabIndex: number

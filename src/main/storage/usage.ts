@@ -78,7 +78,6 @@ export function createUsage(db: DatabaseSync) {
           .all(sessionId),
       )
     },
-    /** Every row, or only the rows of one session. */
     list(sessionId?: SessionId): UsageEntry[] {
       return z.array(usageEntry).parse(
         db

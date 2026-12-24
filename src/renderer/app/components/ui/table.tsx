@@ -79,9 +79,7 @@ function TableHead({
   numeric?: boolean
   sort?: 'asc' | 'desc' | false
   onSort?: () => void
-  /** How far the pointer dragged the header, in pixels. */
   dragOffset?: number
-  /** The edge where a dragged header would land. */
   drop?: 'before' | 'after'
 }) {
   return (
@@ -117,7 +115,6 @@ function TableHead({
   )
 }
 
-// The title of a column that sorts, also for lists that are not a table.
 function SortButton({
   numeric = false,
   sort = false,

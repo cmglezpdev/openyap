@@ -78,7 +78,6 @@ function PlaceList({
   )
 }
 
-/** The apps and projects that received the words. A press filters by one. */
 export const PlacesPanel = memo(function PlacesPanel({
   view,
   chosen,

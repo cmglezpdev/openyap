@@ -110,7 +110,6 @@ function subscribe(listener: () => void) {
   }
 }
 
-/** Every recorded request, shared by all callers and kept current with new usage. */
 export const usageStore = { subscribe, get: (): Usage => usage }
 
 /** Every recorded request. While its page is inactive, it keeps what the page last showed. */

@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { afterEach, expect, test, vi } from 'vitest'
 import { createDeliverer, clipboardRestoreDelayMs, pasteMarker } from './deliverer'
 import type { Clipboard } from './deliverer'
@@ -334,4 +335,11 @@ test('a transient copy from another app made after paste is left alone', async (
   await result
   expect(h.items()).toEqual(other)
   expect(h.calls).not.toContain('restore')
+})
+
+test('the helper waits as long as the deliverer after a target reads a paste', () => {
+  const helper = readFileSync('native/macos-helper/Sources/OpenYapHelper/main.swift', 'utf8')
+  const margin = /readMargin: TimeInterval = ([\d.]+)/.exec(helper)?.[1]
+
+  expect(Number(margin) * 1000).toBe(clipboardRestoreDelayMs)
 })

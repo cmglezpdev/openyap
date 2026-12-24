@@ -16,7 +16,6 @@ reviews:
   pre_merge_checks:
     docstrings:
       mode: 'off'
-  # Prototypes are throwaway mockups that only need to look right.
   path_filters:
     - '!docs/prototypes/**'
   path_instructions:
@@ -46,10 +45,6 @@ reviews:
         The landing page is a static Astro site that ships apart from the app. It reads the latest release
         from the GitHub API in the browser. Flag code that trusts that response: a failed request, a rate
         limit, or a missing field must keep the build-time version and the link to the releases page.
-    - path: '.agents/skills/**/*.md'
-      instructions: >-
-        Agents follow these steps literally. Check that every command, file path, script, and flag named
-        exists in the repository and does what the text says. Skip wording and tone.
     - path: 'tests/e2e/**'
       instructions: >-
         scripts/repo.test.ts lists the only proofs this suite may hold. Flag a change that adds to that list

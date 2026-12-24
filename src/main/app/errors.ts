@@ -1,4 +1,3 @@
-/** Every way the process refuses its environment or a system setting. */
 export const appErrors = {
   badVariable: (name: string, problem: string | undefined) => new Error(`${name} ${problem}`),
   loginItemUnchanged: () =>

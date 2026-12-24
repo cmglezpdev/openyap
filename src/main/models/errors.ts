@@ -1,6 +1,6 @@
 import type { ModelRole } from '@shared/models'
 
-/** Every way a saved model fails outside its provider. The app window shows these messages as they are. */
+/** The app window shows these messages as they are. */
 export const modelErrors = {
   notConfigured: (role: ModelRole) =>
     new Error(

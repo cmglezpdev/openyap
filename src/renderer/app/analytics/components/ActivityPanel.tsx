@@ -37,7 +37,6 @@ function Stat({
   )
 }
 
-/** The calendar of the last 12 months, with the numbers of the activity below it. */
 export const ActivityPanel = memo(function ActivityPanel({
   view,
   onPick,

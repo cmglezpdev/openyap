@@ -19,7 +19,6 @@ export const changelogSchema = z.array(releaseNotesSchema)
 
 export const releaseSchema = z
   .object({
-    /** The offered version. */
     version: z.string().min(1),
     /** Every release after the installed version, newest first, the offered one included. */
     changelog: changelogSchema,
@@ -82,7 +81,7 @@ type Kind = { one: string; many: string }
 
 const change: Kind = { one: 'change', many: 'changes' }
 
-// The section titles of release-please-config.json. Any other title counts as a change.
+// Any other section title counts as a change.
 const kinds = new Map<string, Kind>([
   ['Features', { one: 'feature', many: 'features' }],
   ['Bug Fixes', { one: 'fix', many: 'fixes' }],

@@ -38,7 +38,6 @@ function emptyText({ role, key, config, pending, configKey }: Role): string {
     : 'OpenYap pastes the raw transcript until you choose one.'
 }
 
-/** The model in use and its key. */
 export function ModelHero({
   role,
   settings,

@@ -102,7 +102,6 @@ function SelectLabel({
   )
 }
 
-// The text of an option, with an optional second line. Select and Command share it.
 function OptionBody({
   children,
   description,

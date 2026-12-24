@@ -61,7 +61,6 @@ export function createHttp({
   }
 
   return {
-    /** The JSON body of an OK response. */
     getJson: (url: string, request: Request = {}): Promise<unknown> =>
       get(url, request, (response) => response.json()),
     /** Resolves for an OK response, and leaves its body unread. */

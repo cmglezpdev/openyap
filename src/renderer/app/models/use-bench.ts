@@ -19,7 +19,6 @@ type Inputs = {
 export type Run = Inputs &
   ({ ok: true; value: RequestOutput<'testCleanup'> } | { ok: false; error: string })
 
-/** The tests of a cleanup prompt. The last runs stay until the window reloads. */
 export function useBench({
   prompt,
   model,

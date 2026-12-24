@@ -92,7 +92,6 @@ function LastRuns({ bench, prompt }: { bench: Bench; prompt: Prompt }) {
   )
 }
 
-/** Runs the prompt of the editor, saved or not, on a text. */
 export function TestBench({
   bench,
   prompt,

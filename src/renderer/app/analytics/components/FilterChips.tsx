@@ -86,7 +86,6 @@ function activeFilters(
   return chips
 }
 
-/** The active filters. The row takes no room without them. */
 export function FilterChips({
   view,
   filters,
@@ -97,7 +96,6 @@ export function FilterChips({
 }: {
   view: AnalyticsView
   filters: UsageFilters
-  /** A click on a bar or on a day narrowed the range. */
   zoomed: boolean
   onChange: (filters: UsageFilters) => void
   onUnzoom: () => void

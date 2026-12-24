@@ -25,7 +25,6 @@ function Command({
   )
 }
 
-// Children go to the end of the search row.
 function CommandInput({
   className,
   children,
@@ -137,7 +136,6 @@ function CommandItem({
   )
 }
 
-// Underlines the part of a text that a search found.
 function SearchMatch({ text, search }: { text: string; search: string }) {
   const word = searchWords(search).find((item) => text.toLowerCase().includes(item))
 

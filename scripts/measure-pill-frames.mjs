@@ -10,7 +10,7 @@ import {
 } from '../tests/e2e/provider-helpers.ts'
 import { openMainWindow, windowByTitle } from '../tests/e2e/helpers.ts'
 
-// The plan's gate: pill animation frame time during a recording. Fail below 60 frames per second.
+// Fails when the pill animates below 60 frames per second during a recording.
 const medianLimitMs = 16.9
 const slowFrameMs = 25
 const slowShareLimit = 0.01

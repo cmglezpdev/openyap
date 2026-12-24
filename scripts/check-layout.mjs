@@ -11,7 +11,7 @@ const stray = entries
 
 if (stray.length > 0)
   problems.push(
-    `Move these files into the folder of their feature. AGENTS.md lists the folders.\n${stray.join('\n')}`,
+    `Move these files into the folder of their feature. scripts/lint-rules.mjs lists the folders.\n${stray.join('\n')}`,
   )
 
 const named = Object.values(mainFolders).flat()
@@ -21,12 +21,12 @@ const gone = named.filter((folder) => !found.includes(folder))
 
 if (unnamed.length > 0)
   problems.push(
-    `Name these folders as a feature or an adapter in scripts/lint-rules.mjs and in AGENTS.md.\n${unnamed.map((folder) => `src/main/${folder}`).join('\n')}`,
+    `Name these folders as a feature or an adapter in scripts/lint-rules.mjs.\n${unnamed.map((folder) => `src/main/${folder}`).join('\n')}`,
   )
 
 if (gone.length > 0)
   problems.push(
-    `Remove these folders from scripts/lint-rules.mjs and from AGENTS.md. They no longer exist.\n${gone.map((folder) => `src/main/${folder}`).join('\n')}`,
+    `Remove these folders from scripts/lint-rules.mjs. They no longer exist.\n${gone.map((folder) => `src/main/${folder}`).join('\n')}`,
   )
 
 // A file at the root of src/shared is named after its domain, and one in lib after what it does.

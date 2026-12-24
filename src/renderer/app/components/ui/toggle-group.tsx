@@ -59,7 +59,6 @@ function ToggleGroup({
   )
 }
 
-// Glides behind the pressed item.
 function ToggleGroupThumb() {
   return (
     <span

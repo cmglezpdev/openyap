@@ -26,7 +26,6 @@ import {
   setPillPlacement,
 } from '@main/windows/pill'
 
-/** Joins the pill window, the hotkeys and the recorder to the dictation. */
 export function connectCapture({
   pill,
   recordings,
@@ -39,7 +38,6 @@ export function connectCapture({
   openSpeech,
 }: {
   pill: BrowserWindow
-  /** The folder that holds the recordings. */
   recordings: string
   settings: SettingsStore
   platform: Platform
@@ -282,7 +280,6 @@ export function connectCapture({
   })
 
   return {
-    /** What must finish before the app quits. */
     drain: [media.dispose, controller.closePasteLast],
     toggle() {
       if (!controller.toggle()) openSpeech()

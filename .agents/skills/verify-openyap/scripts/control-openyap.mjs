@@ -126,8 +126,6 @@ async function tree(directory, base = directory) {
   return found
 }
 
-// ---------------------------------------------------------------- daemon
-
 async function daemon(name, options) {
   const { _electron, expect } = await import('@playwright/test')
   const { providerServer } = await import(join(repo, 'src/main/providers/test-server.ts'))
@@ -1385,8 +1383,6 @@ async function daemon(name, options) {
     })
 }
 
-// ---------------------------------------------------------------- client
-
 const usage = `control-openyap <command> [--instance default] [flags]
 
   Every command prints JSON with "ok" and exits 1 when ok is false.
@@ -1445,7 +1441,7 @@ const usage = `control-openyap <command> [--instance default] [flags]
   windows         title, visibility, focus and bounds of each window
   clipboard       [--equals t]   length and SHA-256 of the system clipboard text, never the text itself. ok stays true when equals is false
   app-menu        [--id about]   read the application menu or click About OpenYap
-  tray            [--id toggle|analytics|history|settings|about|quit]   read or click the captured tray menu. Start and cancel a pill
+  tray            [--id toggle|analytics|history|dictionary|settings|about|quit]   read or click the captured tray menu. Start and cancel a pill
                   recording first so the driver captures a menu. About OpenYap opens the About page
   snapshot        [target] [--path file]   ARIA snapshot
   screenshot      --path file [--full-page]

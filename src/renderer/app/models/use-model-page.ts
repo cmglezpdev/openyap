@@ -8,7 +8,6 @@ import { usageOf } from './pricing'
 import { useModelList } from './use-model-list'
 import { modelIn, useRole } from './use-role'
 
-/** What a page that chooses the model of a role shows. */
 export function useModelPage(kind: ModelRole, settings: SettingsView) {
   const { active, scroller } = usePage()
   const { entries } = useUsage(active)
@@ -25,7 +24,6 @@ export function useModelPage(kind: ModelRole, settings: SettingsView) {
     usage,
     refresh,
     model: id === null ? null : modelIn(models, id, kind),
-    /** The model that a dictation uses now. */
     saved: role.config && modelIn(models, role.config.model, kind),
     pickerOpen,
     onPickerOpenChange,

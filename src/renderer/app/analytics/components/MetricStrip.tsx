@@ -98,7 +98,6 @@ function Total({ metric, totals }: { metric: Metric; totals: Totals }) {
   )
 }
 
-/** The four numbers. Each one picks the metric of the chart. */
 export const MetricStrip = memo(function MetricStrip({
   view,
   metric,

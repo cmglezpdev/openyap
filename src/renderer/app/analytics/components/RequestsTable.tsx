@@ -230,14 +230,12 @@ function focusSibling(event: KeyboardEvent<HTMLElement>, step: 1 | -1) {
   rows[rows.indexOf(event.currentTarget) + step]?.focus()
 }
 
-/** Every request of the range and the filters. */
 export const RequestsTable = memo(function RequestsTable({
   rows,
   all,
   query,
 }: {
   rows: UsageRow[]
-  /** The requests before the filters, to find the rest of a dictation. */
   all: UsageRow[]
   /** The first page shows again only when this changes, not when new requests arrive. */
   query: unknown
@@ -294,7 +292,6 @@ export const RequestsTable = memo(function RequestsTable({
     setOpen(null)
   }
 
-  // Opens the other request of a dictation, on its page.
   function reveal(row: UsageRow) {
     const index = table.getSortedRowModel().rows.findIndex((item) => item.original.id === row.id)
 

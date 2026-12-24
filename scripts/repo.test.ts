@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process'
 import {
   existsSync,
   globSync,
@@ -9,6 +10,8 @@ import {
 } from 'node:fs'
 import { dirname, isAbsolute, resolve } from 'node:path'
 import { expect, test } from 'vitest'
+import { telemetryEvent, telemetryPing } from '@shared/telemetry'
+import { previewChangelog } from '@shared/update'
 import { e2eTitles } from './repo-source.mjs'
 
 const read = (file: string) => readFileSync(file, 'utf8')
@@ -79,17 +82,17 @@ function repoPath(raw: string, source: string, link: boolean): string | null {
   return existsSync(relative) ? relative : target
 }
 
-test('repository paths in instructions point to existing files', () => {
-  const files = [
-    'AGENTS.md',
-    'README.md',
-    ...globSync('docs/*.md'),
-    ...(existsSync('.agents/skills') ? globSync('.agents/skills/**/*.md') : []),
-  ]
+const instructions = [
+  'AGENTS.md',
+  'README.md',
+  ...globSync('docs/*.md'),
+  ...(existsSync('.agents/skills') ? globSync('.agents/skills/**/*.md') : []),
+]
 
+test('repository paths in instructions point to existing files', () => {
   const missing: string[] = []
 
-  for (const file of files) {
+  for (const file of instructions) {
     const lines = read(file).split('\n')
 
     lines.forEach((line, index) => {
@@ -116,6 +119,93 @@ test('repository paths in instructions point to existing files', () => {
   expect(missing, `Fix or remove these missing repository paths:\n${missing.join('\n')}`).toEqual(
     [],
   )
+})
+
+const driver = '.agents/skills/verify-openyap/scripts/control-openyap.mjs'
+
+test('driver commands and pnpm scripts in instructions exist', () => {
+  const help = execFileSync(process.execPath, [driver, 'help'], { encoding: 'utf8' })
+
+  const commands = new Set(
+    [...help.matchAll(/^ {2}(?! )(.+)$/gm)].flatMap((line) =>
+      line[1]!.split(/ \| |, /).map((part) => part.split(' ')[0]!),
+    ),
+  )
+
+  const flags = new Set([...help.matchAll(/--([a-z][a-z-]*)/g)].map((match) => match[1]!))
+  const scripts = (file: string) => Object.keys(JSON.parse(read(file)).scripts)
+  const app = [...scripts('package.json'), 'install', 'exec', 'dlx']
+  const site = [...scripts('site/package.json'), 'install']
+  const unknown: string[] = []
+
+  for (const file of instructions)
+    read(file)
+      .split('\n')
+      .forEach((line, index) => {
+        const where = `${file}:${index + 1}`
+
+        for (const [, command, rest] of line.matchAll(/\$C ([a-z-]+)([^`]*)/g)) {
+          if (!commands.has(command!)) unknown.push(`${where}: $C ${command}`)
+
+          // Flags inside quotes are values. drag-to and box-drag name their destination with --to-<flag>.
+          for (const [, flag] of rest!.replace(/'[^']*'|"[^"]*"/g, '').matchAll(/--([a-z-]+)/g))
+            if (!flags.has(flag!) && !flags.has(flag!.replace(/^to-/, '')))
+              unknown.push(`${where}: --${flag}`)
+        }
+
+        for (const [, inSite, script] of line.matchAll(
+          /(?:^|`|&& |[A-Z]" )pnpm (--dir site )?([a-z][a-z0-9:-]*)/g,
+        ))
+          if (!(inSite ? site : app).includes(script!)) unknown.push(`${where}: pnpm ${script}`)
+      })
+
+  expect(
+    unknown,
+    `Fix these commands. Run \`node ${driver} help\` for the driver's commands and flags:\n${unknown.join('\n')}`,
+  ).toEqual([])
+})
+
+test('docs/telemetry.md lists every field that leaves the Mac', () => {
+  const documented = (event: string) => {
+    const table = read('docs/telemetry.md')
+      .split(/\n\n/)
+      .find((block) => block.includes(`| \`event\` | \`${event}\` |`))
+
+    return [...(table ?? '').matchAll(/^\| `([^`]+)` \|/gm)].map((match) => match[1]!).sort()
+  }
+
+  for (const schema of [telemetryPing, telemetryEvent]) {
+    const { properties, ...envelope } = schema.shape
+
+    expect(
+      documented(schema.shape.event.value),
+      'Users read docs/telemetry.md to know what OpenYap sends. Give each field of src/shared/telemetry.ts a row there.',
+    ).toEqual(
+      [
+        ...Object.keys(envelope),
+        ...Object.keys(properties.shape).map((name) => `properties.${name}`),
+      ].sort(),
+    )
+  }
+})
+
+test('the update popover knows the section titles that release-please writes', () => {
+  const sections: { type: string; section: string }[] = JSON.parse(
+    read('release-please-config.json'),
+  ).packages['.']['changelog-sections']
+
+  const summaries = ['feat', 'fix', 'perf'].map((type) => {
+    const title = sections.find((section) => section.type === type)?.section ?? ''
+
+    return previewChangelog([
+      { version: '1.0.0', date: '2026-01-01', sections: [{ title, items: ['One'] }] },
+    ]).releases[0]?.summary
+  })
+
+  expect(
+    summaries,
+    'Use the titles of release-please-config.json in src/shared/update.ts.',
+  ).toEqual(['1 feature', '1 fix', '1 improvement'])
 })
 
 test('CodeRabbit code guidelines list only existing files', () => {
@@ -159,6 +249,6 @@ test('e2e tests prove only behavior that needs the built app or Swift helper', (
 
   expect(
     titles.sort(),
-    'Put logic in vitest and user actions in a verify-openyap feature recipe. E2E is only for startup, quit, CSP, permissions, first dictation, ordering, restart recovery and the Swift protocol; changes require a proof and reason in scripts/repo.test.ts.',
+    'Put logic in vitest and prove user actions with the verify-openyap skill. E2E is only for startup, quit, CSP, permissions, first dictation, ordering, restart recovery and the Swift protocol; changes require a proof and reason in scripts/repo.test.ts.',
   ).toEqual(Object.keys(e2eProofs).sort())
 })

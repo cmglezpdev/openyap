@@ -1,4 +1,4 @@
-/** Every way a history action fails. The app window shows these messages as they are. */
+/** The app window shows these messages as they are. */
 export const historyErrors = {
   actionUnavailable: () => new Error('This action is not available for this dictation'),
   busy: () => new Error('This dictation is already being processed'),

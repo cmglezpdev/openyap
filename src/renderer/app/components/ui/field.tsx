@@ -30,7 +30,6 @@ function Field({
   )
 }
 
-// The label and its description, next to a control.
 function FieldLabel({
   className,
   size = 'default',
