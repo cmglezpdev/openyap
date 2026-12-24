@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.9.1](https://github.com/cmglezpdev/openyap/compare/v0.9.0...v0.9.1) (2026-12-24)
+
+
+### Bug Fixes
+
+* **providers:** record what a BYOK request through the gateway costs ([#150](https://github.com/cmglezpdev/openyap/issues/150)) ([bff0abc](https://github.com/cmglezpdev/openyap/commit/bff0abc6634d47d3a15f5d20e8327d212d31f546))
+
+
+### Code Refactoring
+
+* **agents:** move shadcn-audit project facts into notes for the global skill ([#152](https://github.com/cmglezpdev/openyap/issues/152)) ([0a70ac7](https://github.com/cmglezpdev/openyap/commit/0a70ac7d6abca058756838cde8466d397edbcebb))
+* **settings:** open project rules with Collapsible ([#155](https://github.com/cmglezpdev/openyap/issues/155)) ([7d4af72](https://github.com/cmglezpdev/openyap/commit/7d4af72820adf27e3b0a2da86fbc266cd2a27b11))
+
 ## [0.9.0](https://github.com/cmglezpdev/openyap/compare/v0.8.3...v0.9.0) (2026-12-18)
 
 
