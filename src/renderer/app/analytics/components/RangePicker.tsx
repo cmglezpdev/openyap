@@ -169,7 +169,6 @@ export function RangePicker({
   onChange,
 }: {
   range: DateRange
-  /** The days of the range, with the presets resolved. */
   days: Days
   today: string
   onChange: (range: DateRange) => void

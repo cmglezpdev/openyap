@@ -11,7 +11,6 @@ function initials(id: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1).toLowerCase()
 }
 
-/** The mark of a lab or a provider, in the text colour. It draws initials when it has no mark. */
 export function Logo({ id, className }: { id: string; className?: string }) {
   const key = logoId(id)
 

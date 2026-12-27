@@ -1,7 +1,6 @@
 import type { CSSProperties } from 'react'
 import { cn } from '@/lib/utils'
 
-/** Small bars inside a metric card. They are brighter in the checked one. */
 export function Sparkline({ points }: { points: number[] }) {
   const max = Math.max(...points, 0)
 

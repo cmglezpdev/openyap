@@ -69,7 +69,6 @@ type MetricFormat = {
   label: string
   text: (value: number) => string
   short: (value: number) => string
-  /** All ticks get the decimals of the finest one. */
   axis: (value: number, step: number) => string
   parts: (value: number) => FigurePart[]
 }

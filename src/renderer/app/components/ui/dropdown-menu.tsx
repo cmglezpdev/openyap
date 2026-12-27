@@ -97,7 +97,6 @@ function DropdownMenuItem({
   )
 }
 
-// Text at the end of a menu that explains it.
 function DropdownMenuNote({ className, ...props }: React.ComponentProps<"p">) {
   return (
     <p
@@ -108,7 +107,6 @@ function DropdownMenuNote({ className, ...props }: React.ComponentProps<"p">) {
   )
 }
 
-// A second line under an item, such as why it is disabled.
 function DropdownMenuDescription({
   className,
   ...props

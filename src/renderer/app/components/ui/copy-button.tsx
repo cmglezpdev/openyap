@@ -3,7 +3,6 @@ import type { ComponentProps } from "react"
 
 import { Button } from "@/components/ui/button"
 
-// The copy icon turns into a check while copied is true.
 function CopyButton({
   copied,
   ...props

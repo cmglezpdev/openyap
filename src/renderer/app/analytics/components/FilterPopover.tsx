@@ -209,7 +209,6 @@ function ListChoice({
   )
 }
 
-/** Every filter behind one button. */
 export function FilterPopover({
   view,
   filters,

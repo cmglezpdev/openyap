@@ -33,7 +33,6 @@ const weekCount = 53
 
 export type CalendarWeeks = {
   weeks: string[][]
-  /** The weeks that carry the name of a month. */
   months: { week: number; label: string }[]
 }
 
@@ -67,7 +66,6 @@ export function calendarWeeks(today: string): CalendarWeeks {
 
 export type DayTotals = Map<string, Totals>
 
-/** The totals of every day with a transcription, from `first` on. */
 export function dailyTotals(rows: UsageRow[], first: string): DayTotals {
   const groups = new Map<string, UsageRow[]>()
 

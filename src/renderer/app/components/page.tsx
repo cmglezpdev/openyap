@@ -6,13 +6,11 @@ import { cn } from '@/lib/utils'
 type PageContextValue = {
   /** Pages stay mounted while hidden. */
   active: boolean
-  /** The element that scrolls the page. */
   scroller: RefObject<HTMLDivElement | null>
 }
 
 const PageContext = createContext<PageContextValue | null>(null)
 
-/** The place in the header where the active page puts its actions. */
 export const PageActionsSlot = createContext<HTMLElement | null>(null)
 
 export function usePage(): PageContextValue {
@@ -49,7 +47,6 @@ export function Page({
   )
 }
 
-/** Shows its children at the right of the page title while the page is active. */
 export function PageActions({ children }: { children: ReactNode }) {
   const slot = use(PageActionsSlot)
 

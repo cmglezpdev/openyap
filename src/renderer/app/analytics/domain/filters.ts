@@ -113,7 +113,6 @@ export function listCounts(
   return [...counts].sort((a, b) => b[1] - a[1])
 }
 
-/** A round top for a slider that holds every value. */
 export function niceTop(max: number): number {
   const power = 10 ** Math.floor(Math.log10(max || 1))
   const step = [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10].find((item) => item * power >= max) ?? 10

@@ -25,7 +25,6 @@ export type TimelineBucket = Days & {
   totals: Totals
 }
 
-/** The units that give a readable number of bars. */
 export function unitsFor(days: number): Unit[] {
   const fits: Record<Unit, boolean> = {
     hour: days <= 7,
@@ -135,7 +134,6 @@ export function timeline(
   return buckets
 }
 
-/** Adds neighbours up until at most `size` points are left. */
 export function sparkline(buckets: TimelineBucket[], metric: Metric, size = 24): number[] {
   const step = Math.max(1, Math.ceil(buckets.length / size))
 
@@ -169,7 +167,6 @@ export function ticksFor(max: number, metric: Metric): number[] {
   return ticks
 }
 
-/** The keys of the buckets that get a label when `slots` labels fit. */
 export function labelledBuckets(buckets: TimelineBucket[], unit: Unit, slots: number): string[] {
   const count = buckets.length
 

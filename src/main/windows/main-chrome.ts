@@ -1,7 +1,7 @@
 import type { BrowserWindowConstructorOptions } from 'electron'
 import type { Theme } from '@shared/theme'
 
-// Native chrome is drawn before the renderer. Match the background theme tokens.
+// Native chrome is drawn before the renderer, so it cannot read the theme tokens.
 const backgrounds: Record<Theme, string> = {
   gradient: '#151515',
   graphite: '#171717',

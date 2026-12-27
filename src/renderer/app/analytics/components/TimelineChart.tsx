@@ -27,7 +27,6 @@ type Props = {
   buckets: TimelineBucket[]
   metric: Metric
   unit: Unit
-  /** Opens the days of a bar. */
   onPick: (bucket: TimelineBucket) => void
 }
 

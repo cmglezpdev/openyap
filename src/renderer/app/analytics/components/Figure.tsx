@@ -2,7 +2,6 @@ import type { FigurePart } from '@/analytics/format'
 import { CountUp } from '@/components/motion'
 import { cn } from '@/lib/utils'
 
-/** A number that counts up, with a quiet unit. A dash when the value is unknown. */
 export function Figure({
   value,
   parts,

@@ -138,7 +138,6 @@ function ChoiceRow({
   )
 }
 
-// The check at the end of a row. An empty ring shows under the pointer.
 function ChoiceCheck() {
   return (
     <span

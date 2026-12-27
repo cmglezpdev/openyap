@@ -104,7 +104,6 @@ function SidebarContent({ className, ...props }: React.ComponentProps<'div'>) {
   )
 }
 
-// The scrolling groups and the footer. One marker glides behind the current link of both.
 function SidebarNav({ className, children, ...props }: React.ComponentProps<'nav'>) {
   return (
     <nav

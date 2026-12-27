@@ -20,7 +20,6 @@ import type { LabCount } from './catalog'
 const chip = 36
 const gap = 4
 
-/** One toggle per lab. The labs that do not fit are in a menu. */
 export function LabFilter({
   labs,
   pressed,
@@ -39,7 +38,6 @@ export function LabFilter({
     if (!element) return
 
     const measure = () => {
-      // The page was hidden.
       if (element.clientWidth) setRoom(Math.floor((element.clientWidth + gap) / (chip + gap)))
     }
 

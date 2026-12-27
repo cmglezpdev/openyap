@@ -37,7 +37,6 @@ function problemsOf(values: Values, provider: ProviderKind, keys: readonly Key[]
   return { ...(name && { name }), ...(url && { url }), ...(secret && { secret }) }
 }
 
-/** Adds a key. */
 export function KeyForm({
   wide = false,
   onAdded,

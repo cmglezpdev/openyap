@@ -21,7 +21,6 @@ type RoleState = {
   keyRef: KeyRef | null
   /** A model that was chosen before there was a key for it. */
   wanted: CatalogModel | null
-  /** The last model that was used with each key. */
   last: Readonly<Record<KeyRef, string>>
 }
 
@@ -52,14 +51,12 @@ function configFor(key: Key, model: string): ModelConfig | null {
 
 let lastMessage: string | number | undefined
 
-/** Tells the last choice, in place of the one before. */
 function tell(text: string, options: ExternalToast) {
   if (lastMessage !== undefined) toast.dismiss(lastMessage)
 
   lastMessage = toast(text, options)
 }
 
-/** The model and the key of a role, and the ways to change them. Every change saves at once. */
 export function useRole(role: ModelRole, settings: SettingsView) {
   const { save } = useSettings()
   const all = useSyncExternalStore(subscribe, () => states)
@@ -159,7 +156,6 @@ export function useRole(role: ModelRole, settings: SettingsView) {
     saving: Boolean(saving),
     /** The key has no model yet, so the saved model and its key stay in use. */
     pending: Boolean(config && pendingKey),
-    /** The key of the saved model. */
     configKey: configKey ?? null,
     wanted,
     source,

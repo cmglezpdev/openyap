@@ -67,7 +67,6 @@ export function DictateButton({
   onCancel,
 }: {
   state: Dictation
-  /** The name of the speech model, when there is one. */
   speechModel: string | null
   onStart: () => void
   onStop: () => void

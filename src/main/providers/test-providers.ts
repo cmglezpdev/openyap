@@ -21,6 +21,5 @@ export const sourceAt = (provider: ProviderKind, server: Server): ProviderSource
   baseUrl: providerInfo[provider].url === 'custom' ? server.url : null,
 })
 
-/** This provider, talking to this server with this key. */
 export const providerAt = (kind: ProviderKind, server: Server, apiKey = 'fixture-1234'): Provider =>
   providersAt(server)[kind]({ apiKey, ...sourceAt(kind, server) })

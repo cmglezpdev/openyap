@@ -24,7 +24,6 @@ type OptionSelectProps<Value extends string> = {
   options: readonly Option<Value>[]
   value: Value | null
   onValueChange: (value: Value) => void
-  /** The accessible name of the control. The chosen option is added to it. */
   label: string
   placeholder?: string
   size?: 'sm' | 'default'
@@ -66,7 +65,6 @@ function ChosenOption({
   )
 }
 
-// A select that is made from a list of options.
 function OptionSelect<Value extends string>({
   options,
   value,

@@ -160,12 +160,10 @@ export const requests = {
   },
   renameKey: { input: z.object({ ref: keyRef, name: keyName }).strict(), output: settingsView },
   replaceKey: { input: z.object({ ref: keyRef, key: keySecret }).strict(), output: settingsView },
-  /** Roles that use the key switch to `replacement`, or lose their model when it is null. */
   deleteKey: {
     input: z.object({ ref: keyRef, replacement: keyRef.nullable() }).strict(),
     output: settingsView,
   },
-  /** Undoes a delete of this run: the key and the roles that still have what the delete left. */
   restoreKey: { input: z.object({ ref: keyRef }).strict(), output: settingsView },
   saveModelConfig: {
     input: z.object({ role: modelRole, config: modelConfig.nullable() }).strict(),
@@ -202,7 +200,6 @@ export const requests = {
     input: z.object({ cleanupPrompt }).strict(),
     output: settingsView,
   },
-  /** Runs the saved cleanup model and dictionary with an unsaved prompt. It records no usage. */
   testCleanup: {
     input: z.object({ text: cleanupSample, prompt: cleanupPrompt }).strict(),
     output: z
@@ -215,7 +212,6 @@ export const requests = {
       })
       .strict(),
   },
-  /** Transcribes audio from the app window with the saved model. It records no usage. */
   transcribeSample: {
     input: z
       .object({

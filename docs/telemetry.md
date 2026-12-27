@@ -2,13 +2,13 @@
 
 ## Summary
 
-Send anonymous usage totals to PostHog so the owner can see whether other people use OpenYap and publish totals such as hours of audio processed. Sharing is on by default. Settings → About has a switch and a preview of the exact pending JSON batch. Onboarding discloses the counts.
+OpenYap sends anonymous usage totals to PostHog so the owner can see whether other people use it and publish totals such as hours of audio processed. Sharing is on by default. Settings → About has a switch and a preview of the exact pending JSON batch. Onboarding discloses the counts.
 
-Only packaged builds that carry a PostHog key send. The key is not in the source: the release workflow reads the repository variable `POSTHOG_KEY` and passes it to the build as `MAIN_VITE_POSTHOG_KEY`. Changing the key in GitHub changes it for the next release without a code change. Development, local `pnpm dist` without the variable, and the built, unpackaged end-to-end app never contact PostHog. The preview works in all of them.
+Only packaged builds that carry a PostHog key send. The release workflow takes the key from the repository variable `POSTHOG_KEY`. Development and local builds never contact PostHog.
 
 ## What leaves the Mac
 
-The batch envelope contains the public PostHog project key in `api_key` and an array in `batch`. The array is `[ping?, ...usageEvents]`. If any usage event covers a day before the current UTC day, the envelope also contains `historical_migration: true`. PostHog routes that batch through its historical pipeline without billing it as standard ingestion.
+Each batch carries the public PostHog project key and the events below. A batch with usage from an earlier UTC day also says `historical_migration: true`, so PostHog does not bill it as standard ingestion.
 
 Every active install sends an `openyap_active` ping once per UTC day, including when sharing is off. This lets the owner count active installs without requiring usage sharing. The ping has these fields:
 
@@ -41,34 +41,20 @@ The ping contains no theme or usage totals. It reuses the installation ID so tha
 | `properties.cost_usd` | Sum of known costs, or null when every cost is unknown |
 | `properties.$process_person_profile` | `false`, so PostHog does not create a person profile |
 
-Text, target apps, bundle IDs, window titles, projects, history entries, dictation timestamps, hotkeys, provider base URLs, and provider keys never leave the machine through telemetry. The SQL query reads only grouping fields, counts, sums, and the maximum local usage ID. A strict shared schema defines the preview and sender payload.
+Text, target apps, bundle IDs, window titles, projects, history entries, dictation timestamps, hotkeys, provider base URLs, and provider keys never leave the machine through telemetry.
 
-Discard IP capture in the PostHog project. This is a server setting, not something the desktop client can enforce. The PostHog free plan retains events for one year.
+The PostHog project must discard IP addresses. That is a setting on the server, which the app cannot enforce. The PostHog free plan retains events for one year.
 
-## Timing and groups
+## Timing
 
-Check for pending telemetry about one minute after startup, then hourly while the app runs. Send the daily ping and any shared usage in the same request. If the batch is empty, send nothing. Hourly batches reduce event volume and avoid exposing individual dictation times. There is no send on quit, so telemetry cannot delay shutdown.
+The app checks about one minute after startup and then every hour, and sends the daily ping and the pending usage in one request. Usage is grouped by UTC day, role, provider and model and stamped at noon, so a late send counts toward the day the usage happened and no event shows when a dictation took place.
 
-One event represents each distinct `(UTC day, kind, provider, model)` group. The timestamp is `<day>T12:00:00.000Z`, so late sends and backfills count toward the day the usage happened without exposing the exact dictation time. This keeps totals queryable by day, role and model without a separate event for every request. Cleanup and transcription word counts remain separate, so a words-dictated total must filter to `kind = transcription`. Audio totals sum `audio_seconds`.
+- The first send includes all earlier usage, from before the setting existed too.
+- Turning sharing off keeps the installation ID. Usage recorded while it is off stays local for good.
+- A failed send is tried again. If PostHog accepts a request but the response is lost, the next one repeats it, so the totals are not exact.
 
-To read active installs in PostHog, count unique `distinct_id` values of `openyap_active` per day, week or month, with breakdowns by `version` and `sharing`. These counts include opted-out installs and installs that were open but did not dictate. Deleting the app's data folder creates a new ID, so a reinstall from scratch counts as a new install.
+## Read the numbers in PostHog
 
-For usage totals, the version is the app version sending the batch, including when it backfills earlier usage.
-
-POST the batch to `https://us.i.posthog.com/batch/` with plain `fetch` and a ten-second timeout. No SDK adds device properties or automatic events.
-
-## Cursor and opt-out
-
-The local `usage.id` only grows. Telemetry stores the last successfully sent ID in settings and selects rows with a larger ID.
-
-- On the first run after upgrade, the cursor starts at zero. The first send backfills all earlier usage, including usage from before the setting was available.
-- Turning sharing off keeps the installation ID and clears the cursor. The daily ping still sends, with `sharing: false`, and the preview shows it when pending.
-- Turning sharing on keeps the installation ID, and starts the cursor at the current maximum ID. Usage recorded while sharing was off stays local.
-- A successful HTTP response advances the cursor only when the batch included usage and sharing is still enabled with a non-null cursor. `Math.max` keeps a late response from moving the cursor back after an off/on cycle.
-- Settings store `pingedDay`, initially null. Include the ping only when this value differs from the current UTC day. After success, save the ping's day and any cursor advance in one settings update. Turning sharing off or on preserves `pingedDay`.
-- An error or non-2xx response logs a failure and keeps both the cursor and `pingedDay` for the next attempt. Only one send runs at a time.
-- If a replacement database has fewer usage rows than the saved cursor, reset the cursor to zero so new usage can be sent.
-
-The preview reads the same pending ping, groups, and historical flag without advancing the send cursor or marking the day as pinged. Counts can change before the next scheduled send. An empty batch is shown as "Nothing to send yet."
-
-This is retry-based delivery. If PostHog accepts a request but its response is lost, the next attempt can repeat the ping or usage counts. It is not an exactly-once accounting system.
+- Active installs: unique `distinct_id` values of `openyap_active` per day, week or month, by `version` and `sharing`. This includes installs that did not dictate. A reinstall from scratch counts as a new install.
+- Words dictated: filter to `kind = transcription`, because cleanup words are counted apart.
+- `version` is the version that sent the batch, also for earlier usage.

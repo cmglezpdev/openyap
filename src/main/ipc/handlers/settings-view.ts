@@ -66,7 +66,6 @@ export function createSettingsView({
   // mutation, call view() instead: waiting on the queue there would wait on itself.
   const getSettings = (): Promise<SettingsView> => mutate(view)
 
-  /** The settings once every queued key and model change is saved. */
   const settled = async (): Promise<Settings> => {
     await pending.catch(() => {})
 

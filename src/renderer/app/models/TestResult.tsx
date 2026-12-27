@@ -186,7 +186,6 @@ function Finished({ run, bench }: { run: Run; bench: Bench }) {
   )
 }
 
-/** The result of the shown run, as changes from its text or from another run. */
 export function TestResult({ bench }: { bench: Bench }) {
   const { running, shown } = bench
 

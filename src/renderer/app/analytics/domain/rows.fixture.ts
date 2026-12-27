@@ -28,7 +28,6 @@ export const entry = (overrides: Partial<UsageEntry> = {}): UsageEntry => ({
 export const rowsOf = (...overrides: Partial<UsageEntry>[]): UsageRow[] =>
   prepare(overrides.map(entry))
 
-/** The fields of a request at local midnight. */
 export const on = (day: string): Partial<UsageEntry> => ({
   createdAt: localDate(day).toISOString(),
 })

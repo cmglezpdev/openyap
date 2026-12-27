@@ -98,7 +98,6 @@ function DialogHeader({ className, ...props }: React.ComponentProps<"div">) {
   )
 }
 
-// The part that scrolls when the dialog is taller than the window.
 function DialogBody({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div

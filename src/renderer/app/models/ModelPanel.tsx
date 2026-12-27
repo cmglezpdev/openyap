@@ -192,7 +192,6 @@ function LoadingRows({ role, plain }: { role: Role['role']; plain: boolean }) {
   ))
 }
 
-/** A model id typed by hand, for a server without a list. */
 function ManualModel({
   role,
   model,
@@ -227,7 +226,6 @@ function ManualModel({
   )
 }
 
-/** The models of the key in use: search, filters, and the list to choose from. */
 export function ModelPanel({
   role,
   source,

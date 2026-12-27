@@ -47,7 +47,7 @@ export const notchWing = (layout: NotchLayout, summary: boolean): number =>
   summary ? notchLayouts.wide.wing : notchLayouts[layout].wing
 
 export const notchStripHeight = 34
-// The outward curve at each top corner of the island. Keep equal to the .notch-shape corners in pill.css.
+// The outward curve at each top corner of the island.
 export const notchFillet = 8
 // A ten-line notice can overshoot its 178-point growth by 29 points during the spring.
 export const notchAnimationMargin = 32

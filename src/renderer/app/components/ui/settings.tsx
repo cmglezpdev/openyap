@@ -133,7 +133,6 @@ export function KeyCap({ down, children }: { down?: boolean; children: ReactNode
   )
 }
 
-// One recording sound: the radio option plus its play button. `playing` lights the waves.
 export function SoundRow({ playing, children }: { playing: boolean; children: ReactNode }) {
   return (
     <div

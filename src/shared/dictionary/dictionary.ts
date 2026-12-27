@@ -85,7 +85,6 @@ export class Dictionary {
     }))
   }
 
-  /** Where each of these words sits now. */
   positions(words: readonly string[]): WordPosition[] {
     return this.sections.flatMap((section) =>
       section.words.flatMap((word, index) =>
@@ -240,7 +239,6 @@ export class Dictionary {
     return new Dictionary(next)
   }
 
-  /** Deletes a section with its words. */
   removeSection(sectionId: string): Dictionary {
     return new Dictionary(this.sections.filter((section) => section.id !== sectionId))
   }

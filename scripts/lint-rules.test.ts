@@ -1,8 +1,9 @@
 import { execFileSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { afterAll, beforeAll, expect, test } from 'vitest'
+import plugin from './lint-rules.mjs'
 
 const inline = 'export const text = (e: unknown) => (e instanceof Error ? e.message : String(e))\n'
 const literalError = "export const fail = () => new Error('Nope')\n"
@@ -220,3 +221,15 @@ test.each(cases)('%s reports %s', (name, file, _source, count) => {
     Array.from({ length: count }, () => `openyap(${name})`),
   )
 })
+
+test.each(Object.keys(plugin.rules))(
+  '%s is on and has a case that breaks it and one that does not',
+  (name) => {
+    const counts = cases.filter(([rule]) => rule === name).map(([, , , count]) => count > 0)
+    const { rules } = JSON.parse(readFileSync('.oxlintrc.json', 'utf8'))
+
+    expect(counts, 'Add its cases to scripts/lint-rules.test.ts.').toContain(true)
+    expect(counts, 'Add its cases to scripts/lint-rules.test.ts.').toContain(false)
+    expect(rules[`openyap/${name}`], 'Turn it on in .oxlintrc.json.').toBe('error')
+  },
+)

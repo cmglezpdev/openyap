@@ -66,7 +66,6 @@ export function UpdateSections({ sections }: { sections: ChangeSection[] }) {
   ))
 }
 
-/** The releases, one collapsible row each. */
 export function UpdateReleases({ children }: { children: ReactNode }) {
   return <div className="flex flex-col">{children}</div>
 }
@@ -102,7 +101,6 @@ export function UpdateRelease({
   )
 }
 
-/** Opens a page in the browser, such as the release on GitHub. */
 export function UpdateLink({ children, onClick }: { children: ReactNode; onClick(): void }) {
   return (
     <button

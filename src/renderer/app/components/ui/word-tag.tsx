@@ -2,7 +2,6 @@ import * as React from "react"
 import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "cn"
 
-// A word on the Dictionary board. It can be selected, edited in place, or dimmed by a search.
 const wordTagVariants = cva(
   "group/word relative inline-flex h-8 max-w-full items-center gap-0.5 rounded-md border bg-foreground/4 pr-1 pl-3 text-sm outline-none select-none transition-colors duration-150 hover:border-input hover:bg-foreground/8 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card",
   {

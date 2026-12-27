@@ -64,7 +64,6 @@ const families: [RegExp, string][] = [
 
 const own = (record: object, key: string) => Object.hasOwn(record, key)
 
-/** The id of the mark that a lab or provider id uses. */
 export function logoId(id: string): string {
   const key = id.toLowerCase()
 
@@ -90,7 +89,6 @@ export function labOf(modelId: string, lab?: string | null): Lab {
   return { id, name: (own(names, id) && names[id]) || lab || prefix }
 }
 
-/** The service that a key belongs to, as its mark and a short name. */
 export function providerOf({ provider, baseUrl }: ProviderSource): Lab {
   const info = providerInfo[provider]
 

@@ -28,7 +28,6 @@ export function prepare(entries: readonly UsageEntry[]): UsageRow[] {
 
 export type PlaceKind = 'app' | 'project'
 
-/** The name of a place, from one of its requests. */
 export function placeLabel(kind: PlaceKind, row: UsageRow): string {
   if (row.target === null) return 'Not pasted'
 

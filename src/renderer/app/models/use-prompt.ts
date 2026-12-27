@@ -4,7 +4,6 @@ import type { SettingsView } from '@shared/app-ipc'
 import { defaultCleanupPrompt } from '@shared/cleanup/prompt'
 import { useSettings } from '@/settings/settings-context'
 
-/** The cleanup prompt and its unsaved edits. */
 export function usePrompt(settings: SettingsView) {
   const { save } = useSettings()
   const saved = settings.cleanupPrompt

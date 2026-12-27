@@ -15,7 +15,6 @@ export function catalogModel(model: ModelInfo): CatalogModel {
   return { ...model, label, by, text: `${label} ${model.id} ${by.name}`.toLowerCase() }
 }
 
-/** A model that the user typed, or that the provider does not list. */
 export const unlisted = (id: string): CatalogModel =>
   catalogModel({
     id,
@@ -37,15 +36,12 @@ export type Group = { id: string; label: string | null; models: CatalogModel[] }
 type Arrangement = {
   role: ModelRole
   month: Month | null
-  /** The lab that comes first when the list is sorted by lab. */
   firstLab: string | null
-  /** The server does not say what its models do. */
   unknownRoles: boolean
 }
 
 const looksLikeSpeech = (id: string) => /whisper|transcri|parakeet|voxtral|scribe|stt/i.test(id)
 
-/** The models of a list that match the filter, in order and in groups. */
 export function arrange(
   models: readonly CatalogModel[],
   { query, labs, sort }: Filter,
@@ -148,7 +144,6 @@ export function visibleLabs(
   return labs.filter((lab) => shown.has(lab.id))
 }
 
-/** The model id in the search field, when the list does not have it. */
 export function typedId(query: string, models: readonly CatalogModel[]): string | null {
   const id = query.trim()
 

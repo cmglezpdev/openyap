@@ -19,7 +19,6 @@ import { mask, providerOfKey, readable } from './keys'
 import { roles } from './roles'
 import type { Role } from './use-role'
 
-/** Chooses the key of a role, or adds one in place. */
 export function KeyPicker({
   role,
   settings,

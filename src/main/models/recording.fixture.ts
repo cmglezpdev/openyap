@@ -1,4 +1,3 @@
-/** WebM elements for a recording that the tests build by hand. */
 export function element(id: number[], data: number[], unknown = false): number[] {
   const size = unknown ? [0x01, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff] : [0x80 | data.length]
 

@@ -60,7 +60,6 @@ type Props = Pick<AnalyticsView, 'weeks' | 'months' | 'daily' | 'today'> & {
   onPick: (day: string) => void
 }
 
-/** A year of days, one square per day. All of them are painted. */
 export const ActivityCalendar = memo(function ActivityCalendar({
   weeks,
   months,

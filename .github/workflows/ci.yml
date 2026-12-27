@@ -47,9 +47,10 @@ jobs:
             case "$file" in
               '' | LICENSE | docs/prototypes/*) ;;
               *.md) check=true ;;
-              native/*) e2e=true ;;
+              native/*) check=true e2e=true ;;
               .github/workflows/ci.yml) check=true e2e=true site=true ;;
               scripts/build-helper.mjs) check=true e2e=true ;;
+              site/package.json) check=true site=true ;;
               site/*) site=true ;;
               vitest.config.ts) check=true site=true ;;
               src/*.test.ts | src/*.test.tsx) check=true ;;

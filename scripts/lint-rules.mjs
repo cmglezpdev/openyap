@@ -2,7 +2,6 @@ import { existsSync } from 'node:fs'
 import { basename, dirname, join, relative, sep } from 'node:path'
 import { modelFiles } from './dictation-model.mjs'
 
-// The folders of src/main. check-layout.mjs fails when a folder is missing from this list.
 export const mainFolders = {
   features: ['capture', 'dictation', 'history', 'hotkeys', 'models', 'telemetry', 'updates'],
   adapters: ['http', 'ipc', 'platform', 'providers', 'secrets', 'storage', 'windows'],
