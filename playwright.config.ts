@@ -6,7 +6,8 @@ export default defineConfig({
   // The helper is a Swift program for macOS.
   testIgnore: process.platform === 'darwin' ? [] : '**/helper.spec.ts',
   fullyParallel: false,
-  workers: 1,
+  // Each test launches its own app. On a Mac they share your clipboard and screen, so they take turns.
+  workers: process.platform === 'linux' ? 2 : 1,
   forbidOnly: Boolean(process.env.CI),
   retries: process.env.CI ? 1 : 0,
   timeout: 30_000,

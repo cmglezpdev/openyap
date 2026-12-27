@@ -112,7 +112,8 @@ jobs:
       # Ubuntu 24.04 blocks the user namespaces that Chromium's sandbox needs.
       - run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
       # Linux draws hidden windows at 1 frame per second, so each click would take 2 seconds.
-      - run: xvfb-run -a pnpm test:e2e
+      # Without -noreset, Xvfb restarts when its last app quits, and an app that launches then finds no display.
+      - run: xvfb-run -a -s '-screen 0 1280x1024x24 -noreset' pnpm test:e2e
         env:
           OPENYAP_E2E_VISIBLE: '1'
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
