@@ -33,7 +33,9 @@ jobs:
         run: |
           scripts/create-signing-cert.sh "$RUNNER_TEMP/openyap-signing"
           export OPENYAP_SIGNING_DIR="$RUNNER_TEMP/openyap-signing"
-          pnpm dist
+          pnpm build
+          # install.sh downloads the zip, so this skips the DMG and the compression.
+          pnpm exec electron-builder --mac zip -c.compression=store --publish never
       - name: Install, open, and upgrade the app
         run: |
           export OPENYAP_INSTALL_DIR="$RUNNER_TEMP/Install test"
