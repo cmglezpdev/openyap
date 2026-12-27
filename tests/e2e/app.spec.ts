@@ -89,15 +89,17 @@ test('permission handlers allow audio in both windows and deny the camera', asyn
     expect(await pill.evaluate(() => typeof window.openyapApp)).toBe('undefined')
     expect(await app.evaluate(({ app }) => app.commandLine.hasSwitch('no-sandbox'))).toBe(false)
 
-    expect(
-      await app.evaluate(({ app, BrowserWindow }) => {
-        const pid = BrowserWindow.getAllWindows()
-          .find((window) => window.getTitle() === 'OpenYap Pill')
-          ?.webContents.getOSProcessId()
+    // Electron reports `sandboxed` only on macOS and Windows.
+    if (process.platform === 'darwin')
+      expect(
+        await app.evaluate(({ app, BrowserWindow }) => {
+          const pid = BrowserWindow.getAllWindows()
+            .find((window) => window.getTitle() === 'OpenYap Pill')
+            ?.webContents.getOSProcessId()
 
-        return app.getAppMetrics().find((metric) => metric.pid === pid)?.sandboxed
-      }),
-    ).toBe(true)
+          return app.getAppMetrics().find((metric) => metric.pid === pid)?.sandboxed
+        }),
+      ).toBe(true)
 
     const request = (page: Page, constraints: MediaStreamConstraints) =>
       page.evaluate(async (wanted) => {

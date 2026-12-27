@@ -24,6 +24,8 @@ export async function launch(userData: string, fakeUi = true): Promise<ElectronA
   else env.OPENYAP_BACKGROUND = '1'
 
   const app = await _electron.launch({
+    // Without this, Playwright adds --no-sandbox on Linux.
+    chromiumSandbox: true,
     args: [
       '.',
       `--user-data-dir=${userData}`,
