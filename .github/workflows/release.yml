@@ -13,6 +13,8 @@ on:
       - install.sh
       - scripts/build-helper.mjs
       - native/macos-helper/**
+      - tests/e2e/helper.spec.ts
+      - tests/e2e/fixtures/matcher/**
       - resources/**
       - package.json
       - pnpm-lock.yaml
@@ -81,6 +83,22 @@ jobs:
           cat "$RUNNER_TEMP/changelog.yml" >> dist/latest-mac.yml
           grep -F 'releaseNotes:' dist/latest-mac.yml
           grep '^changelog: \[' dist/latest-mac.yml
+      # The CI workflow runs the app's e2e tests on Linux. This job runs the tests of the macOS helper,
+      # and the pull request of a release runs the whole suite on macOS before the version ships.
+      - name: Run the e2e tests on macOS
+        if: github.event_name == 'pull_request'
+        env:
+          SPECS: ${{ !startsWith(github.head_ref, 'release-please--') && 'helper' || '' }}
+        run: |
+          pnpm exec install-electron --no
+          pnpm test:e2e $SPECS
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: test-results-macos
+          path: test-results/
+          if-no-files-found: ignore
+          retention-days: 7
       - name: Verify the app signature
         run: |
           codesign --verify --deep --strict dist/mac-arm64/OpenYap.app

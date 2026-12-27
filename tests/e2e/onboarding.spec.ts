@@ -17,7 +17,10 @@ test('a new user adds an encrypted key, chooses models and keeps their first dic
   try {
     const page = await windowByTitle(app, 'OpenYap')
 
-    expect(await app.evaluate(({ safeStorage }) => safeStorage.isEncryptionAvailable())).toBe(true)
+    expect(await app.evaluate(({ safeStorage }) => safeStorage.isAsyncEncryptionAvailable())).toBe(
+      true,
+    )
+
     await expect(page.getByRole('heading', { name: 'Talk, and it types.' })).toBeVisible()
     await page.getByRole('tab', { name: 'Your own key', exact: true }).click()
     await page.getByRole('button', { name: 'Set up OpenYap', exact: true }).click()
