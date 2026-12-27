@@ -14,21 +14,19 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  # Decides which jobs this change can affect. A job skipped by its `if` still counts as passed
-  # for the required `check`, which a `paths` filter on the workflow would leave pending forever.
+  # Decides whether the change can affect the landing page. `check` and `e2e` run on every change,
+  # because waiting for this job would hold them back for about 10 seconds.
   changes:
     runs-on: ubuntu-24.04
     timeout-minutes: 2
     outputs:
-      check: ${{ steps.scope.outputs.check }}
-      e2e: ${{ steps.scope.outputs.e2e }}
       site: ${{ steps.scope.outputs.site }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # A pull request checks out its merge commit, whose first parent is the base branch.
           fetch-depth: 2
-      - name: Find the jobs this change can affect
+      - name: Find out if this change can affect the site
         id: scope
         env:
           BEFORE: ${{ github.event.before }}
@@ -39,39 +37,22 @@ jobs:
             base=$BEFORE
           fi
           files=$(git -c core.quotePath=false diff --name-only --no-renames "$base" HEAD)
-          check=false
-          e2e=false
           site=false
-          # Only list a path here when the jobs it skips never read it. Anything unlisted runs every job.
+          # Only list a path here when the site job never reads it. Anything unlisted runs the job.
           while IFS= read -r file; do
             case "$file" in
-              '' | LICENSE | docs/prototypes/*) ;;
-              *.md) check=true ;;
-              native/*) check=true e2e=true ;;
-              .github/workflows/ci.yml) check=true e2e=true site=true ;;
-              scripts/build-helper.mjs) check=true e2e=true ;;
-              site/package.json) check=true site=true ;;
-              site/*) site=true ;;
-              vitest.config.ts) check=true site=true ;;
-              src/*.test.ts | src/*.test.tsx) check=true ;;
-              .agents/* | .claude/* | .github/* | docs/* | scripts/*) check=true ;;
-              .oxlintrc.json | .prettierrc.json | .prettierignore) check=true site=true ;;
-              .coderabbit.yaml) check=true ;;
-              src/* | tests/*) check=true e2e=true ;;
-              install.sh | electron-builder.yml | release-please-config.json | .release-please-manifest.json) check=true ;;
-              *) check=true e2e=true site=true ;;
+              '' | LICENSE | *.md | docs/* | .agents/* | .claude/* | .coderabbit.yaml) ;;
+              .github/workflows/ci.yml) site=true ;;
+              .github/* | native/* | scripts/* | src/* | tests/*) ;;
+              install.sh | electron-builder.yml | release-please-config.json | .release-please-manifest.json) ;;
+              *) site=true ;;
             esac
           done <<< "$files"
           printf '%s\n' "$files"
-          echo "check=$check e2e=$e2e site=$site"
-          echo "check=$check" >> "$GITHUB_OUTPUT"
-          echo "e2e=$e2e" >> "$GITHUB_OUTPUT"
+          echo "site=$site"
           echo "site=$site" >> "$GITHUB_OUTPUT"
 
   check:
-    needs: changes
-    # Runs when `changes` failed too, so a broken filter never skips the tests.
-    if: ${{ !cancelled() && needs.changes.outputs.check != 'false' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     env:
@@ -87,9 +68,10 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test
 
-  # The landing page in site/. A change there alone runs only this job, not the app's checks.
+  # The landing page in site/.
   site:
     needs: changes
+    # Runs when `changes` failed too, so a broken filter never skips the tests.
     if: ${{ !cancelled() && needs.changes.outputs.site != 'false' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -115,8 +97,6 @@ jobs:
   # GitHub often takes 5 minutes or more to start a macOS runner, and sometimes never does.
   # The Release workflow runs the whole suite on macOS before each version ships.
   e2e:
-    needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.e2e != 'false' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
