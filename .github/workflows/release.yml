@@ -73,9 +73,14 @@ jobs:
       - name: Build the signed installers
         env:
           MAIN_VITE_POSTHOG_KEY: ${{ vars.POSTHOG_KEY }}
+          # The pull request of a release builds what ships. Any other one only has to prove that the
+          # app packages and signs, so it skips the DMG and the compression.
+          QUICK: ${{ github.event_name == 'pull_request' && !startsWith(github.head_ref, 'release-please--') }}
         run: |
           export OPENYAP_SIGNING_DIR="$RUNNER_TEMP/openyap-signing"
-          pnpm dist "-c.releaseInfo.releaseNotesFile=$RUNNER_TEMP/release-notes.md"
+          if [ "$QUICK" = true ]; then set -- zip -c.compression=store; fi
+          pnpm build
+          pnpm exec electron-builder --mac "$@" --publish never "-c.releaseInfo.releaseNotesFile=$RUNNER_TEMP/release-notes.md"
           cat "$RUNNER_TEMP/changelog.yml" >> dist/latest-mac.yml
           grep -F 'releaseNotes:' dist/latest-mac.yml
           grep '^changelog: \[' dist/latest-mac.yml
@@ -97,6 +102,7 @@ jobs:
             exit 1
           fi
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: github.event_name != 'pull_request'
         with:
           name: macos-arm64
           path: |
