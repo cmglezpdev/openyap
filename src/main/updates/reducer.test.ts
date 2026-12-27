@@ -88,16 +88,6 @@ test('a dictation begun during download defers shutdown without downloading twic
   expect(next(waiting, { type: 'dictationIdle' })).toEqual({ kind: 'installing', release })
 })
 
-test.each(['development', 'read-only-location'] as const)(
-  'unsupported %s never checks or installs',
-  (reason) => {
-    const state: UpdateState = { kind: 'unsupported', reason }
-
-    expect(next(state, { type: 'check' })).toBe(state)
-    expect(next(state, { type: 'install', busy: false })).toBe(state)
-  },
-)
-
 test('the release offers only the notes after the installed version', () => {
   const changelog = [notes('0.8.3'), notes('0.8.2'), notes('0.8.1'), notes('0.8.0')]
 

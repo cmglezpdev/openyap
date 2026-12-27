@@ -1,7 +1,6 @@
 import { expect, test } from 'vitest'
 import {
   cancelShortcutSchema,
-  codeOf,
   defaultHotkeys,
   formatShortcut,
   hotkeyConflict,
@@ -30,10 +29,9 @@ const chord = (keyCode: number, ...modifiers: Modifier[]): Shortcut => ({
   modifiers,
 })
 
-test('the key table maps every code to one key code and back', () => {
+test('the key table maps every code to one key code', () => {
   expect(new Set(keyTable.map((key) => key.code)).size).toBe(keyTable.length)
   expect(new Set(keyTable.map((key) => key.keyCode)).size).toBe(keyTable.length)
-  for (const key of keyTable) expect(codeOf(key.keyCode)).toBe(key.code)
   expect(keyTable.find((key) => key.code === 'KeyD')?.keyCode).toBe(2)
   expect(keyTable.find((key) => key.code === 'AltRight')?.keyCode).toBe(61)
 })

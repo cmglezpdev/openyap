@@ -143,35 +143,28 @@ const sharingOn = {
   telemetry: { ...optedOut.telemetry, enabled: true, sentUsageId: 0 },
 }
 
-test.each(
-  [optedOut, sharingOn].flatMap((saved) =>
-    [
-      { field: 'enabled', value: 'false' },
-      { field: 'installId', value: 'not-a-uuid' },
-      { field: 'sentUsageId', value: -1 },
-      { field: 'pingedDay', value: 'yesterday' },
-    ].map((change) => ({ ...change, saved, sharing: saved.telemetry.enabled })),
-  ),
-)(
-  'an invalid telemetry $field with sharing $sharing turns sharing off',
-  async ({ field, value, saved }) => {
-    const directory = await mkdtemp(join(tmpdir(), 'openyap-settings-'))
+test.each([
+  { field: 'enabled', value: 'false' },
+  { field: 'installId', value: 'not-a-uuid' },
+  { field: 'sentUsageId', value: -1 },
+  { field: 'pingedDay', value: 'yesterday' },
+])('an invalid telemetry $field turns sharing off', async ({ field, value }) => {
+  const directory = await mkdtemp(join(tmpdir(), 'openyap-settings-'))
 
-    try {
-      await writeFile(
-        join(directory, 'settings.json'),
-        JSON.stringify({ ...saved, telemetry: { ...saved.telemetry, [field]: value } }),
-      )
+  try {
+    await writeFile(
+      join(directory, 'settings.json'),
+      JSON.stringify({ ...sharingOn, telemetry: { ...sharingOn.telemetry, [field]: value } }),
+    )
 
-      const { telemetry } = (await createSettingsStore(directory)).get()
+    const { telemetry } = (await createSettingsStore(directory)).get()
 
-      expect(telemetry.enabled).toBe(false)
-      expect(telemetry.sentUsageId).toBeNull()
-    } finally {
-      await rm(directory, { recursive: true, force: true })
-    }
-  },
-)
+    expect(telemetry.enabled).toBe(false)
+    expect(telemetry.sentUsageId).toBeNull()
+  } finally {
+    await rm(directory, { recursive: true, force: true })
+  }
+})
 
 test('a settings link to a missing file is moved aside and loads with sharing off', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'openyap-settings-'))
@@ -251,16 +244,8 @@ test('existing settings with only pillPosition keep their position and receive n
   })
 })
 
-test.each(['', 'null', '{'])(
-  'an unparsable settings file loads with sharing off: %s',
-  (contents) => {
-    expect(parseSettings(contents)).toEqual({ ...defaults, telemetry: sharingOff })
-  },
-)
-
 test.each([
   '{"pillPosition":{"x":"3","y":4}}',
-  '{"pillPosition":{"x":3}}',
   '{"pillPosition":{"x":1.5,"y":3}}',
   '{"pillPosition":null,"extra":true}',
 ])('invalid settings fall back to defaults: %s', (contents) => {

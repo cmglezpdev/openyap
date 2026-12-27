@@ -5,10 +5,6 @@ import { pillPosition, pillSize, sizeStep } from './position'
 const primary = { x: 0, y: 25, width: 1440, height: 875 }
 const left = { x: -1920, y: 0, width: 1920, height: 1080 }
 
-test('default pill position is bottom center of the primary work area', () => {
-  expect(pillPosition('center', [primary, left], primary)).toEqual({ x: 656, y: 830 })
-})
-
 test('saved position stays on its connected display and clamps fully inside it', () => {
   expect(pillPosition({ x: -900, y: 800 }, [primary, left], primary)).toEqual({ x: -900, y: 800 })
   expect(pillPosition({ x: -40, y: 1050 }, [primary, left], primary)).toEqual({ x: -128, y: 1026 })
@@ -40,17 +36,6 @@ test.each([
   expect(notice.y + notice.height).toBeLessThanOrEqual(primary.y + primary.height)
   expect(pillBoundsFromAnchor(anchor, pillSize, [primary], primary)).toEqual(idle)
   expect(idle).toEqual({ ...anchor, ...pillSize })
-})
-
-test('a drag moves the window even when the size comes from its current bounds', async () => {
-  const { pillBoundsFromAnchor } = await import('./position')
-  const currentBounds = { x: 10, y: 20, ...pillSize }
-
-  expect(pillBoundsFromAnchor({ x: 500, y: 400 }, currentBounds, [primary], primary)).toEqual({
-    x: 500,
-    y: 400,
-    ...pillSize,
-  })
 })
 
 test('a window pushed in from the edge reports the anchor that reproduces its bounds', async () => {

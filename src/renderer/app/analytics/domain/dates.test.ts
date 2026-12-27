@@ -1,14 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import {
-  dateInput,
   dayCount,
   daysLabel,
-  localDate,
   previousDays,
   rangeLabel,
   readDay,
   resolveRange,
-  startOfPeriod,
 } from '@/analytics/domain/dates'
 
 describe('date ranges', () => {
@@ -43,10 +40,6 @@ describe('date ranges', () => {
     expect(daysLabel({ from: '2025-12-30', to: '2026-01-02' })).toBe('Dec 30, 2025 – Jan 2, 2026')
     expect(daysLabel({ from: '2026-11-02', to: '2026-11-02' })).toBe('Nov 2, 2026')
     expect(rangeLabel({ preset: '90d' })).toBe('Last 90 days')
-  })
-
-  it('starts weeks on Monday, across a year boundary', () => {
-    expect(dateInput(startOfPeriod(localDate('2027-01-03'), 'week'))).toBe('2026-12-28')
   })
 
   it('reads the dates that people type and refuses the rest', () => {

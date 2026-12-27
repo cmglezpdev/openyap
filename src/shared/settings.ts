@@ -129,9 +129,5 @@ export function salvageSettings(value: unknown): { settings: Settings; dropped: 
 }
 
 export function parseSettings(contents: string): Settings {
-  try {
-    return salvageSettings(JSON.parse(contents)).settings
-  } catch {
-    return salvageSettings(null).settings
-  }
+  return salvageSettings(JSON.parse(contents)).settings
 }

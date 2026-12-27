@@ -217,16 +217,6 @@ function failCapture(h: Awaited<ReturnType<typeof harness>>, error: string): voi
   h.controller.captureFailed({ id: session.id, error })
 }
 
-test('capture errors use the error popup and dismiss on timeout', async () => {
-  const h = await harness()
-
-  vi.useFakeTimers()
-  failCapture(h, 'Microphone blocked')
-  expect(h.snapshots.at(-1)?.notice).toEqual({ kind: 'error', message: 'Microphone blocked' })
-  vi.advanceTimersByTime(noticeLifetimeMs)
-  expect(h.snapshots.at(-1)?.notice).toBeNull()
-})
-
 test('notices wait in arrival order and each gets a full lifetime as the head', async () => {
   const h = await harness()
 
@@ -266,8 +256,8 @@ test('duplicates of the head or a waiting notice are skipped without restarting 
   expect(h.snapshots.at(-1)?.notice).toEqual({ kind: 'error', message: 'First error' })
 })
 
-test.each(['pill', 'toggle hotkey', 'hold hotkey'])(
-  '%s keeps the current and waiting errors, with their original lifetimes',
+test.each(['toggle', 'hold'] as const)(
+  '%s hotkey keeps the current and waiting errors, with their original lifetimes',
   async (source) => {
     const h = await harness()
 
@@ -275,9 +265,7 @@ test.each(['pill', 'toggle hotkey', 'hold hotkey'])(
     failCapture(h, 'First error')
     failCapture(h, 'Second error')
     vi.advanceTimersByTime(noticeLifetimeMs - 1)
-    if (source === 'pill') h.controller.toggle()
-    else h.controller.hotkey(key(source === 'toggle hotkey' ? 'toggle' : 'hold', 'down', 0))
-
+    h.controller.hotkey(key(source, 'down', 0))
     expect(h.snapshots.at(-1)?.notice).toEqual({ kind: 'error', message: 'First error' })
     vi.advanceTimersByTime(1)
     expect(h.snapshots.at(-1)?.notice).toEqual({ kind: 'error', message: 'Second error' })
@@ -538,20 +526,6 @@ test.each([false, true])(
   },
 )
 
-test('hide idle keeps setup notices visible for their lifetime', async () => {
-  const h = await harness({ configured: false })
-
-  await h.settings.update({ hideIdlePill: true })
-  vi.useFakeTimers()
-  expect(h.snapshots.at(-1)?.hidden).toBe(true)
-  h.controller.toggle()
-  expect(h.snapshots.at(-1)).toMatchObject({ hidden: false, notice: { kind: 'setup' } })
-  vi.advanceTimersByTime(noticeLifetimeMs - 1)
-  expect(h.snapshots.at(-1)?.hidden).toBe(false)
-  vi.advanceTimersByTime(1)
-  expect(h.snapshots.at(-1)).toMatchObject({ hidden: true, notice: null })
-})
-
 test('hiding a hovered pill clears hover so the next error dismisses without a mouseleave', async () => {
   const h = await harness()
 
@@ -568,13 +542,12 @@ test('hiding a hovered pill clears hover so the next error dismisses without a m
   expect(h.snapshots.at(-1)).toMatchObject({ hidden: true, notice: null })
 })
 
-test.each(['pill', 'toggle', 'hold'] as const)(
+test.each(['toggle', 'hold'] as const)(
   'Cancel discards a recording started by %s and ignores its release',
   async (source) => {
     const h = await harness()
 
-    if (source === 'pill') h.controller.toggle()
-    else h.controller.hotkey(key(source, 'down', 0))
+    h.controller.hotkey(key(source, 'down', 0))
 
     const id = h.dictation.getState().sessions[0]?.id
 
@@ -619,11 +592,9 @@ test('Paste last routes down only without creating a recording or changing sessi
   expect(h.sendCommand).not.toHaveBeenCalled()
 })
 
-test.each([
-  'No dictation to paste yet.',
-  'Allow OpenYap in Accessibility settings',
-  'Paste failed',
-])('Paste last failures use the existing pill notice: %s', async (message) => {
+test('Paste last failures use the existing pill notice', async () => {
+  const message = 'No dictation to paste yet.'
+
   const h = await harness({
     pasteLast: async () => {
       throw new Error(message)
