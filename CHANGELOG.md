@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.9.2](https://github.com/cmglezpdev/openyap/compare/v0.9.1...v0.9.2) (2026-12-28)
+
+
+### Performance Improvements
+
+* **test:** remove redundant tests and cut CI wall time ([#162](https://github.com/cmglezpdev/openyap/issues/162)) ([c36e33f](https://github.com/cmglezpdev/openyap/commit/c36e33fa089a7c421771c3510770cec0b28b09e1))
+
 ## [0.9.1](https://github.com/cmglezpdev/openyap/compare/v0.9.0...v0.9.1) (2026-12-27)
 
 
