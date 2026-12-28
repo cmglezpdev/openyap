@@ -4,7 +4,8 @@ export default defineConfig({
   testDir: './tests/e2e',
   // The helper is a Swift program for macOS.
   testIgnore: process.platform === 'darwin' ? [] : '**/helper.spec.ts',
-  workers: 1,
+  // Each test launches its own app. On a desktop they share your clipboard and screen, so they take turns.
+  workers: process.env.CI && process.platform === 'linux' ? 2 : 1,
   forbidOnly: Boolean(process.env.CI),
   retries: process.env.CI ? 1 : 0,
   // The first launch on a fresh CI runner can take 8 seconds.

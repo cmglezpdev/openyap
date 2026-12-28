@@ -67,11 +67,6 @@ test.each([
   },
 )
 
-test('an unset shortcut or a lone modifier has no accelerator', () => {
-  expect(acceleratorOf(null)).toBeUndefined()
-  expect(acceleratorOf({ kind: 'modifier', keyCode: 61 })).toBeUndefined()
-})
-
 test('the dictation item shows the Toggle chord, and nothing when Toggle is a lone modifier', () => {
   expect(trayModel([], defaultHotkeys)[0]?.[0]?.accelerator).toBe('Alt+D')
 

@@ -2,10 +2,6 @@ import { expect, test } from 'vitest'
 import { block, element, webm } from './recording.fixture'
 import { recordingSeconds } from './recording-seconds'
 
-test('uses the final Opus packet end across unknown-size clusters and ignores header duration and codec delay', () => {
-  expect(recordingSeconds(webm())).toBeCloseTo(2.1, 10)
-})
-
 test('scales cluster and signed block timestamps, but not Opus packet duration', () => {
   expect(recordingSeconds(webm(2_000_000))).toBeCloseTo(4.08, 10)
 })

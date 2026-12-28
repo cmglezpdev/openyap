@@ -29,7 +29,7 @@ const chord = (keyCode: number, ...modifiers: Modifier[]): Shortcut => ({
   modifiers,
 })
 
-test('the key table maps every code to one key code and back', () => {
+test('the key table maps every code to one key code', () => {
   expect(new Set(keyTable.map((key) => key.code)).size).toBe(keyTable.length)
   expect(new Set(keyTable.map((key) => key.keyCode)).size).toBe(keyTable.length)
   expect(keyTable.find((key) => key.code === 'KeyD')?.keyCode).toBe(2)

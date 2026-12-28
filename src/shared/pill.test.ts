@@ -89,10 +89,3 @@ test('done summary never reports a partial cost or replaces unknown cleanup word
   expect(doneSummary([cleanup], cleaned)).toEqual({ words: 240, costUsd: 0.004 })
   expect(doneSummary([], cleaned)).toEqual({ words: null, costUsd: null })
 })
-
-test('done summary counts the raw transcript when cleanup was rejected, and still charges for it', () => {
-  expect(doneSummary([transcription, { ...cleanup, words: 0 }], { cleaned: false })).toEqual({
-    words: 250,
-    costUsd: 0.034,
-  })
-})

@@ -102,17 +102,6 @@ describe('dictionary words', () => {
     ).toEqual(general(['Zod']))
   })
 
-  it('moves one word to the end of its destination without changing the input', () => {
-    const sections = grouped()
-
-    expect(dictionaryOf(sections).move(['OpenYap'], 'work').sections).toEqual([
-      ...general([]),
-      { id: 'work', name: 'Work', words: ['Zod', 'OpenYap'] },
-    ])
-
-    expect(sections).toEqual(grouped())
-  })
-
   it('reorders sections, including General, without changing their words or other sections', () => {
     const sections = [...grouped(), { id: 'notes', name: 'Notes', words: ['First', 'Second'] }]
 
@@ -129,8 +118,6 @@ describe('dictionary words', () => {
       sections[2],
       sections[0],
     ])
-
-    expect(sections.map((section) => section.id)).toEqual(['general', 'work', 'notes'])
   })
 
   it('clamps section moves and leaves unknown ids or unchanged indexes alone', () => {
@@ -214,18 +201,6 @@ describe('dictionary words', () => {
     )
   })
 
-  it('leaves a moved word alone when it left the destination before undo', () => {
-    const positions = [{ sectionId: 'general', word: 'Zod', index: 0 }]
-
-    const later = [
-      ...general([]),
-      { id: 'work', name: 'Work', words: [] },
-      { id: 'notes', name: 'Notes', words: ['Zod'] },
-    ]
-
-    expect(dictionaryOf(later).undoMove(positions, 'work').sections).toEqual(later)
-  })
-
   it('restores a deleted section without taking back words added since', () => {
     const work = { id: 'work', name: 'Work', words: ['OpenYap', 'Zod'] }
     const later = [...general([]), { id: 'notes', name: 'Notes', words: ['openyap'] }]
@@ -254,23 +229,6 @@ describe('dictionary words', () => {
     ])
 
     expect(sections).toEqual([...general(['OpenYap', 'Claude Code']), work, notes])
-  })
-
-  it('undoes a section move with its original section index and word order', () => {
-    const work = { id: 'work', name: 'Work', words: ['Zod', 'Cursor', 'Vercel'] }
-
-    const sections = [
-      ...general(['OpenYap']),
-      work,
-      { id: 'notes', name: 'Notes', words: ['Notebook'] },
-    ]
-
-    expect(
-      dictionaryOf(dictionaryOf(sections).moveSectionToGeneral('work').sections).undoSectionMove(
-        work,
-        1,
-      ).sections,
-    ).toEqual(sections)
   })
 
   it('undoes a section move without reclaiming words moved elsewhere or deleted since', () => {

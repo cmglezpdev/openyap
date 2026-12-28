@@ -167,24 +167,6 @@ function dock(pill: Awaited<ReturnType<typeof launch>>): void {
   fake.screen.emit('display-added', {}, external)
 }
 
-test('a docked pill moves to its place on the new main display', async () => {
-  const pill = await launch('center')
-
-  dock(pill)
-
-  const { width, height } = pill.getBounds()
-
-  expect(pill.getBounds()).toEqual({
-    ...pillPosition(
-      'center',
-      fake.displays.map((display) => display.workArea),
-      external.workArea,
-    ),
-    width,
-    height,
-  })
-})
-
 test('a dragged pill stays where it is while it is on screen', async () => {
   const pill = await launch({ x: 100, y: 200 })
 

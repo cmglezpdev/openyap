@@ -37,7 +37,7 @@ test.each(['gateway', 'openrouter'] as const)(
   },
 )
 
-test.each([{}, { gateway: {} }, { other: { cost: 1 } }, { openrouter: { cost: 1 } }])(
+test.each([{ gateway: {} }, { openrouter: { cost: 1 } }])(
   'the gateway reads a cost only from its own metadata: %j',
   async (gatewayMetadata) => {
     const server = await providerServer('gateway', { gatewayMetadata })

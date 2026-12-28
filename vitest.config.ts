@@ -1,5 +1,18 @@
 import { resolve } from 'node:path'
 import { defineConfig } from 'vitest/config'
+import { BaseSequencer } from 'vitest/node'
+import type { TestSpecification } from 'vitest/node'
+
+// Vitest starts the largest files first. The dictation model check is a short file and the slowest
+// test, so it started last and ran alone after every other file had finished.
+class SlowestFirst extends BaseSequencer {
+  override async sort(files: TestSpecification[]): Promise<TestSpecification[]> {
+    const slowest = (file: TestSpecification) => file.moduleId.endsWith('/dictation/model.test.ts')
+    const sorted = await super.sort(files)
+
+    return [...sorted.filter(slowest), ...sorted.filter((file) => !slowest(file))]
+  }
+}
 
 export default defineConfig({
   resolve: {
@@ -13,6 +26,7 @@ export default defineConfig({
   },
   test: {
     environment: 'node',
+    sequence: { sequencer: SlowestFirst },
     projects: [
       {
         extends: true,

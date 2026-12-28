@@ -18,17 +18,28 @@ export const properties = {
   NoInternalError: 'The pipeline never throws and never rejects its own event.',
 }
 
+const batchSize = 64
 const terminal = new Set(['delivered', 'cancelled', 'failed'])
 let current = null
+let rejected = false
 
 function onUnhandledRejection(error) {
+  rejected = true
+
   current?.violate(
     'NoInternalError',
     `an unhandled rejection: ${error instanceof Error ? error.message : String(error)}`,
   )
 }
 
+// Runs every queued microtask without a turn of the event loop, which costs far more than a step.
 const drain = () =>
+  new Promise((done) => {
+    process.nextTick(done)
+  })
+
+// Node reports an unhandled rejection only after a turn of the event loop.
+const turn = () =>
   new Promise((done) => {
     setImmediate(done)
   })
@@ -190,7 +201,7 @@ function createWorld(modules) {
     return actions
   }
 
-  world.apply = async (action) => {
+  world.apply = async (action, settle) => {
     current = world
 
     const before = recording()
@@ -243,7 +254,7 @@ function createWorld(modules) {
       )
     }
 
-    await drain()
+    await settle()
 
     if (action.type === 'toggle') {
       const after = recording()
@@ -352,16 +363,33 @@ const words = {
     })[a.kind],
 }
 
-async function replay(modules, path) {
+async function replay(modules, path, settleLast) {
   const world = createWorld(modules)
   const trace = []
 
-  for (const action of path) {
-    await world.apply(action)
+  // explore() extends only paths with no violation, so only the last step can add one.
+  for (const [index, action] of path.entries()) {
+    await world.apply(action, index === path.length - 1 ? settleLast : drain)
     trace.push(`${words[action.type](action)}  [${world.summary()}]`)
   }
 
   return { world, trace }
+}
+
+// The paths share one turn of the event loop. If a promise was rejected in it, each path runs again
+// with its own turn, to learn which one it was.
+async function replayAll(modules, paths) {
+  const runs = []
+
+  rejected = false
+  for (const path of paths) runs.push(await replay(modules, path, drain))
+  await turn()
+  if (!rejected) return runs
+
+  runs.length = 0
+  for (const path of paths) runs.push(await replay(modules, path, turn))
+
+  return runs
 }
 
 // Breadth first, so the first path that breaks a property is a shortest one.
@@ -377,30 +405,33 @@ async function explore(modules, limit, until = null) {
   while (queue.length) {
     const next = []
 
-    for (const path of queue) {
-      const { world, trace } = await replay(modules, path)
+    for (let from = 0; from < queue.length; from += batchSize) {
+      const paths = queue.slice(from, from + batchSize)
 
-      if (world.violations.length) {
-        for (const violation of world.violations)
-          if (!found.has(violation.property)) found.set(violation.property, { ...violation, trace })
-        if (until && found.has(until)) return { states, found, truncated }
+      for (const [index, { world, trace }] of (await replayAll(modules, paths)).entries()) {
+        if (world.violations.length) {
+          for (const violation of world.violations)
+            if (!found.has(violation.property))
+              found.set(violation.property, { ...violation, trace })
+          if (until && found.has(until)) return { states, found, truncated }
 
-        continue
+          continue
+        }
+
+        const key = world.key()
+
+        if (seen.has(key)) continue
+
+        seen.add(key)
+        states++
+
+        if (paths[index].length >= maxDepth) {
+          truncated = true
+          continue
+        }
+
+        for (const action of world.enabled(limit)) next.push([...paths[index], action])
       }
-
-      const key = world.key()
-
-      if (seen.has(key)) continue
-
-      seen.add(key)
-      states++
-
-      if (path.length >= maxDepth) {
-        truncated = true
-        continue
-      }
-
-      for (const action of world.enabled(limit)) next.push([...path, action])
     }
 
     queue = next

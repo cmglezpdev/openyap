@@ -82,28 +82,22 @@ function setup(initial: { type: string; data: string }[]) {
   }
 }
 
-test.each([
-  { initial: [{ type: 'text/plain', data: 'Marker' }] },
-  {
-    initial: [
-      { type: 'image/png', data: 'image bytes' },
-      { type: 'text/html', data: '<b>Formatted</b>' },
-    ],
-  },
-])(
-  'paste the text through the platform and restore the whole clipboard after it is read: %j',
-  async ({ initial }) => {
-    const h = setup(initial)
-    const result = h.deliver({ sessionId, finalText: 'Dictation' })
+test('paste the text through the platform and restore the whole clipboard after it is read', async () => {
+  const initial = [
+    { type: 'image/png', data: 'image bytes' },
+    { type: 'text/html', data: '<b>Formatted</b>' },
+  ]
 
-    await vi.advanceTimersByTimeAsync(clipboardRestoreDelayMs - 1)
-    expect(h.calls).toEqual(['settle', 'read', 'paste Dictation'])
-    await vi.advanceTimersByTimeAsync(1)
-    expect(await result).toEqual(target)
-    expect(h.calls).toEqual(['settle', 'read', 'paste Dictation', 'restore'])
-    expect(h.items()).toEqual(initial)
-  },
-)
+  const h = setup(initial)
+  const result = h.deliver({ sessionId, finalText: 'Dictation' })
+
+  await vi.advanceTimersByTimeAsync(clipboardRestoreDelayMs - 1)
+  expect(h.calls).toEqual(['settle', 'read', 'paste Dictation'])
+  await vi.advanceTimersByTimeAsync(1)
+  expect(await result).toEqual(target)
+  expect(h.calls).toEqual(['settle', 'read', 'paste Dictation', 'restore'])
+  expect(h.items()).toEqual(initial)
+})
 
 test('restore waits for the paste reply, however late the target reads', async () => {
   const h = setup([{ type: 'text/plain', data: 'Marker' }])

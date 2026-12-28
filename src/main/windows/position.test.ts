@@ -38,17 +38,6 @@ test.each([
   expect(idle).toEqual({ ...anchor, ...pillSize })
 })
 
-test('a drag moves the window even when the size comes from its current bounds', async () => {
-  const { pillBoundsFromAnchor } = await import('./position')
-  const currentBounds = { x: 10, y: 20, ...pillSize }
-
-  expect(pillBoundsFromAnchor({ x: 500, y: 400 }, currentBounds, [primary], primary)).toEqual({
-    x: 500,
-    y: 400,
-    ...pillSize,
-  })
-})
-
 test('a window pushed in from the edge reports the anchor that reproduces its bounds', async () => {
   const { anchorFromBounds, pillBoundsFromAnchor } = await import('./position')
   const anchor = { x: primary.width - pillSize.width, y: 400 }

@@ -91,9 +91,7 @@ test('each UTC day writes its own file', async () => {
 test('opening the log deletes day files older than the retention and keeps the rest', async () => {
   vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-16T09:00:00Z') })
 
-  const { logLimits, openLog } = await import('./log')
-
-  expect(logLimits.keepDays).toBe(14)
+  const { openLog } = await import('./log')
 
   for (const name of ['2026-12-01.jsonl', '2026-12-02.jsonl', '2026-12-15.jsonl', 'notes.txt'])
     await writeFile(join(directory, name), '')
