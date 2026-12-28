@@ -68,19 +68,6 @@ export function aggregate(db: DatabaseSync, updated: string): Stats {
     days.set(row.date, day)
   }
 
-  const byHourUtc = Array<number>(24).fill(0)
-
-  const hours = z
-    .array(z.object({ h: z.number().int().min(0).max(23), n: z.number() }))
-    .parse(
-      db
-        .prepare(
-          `select cast(substr(created_at,12,2) as int) as h,count(distinct ${dictation}) as n from usage where kind='transcription' group by 1`,
-        )
-        .all(),
-    )
-
-  for (const { h, n } of hours) byHourUtc[h] = n
   const modelRows = z
     .array(
       z.object({
@@ -134,7 +121,6 @@ export function aggregate(db: DatabaseSync, updated: string): Stats {
       audioSeconds: round(totals.audioSeconds),
       wordsPerMinute: round(wpm),
     },
-    byHourUtc,
     models,
     daily: [...days.values()],
   }

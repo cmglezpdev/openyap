@@ -20,7 +20,6 @@ export const unlisted = (id: string): CatalogModel =>
     id,
     name: null,
     lab: null,
-    description: null,
     contextTokens: null,
     releasedAt: null,
     realtime: false,

@@ -20,7 +20,6 @@ function parseModels(value: unknown): ModelInfo[] {
         id: model.id,
         name: model.name ?? null,
         lab: null,
-        description: null,
         contextTokens: null,
         releasedAt: null,
         realtime: false,

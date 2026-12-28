@@ -358,10 +358,6 @@ export function hotkeyConflict(hotkeys: Hotkeys): string | null {
   return null
 }
 
-export function codeOf(keyCode: number): string | undefined {
-  return byKeyCode.get(keyCode)?.code
-}
-
 export function formatShortcut(
   shortcut: Shortcut,
   layout: ReadonlyMap<string, string> = new Map(),

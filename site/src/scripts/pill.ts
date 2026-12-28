@@ -45,7 +45,6 @@ export function makePill(zone: HTMLElement) {
     shown = ''
 
   const P = {
-    el: pill,
     set(s: string) {
       if (s === state) return
 

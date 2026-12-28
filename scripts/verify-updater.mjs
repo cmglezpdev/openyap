@@ -35,12 +35,8 @@ if (mode === 'prepare') {
     'Build is already wrapped; run pnpm build first',
   )
 
-  await writeFile(join(scratch, 'main-unwrapped.js'), original)
-
   const prefix = `
 process.env.OPENYAP_BACKGROUND = '1';
-process.env.OPENYAP_PLATFORM = 'clipboard-only';
-process.env.OPENYAP_ACCESSIBILITY = 'granted';
 process.env.OPENYAP_UPDATE_FEED = require('node:fs').readFileSync(${JSON.stringify(join(scratch, 'feed-url'))}, 'utf8');
 const updaterProofApp = require('electron').app;
 updaterProofApp.commandLine.appendSwitch('mute-audio');
@@ -118,15 +114,11 @@ await writeFile(join(scratch, 'feed-url'), `http://127.0.0.1:${address.port}`)
 const env = {
   ...process.env,
   OPENYAP_BACKGROUND: '1',
-  OPENYAP_PLATFORM: 'clipboard-only',
-  OPENYAP_ACCESSIBILITY: 'granted',
   OPENYAP_UPDATE_FEED: `http://127.0.0.1:${address.port}`,
 }
 
 delete env.ELECTRON_RUN_AS_NODE
-delete env.ELECTRON_RENDERER_URL
 delete env.OPENYAP_PERF
-delete env.OPENYAP_E2E_VISIBLE
 
 let app
 let launchedProcess

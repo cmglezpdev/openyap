@@ -1,15 +1,8 @@
-out
 pnpm-lock.yaml
-test-results
-playwright-report
-native
 # Written by `pnpm dlx shadcn@latest add` and then edited. Keep the CLI's format, so its diffs stay readable.
 src/renderer/app/components/ui
 *.md
 # Throwaway mockups. Only how they look matters.
 docs/prototypes
-
-site/.astro/
-site/dist/
 # Generated with JSON.stringify's 2-space format by the read-only stats exporter.
 site/src/data/stats.json

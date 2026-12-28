@@ -31,7 +31,6 @@ export function createMainWindow(
   }
 
   // OpenYap lives in the menu bar: it shows in the Dock and the app switcher only while this window is visible.
-  // Electron ignores a Dock hide within a second of a Dock show, so a quick close hides it again after that second.
   const visibilityChanged = (): void => {
     clearTimeout(dockRetry)
     hideDock()

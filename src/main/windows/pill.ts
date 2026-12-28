@@ -146,8 +146,6 @@ function setPillSize(pill: BrowserWindow, size: Size): void {
 
 // Grows at once and shrinks after the size transition, so no frame of the animation is clipped.
 export function resizePill(pill: BrowserWindow, wanted: Size): void {
-  if (pill.isDestroyed()) return
-
   const pending = shrinks.get(pill)
 
   if (pending && pending.size.width === wanted.width && pending.size.height === wanted.height) {

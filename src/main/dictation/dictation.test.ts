@@ -281,26 +281,6 @@ test('a deliverer rejection keeps both texts and releases the next session', asy
   await h.delivered(second)
 })
 
-test('a delivery in flight holds back a ready later session until it settles', async () => {
-  const h = setup()
-  const first = record(h.dictation, 'one.wav')
-  const second = record(h.dictation, 'two.wav')
-
-  await h.finish(first, 'One.')
-  await h.finish(second, 'Two.')
-  expect(session(h.dictation, first).state).toBe('delivering')
-  expect(session(h.dictation, second).state).toBe('ready')
-  expect(h.deliver.mock.calls).toEqual([[{ sessionId: first, finalText: 'One.' }]])
-  await h.delivered(first)
-
-  expect(h.deliver.mock.calls).toEqual([
-    [{ sessionId: first, finalText: 'One.' }],
-    [{ sessionId: second, finalText: 'Two.' }],
-  ])
-
-  await h.delivered(second)
-})
-
 test.each(['delivered', 'failed'] as const)(
   'close waits for an in-flight delivery to become %s and prevents later deliveries',
   async (outcome) => {

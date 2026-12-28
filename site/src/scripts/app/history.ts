@@ -97,7 +97,6 @@ export function card(li: HTMLElement) {
     foot = $('.hc-foot', li)
 
   return {
-    li,
     status(text: string, busy = false) {
       st.textContent = text
       st.classList.toggle('text-shimmer', !!busy)

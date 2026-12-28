@@ -267,5 +267,4 @@ export {
   SidebarNav,
   SidebarProvider,
   SidebarTrigger,
-  useSidebar,
 }

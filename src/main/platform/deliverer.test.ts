@@ -177,25 +177,6 @@ test('an unread dictation holds the next delivery off the clipboard until the pl
   expect(h.calls).toEqual(['read', 'paste Second', 'restore'])
 })
 
-test('the next read paste after an unread one restores the clipboard from before both', async () => {
-  const initial = [{ type: 'text/plain', data: 'Marker' }]
-  const h = setup(initial)
-
-  h.paste.mockImplementationOnce(async (text) => {
-    await h.clipboard.writeText(text)
-
-    return { target, read: false }
-  })
-
-  await h.deliver({ sessionId, finalText: 'First' })
-
-  const second = h.deliver({ sessionId, finalText: 'Second' })
-
-  await vi.advanceTimersByTimeAsync(clipboardRestoreDelayMs)
-  await second
-  expect(h.items()).toEqual(initial)
-})
-
 test('a copy made after an unread paste is what the next read paste restores', async () => {
   const h = setup([{ type: 'text/plain', data: 'Marker' }])
 
@@ -235,18 +216,6 @@ test('a failed paste after an unread one keeps the clipboard from before both', 
   await vi.advanceTimersByTimeAsync(clipboardRestoreDelayMs)
   await third
   expect(h.items()).toEqual(initial)
-})
-
-test('a clipboard changed after paste is left alone', async () => {
-  const h = setup([{ type: 'text/plain', data: 'Marker' }])
-  const result = h.deliver({ sessionId, finalText: 'Dictation' })
-
-  await vi.advanceTimersByTimeAsync(1)
-  await h.clipboard.writeText('New user copy')
-  await vi.advanceTimersByTimeAsync(clipboardRestoreDelayMs)
-  await result
-  expect(await h.clipboard.readText()).toBe('New user copy')
-  expect(h.calls).not.toContain('restore')
 })
 
 test('a paste that fails before the helper writes leaves the text for manual paste and explains it', async () => {

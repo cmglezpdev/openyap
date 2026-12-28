@@ -60,17 +60,6 @@ export type PillEvents = {
   recordingSound: RecordingSound
 }
 
-export const events = [
-  'captureCommand',
-  'sessions',
-  'notice',
-  'summary',
-  'configured',
-  'hidden',
-  'placement',
-  'recordingSound',
-] as const satisfies readonly (keyof PillEvents)[]
-
 export type OpenYap = {
   [K in Intent]: (...args: Payload<K> extends undefined ? [] : [payload: Payload<K>]) => void
 } & {

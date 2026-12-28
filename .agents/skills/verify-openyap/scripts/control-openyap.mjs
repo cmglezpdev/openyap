@@ -307,7 +307,6 @@ async function daemon(name, options) {
       if (a.clear) {
         delete options.provider.transcriptionError
         delete options.provider.cleanupError
-        delete options.provider.error
       }
 
       for (const [flag, option] of [
@@ -1015,8 +1014,6 @@ async function daemon(name, options) {
     async screenshot(a) {
       if (!a.path) throw new Error('--path is required')
 
-      await mkdir(dirname(out(a.path)), { recursive: true })
-
       await (
         await page(a.window)
       ).screenshot({ path: out(a.path), fullPage: Boolean(a['full-page']), animations: 'disabled' })
@@ -1275,7 +1272,6 @@ async function daemon(name, options) {
 
     await page('settings')
     await observe()
-    // Ready means the Settings renderer answered: either onboarding or the Settings heading is on screen.
     await expect((await page('settings')).locator('main')).toBeVisible()
   }
 
@@ -1310,14 +1306,12 @@ async function daemon(name, options) {
   }
 
   const state = {
-    name,
     run,
     daemonPid: process.pid,
     token,
     userData,
     artifacts,
     providerUrl: provider.url,
-    options,
     head: options.head,
     ready: false,
   }
