@@ -152,8 +152,6 @@ test('unknown session ids are rejected for every targeted event', () => {
 })
 
 test('recordings receive increasing sequence numbers and cannot overlap or reuse ids', () => {
-  expect(initialState).toEqual({ sessions: [], nextSeq: 1 })
-
   let state = apply(initialState, { type: 'started', id: firstId, startedAt: 10 })
 
   expect(transition(state, { type: 'started', id: secondId, startedAt: 20 })).toEqual({

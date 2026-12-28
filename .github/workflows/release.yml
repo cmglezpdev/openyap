@@ -4,13 +4,11 @@ on:
   pull_request:
     paths:
       - .github/workflows/release*.yml
-      - release-please-config.json
       - .release-please-manifest.json
       - electron-builder.yml
       - scripts/sign-mac.mjs
       - scripts/release-notes.mjs
       - scripts/create-signing-cert.sh
-      - install.sh
       - scripts/build-helper.mjs
       - native/macos-helper/**
       - tests/e2e/helper.spec.ts

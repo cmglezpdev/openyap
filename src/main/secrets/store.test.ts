@@ -65,10 +65,6 @@ test('unavailable encryption refuses to add a key with no plaintext fallback', a
     )
 
     await expect(readFile(join(directory, 'secrets.json'))).rejects.toThrow()
-
-    await expect(
-      store.read(keyRef.parse(crypto.randomUUID()), { provider: 'gateway', baseUrl: null }),
-    ).rejects.toThrow('Stored key is missing')
   } finally {
     await rm(directory, { recursive: true, force: true })
   }

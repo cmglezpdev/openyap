@@ -137,13 +137,11 @@ export function makeApp(host: HTMLElement) {
     history.reset()
     analytics.reset()
     dict.reset()
-    // Models and keys
     $$('.krow.new', app).forEach((k) => k.remove())
     dialog(false)
     speech('openai/whisper-1', false)
     $('.b-res', app).innerHTML = 'Run a test to see the cleaned text.'
     $('.b-res', app).style.color = 'var(--muted-foreground)'
-    // Settings
     $('.sc-toggle', app).innerHTML = sc(['⌥ Option', 'D'])
     $('.sc-toggle', app).classList.remove('listening')
     $('.s-msg', app).hidden = true

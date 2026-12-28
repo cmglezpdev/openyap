@@ -26,8 +26,6 @@ describe('totals', () => {
       minutes: null,
       words: null,
       missingCosts: 1,
-      missingDurations: 1,
-      missingWords: 1,
     })
   })
 
@@ -62,7 +60,6 @@ describe('totals', () => {
   it('handles absent word counts and duration without inventing infinite rates', () => {
     expect(totals(rowsOf({ words: null }, { words: 1, audioSeconds: null }))).toMatchObject({
       words: 1,
-      missingWords: 1,
       wordsPerMinute: null,
     })
   })

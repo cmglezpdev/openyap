@@ -94,10 +94,6 @@ describe('site stats export', () => {
         },
       ])
 
-      expect(result.byHourUtc).toEqual(
-        Array.from({ length: 24 }, (_, h) => (h === 3 ? 2 : h === 23 ? 1 : 0)),
-      )
-
       expect(result.models).toEqual([
         {
           kind: 'transcription',

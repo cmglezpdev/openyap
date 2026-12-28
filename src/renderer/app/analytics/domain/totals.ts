@@ -10,9 +10,7 @@ export type Totals = {
   transcriptions: number
   dictations: number
   words: number | null
-  missingWords: number
   minutes: number | null
-  missingDurations: number
   cost: number | null
   missingCosts: number
   wordsPerMinute: number | null
@@ -64,9 +62,7 @@ export function totals(rows: readonly UsageRecord[]): Totals {
     transcriptions,
     dictations: sessions.size,
     words: known(words, transcriptions, missingWords),
-    missingWords,
     minutes: known(seconds / 60, transcriptions, missingDurations),
-    missingDurations,
     cost: known(cost, rows.length, missingCosts),
     missingCosts,
     wordsPerMinute: spokenSeconds ? spokenWords / (spokenSeconds / 60) : null,

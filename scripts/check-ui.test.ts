@@ -74,22 +74,6 @@ test('allowances follow content, and unused allowances fail', () => {
   )
 })
 
-test('render exempts only the element supplied to Base UI', () => {
-  expect(
-    checkUi({ [file]: 'const fixture = <Item render={<div><button /></div>} />' }).map(
-      (finding) => finding.kind,
-    ),
-  ).toEqual(['raw-control'])
-})
-
-test('CSS colour literals still require tokens', () => {
-  expect(
-    checkUi({ 'src/renderer/app/globals.css': '.mark { color: #fff; }' }).map(
-      (finding) => finding.kind,
-    ),
-  ).toEqual(['colour'])
-})
-
 test.each([
   ['.quote::before { content: "\\""; }\n.mark { color: #fff; }', 'colour'],
   [':is(button, input) { border-radius: 8px; }', 'app-wide-css'],

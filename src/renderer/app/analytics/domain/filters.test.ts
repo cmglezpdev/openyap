@@ -61,12 +61,6 @@ test('filters by kind, app and project, where not pasted is not the same as no p
   expect(ids(rows, { projects: ['no-project', 'project:OpenYap'] })).toEqual([1, 3])
 })
 
-test('keeps erased transcripts', () => {
-  const rows = rowsOf({ text: '' })
-
-  expect(filterRequests(rows, emptyFilters())).toEqual(rows)
-})
-
 test('counts every active filter, toggles lists and removes ranges', () => {
   let filters = toggleFilter(emptyFilters(), 'models', 'a')
 

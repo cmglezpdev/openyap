@@ -28,10 +28,6 @@
   white-space: nowrap;
   user-select: none;
 }
-.btn svg.i {
-  width: 16px;
-  height: 16px;
-}
 .btn.default {
   background: var(--primary);
   color: var(--primary-foreground);
@@ -79,7 +75,6 @@
 }
 .btn.sm {
   height: 28px;
-  padding: 0 10px;
   gap: 4px;
   font-size: 12px;
   border-radius: 8px;
@@ -109,7 +104,6 @@
   height: 40px;
   padding: 0 14px;
   font-size: 14px;
-  border-radius: 10px;
 }
 .btn.lg svg.i {
   width: 17px;
@@ -140,10 +134,6 @@
 }
 .badge.outline {
   border: 1px solid var(--border);
-}
-.badge.raw {
-  background: color-mix(in oklab, var(--raw) 16%, transparent);
-  color: var(--raw);
 }
 .kbd {
   display: inline-flex;
@@ -260,20 +250,6 @@
 }
 .popup-out {
   animation: popup-close 120ms var(--out) forwards;
-}
-.tip {
-  position: absolute;
-  z-index: 20;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 9px;
-  border-radius: 8px;
-  background: var(--popover);
-  box-shadow: var(--shadow-tooltip);
-  font-size: 12px;
-  white-space: nowrap;
-  pointer-events: none;
 }
 .switch {
   position: relative;
@@ -480,9 +456,6 @@ ins.add {
   gap: 4px;
   padding-top: 4px;
 }
-.sb-footer .sb-link {
-  flex: 1;
-}
 .update-btn {
   position: relative;
   display: grid;
@@ -577,9 +550,6 @@ ins.add {
   inset: 0;
   overflow: hidden;
   padding: 0 24px 24px;
-}
-.page[hidden] {
-  display: none;
 }
 .animate-title {
   animation: rise 300ms var(--out);
@@ -828,8 +798,6 @@ ins.add {
 .dict {
   position: absolute;
   inset: 0 24px 24px;
-  display: flex;
-  flex-direction: column;
 }
 .dict-input {
   display: flex;
@@ -844,16 +812,12 @@ ins.add {
 .dict-input .txt {
   color: var(--foreground);
 }
-.dict-input .ph-text {
-  color: var(--muted-foreground);
-}
 .dict-input .addon {
   margin-left: auto;
   display: inline-flex;
   align-items: center;
   gap: 5px;
   font-size: 12px;
-  color: var(--muted-foreground);
   opacity: 0;
   transition: opacity 160ms;
 }
@@ -1073,7 +1037,6 @@ ins.add {
   width: 88px;
   min-width: 0;
   height: 28px;
-  flex-shrink: 1;
   overflow: hidden;
 }
 .spark i {
@@ -1125,7 +1088,6 @@ ins.add {
 }
 .chart .grid i {
   position: absolute;
-  left: 0;
   right: 0;
   height: 1px;
   background: color-mix(in oklab, var(--foreground) 7%, transparent);
@@ -2056,7 +2018,6 @@ ins.add {
   padding: 14px;
   z-index: 40;
   transform-origin: bottom left;
-  font-size: 13px;
 }
 .upd-pop b {
   font-weight: 500;

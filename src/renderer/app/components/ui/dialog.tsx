@@ -39,9 +39,7 @@ function DialogOverlay({
 
 const dialogSizes = {
   sm: "max-w-[min(--spacing(96),calc(100%-2rem))]",
-  md: "max-w-[min(--spacing(130),calc(100%-2rem))]",
   lg: "max-w-[min(--spacing(180),calc(100%-2rem))]",
-  xl: "max-w-[min(--spacing(240),calc(100%-2rem))]",
 }
 
 function DialogContent({

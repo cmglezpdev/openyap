@@ -8,7 +8,6 @@ import { configureCompatible } from '../tests/e2e/provider-helpers.ts'
 
 const userData = await realpath(await mkdtemp(join(tmpdir(), 'openyap-perf-main-')))
 
-process.env.OPENYAP_BACKGROUND = '1'
 delete process.env.OPENYAP_E2E_VISIBLE
 
 const server = await providerServer('openai-compatible')

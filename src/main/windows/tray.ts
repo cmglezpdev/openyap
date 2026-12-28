@@ -90,6 +90,4 @@ export function createTray({
     offSettings()
     tray.destroy()
   })
-
-  return tray
 }

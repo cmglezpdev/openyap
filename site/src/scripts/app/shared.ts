@@ -21,8 +21,6 @@ export const seg = (items: [string, string, string?][], on: string | undefined, 
   `<div class="seg ${cls}"><span class="mk"></span>${items.map(([v, l, tone]) => `<button data-v="${v}" aria-pressed="${v === on}"${tone ? ` data-tone="${tone}"` : ''}>${l}</button>`).join('')}</div>`
 
 export function segSet(s: HTMLElement, v: string | undefined) {
-  if (!s) return
-
   let on
 
   for (const b of $$('button', s)) {

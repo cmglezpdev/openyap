@@ -60,7 +60,6 @@ const errorsInErrorsFile = rule((context, file) => {
 
   if (!hasErrorsFile.has(folder)) hasErrorsFile.set(folder, existsSync(join(folder, 'errors.ts')))
 
-  // Every folder of src/main has an errors.ts. Elsewhere a folder opts in by having one.
   const always = /^src\/main\/[^/]+\//.test(file)
 
   if (!file.startsWith('src/') || !(always || hasErrorsFile.get(folder))) return {}

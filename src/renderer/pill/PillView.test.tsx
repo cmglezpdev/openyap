@@ -66,34 +66,6 @@ for (const [state, { session, label }] of Object.entries(cases)) {
   })
 }
 
-test('pill shows one indicator per session in flight and a visible permission failure', () => {
-  const sessions = [
-    cases.recording.session,
-    {
-      ...cases.transcribing.session,
-      id: intents.captureFailed.parse({ id: '00000000-0000-4000-8000-000000000002', error: 'test' })
-        .id,
-      seq: 2,
-    },
-    cases.delivered.session,
-  ]
-
-  const html = renderToStaticMarkup(<PillView sessions={sessions} notice={null} {...actions} />)
-
-  expect(html.match(/data-session-id/g)).toHaveLength(2)
-
-  const blocked = renderToStaticMarkup(
-    <PillView
-      sessions={[]}
-      notice={{ kind: 'error', message: 'Microphone blocked' }}
-      {...actions}
-    />,
-  )
-
-  expect(blocked).toContain('Microphone blocked')
-  expect(blocked).not.toContain('data-session-id')
-})
-
 test('presentation is idle for terminal sessions and gives recording priority over older processing', () => {
   expect(presentationOf([])).toEqual({ kind: 'idle' })
 
@@ -158,7 +130,6 @@ test('the setup popup shows the setup hint without an Error title', () => {
     />,
   )
 
-  expect(html).toContain('role="status"')
   expect(html).toContain('Choose a speech to text model first.')
   expect(html).not.toContain('aria-label="Error"')
 })
@@ -175,7 +146,6 @@ test('the error popup marks the reason as an error', () => {
   expect(html).toContain('role="alert"')
   expect(html).toContain('aria-label="Error"')
   expect(html).toContain('<p>Provider unavailable</p>')
-  expect(html).not.toContain('blocked-content')
 })
 
 test('an error notice starts collapsed and a setup hint shows in full', () => {

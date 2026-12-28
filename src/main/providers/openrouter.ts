@@ -15,7 +15,6 @@ import { reportedCost } from './usage'
 const catalogModel = z.object({
   id: z.string().trim().min(1),
   name: optionalString,
-  description: optionalString,
   created: z.number().nonnegative().max(providerLimits.lastDateSeconds).nullish().catch(null),
   context_length: z.number().positive().nullish().catch(null),
   pricing: z
@@ -43,7 +42,6 @@ function parseModels(value: unknown, role: 'transcription' | 'cleanup'): ModelIn
       id: model.id,
       name: model.name ?? null,
       lab: model.id.includes('/') ? model.id.slice(0, model.id.indexOf('/')) : null,
-      description: model.description ?? null,
       contextTokens: model.context_length ?? null,
       releasedAt: isoDate(model.created),
       realtime: false,

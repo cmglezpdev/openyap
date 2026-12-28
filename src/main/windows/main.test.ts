@@ -20,7 +20,6 @@ type FakeWindow = EventEmitter & {
   page: string | undefined
   visible: boolean
   fullScreen: boolean
-  shows: number
   destroyed: boolean
   close(): void
 }
@@ -61,7 +60,6 @@ vi.mock('electron', async () => {
     page: string | undefined
     visible = false
     fullScreen = false
-    shows = 0
     destroyed = false
     constructor() {
       super()
@@ -72,12 +70,7 @@ vi.mock('electron', async () => {
       const hidden = !this.visible
 
       this.visible = true
-      this.shows++
       if (hidden) this.emit('show')
-    }
-
-    showInactive() {
-      this.show()
     }
 
     focus() {}
@@ -112,10 +105,6 @@ vi.mock('electron', async () => {
     loadFile(_path: string, options?: { hash?: string }) {
       this.page = options?.hash
 
-      return electron.load()
-    }
-
-    loadURL() {
       return electron.load()
     }
 

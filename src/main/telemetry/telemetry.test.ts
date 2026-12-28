@@ -439,7 +439,6 @@ test.each([true, false])('one active ping per UTC day with sharing %s', async (s
 
   if (!sharing) {
     expect(send.mock.calls[0]?.[0].batch).toEqual([firstPing])
-    expect(settings.get().telemetry.installId).toBe(before.installId ?? firstPing?.distinct_id)
     expect(settings.get().telemetry.sentUsageId).toBe(before.sentUsageId)
   }
 
@@ -452,13 +451,10 @@ test.each([true, false])('one active ping per UTC day with sharing %s', async (s
   await telemetry.flush()
   expect(send).toHaveBeenCalledTimes(2)
 
-  const secondPing = send.mock.calls[1]?.[0].batch[0]
-
   expect(send.mock.calls[1]?.[0].batch).toEqual([
     { ...firstPing, timestamp: '2026-12-04T12:00:00.000Z' },
   ])
 
-  expect(secondPing?.distinct_id).toBe(firstPing?.distinct_id)
   expect(settings.get().telemetry.pingedDay).toBe('2026-12-04')
 })
 

@@ -131,7 +131,6 @@ export function KeyRow({
 }) {
   const { save } = useSettings()
   const [open, setOpen] = useState<Open>(null)
-  const pencil = useRef<HTMLButtonElement>(null)
   const menu = useRef<HTMLButtonElement>(null)
   // Menu items open these after the menu has closed and given its focus back.
   const later = useRef<Open>(null)
@@ -164,7 +163,6 @@ export function KeyRow({
                 <TooltipTrigger
                   render={
                     <Button
-                      ref={pencil}
                       variant="ghost"
                       size="icon-2xs"
                       aria-label={`Rename ${target.name}`}

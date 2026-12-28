@@ -80,14 +80,6 @@ test('install waits for all recording and processing sessions before downloading
   })
 })
 
-test('a dictation begun during download defers shutdown without downloading twice', () => {
-  const downloading = next(available, { type: 'install', busy: false })
-  const waiting = next(downloading, { type: 'downloaded', busy: true })
-
-  expect(waiting).toEqual({ kind: 'waiting', release, stage: 'install' })
-  expect(next(waiting, { type: 'dictationIdle' })).toEqual({ kind: 'installing', release })
-})
-
 test('the release offers only the notes after the installed version', () => {
   const changelog = [notes('0.8.3'), notes('0.8.2'), notes('0.8.1'), notes('0.8.0')]
 

@@ -65,12 +65,9 @@ export const params = new URLSearchParams(
 
 export let frozen = params.get('film')
 export const frozenT = parseFloat(params.get('t') || '0')
-export const films: Record<string, Film> = {}
 
-// Hero
 export const hero = heroFilm(filmRoot($('#hero-fit'), 'mac'))
 
-films.hero = hero
 captions(hero, $('#hero-beat'), $('#hero-bar'))
 hero.seek(frozen === 'hero' ? frozenT : reduced ? 22.5 : 0)
 
@@ -112,7 +109,6 @@ function mountStage() {
 
     captions(f, null, $('.prog i', ch), $('.beats', ch))
     chapterFilms.push(f)
-    films[f.id] = f
   })
 
   let stageVisible = false
@@ -222,7 +218,6 @@ function mountInline() {
     const f = chapterFilm(ch.dataset.film ?? '', S)
 
     captions(f, null, $('.prog i', ch), $('.beats', ch))
-    films[f.id] = f
 
     if (frozen === f.id) {
       f.seek(frozenT)

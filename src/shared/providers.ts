@@ -95,7 +95,6 @@ export const modelInfo = z
     id: z.string().min(1),
     name: z.string().nullable(),
     lab: z.string().nullable(),
-    description: z.string().nullable(),
     contextTokens: z.number().positive().nullable(),
     releasedAt: z.iso.datetime().nullable(),
     /** Only a websocket can run it, so OpenYap cannot use it. */

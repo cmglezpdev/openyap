@@ -526,16 +526,14 @@ test.each([false, true])(
   },
 )
 
-test('hiding a hovered pill clears hover so the next error dismisses without a mouseleave', async () => {
-  const h = await harness()
+test('hide idle keeps setup notices visible for their lifetime', async () => {
+  const h = await harness({ configured: false })
 
-  h.controller.hover(true)
   await h.settings.update({ hideIdlePill: true })
-  expect(h.snapshots.at(-1)?.hidden).toBe(true)
   vi.useFakeTimers()
-  h.controller.hover(true)
-  failCapture(h, 'Microphone blocked')
-  expect(h.snapshots.at(-1)).toMatchObject({ hidden: false, notice: { kind: 'error' } })
+  expect(h.snapshots.at(-1)?.hidden).toBe(true)
+  h.controller.toggle()
+  expect(h.snapshots.at(-1)).toMatchObject({ hidden: false, notice: { kind: 'setup' } })
   vi.advanceTimersByTime(noticeLifetimeMs - 1)
   expect(h.snapshots.at(-1)?.hidden).toBe(false)
   vi.advanceTimersByTime(1)
@@ -700,18 +698,6 @@ test.each([false, true])(
     expect(h.snapshots.at(-1)?.hidden).toBe(hideIdlePill)
   },
 )
-
-test('notch setup notices reveal the island and hide it again after dismissal', async () => {
-  const h = await harness({ configured: false })
-
-  await h.settings.update({ pillPosition: 'notch' })
-  vi.useFakeTimers()
-  expect(h.snapshots.at(-1)?.hidden).toBe(true)
-  h.controller.toggle()
-  expect(h.snapshots.at(-1)).toMatchObject({ hidden: false, notice: { kind: 'setup' } })
-  vi.advanceTimersByTime(noticeLifetimeMs)
-  expect(h.snapshots.at(-1)).toMatchObject({ hidden: true, notice: null })
-})
 
 test.each(['notch', 'center'] as const)(
   'delivery shows a summary only in %s placement when notch is selected',

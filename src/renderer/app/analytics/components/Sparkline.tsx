@@ -7,7 +7,6 @@ export function Sparkline({ points }: { points: number[] }) {
   return (
     <span
       aria-hidden="true"
-      data-sparkline
       className="flex h-7 w-22 min-w-0 shrink items-end gap-px overflow-hidden @max-[760px]/page:hidden"
     >
       {points.map((value, index) => (

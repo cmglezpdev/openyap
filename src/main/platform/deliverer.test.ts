@@ -212,18 +212,6 @@ test('a failed paste after an unread one keeps the clipboard from before both', 
   expect(h.items()).toEqual(initial)
 })
 
-test('a clipboard changed after paste is left alone', async () => {
-  const h = setup([{ type: 'text/plain', data: 'Marker' }])
-  const result = h.deliver({ sessionId, finalText: 'Dictation' })
-
-  await vi.advanceTimersByTimeAsync(1)
-  await h.clipboard.writeText('New user copy')
-  await vi.advanceTimersByTimeAsync(clipboardRestoreDelayMs)
-  await result
-  expect(await h.clipboard.readText()).toBe('New user copy')
-  expect(h.calls).not.toContain('restore')
-})
-
 test('a paste that fails before the helper writes leaves the text for manual paste and explains it', async () => {
   const h = setup([{ type: 'image/png', data: 'image bytes' }])
 

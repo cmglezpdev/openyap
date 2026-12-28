@@ -14,3 +14,4 @@ site/.astro/
 site/dist/
 .openyap-dev/
 .claude/settings.json
+docs/prototypes/ui2-app.html
