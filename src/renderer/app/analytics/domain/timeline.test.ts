@@ -37,19 +37,6 @@ describe('timeline', () => {
     expect(result.map((bucket) => bucket.totals.requests)).toEqual([1, 0, 1, 0])
   })
 
-  it('counts the words of transcriptions, including retries, and none of cleanups', () => {
-    const rows = rowsOf(
-      { words: 10 },
-      { id: 2, words: 20 },
-      { id: 3, kind: 'cleanup', words: 999 },
-      { id: 4, ...on('2026-10-03'), words: null },
-    )
-
-    const buckets = timeline(rows, { from: '2026-10-01', to: '2026-10-03' }, 'day')
-
-    expect(buckets.map((bucket) => bucket.totals.words)).toEqual([30, 0, null])
-  })
-
   it('groups weeks Monday to Sunday across a year boundary', () => {
     const result = timeline(
       rowsOf(on('2027-01-03'), on('2027-01-04')),

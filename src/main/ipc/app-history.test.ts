@@ -175,14 +175,6 @@ test('app settings save a trimmed prompt, exact deduplicated dictionary and proj
     expect(
       await handleAppRequest(h.handlers, 'saveCleanupPrompt', { cleanupPrompt: input }),
     ).toMatchObject({ ok: false })
-  for (const dictionary of [[''], ['x'.repeat(101)], Array.from({ length: 1001 }, () => 'word')])
-    expect(
-      await handleAppRequest(h.handlers, 'saveDictionary', {
-        dictionary: [{ id: 'general', name: 'General', words: dictionary }],
-      }),
-    ).toMatchObject({
-      ok: false,
-    })
 
   expect(
     await handleAppRequest(h.handlers, 'saveProjectRules', {

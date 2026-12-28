@@ -53,12 +53,6 @@ export function makeCursor(film: Film) {
   }
 
   return {
-    get x() {
-      return st.x
-    },
-    get y() {
-      return st.y
-    },
     home(x: number, y: number) {
       st.x0 = x
       st.y0 = y

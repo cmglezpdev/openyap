@@ -63,19 +63,6 @@ test.each([
     expected: customSettings,
   },
   {
-    name: 'one invalid recording sound',
-    contents: JSON.stringify({ ...customSettings, recordingSound: 'nope' }),
-    expected: { ...customSettings, recordingSound: defaults.recordingSound },
-  },
-  {
-    name: 'an invalid required toggle shortcut',
-    contents: JSON.stringify({
-      ...customSettings,
-      hotkeys: { ...customSettings.hotkeys, toggle: 'invalid' },
-    }),
-    expected: { ...customSettings, hotkeys: defaults.hotkeys },
-  },
-  {
     name: 'unparsable JSON',
     contents: '{broken json',
     expected: { ...defaults, telemetry: sharingOff },

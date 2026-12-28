@@ -167,8 +167,6 @@ function createWorld(modules) {
     return Boolean(now && lastCommand(now.seq) === 'stop' && !world.calls.save[now.seq])
   }
 
-  world.sessions = sessions
-
   world.enabled = (limit) => {
     const actions = []
     const now = recording()

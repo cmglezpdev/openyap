@@ -8,7 +8,6 @@
   --raw-surface: color-mix(in oklab, var(--raw) 6%, var(--surface));
   --surface: color-mix(in oklab, var(--foreground) 4%, var(--card));
   color-scheme: dark;
-  --radius: 0.625rem;
   --foreground: oklch(0.985 0 0);
   --card-foreground: oklch(0.985 0 0);
   --popover-foreground: oklch(0.985 0 0);
@@ -18,8 +17,6 @@
   --secondary-foreground: oklch(0.985 0 0);
   --muted: oklch(0.269 0 0);
   --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
   --destructive: oklch(0.704 0.191 22.216);
   --update: #0a84ff;
   --border: oklch(1 0 0 / 10%);
@@ -30,8 +27,6 @@
   --chart-3: oklch(0.556 0 0);
   --chart-4: oklch(0.439 0 0);
   --chart-5: oklch(0.371 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-ring: oklch(0.556 0 0);
   /* [data-theme='gradient'] */
   --background: #151515;
   --window-background: radial-gradient(85% 95% at 0% 0%, #292929 0%, #191919 42%, #0c0c0c 100%);
@@ -39,7 +34,6 @@
   --popover: #202020;
   --sidebar-accent: oklch(1 0 0 / 5%);
   --selected: oklch(1 0 0 / 9%);
-  --edge-hint: oklch(1 0 0 / 28%);
   --shell-shadow: oklch(0 0 0 / 25%);
   --floating-shadow: oklch(0 0 0 / 60%);
   --out: cubic-bezier(0.16, 1, 0.3, 1);
@@ -95,10 +89,8 @@
 
   /* ---------- Website tokens, built on the app tokens ---------- */
   --page: #0a0a0a;
-  --page-raised: #101010;
   --rule: oklch(1 0 0 / 7%);
   --dim: oklch(0.56 0 0);
-  --brand: #c6f432; /* the mark in resources/icon.svg, used only for the logo */
   --claude: #d97757;
   --desktop: radial-gradient(120% 90% at 18% 0%, #2a2a2a 0%, #151515 45%, #080808 100%);
   --mono: ui-monospace, 'SF Mono', SFMono-Regular, Menlo, monospace;
@@ -118,7 +110,6 @@ body {
   font: 15px/1.55 var(--sans);
   -webkit-font-smoothing: antialiased;
   overflow-x: hidden;
-  background: var(--page);
 }
 @layer base {
   a {
@@ -158,49 +149,15 @@ svg.i {
 }
 
 @theme inline {
-  --color-success: var(--success);
-  --color-raw: var(--raw);
-  --color-raw-surface: var(--raw-surface);
   --color-surface: var(--surface);
   --color-foreground: var(--foreground);
-  --color-card-foreground: var(--card-foreground);
-  --color-popover-foreground: var(--popover-foreground);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
   --color-secondary: var(--secondary);
-  --color-secondary-foreground: var(--secondary-foreground);
-  --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
-  --color-accent: var(--accent);
-  --color-accent-foreground: var(--accent-foreground);
-  --color-destructive: var(--destructive);
-  --color-update: var(--update);
   --color-border: var(--border);
-  --color-input: var(--input);
-  --color-ring: var(--ring);
-  --color-chart-1: var(--chart-1);
-  --color-chart-2: var(--chart-2);
-  --color-chart-3: var(--chart-3);
-  --color-chart-4: var(--chart-4);
-  --color-chart-5: var(--chart-5);
-  --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar-ring: var(--sidebar-ring);
-  --color-background: var(--background);
-  --color-card: var(--card);
-  --color-popover: var(--popover);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-selected: var(--selected);
-  --color-edge-hint: var(--edge-hint);
-  --color-shell-shadow: var(--shell-shadow);
-  --color-floating-shadow: var(--floating-shadow);
-  --color-page: var(--page);
-  --color-page-raised: var(--page-raised);
   --color-rule: var(--rule);
   --color-dim: var(--dim);
-  --color-brand: var(--brand);
-  --color-claude: var(--claude);
-  --font-sans: var(--sans);
-  --font-mono: var(--mono);
 }
 
 @source not inline("outline hidden inline");

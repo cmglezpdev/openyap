@@ -11,8 +11,5 @@ export function makeStage(root: FilmRoot) {
   const pill = makePill($('.dockzone', root))
   const hud = $('.hud', root)
 
-  X.reset()
-  X.go('history', false)
-
   return { ...X, root, pill, hud }
 }

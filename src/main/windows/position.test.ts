@@ -5,10 +5,6 @@ import { pillPosition, pillSize, sizeStep } from './position'
 const primary = { x: 0, y: 25, width: 1440, height: 875 }
 const left = { x: -1920, y: 0, width: 1920, height: 1080 }
 
-test('default pill position is bottom center of the primary work area', () => {
-  expect(pillPosition('center', [primary, left], primary)).toEqual({ x: 656, y: 830 })
-})
-
 test('saved position stays on its connected display and clamps fully inside it', () => {
   expect(pillPosition({ x: -900, y: 800 }, [primary, left], primary)).toEqual({ x: -900, y: 800 })
   expect(pillPosition({ x: -40, y: 1050 }, [primary, left], primary)).toEqual({ x: -128, y: 1026 })

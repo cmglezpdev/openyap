@@ -306,7 +306,6 @@ export async function harness(kind = 'textedit', providerOptions = {}, { configu
       app,
       pill,
       server,
-      directory,
       target,
       marker,
       folder,

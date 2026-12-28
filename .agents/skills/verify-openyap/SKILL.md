@@ -37,7 +37,6 @@ Traps of the driver:
 - A page scrolls inside its card, and `screenshot --full-page` does not expand it. Hover a control to bring it into view first.
 - The accessible name of a menu item or a row often includes its shortcut, count or status. Use `--loose`.
 - After a menu or a toast action, wait for the menu to unmount or run `$C shell` before the next key press. An Undo toast needs `--force` while it animates in.
-- `sessions --count n` counts every session in that state since launch.
 - Only `$C restart` proves persistence across processes. A `reload` does not.
 - The system clipboard is shared. Do not run two deliveries at once, or one while `pnpm test:e2e` runs.
 

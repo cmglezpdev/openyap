@@ -14,7 +14,6 @@ export const statsSchema = z.object({
     costUsd: nonnegative,
     wordsPerMinute: nonnegative,
   }),
-  byHourUtc: z.array(nonnegative.int()).length(24),
   models: z.array(
     z.object({
       kind: z.enum(['transcription', 'cleanup']),

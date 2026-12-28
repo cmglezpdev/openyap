@@ -141,7 +141,6 @@ export class Film {
     cancelAnimationFrame(this.raf)
   }
 
-  /* Helpers that every film uses. */
   type(t0: number, target: HTMLElement | (() => HTMLElement), text: string, cps = 14) {
     const len = text.length
 

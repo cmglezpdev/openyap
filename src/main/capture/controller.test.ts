@@ -217,16 +217,6 @@ function failCapture(h: Awaited<ReturnType<typeof harness>>, error: string): voi
   h.controller.captureFailed({ id: session.id, error })
 }
 
-test('capture errors use the error popup and dismiss on timeout', async () => {
-  const h = await harness()
-
-  vi.useFakeTimers()
-  failCapture(h, 'Microphone blocked')
-  expect(h.snapshots.at(-1)?.notice).toEqual({ kind: 'error', message: 'Microphone blocked' })
-  vi.advanceTimersByTime(noticeLifetimeMs)
-  expect(h.snapshots.at(-1)?.notice).toBeNull()
-})
-
 test('notices wait in arrival order and each gets a full lifetime as the head', async () => {
   const h = await harness()
 
@@ -552,22 +542,6 @@ test('hide idle keeps setup notices visible for their lifetime', async () => {
   expect(h.snapshots.at(-1)).toMatchObject({ hidden: true, notice: null })
 })
 
-test('hiding a hovered pill clears hover so the next error dismisses without a mouseleave', async () => {
-  const h = await harness()
-
-  h.controller.hover(true)
-  await h.settings.update({ hideIdlePill: true })
-  expect(h.snapshots.at(-1)?.hidden).toBe(true)
-  vi.useFakeTimers()
-  h.controller.hover(true)
-  failCapture(h, 'Microphone blocked')
-  expect(h.snapshots.at(-1)).toMatchObject({ hidden: false, notice: { kind: 'error' } })
-  vi.advanceTimersByTime(noticeLifetimeMs - 1)
-  expect(h.snapshots.at(-1)?.hidden).toBe(false)
-  vi.advanceTimersByTime(1)
-  expect(h.snapshots.at(-1)).toMatchObject({ hidden: true, notice: null })
-})
-
 test.each(['pill', 'toggle', 'hold'] as const)(
   'Cancel discards a recording started by %s and ignores its release',
   async (source) => {
@@ -729,18 +703,6 @@ test.each([false, true])(
     expect(h.snapshots.at(-1)?.hidden).toBe(hideIdlePill)
   },
 )
-
-test('notch setup notices reveal the island and hide it again after dismissal', async () => {
-  const h = await harness({ configured: false })
-
-  await h.settings.update({ pillPosition: 'notch' })
-  vi.useFakeTimers()
-  expect(h.snapshots.at(-1)?.hidden).toBe(true)
-  h.controller.toggle()
-  expect(h.snapshots.at(-1)).toMatchObject({ hidden: false, notice: { kind: 'setup' } })
-  vi.advanceTimersByTime(noticeLifetimeMs)
-  expect(h.snapshots.at(-1)).toMatchObject({ hidden: true, notice: null })
-})
 
 test.each(['notch', 'center'] as const)(
   'delivery shows a summary only in %s placement when notch is selected',

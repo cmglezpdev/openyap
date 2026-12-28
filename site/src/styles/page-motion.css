@@ -26,7 +26,6 @@ h1.head .soft {
 }
 .film-cap .beat {
   color: var(--muted-foreground);
-  transition: opacity 200ms;
 }
 .film-cap .bar {
   flex: 0 0 120px;
@@ -134,10 +133,6 @@ h1.head .soft {
 }
 .stage-box {
   width: 100%;
-}
-.stage {
-  width: 1024px;
-  height: 736px;
 }
 .stage .dockzone {
   position: absolute;
@@ -327,7 +322,6 @@ main:has(.hero.intro) > section:not(.hero) {
   opacity: 0;
   transition-delay: 0s;
 }
-html.pre .hero,
 html.pre main > section {
   visibility: hidden;
 }
@@ -346,7 +340,6 @@ html.pre main > section {
   top: 0;
 }
 
-/* Install: the steps, and the card with the command and the spec rows */
 .step p a {
   color: var(--foreground);
   text-decoration: underline;

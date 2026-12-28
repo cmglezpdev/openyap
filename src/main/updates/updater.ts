@@ -54,7 +54,6 @@ export function createUpdater({
   let download = new CancellationToken()
   let downloadSettled: Promise<void> = Promise.resolve()
 
-  // Capture registers first and can drain dictation in its quit handler.
   // Only a quit started by the install relaunches. Squirrel still applies a
   // validated update when OpenYap quits for any other reason.
   app.prependOnceListener('before-quit', () => {

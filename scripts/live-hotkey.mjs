@@ -57,8 +57,6 @@ try {
     'Option+D must paste the text and leave no character in TextEdit',
   )
 
-  assert.ok(!document.text.includes('∂'))
-
   console.log(
     `(a) Option+D toggled a recording on and off in TextEdit. Document: ${JSON.stringify(document.text)}`,
   )

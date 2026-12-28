@@ -151,9 +151,7 @@ export function makeAnalytics(app: HTMLElement) {
     hovered: number
     tipShown: boolean
     shown: Partial<Totals>
-    top: number
     aw: number
-    slot: number
     goal: number[]
   } = {
     view: rangeView('30d'),
@@ -162,9 +160,7 @@ export function makeAnalytics(app: HTMLElement) {
     hovered: -1,
     tipShown: false,
     shown: {},
-    top: 1,
     aw: 0,
-    slot: 0,
     goal: [],
   }
 
@@ -185,7 +181,6 @@ export function makeAnalytics(app: HTMLElement) {
       )
       .join('')
 
-    A.top = top
     A.aw = aw
 
     return vals.map((v) => (v / top) * 180)
@@ -215,8 +210,6 @@ export function makeAnalytics(app: HTMLElement) {
           : `<span class="xl" style="left:${Math.min(Math.max(A.aw + i * slot + slot / 2, A.aw + b.tick.length * 3.2), W - b.tick.length * 3.2)}px">${b.tick}</span>`,
       )
       .join('')
-
-    A.slot = slot
   }
 
   function setHeights(hs: number[]) {
@@ -344,7 +337,6 @@ export function makeAnalytics(app: HTMLElement) {
     marker()
     pop(false)
     $$('.bitem .track i', page).forEach((i) => (i.style.width = '0'))
-    $$('.hover', page).forEach((h) => h.classList.remove('hover'))
     $('.blist', page).classList.remove('hovering')
     $$('.tbl tbody tr', page).forEach((r) => (r.style.opacity = '0'))
   }
@@ -357,7 +349,6 @@ export function makeAnalytics(app: HTMLElement) {
     }
   }
 
-  // Film helpers
   function grow(film: Film, t0: number, from = 'zero') {
     film.span<{ from: number[]; to: number[] }>(
       t0,
@@ -490,7 +481,6 @@ export function makeAnalytics(app: HTMLElement) {
   }
 
   return Object.assign(A, {
-    setHeights,
     range,
     metric_,
     reset,
@@ -501,6 +491,5 @@ export function makeAnalytics(app: HTMLElement) {
     track,
     pop,
     scroll,
-    marker,
   })
 }

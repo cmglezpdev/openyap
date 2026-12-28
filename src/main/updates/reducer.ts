@@ -12,8 +12,6 @@ export type UpdateEvent =
   | { type: 'failed'; message: string }
 
 export function updateTransition(state: UpdateState, event: UpdateEvent): UpdateState {
-  if (state.kind === 'unsupported') return state
-
   switch (event.type) {
     case 'check':
       return state.kind === 'idle' || state.kind === 'available' || state.kind === 'error'

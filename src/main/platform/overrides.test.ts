@@ -4,8 +4,6 @@ import { createPlatform } from './select'
 
 vi.mock('electron', () => ({
   app: { isPackaged: false, getAppPath: () => '/nonexistent' },
-  clipboard: { writeText: vi.fn(async () => {}) },
-  shell: { openExternal: vi.fn(async () => {}) },
   systemPreferences: {
     getMediaAccessStatus: vi.fn(() => 'unknown'),
     isTrustedAccessibilityClient: vi.fn(() => false),

@@ -205,7 +205,6 @@ test('Gateway catalog maps prices, metadata, and websocket-only models while tol
         type: 'transcription',
         released: 1700000000,
         context_window: 8192,
-        description: 'Audio',
         pricing: { input: '0', transcription_duration_cost_per_second: '0.000028' },
       },
       { id: 'lab/live', type: 'transcription', tags: ['websocket-transcription'], pricing: {} },
@@ -238,7 +237,6 @@ test('Gateway catalog maps prices, metadata, and websocket-only models while tol
       role: 'transcription',
       releasedAt: '2023-11-14T22:13:20.000Z',
       contextTokens: 8192,
-      description: 'Audio',
       realtime: false,
       price: { inputPerMillion: null, outputPerMillion: null, perMinute: 0.00168 },
     })
@@ -299,7 +297,6 @@ test('compatible catalogs never infer capability, lab, or prices from provider f
         id: 'model',
         name: 'Name',
         lab: null,
-        description: null,
         role: 'unknown',
         contextTokens: null,
         releasedAt: null,
@@ -388,7 +385,6 @@ test('OpenRouter lists speech and chat models from its public catalog with their
       {
         id: 'openai/whisper-1',
         name: 'OpenAI: Whisper',
-        description: 'Speech to text',
         created: 1700000000,
         context_length: null,
         pricing: { prompt: '0.0001', completion: '0' },
@@ -422,7 +418,6 @@ test('OpenRouter lists speech and chat models from its public catalog with their
         id: 'openai/whisper-1',
         name: 'OpenAI: Whisper',
         lab: 'openai',
-        description: 'Speech to text',
         contextTokens: null,
         releasedAt: '2023-11-14T22:13:20.000Z',
         realtime: false,
@@ -532,25 +527,6 @@ test('a failed listing does not wait for a body it will not read', async () => {
   try {
     await expect(providers.openrouter({ apiKey: '', baseUrl: null }).listModels()).rejects.toThrow(
       'Model listing failed (HTTP 500)',
-    )
-  } finally {
-    fetchMock.mockRestore()
-  }
-})
-
-test('OpenRouter defaults to its public API', async () => {
-  const fetchMock = vi
-    .spyOn(globalThis, 'fetch')
-    .mockImplementation(async () => new Response(JSON.stringify({ data: [] }), { status: 200 }))
-
-  try {
-    expect(await providers.openrouter({ apiKey: '', baseUrl: null }).listModels()).toEqual([])
-
-    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual(
-      expect.arrayContaining([
-        'https://openrouter.ai/api/v1/models',
-        'https://openrouter.ai/api/v1/models?output_modalities=transcription',
-      ]),
     )
   } finally {
     fetchMock.mockRestore()

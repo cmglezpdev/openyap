@@ -15,7 +15,6 @@ vi.mock('electron', () => ({
     on: (...args: Parameters<typeof emitter.on>) => emitter.on(...args),
     removeListener: (...args: Parameters<typeof emitter.removeListener>) =>
       emitter.removeListener(...args),
-    invoke: vi.fn(async () => ({ ok: true, value: undefined })),
   },
 }))
 

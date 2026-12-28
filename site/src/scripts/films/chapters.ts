@@ -109,10 +109,6 @@ export const CHAPTERS: Record<string, Chapter> = {
       const A = S.analytics,
         c = f.cur.home(820, 520)
 
-      f.reset(() => {
-        A.shown = {}
-      })
-
       A.count(f, 0.15, 1.5)
       A.grow(f, 0.2)
 
@@ -287,10 +283,8 @@ export const CHAPTERS: Record<string, Chapter> = {
       f.span(9.85, 10.4, (p) => {
         const el = $('.h-pasted .ins', S.root)
 
-        if (el) {
-          el.style.maxWidth = p * 72 + 'px'
-          el.style.padding = `0 ${p * 4}px`
-        }
+        el.style.maxWidth = p * 72 + 'px'
+        el.style.padding = `0 ${p * 4}px`
       })
 
       f.at(9.85, () => $('.wtag[data-w=Supabase]', S.root)?.classList.add('glow'))

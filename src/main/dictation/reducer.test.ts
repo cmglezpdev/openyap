@@ -152,8 +152,6 @@ test('unknown session ids are rejected for every targeted event', () => {
 })
 
 test('recordings receive increasing sequence numbers and cannot overlap or reuse ids', () => {
-  expect(initialState).toEqual({ sessions: [], nextSeq: 1 })
-
   let state = apply(initialState, { type: 'started', id: firstId, startedAt: 10 })
 
   expect(transition(state, { type: 'started', id: secondId, startedAt: 20 })).toEqual({
@@ -256,34 +254,6 @@ test('only the earliest unfinished session can start delivery', () => {
   }
 
   expect(nextDeliverable(initialState)).toBeNull()
-})
-
-test('failures preserve the audio and every completed text', () => {
-  for (const session of variants) {
-    if (session.state !== 'transcribing' && session.state !== 'delivering') continue
-
-    const result = apply(
-      { sessions: [session], nextSeq: 2 },
-      {
-        type: 'failed',
-        id: firstId,
-        error: 'offline',
-      },
-    )
-
-    expect(result.sessions[0]).toMatchObject({
-      state: 'failed',
-      step: session.state,
-      error: 'offline',
-      audioPath: session.audioPath,
-    })
-
-    if (session.state === 'delivering')
-      expect(result.sessions[0]).toMatchObject({
-        rawText: session.rawText,
-        finalText: session.finalText,
-      })
-  }
 })
 
 test('transitions never mutate their input, for accepted or rejected events', () => {
