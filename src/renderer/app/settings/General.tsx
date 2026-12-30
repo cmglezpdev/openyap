@@ -1,12 +1,20 @@
 import { useState } from 'react'
 import { toast } from 'sonner'
+import type { AudioRetentionDays } from '@shared/history'
 import { ItemGroup } from '@/components/ui/item'
 import { Switch } from '@/components/ui/switch'
 import { Saved, SettingsRow, SettingsSection } from '@/components/ui/settings'
 import { useSettings } from '@/settings/settings-context'
+import { AudioRetention } from './AudioRetention'
 import { useSaved } from './use-saved'
 
-export function General({ openAtLogin }: { openAtLogin: boolean }) {
+export function General({
+  openAtLogin,
+  audioRetentionDays,
+}: {
+  openAtLogin: boolean
+  audioRetentionDays: AudioRetentionDays
+}) {
   const settings = useSettings()
   const [pending, setPending] = useState<boolean | null>(null)
   const saved = useSaved()
@@ -42,6 +50,7 @@ export function General({ openAtLogin }: { openAtLogin: boolean }) {
             />
           }
         />
+        <AudioRetention value={audioRetentionDays} />
       </ItemGroup>
     </SettingsSection>
   )

@@ -6,6 +6,12 @@ export type HistoryAction = z.infer<typeof historyAction>
 export const dictatedApp = z.object({ bundleId: z.string(), appName: z.string() })
 export type DictatedApp = z.infer<typeof dictatedApp>
 
+export const audioRetentionPeriods = [1, 7, 10, 14, 30, 60, 90] as const
+
+/** Days to keep a recording. Null keeps it forever. */
+export const audioRetentionDays = z.literal(audioRetentionPeriods).nullable()
+export type AudioRetentionDays = z.infer<typeof audioRetentionDays>
+
 export const historyFilters = z
   .object({
     apps: z.array(dictatedApp.extend({ count: z.number().int().nonnegative() }).strict()),

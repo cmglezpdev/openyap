@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { audioRetentionDays } from './history'
 import { projectRule } from './project-rules'
 import { defaultHotkeys, hotkeysSchema, hotkeyConflict } from './hotkeys'
 import { defaultRecordingSound, recordingSound } from './sounds'
@@ -30,6 +31,7 @@ export const settingsSchema = z
     hotkeys: hotkeysSchema.default(defaultHotkeys),
     recordingSound: recordingSound.default(defaultRecordingSound),
     pauseMedia: z.boolean().default(true),
+    audioRetentionDays: audioRetentionDays.default(null),
     telemetry: z
       .object({
         enabled: z.boolean(),

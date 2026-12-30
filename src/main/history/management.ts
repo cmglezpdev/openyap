@@ -114,6 +114,20 @@ export function createHistoryManagement(deps: {
         }
       })
     },
+    deleteAudioBefore(cutoff: number): void {
+      batch(() => {
+        for (const id of deps.history.expiredAudio(cutoff)) {
+          if (deps.actions.isBusy(id)) continue
+
+          try {
+            removeAudio(deps.recordingPath(id))
+            deps.history.deleteAudio(id)
+          } catch (error) {
+            log.error('Deleting expired audio failed', error)
+          }
+        }
+      })
+    },
     revealAudio(id: SessionId): void {
       const row = deps.history.get(id)
 

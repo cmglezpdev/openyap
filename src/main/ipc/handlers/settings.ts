@@ -22,6 +22,7 @@ export function createSettingsHandlers({
   | 'saveHotkeys'
   | 'saveRecordingSound'
   | 'savePauseMedia'
+  | 'saveAudioRetention'
   | 'saveOpenAtLogin'
   | 'saveTelemetry'
   | 'savePillPosition'
@@ -51,6 +52,11 @@ export function createSettingsHandlers({
     },
     async savePauseMedia({ pauseMedia }) {
       await settings.update({ pauseMedia })
+
+      return getSettings()
+    },
+    async saveAudioRetention({ audioRetentionDays }) {
+      await settings.update({ audioRetentionDays })
 
       return getSettings()
     },

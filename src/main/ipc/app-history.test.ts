@@ -8,6 +8,7 @@ import { sessionId } from '@shared/session'
 import { createAppHandlers, handleAppRequest } from './app-handlers'
 import { createHistoryManagement } from '@main/history/management'
 import { recordingPath } from '@main/history/audio-files'
+import { startAudioRetention } from '@main/history/audio-retention'
 import { createHistoryActions } from '@main/history/actions'
 import { createDictation } from '@main/dictation/dictation'
 import { createPipeline } from '@main/models/pipeline'
@@ -738,4 +739,75 @@ test('re-transcription errors reach IPC and preserve text, and hasAudio reflects
     ok: true,
     value: { entries: [{ hasAudio: false, actions: [] }] },
   })
+})
+
+const hour = 60 * 60 * 1000
+const day = 24 * hour
+
+test('audio retention deletes only expired recordings that have text, at once and as others expire', async () => {
+  const h = await harness()
+  const now = Date.now()
+  const old = delivered(h, { startedAt: now - 8 * day })
+  const expiring = delivered(h, { startedAt: now - 7 * day + hour / 2 })
+  const recent = delivered(h, { startedAt: now - day })
+  const failed = sessionId.parse(crypto.randomUUID())
+
+  h.history.record({
+    id: failed,
+    seq: 1,
+    startedAt: now - 8 * day,
+    stoppedAt: now - 8 * day + 1000,
+    state: 'failed',
+    step: 'transcribing',
+    audioPath: 'kept.webm',
+    error: 'offline',
+  })
+
+  for (const id of [old.id, expiring.id, recent.id, failed])
+    await writeFile(recordingPath(h.directory, id), 'audio')
+
+  const recordings = async () =>
+    (await readdir(h.directory)).filter((name) => name.endsWith('.webm')).sort()
+
+  const files = (...ids: string[]) => ids.map((id) => `${id}.webm`).sort()
+
+  vi.useFakeTimers({ now })
+  disposals.push(startAudioRetention(h.settings, h.historyManagement))
+  vi.advanceTimersByTime(hour / 4)
+  await handleAppRequest(h.handlers, 'saveAudioRetention', { audioRetentionDays: null })
+  expect(await recordings()).toEqual(files(old.id, expiring.id, recent.id, failed))
+
+  expect(
+    await handleAppRequest(h.handlers, 'saveAudioRetention', { audioRetentionDays: 7 }),
+  ).toMatchObject({ ok: true, value: { audioRetentionDays: 7 } })
+
+  expect(await recordings()).toEqual(files(expiring.id, recent.id, failed))
+  expect(h.history.get(old.id)).toMatchObject({ finalText: 'Café mañana', audioPath: null })
+
+  vi.advanceTimersByTime(hour)
+  expect(await recordings()).toEqual(files(recent.id, failed))
+})
+
+test('audio retention skips a recording it cannot delete and tries it again an hour later', async () => {
+  let locked = ''
+
+  const h = await harness({
+    removeAudio(path) {
+      if (path === locked) throw new Error('Permission denied')
+    },
+  })
+
+  const stuck = delivered(h)
+  const other = delivered(h, { startedAt: 2 })
+
+  locked = recordingPath(h.directory, stuck.id)
+  await h.settings.update({ audioRetentionDays: 7 })
+  vi.useFakeTimers()
+  disposals.push(startAudioRetention(h.settings, h.historyManagement))
+  expect(h.history.get(stuck.id)?.audioPath).not.toBeNull()
+  expect(h.history.get(other.id)?.audioPath).toBeNull()
+
+  locked = ''
+  vi.advanceTimersByTime(hour)
+  expect(h.history.get(stuck.id)?.audioPath).toBeNull()
 })

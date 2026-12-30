@@ -253,6 +253,18 @@ export function createHistory(db: DatabaseSync) {
         .filter((id) => id.success)
         .map((id) => id.data)
     },
+    /** Leaves out rows without text: their audio is the only copy of the dictation. */
+    expiredAudio(cutoff: number): SessionId[] {
+      return db
+        .prepare(
+          `SELECT id FROM history WHERE ${visible} AND ${settled} AND audio_path IS NOT NULL
+          AND raw_text IS NOT NULL AND started_at < ?`,
+        )
+        .all(cutoff)
+        .map((row) => sessionId.safeParse(row.id))
+        .filter((id) => id.success)
+        .map((id) => id.data)
+    },
     hide(id: SessionId): void {
       db.prepare('INSERT INTO history_pending_delete (id) VALUES (?)').run(id)
       changed(id)
