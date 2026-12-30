@@ -4,6 +4,7 @@ import { defaultHotkeys, hotkeysSchema, hotkeyConflict } from './hotkeys'
 import { defaultRecordingSound, recordingSound } from './sounds'
 import { defaultCleanupPrompt } from './cleanup/prompt'
 import { savedDictionary } from './dictionary/schema'
+import { microphone } from './microphone'
 import { modelConfig } from './models'
 import { notchLayout, pillDock } from './pill'
 import { theme } from './theme'
@@ -28,6 +29,7 @@ export const settingsSchema = z
     dictionary: savedDictionary,
     projectRules: z.array(projectRule).default([]),
     hotkeys: hotkeysSchema.default(defaultHotkeys),
+    microphone: microphone.default(null),
     recordingSound: recordingSound.default(defaultRecordingSound),
     pauseMedia: z.boolean().default(true),
     telemetry: z

@@ -20,6 +20,7 @@ export function createSettingsHandlers({
   AppHandlers,
   | 'getSettings'
   | 'saveHotkeys'
+  | 'saveMicrophone'
   | 'saveRecordingSound'
   | 'savePauseMedia'
   | 'saveOpenAtLogin'
@@ -41,6 +42,11 @@ export function createSettingsHandlers({
       if (conflict) throw new Error(conflict)
 
       await settings.update({ hotkeys: next })
+
+      return getSettings()
+    },
+    async saveMicrophone({ microphone }) {
+      await settings.update({ microphone })
 
       return getSettings()
     },

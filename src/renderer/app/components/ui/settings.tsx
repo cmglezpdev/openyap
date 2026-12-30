@@ -44,7 +44,7 @@ export function SettingsRow({
             <p className="text-xs leading-4.25 text-muted-foreground">{description}</p>
           )}
         </div>
-        <div className="flex items-center gap-1">{control}</div>
+        <div className="flex min-w-0 items-center gap-1">{control}</div>
       </div>
       {children && <div className="pt-2 text-xs text-muted-foreground">{children}</div>}
     </div>

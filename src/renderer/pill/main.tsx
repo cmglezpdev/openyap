@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
+import type { Microphone } from '@shared/microphone'
 import type { DoneSummary, PillNotice, PillPlacement } from '@shared/pill'
 import type { Session } from '@shared/session'
 import { defaultRecordingSound } from '@shared/sounds'
@@ -23,6 +24,7 @@ function Pill() {
   useEffect(() => {
     const api = window.openyap
     let sound: RecordingSound = defaultRecordingSound
+    let microphone: Microphone = null
     const player = createSoundPlayer()
 
     const capture = createCapture(
@@ -35,6 +37,7 @@ function Pill() {
         })
       },
       { selected: () => sound, play: player.play },
+      () => microphone,
     )
 
     const off = [
@@ -45,6 +48,9 @@ function Pill() {
       api.onNotice(setNotice),
       api.onSummary(setSummary),
       api.onConfigured(setConfigured),
+      api.onMicrophone((value) => {
+        microphone = value
+      }),
       api.onRecordingSound((value) => {
         sound = value
       }),

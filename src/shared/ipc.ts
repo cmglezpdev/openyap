@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import type { Microphone } from './microphone'
 import type { RecordingSound } from './sounds'
 import type { DoneSummary, PillNotice, PillPlacement } from './pill'
 import { sessionId } from './session'
@@ -57,6 +58,7 @@ export type PillEvents = {
   placement: PillPlacement
   hidden: boolean
   configured: boolean
+  microphone: Microphone
   recordingSound: RecordingSound
 }
 

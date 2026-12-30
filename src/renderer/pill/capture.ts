@@ -1,6 +1,8 @@
 import { maxAudioBytes } from '@shared/ipc'
 import type { CaptureCommand, OpenYap } from '@shared/ipc'
+import type { Microphone } from '@shared/microphone'
 import type { SessionId } from '@shared/session'
+import { openMicrophone } from '@renderer/microphone/microphone'
 import { hasAudibleSignal } from './audio-level'
 import peakMeterUrl from './peak-meter.ts?worker&url'
 import type { RecordingSound, SoundCue } from '@shared/sounds'
@@ -24,6 +26,7 @@ export function createCapture(
   api: Pick<OpenYap, 'captureFinished' | 'captureFailed'>,
   onLevels: (levels: readonly number[]) => void,
   sounds: { selected(): RecordingSound; play(sound: RecordingSound, cue: SoundCue): Promise<void> },
+  microphone: () => Microphone,
 ) {
   let phase: Phase = { type: 'idle' }
   let heldCue: ReturnType<typeof setTimeout> | undefined
@@ -77,7 +80,7 @@ export function createCapture(
     let context: AudioContext | undefined
 
     try {
-      stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false })
+      stream = await openMicrophone(microphone())
 
       if (phase !== acquiring) {
         stream.getTracks().forEach((track) => {
