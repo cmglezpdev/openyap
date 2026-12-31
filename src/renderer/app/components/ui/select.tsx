@@ -72,7 +72,7 @@ function SelectContent({
         <SelectPrimitive.Popup
           data-slot="select-content"
           className={cn(
-            'popup max-h-(--available-height) min-w-(--anchor-width) overflow-y-auto rounded-lg bg-popover p-1 text-popover-foreground shadow-popover outline-none [scrollbar-color:var(--input)_transparent] [scrollbar-width:thin]',
+            'popup max-h-(--available-height) max-w-(--available-width) min-w-(--anchor-width) overflow-y-auto rounded-lg bg-popover p-1 text-popover-foreground shadow-popover outline-none [scrollbar-color:var(--input)_transparent] [scrollbar-width:thin]',
             className
           )}
           {...props}

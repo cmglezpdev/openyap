@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { openMicrophone } from '@renderer/microphone/microphone'
 import { hasAudibleSignal, peakLevel } from '@renderer/pill/audio-level'
+import { useSettings } from '@/settings/settings-context'
 
 export type Dictation =
   | { type: 'idle'; error: string }
@@ -43,6 +45,7 @@ export function useDictation({
   active: boolean
   onText: (text: string) => void
 }) {
+  const { settings } = useSettings()
   const [state, setState] = useState<Dictation>(idle)
   // Work that started for another value of this ref has been cancelled.
   const current = useRef<Recording | null>(null)
@@ -92,7 +95,7 @@ export function useDictation({
     }
 
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false })
+      const stream = await openMicrophone(settings?.microphone ?? null)
 
       recording.stream = stream
       // Cancelled while the system asked for the microphone.

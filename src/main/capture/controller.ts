@@ -21,7 +21,7 @@ const setupNotice: PillNotice = {
 
 export type PillSnapshot = Pick<
   PillEvents,
-  'sessions' | 'summary' | 'notice' | 'configured' | 'recordingSound' | 'hidden'
+  'sessions' | 'summary' | 'notice' | 'configured' | 'microphone' | 'recordingSound' | 'hidden'
 >
 
 function createNoticeQueue(publish: () => void) {
@@ -141,6 +141,7 @@ export function createCaptureController(deps: {
       notice,
       hidden,
       configured: configured(),
+      microphone: settings.microphone,
       recordingSound: settings.recordingSound,
     })
   }

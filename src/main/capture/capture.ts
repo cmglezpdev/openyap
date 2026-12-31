@@ -130,7 +130,7 @@ export function connectCapture({
     sendCommand: (command) => {
       sendPill(pill, 'captureCommand', command)
     },
-    publish({ sessions, summary, notice, configured, recordingSound, hidden }) {
+    publish({ sessions, summary, notice, configured, microphone, recordingSound, hidden }) {
       for (const session of sessions) {
         const name = `openyap:ready:${session.id}`
 
@@ -164,6 +164,7 @@ export function connectCapture({
       sendPill(pill, 'notice', notice)
       sendPill(pill, 'summary', summary)
       sendPill(pill, 'configured', configured)
+      sendPill(pill, 'microphone', microphone)
       sendPill(pill, 'recordingSound', recordingSound)
     },
     saveAudio: ({ id, audio }) => saveRecording(recordings, id, audio),

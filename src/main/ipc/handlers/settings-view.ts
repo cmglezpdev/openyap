@@ -19,6 +19,7 @@ export function createSettingsView({
     const {
       models,
       hotkeys,
+      microphone,
       recordingSound,
       pauseMedia,
       cleanupPrompt,
@@ -35,6 +36,7 @@ export function createSettingsView({
     return {
       models,
       hotkeys,
+      microphone,
       recordingSound,
       pauseMedia,
       theme,

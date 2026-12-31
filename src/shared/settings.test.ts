@@ -70,6 +70,17 @@ test('new and legacy settings default to Felt while saved sound choices survive 
   expect(parseSettings('{"recordingSound":"tick"}').recordingSound).toBe('tick')
 })
 
+test('settings default to the system microphone and keep only a usable saved name', () => {
+  expect(parseSettings('{"recordingSound":"tick"}').microphone).toBeNull()
+  expect(parseSettings('{"microphone":"USB Mic"}').microphone).toBe('USB Mic')
+
+  for (const microphone of ['', 42])
+    expect(salvageSettings({ microphone })).toEqual({
+      settings: settingsSchema.parse({}),
+      dropped: ['microphone'],
+    })
+})
+
 test.each([
   'https://example.com/v1',
   'https://192.168.1.2/v1',

@@ -74,7 +74,7 @@ const pages = {
   },
   settings: {
     label: 'Settings',
-    description: 'Appearance, hotkeys, sound and projects.',
+    description: 'Appearance, hotkeys, microphone, sound and projects.',
     Icon: Settings,
   },
 } satisfies Record<AppPage, unknown>
