@@ -16,7 +16,10 @@ export function SettingsPage({ accessibility }: Pick<Permissions, 'accessibility
 
   return (
     <div className="mt-2.5 grid gap-10">
-      <General openAtLogin={settings.openAtLogin} />
+      <General
+        openAtLogin={settings.openAtLogin}
+        audioRetentionDays={settings.audioRetentionDays}
+      />
       <Appearance value={settings.theme} />
       <Pill
         position={settings.pillPosition}

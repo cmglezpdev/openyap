@@ -6,6 +6,7 @@ import { app, clipboard, nativeTheme, shell } from 'electron'
 import { registerAppIpc, sendApp } from './ipc/app-ipc'
 import { createHistoryManagement } from './history/management'
 import { recordingPath, removeReleasedAudio } from './history/audio-files'
+import { startAudioRetention } from './history/audio-retention'
 import { createAppHandlers } from './ipc/app-handlers'
 import { providers } from './providers'
 import { connectCapture } from './capture/capture'
@@ -160,6 +161,7 @@ const started = app.whenReady().then(async () => {
         drain: [...capture.drain, dictation.close],
         steps: [
           offHistory,
+          () => stopAudioRetention(),
           () => {
             historyManagement.flush()
             database.close()
@@ -190,6 +192,8 @@ const started = app.whenReady().then(async () => {
   })
 
   app.once('before-quit', historyManagement.flush)
+
+  const stopAudioRetention = startAudioRetention(settings, historyManagement)
 
   createApplicationMenu(main, () => {
     void shell.openPath(logs)

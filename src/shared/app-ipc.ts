@@ -1,7 +1,13 @@
 import { usageEntry } from './usage'
 import { z } from 'zod'
 import { deliveryTarget } from './delivery'
-import { dictatedApp, historyAction, historyFilters, historyQuery } from './history'
+import {
+  audioRetentionDays,
+  dictatedApp,
+  historyAction,
+  historyFilters,
+  historyQuery,
+} from './history'
 import { sessionId } from './session'
 import { keyBinding } from './secrets/binding'
 import { hotkeysSchema } from './hotkeys'
@@ -36,6 +42,7 @@ export const settingsView = z
     microphone,
     recordingSound,
     pauseMedia: z.boolean(),
+    audioRetentionDays,
     openAtLogin: z.boolean(),
     telemetry: z.boolean(),
     pillPosition: z.union([pillDock, z.literal('custom')]),
@@ -175,6 +182,10 @@ export const requests = {
   saveMicrophone: { input: z.object({ microphone }).strict(), output: settingsView },
   saveRecordingSound: { input: z.object({ recordingSound }).strict(), output: settingsView },
   savePauseMedia: { input: z.object({ pauseMedia: z.boolean() }).strict(), output: settingsView },
+  saveAudioRetention: {
+    input: z.object({ audioRetentionDays }).strict(),
+    output: settingsView,
+  },
   saveOpenAtLogin: { input: z.object({ openAtLogin: z.boolean() }).strict(), output: settingsView },
   saveTelemetry: { input: z.object({ enabled: z.boolean() }).strict(), output: settingsView },
   getTelemetryPreview: { input: z.undefined(), output: telemetryBatch },

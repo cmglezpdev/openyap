@@ -31,6 +31,7 @@ type OptionSelectProps<Value extends string> = {
   disabled?: boolean
   className?: string
   contentClassName?: string
+  triggerRef?: React.Ref<HTMLButtonElement>
 }
 
 function groupsOf<Value extends string>(options: readonly Option<Value>[]) {
@@ -76,6 +77,7 @@ function OptionSelect<Value extends string>({
   disabled,
   className,
   contentClassName,
+  triggerRef,
 }: OptionSelectProps<Value>) {
   const chosen = options.find((option) => option.value === value)
 
@@ -89,6 +91,7 @@ function OptionSelect<Value extends string>({
       }}
     >
       <SelectTrigger
+        ref={triggerRef}
         size={size}
         className={className}
         aria-label={chosen ? `${label}: ${chosen.label}` : label}
