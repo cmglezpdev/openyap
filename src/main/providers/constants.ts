@@ -8,6 +8,6 @@ export const providerTimeouts = {
 export const providerLimits = {
   /** The last second of the year 9999. A catalog date after it is a mistake. */
   lastDateSeconds: 253_402_300_799,
-  /** Characters of dictionary in a transcription. Whisper reads 224 tokens, about 4 characters each. */
+  /** Characters of dictionary in a transcription. docs/adr/0001-dictionary-words-in-transcription.md says why. */
   vocabularyLength: 896,
 } as const

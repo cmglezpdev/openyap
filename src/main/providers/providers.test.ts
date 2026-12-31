@@ -81,7 +81,8 @@ test.each(['gateway', 'openai-compatible'] as const)(
 
 /** The dictionary words in a transcription request, by the field that holds them. */
 async function vocabularyOf(kind: ProviderKind, { body, headers }: ProviderRequest) {
-  if (kind === 'gateway') return JSON.parse(body).providerOptions?.openai ?? {}
+  if (kind === 'gateway')
+    return Object.assign({}, ...Object.values(JSON.parse(body).providerOptions ?? {}))
 
   const form = await new Response(body, {
     headers: { 'Content-Type': headers['content-type'] ?? '' },
@@ -96,6 +97,8 @@ async function vocabularyOf(kind: ProviderKind, { body, headers }: ProviderReque
 test.each([
   { kind: 'gateway', model: 'openai/gpt-4o-transcribe', field: 'prompt' },
   { kind: 'gateway', model: 'openai/gpt-transcribe', field: 'keywords' },
+  { kind: 'gateway', model: 'google/gemini-transcribe-1', field: 'customVocabulary' },
+  { kind: 'gateway', model: 'mistral/voxtral-small-transcribe-3.1', field: 'contextBias' },
   { kind: 'gateway', model: 'elevenlabs/scribe-v3', field: null },
   { kind: 'openrouter', model: 'openai/gpt-transcribe', field: 'prompt' },
   { kind: 'openai-compatible', model: 'whisper-large-v3', field: 'prompt' },
@@ -108,11 +111,12 @@ test.each([
     // 100 words of 10 characters: 74 of them and their separators fill 886 characters.
     const long = Array.from({ length: 100 }, (_, index) => `word-${10_000 + index}`)
     const fits = long.slice(0, 74)
+    const words = ['OpenYap', 'súper base', '<b>']
 
     try {
       const transcriber = providerAt(kind, server).transcriber(model)
 
-      for (const dictionary of [['OpenYap', 'súper base', '<b>'], long, []])
+      for (const dictionary of [words, long, []])
         await transcriber.transcribe({ audio, dictionary })
 
       expect(
@@ -126,6 +130,8 @@ test.each([
             {},
           ],
           keywords: [{ keywords: ['OpenYap', 'súper base'] }, { keywords: fits }, {}],
+          customVocabulary: [{ customVocabulary: words }, { customVocabulary: fits }, {}],
+          contextBias: [{ contextBias: words }, { contextBias: fits }, {}],
           none: [{}, {}, {}],
         }[field ?? 'none'],
       )

@@ -9,12 +9,24 @@ type Reported = { usage: unknown; metadata: unknown }
 
 const separator = ', '
 
-/**
- * The request field that carries the dictionary words. gpt-4o-transcribe refuses `keywords`, and
- * gpt-transcribe misses most words of a `prompt`.
- */
-type Vocabulary = 'prompt' | 'keywords' | 'none'
+// Whisper drops the start of a prompt that is too long, so the first words go last.
+const promptOf = (words: readonly string[]) => words.toReversed().join(separator)
 
+/** The request option that carries the dictionary words. Each lab has its own, and ignores or refuses the others. */
+const vocabularies = {
+  prompt: (words: string[]) => ({ openai: { prompt: promptOf(words) } }),
+  // OpenAI refuses the whole request when a keyword holds one of these characters.
+  keywords: (words: string[]) => ({
+    openai: { keywords: words.filter((word) => !/[<>\r\n]/.test(word)) },
+  }),
+  customVocabulary: (words: string[]) => ({ google: { customVocabulary: words } }),
+  contextBias: (words: string[]) => ({ mistral: { contextBias: words } }),
+  none: () => undefined,
+}
+
+type Vocabulary = keyof typeof vocabularies
+
+/** gpt-4o-transcribe refuses `keywords`, and gpt-transcribe misses most words of a `prompt`. */
 export function openAIVocabulary(model: string): Vocabulary {
   if (model.includes('-diarize')) return 'none'
 
@@ -46,12 +58,8 @@ export class SdkTranscriber implements Transcriber {
   ) {}
 
   async transcribe({ audio, dictionary }: TranscriptionInput): Promise<Transcription> {
-    const words = this.vocabulary === 'none' ? [] : fitting(dictionary)
-    // Whisper drops the start of a prompt that is too long, so the first words go last.
-    const prompt = words.toReversed().join(separator)
-    // OpenAI refuses the whole request when a keyword holds one of these characters.
-    const keywords = words.filter((word) => !/[<>\r\n]/.test(word))
-    const openai = this.vocabulary === 'keywords' ? { keywords } : { prompt }
+    const words = fitting(dictionary)
+    const providerOptions = words.length > 0 ? vocabularies[this.vocabulary](words) : undefined
 
     // The result of `transcribe` has no usage. Only the end event of the call carries the one the provider sent.
     let usage: unknown
@@ -59,7 +67,7 @@ export class SdkTranscriber implements Transcriber {
     const result = await transcribe({
       model: this.model,
       audio,
-      ...(words.length > 0 && { providerOptions: { openai } }),
+      ...(providerOptions && { providerOptions }),
       maxRetries: 0,
       abortSignal: AbortSignal.timeout(providerTimeouts.operationMs),
       telemetry: {
@@ -73,7 +81,7 @@ export class SdkTranscriber implements Transcriber {
 
     const seconds = result.durationInSeconds
     // gpt-4o-transcribe answers a recording without speech with its prompt. One word may be a real dictation.
-    const echoed = words.length > 1 && result.text.trim() === prompt
+    const echoed = words.length > 1 && result.text.trim() === promptOf(words)
 
     return {
       text: echoed ? '' : result.text,

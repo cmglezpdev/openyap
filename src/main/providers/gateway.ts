@@ -91,6 +91,15 @@ function cost(metadata: unknown): number | null {
   return reported.success ? reported.data : null
 }
 
+/** The labs whose option gave the right words in a real transcription. The ADR lists the others. */
+function vocabulary(model: string) {
+  if (model.startsWith('openai/')) return openAIVocabulary(model.slice('openai/'.length))
+  if (model.startsWith('google/')) return 'customVocabulary'
+  if (model.startsWith('mistral/')) return 'contextBias'
+
+  return 'none'
+}
+
 // The catalog and the credits live here. The SDK sends its requests to an address of its own.
 const api = providerInfo.gateway.baseUrl
 
@@ -105,11 +114,10 @@ export class Gateway implements Provider {
     this.http = createHttp({ timeoutMs: providerTimeouts.requestMs, fetch })
   }
 
-  // The other labs name their vocabulary option differently, and some refuse a request with an unknown option.
   transcriber(model: string) {
     return new SdkTranscriber(
       this.sdk.transcriptionModel(model),
-      model.startsWith('openai/') ? openAIVocabulary(model.slice('openai/'.length)) : 'none',
+      vocabulary(model),
       ({ metadata }) => cost(metadata),
     )
   }
