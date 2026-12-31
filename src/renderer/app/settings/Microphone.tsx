@@ -12,7 +12,8 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { useSettings } from '@/settings/settings-context'
 import { useSaved } from './use-saved'
 
-const systemDefault = 'system-default'
+// A saved microphone name is never empty, so no device can share this value.
+const systemDefault = ''
 
 function useMicrophones() {
   const [list, setList] = useState<MicrophoneList | null>(null)
@@ -42,8 +43,14 @@ export function Microphone({ microphone }: { microphone: MicrophoneChoice }) {
 
   const names = list?.names ?? []
   const unlisted = microphone !== null && !names.includes(microphone)
-  // Without the microphone permission every name is blank, so an empty list proves nothing.
-  const disconnected = unlisted && names.length > 0
+  const disconnected = unlisted && list?.named === true
+  const noInput = list?.named === true && names.length === 0
+
+  let description = 'The microphone OpenYap records from.'
+
+  if (noInput) description = 'No microphone is connected.'
+  else if (disconnected)
+    description = 'Not connected. OpenYap uses the system default until it is back.'
 
   async function choose(value: string) {
     const next = value === systemDefault ? null : value
@@ -64,11 +71,7 @@ export function Microphone({ microphone }: { microphone: MicrophoneChoice }) {
       <ItemGroup>
         <SettingsRow
           title="Input device"
-          description={
-            disconnected
-              ? 'Not connected. OpenYap uses the system default until it is back.'
-              : 'The microphone OpenYap records from.'
-          }
+          description={description}
           saved={<Saved visible={saved.visible} />}
           control={
             <>

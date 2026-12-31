@@ -68,11 +68,14 @@ test('lists the system default without its prefix and each other input once', as
   expect(await listMicrophones()).toEqual({
     systemDefault: 'Built-in',
     names: ['Built-in', 'USB Mic'],
+    named: true,
   })
 })
 
-test('lists nothing before the microphone permission is granted', async () => {
+test('tells inputs without a name from no input at all', async () => {
   connect(['audioinput', '', ''])
+  expect(await listMicrophones()).toEqual({ systemDefault: null, names: [], named: false })
 
-  expect(await listMicrophones()).toEqual({ systemDefault: null, names: [] })
+  connect(['audiooutput', 'speaker-id', 'Speakers'])
+  expect(await listMicrophones()).toEqual({ systemDefault: null, names: [], named: true })
 })

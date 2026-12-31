@@ -1,6 +1,11 @@
 import type { Microphone } from '@shared/microphone'
 
-export type MicrophoneList = { systemDefault: string | null; names: string[] }
+export type MicrophoneList = {
+  systemDefault: string | null
+  names: string[]
+  // Without the microphone permission, inputs are listed with blank names.
+  named: boolean
+}
 
 const defaultId = 'default'
 
@@ -43,5 +48,6 @@ export async function listMicrophones(): Promise<MicrophoneList> {
   return {
     systemDefault: systemDefault?.label.replace(/^Default - /, '') || null,
     names: [...new Set(names.filter(Boolean))],
+    named: inputs.length === 0 || inputs.some(({ label }) => label !== ''),
   }
 }
