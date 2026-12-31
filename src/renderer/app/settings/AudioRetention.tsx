@@ -76,8 +76,8 @@ export function AudioRetention({ value }: { value: AudioRetentionDays }) {
             <AlertDialogTitle>Keep audio for {countOf(shorter, 'day')}?</AlertDialogTitle>
             <AlertDialogDescription>
               OpenYap deletes older recordings now, and new ones when they reach that age. Your
-              texts and Analytics do not change. A dictation without text keeps its audio, so you
-              can retry it. You cannot undo this.
+              texts and Analytics do not change. Failed dictations lose their audio too, so you
+              cannot retry them. You cannot undo this.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

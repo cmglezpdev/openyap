@@ -744,7 +744,7 @@ test('re-transcription errors reach IPC and preserve text, and hasAudio reflects
 const hour = 60 * 60 * 1000
 const day = 24 * hour
 
-test('audio retention deletes only expired recordings that have text, at once and as others expire', async () => {
+test('audio retention deletes expired recordings, failed ones too, at once and as others expire', async () => {
   const h = await harness()
   const now = Date.now()
   const old = delivered(h, { startedAt: now - 8 * day })
@@ -759,7 +759,7 @@ test('audio retention deletes only expired recordings that have text, at once an
     stoppedAt: now - 8 * day + 1000,
     state: 'failed',
     step: 'transcribing',
-    audioPath: 'kept.webm',
+    audioPath: 'failed.webm',
     error: 'offline',
   })
 
@@ -781,11 +781,12 @@ test('audio retention deletes only expired recordings that have text, at once an
     await handleAppRequest(h.handlers, 'saveAudioRetention', { audioRetentionDays: 7 }),
   ).toMatchObject({ ok: true, value: { audioRetentionDays: 7 } })
 
-  expect(await recordings()).toEqual(files(expiring.id, recent.id, failed))
+  expect(await recordings()).toEqual(files(expiring.id, recent.id))
   expect(h.history.get(old.id)).toMatchObject({ finalText: 'Café mañana', audioPath: null })
+  expect(h.history.get(failed)).toMatchObject({ state: 'failed', audioPath: null })
 
   vi.advanceTimersByTime(hour)
-  expect(await recordings()).toEqual(files(recent.id, failed))
+  expect(await recordings()).toEqual(files(recent.id))
 })
 
 test('audio retention skips a recording it cannot delete and tries it again an hour later', async () => {
