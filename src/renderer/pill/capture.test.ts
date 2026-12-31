@@ -17,10 +17,12 @@ function harness(sound: RecordingSound = 'felt') {
 
   vi.stubGlobal('navigator', { mediaDevices: { getUserMedia } })
 
-  const capture = createCapture({ captureFinished: vi.fn(), captureFailed: vi.fn() }, vi.fn(), {
-    selected: () => sound,
-    play,
-  })
+  const capture = createCapture(
+    { captureFinished: vi.fn(), captureFailed: vi.fn() },
+    vi.fn(),
+    { selected: () => sound, play },
+    () => null,
+  )
 
   return { capture, play, getUserMedia }
 }
@@ -162,10 +164,12 @@ function recordingHarness() {
   vi.stubGlobal('requestAnimationFrame', () => 1)
   vi.stubGlobal('cancelAnimationFrame', () => {})
 
-  const capture = createCapture({ captureFinished: finished, captureFailed: failed }, () => {}, {
-    selected: () => 'off',
-    play: async () => {},
-  })
+  const capture = createCapture(
+    { captureFinished: finished, captureFailed: failed },
+    () => {},
+    { selected: () => 'off', play: async () => {} },
+    () => null,
+  )
 
   return {
     capture,

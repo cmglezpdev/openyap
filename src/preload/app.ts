@@ -53,6 +53,7 @@ contextBridge.exposeInMainWorld('openyapApp', {
   transcribeSample: request('transcribeSample'),
   saveModelConfig: request('saveModelConfig'),
   saveHotkeys: request('saveHotkeys'),
+  saveMicrophone: request('saveMicrophone'),
   saveRecordingSound: request('saveRecordingSound'),
   savePauseMedia: request('savePauseMedia'),
   saveAudioRetention: request('saveAudioRetention'),

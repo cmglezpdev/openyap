@@ -1,9 +1,11 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
+import { openMicrophone } from '@renderer/microphone/microphone'
 import { Alert, AlertAction, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Progress, ProgressLabel } from '@/components/ui/progress'
 import { SetupText } from '@/components/ui/setup'
 import { reducedMotion } from '@/lib/motion'
+import { useSettings } from '@/settings/settings-context'
 
 const subscribe = (change: () => void) => {
   document.addEventListener('visibilitychange', change)
@@ -12,6 +14,7 @@ const subscribe = (change: () => void) => {
 }
 
 export function MicrophoneTest() {
+  const microphone = useSettings().settings?.microphone ?? null
   const [level, setLevel] = useState(0)
   const [error, setError] = useState('')
   // Try again starts the test over.
@@ -27,8 +30,7 @@ export function MicrophoneTest() {
     let context: AudioContext | undefined
     let timer: ReturnType<typeof setInterval> | undefined
 
-    void navigator.mediaDevices
-      .getUserMedia({ audio: true })
+    void openMicrophone(microphone)
       .then(async (input) => {
         if (!active) {
           input.getTracks().forEach((track) => track.stop())
@@ -77,7 +79,7 @@ export function MicrophoneTest() {
       void context?.close()
       setLevel(0)
     }
-  }, [hidden, attempt])
+  }, [hidden, attempt, microphone])
 
   return (
     <div className="space-y-3">

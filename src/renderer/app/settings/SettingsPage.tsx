@@ -4,6 +4,7 @@ import { Appearance } from './Appearance'
 import { General } from './General'
 import { Pill } from './Pill'
 import { Hotkeys } from './Hotkeys'
+import { Microphone } from './Microphone'
 import { Sound } from './Sound'
 import { Projects } from './Projects'
 import { About } from './About'
@@ -26,6 +27,7 @@ export function SettingsPage({ accessibility }: Pick<Permissions, 'accessibility
         layout={settings.notchLayout}
       />
       <Hotkeys hotkeys={settings.hotkeys} accessibility={accessibility} />
+      <Microphone microphone={settings.microphone} />
       <Sound sound={settings.recordingSound} pauseMedia={settings.pauseMedia} />
       <Projects rules={settings.projectRules} />
       <About telemetry={settings.telemetry} />

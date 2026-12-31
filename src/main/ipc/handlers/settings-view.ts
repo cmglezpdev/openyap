@@ -19,6 +19,7 @@ export function createSettingsView({
     const {
       models,
       hotkeys,
+      microphone,
       recordingSound,
       pauseMedia,
       audioRetentionDays,
@@ -36,6 +37,7 @@ export function createSettingsView({
     return {
       models,
       hotkeys,
+      microphone,
       recordingSound,
       pauseMedia,
       audioRetentionDays,

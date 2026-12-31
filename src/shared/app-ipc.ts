@@ -11,6 +11,7 @@ import {
 import { sessionId } from './session'
 import { keyBinding } from './secrets/binding'
 import { hotkeysSchema } from './hotkeys'
+import { microphone } from './microphone'
 import { recordingSound } from './sounds'
 import { settingsSchema } from './settings'
 import { keyEnd, keyName, keyRef, keySecret } from './secrets/schema'
@@ -38,6 +39,7 @@ export const settingsView = z
   .object({
     models: settingsSchema.shape.models,
     hotkeys: hotkeysSchema,
+    microphone,
     recordingSound,
     pauseMedia: z.boolean(),
     audioRetentionDays,
@@ -177,6 +179,7 @@ export const requests = {
     output: settingsView,
   },
   saveHotkeys: { input: z.object({ hotkeys: hotkeysSchema }).strict(), output: settingsView },
+  saveMicrophone: { input: z.object({ microphone }).strict(), output: settingsView },
   saveRecordingSound: { input: z.object({ recordingSound }).strict(), output: settingsView },
   savePauseMedia: { input: z.object({ pauseMedia: z.boolean() }).strict(), output: settingsView },
   saveAudioRetention: {
