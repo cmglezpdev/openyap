@@ -13,6 +13,9 @@ import Mark from './Mark.astro'
       OpenYap <span data-release-version>{version}</span>
     </span>
     <span>Open source dictation for macOS. MIT license.</span>
+    <span class="narrow:w-full">
+      © <span data-current-year>{new Date().getUTCFullYear()}</span> Carlos Manuel Gonzalez Peña
+    </span>
     <span class="sp flex-1"></span>
     <a class="hover:text-foreground" href={links.source}>
       GitHub
@@ -25,3 +28,10 @@ import Mark from './Mark.astro'
     </a>
   </div>
 </footer>
+
+<script>
+  // The page is built with the year of the last deploy, so the browser keeps it current.
+  for (const element of document.querySelectorAll('[data-current-year]')) {
+    element.textContent = String(new Date().getFullYear())
+  }
+</script>
