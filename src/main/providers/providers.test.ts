@@ -1,11 +1,13 @@
 import { expect, test, vi } from 'vitest'
 import { providerInfo, providerKinds } from '@shared/providers'
+import type { ProviderKind } from '@shared/providers'
 import { providers } from './index'
 import { cleanupRequest } from '@shared/cleanup/prompt'
 import { redactProviderError } from './errors'
 import { withKey } from './connect'
 import { providerAt, providersAt, sourceAt } from './test-providers'
 import { providerServer } from './test-server'
+import type { ProviderRequest } from './test-server'
 
 const audio = new Uint8Array([0x1a, 0x45, 0xdf, 0xa3, 0, 0, 0, 0])
 
@@ -23,7 +25,9 @@ test.each(['gateway', 'openai-compatible'] as const)(
         kind === 'gateway' ? ['transcription', 'cleanup', 'unknown'] : ['unknown', 'unknown'],
       )
 
-      expect((await client.transcriber('whisper-1').transcribe(audio)).text).toBe('hello open yap')
+      expect(
+        (await client.transcriber('whisper-1').transcribe({ audio, dictionary: [] })).text,
+      ).toBe('hello open yap')
 
       expect(
         await client.cleaner('cleanup-model').clean({
@@ -75,6 +79,81 @@ test.each(['gateway', 'openai-compatible'] as const)(
   },
 )
 
+/** The dictionary words in a transcription request, by the field that holds them. */
+async function vocabularyOf(kind: ProviderKind, { body, headers }: ProviderRequest) {
+  if (kind === 'gateway') return JSON.parse(body).providerOptions?.openai ?? {}
+
+  const form = await new Response(body, {
+    headers: { 'Content-Type': headers['content-type'] ?? '' },
+  }).formData()
+
+  return {
+    ...(form.has('prompt') && { prompt: form.get('prompt') }),
+    ...(form.has('keywords[]') && { keywords: form.getAll('keywords[]') }),
+  }
+}
+
+test.each([
+  { kind: 'gateway', model: 'openai/gpt-4o-transcribe', field: 'prompt' },
+  { kind: 'gateway', model: 'openai/gpt-transcribe', field: 'keywords' },
+  { kind: 'gateway', model: 'elevenlabs/scribe-v3', field: null },
+  { kind: 'openrouter', model: 'openai/gpt-transcribe', field: 'prompt' },
+  { kind: 'openai-compatible', model: 'whisper-large-v3', field: 'prompt' },
+  { kind: 'openai-compatible', model: 'gpt-transcribe', field: 'keywords' },
+  { kind: 'openai-compatible', model: 'gpt-4o-transcribe-diarize', field: null },
+] as const)(
+  'the dictionary words reach a transcription model in the field it takes: $kind $model',
+  async ({ kind, model, field }) => {
+    const server = await providerServer(kind)
+    // 100 words of 10 characters: 74 of them and their separators fill 886 characters.
+    const long = Array.from({ length: 100 }, (_, index) => `word-${10_000 + index}`)
+    const fits = long.slice(0, 74)
+
+    try {
+      const transcriber = providerAt(kind, server).transcriber(model)
+
+      for (const dictionary of [['OpenYap', 'súper base', '<b>'], long, []])
+        await transcriber.transcribe({ audio, dictionary })
+
+      expect(
+        await Promise.all(server.requests.map((request) => vocabularyOf(kind, request))),
+      ).toEqual(
+        {
+          // The first words go last, because Whisper drops the start of a long prompt.
+          prompt: [
+            { prompt: '<b>, súper base, OpenYap' },
+            { prompt: fits.toReversed().join(', ') },
+            {},
+          ],
+          keywords: [{ keywords: ['OpenYap', 'súper base'] }, { keywords: fits }, {}],
+          none: [{}, {}, {}],
+        }[field ?? 'none'],
+      )
+    } finally {
+      await server.close()
+    }
+  },
+)
+
+test('a recording without speech gives no text when the model answers with the dictionary', async () => {
+  const options = { rawText: 'Zyntryx, OpenYap' }
+  const server = await providerServer('gateway', options)
+
+  try {
+    const transcriber = providerAt('gateway', server).transcriber('openai/gpt-4o-transcribe')
+
+    const text = async (dictionary: string[]) =>
+      (await transcriber.transcribe({ audio, dictionary })).text
+
+    expect(await text(['OpenYap', 'Zyntryx'])).toBe('')
+    options.rawText = 'OpenYap'
+    expect(await text(['OpenYap', 'Zyntryx'])).toBe('OpenYap')
+    expect(await text(['OpenYap'])).toBe('OpenYap')
+  } finally {
+    await server.close()
+  }
+})
+
 test.each(providerKinds)('provider errors redact an echoed API key: %s', async (kind) => {
   const key = 'echoed-provider-key-1234'
   const server = await providerServer(kind, { error: `Invalid key ${key}` })
@@ -83,7 +162,7 @@ test.each(providerKinds)('provider errors redact an echoed API key: %s', async (
     const client = withKey(providersAt(server), sourceAt(kind, server), key)
 
     for (const operation of [
-      () => client.transcriber('whisper-1').transcribe(audio),
+      () => client.transcriber('whisper-1').transcribe({ audio, dictionary: [] }),
       () => client.cleaner('model').clean({ rawText: 'hello', prompt: 'Clean', dictionary: [] }),
     ]) {
       const error = await operation().catch((error: unknown) => error)
@@ -469,9 +548,9 @@ test('OpenRouter transcribes and cleans through its OpenAI-compatible endpoints 
   try {
     const client = providerAt('openrouter', server, 'openrouter-key-1234')
 
-    expect((await client.transcriber('openai/whisper-1').transcribe(audio)).text).toBe(
-      'hello open yap',
-    )
+    expect(
+      (await client.transcriber('openai/whisper-1').transcribe({ audio, dictionary: [] })).text,
+    ).toBe('hello open yap')
 
     expect(
       await client

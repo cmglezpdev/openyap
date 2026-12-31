@@ -8,7 +8,7 @@ import { SdkCleaner } from './cleaner'
 import { providerTimeouts } from './constants'
 import { KeyRefused, named } from './errors'
 import type { Provider } from './provider'
-import { SdkTranscriber } from './transcriber'
+import { openAIVocabulary, SdkTranscriber } from './transcriber'
 
 const catalogModel = z.object({ id: z.string().trim().min(1), name: optionalString })
 
@@ -44,7 +44,7 @@ export class OpenAICompatible implements Provider {
   }
 
   transcriber(model: string) {
-    return new SdkTranscriber(this.audio.transcription(model))
+    return new SdkTranscriber(this.audio.transcription(model), openAIVocabulary(model))
   }
 
   cleaner(model: string) {

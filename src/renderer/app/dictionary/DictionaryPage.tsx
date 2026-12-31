@@ -649,7 +649,8 @@ function DictionaryBoard({ initial }: { initial: CheckedSections }) {
         <Alert role="status">
           <InfoIcon />
           <AlertDescription>
-            Words are fixed during cleanup. No cleanup model is selected.
+            Speech models take these words as hints, and some ignore them. A cleanup model corrects
+            the ones they miss.
           </AlertDescription>
           <AlertAction>
             <Button

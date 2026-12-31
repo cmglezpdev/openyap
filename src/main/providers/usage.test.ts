@@ -3,6 +3,7 @@ import { providers } from './index'
 import { providerAt } from './test-providers'
 import { providerServer } from './test-server'
 
+const transcription = { audio: new Uint8Array(), dictionary: [] }
 const cleanup = { rawText: 'hi', prompt: 'Clean', dictionary: [] }
 
 /** The cost of a transcription and of a cleanup, as the adapter reads them from this server. */
@@ -13,7 +14,7 @@ async function costs(
   const client = providerAt(kind, server)
 
   return {
-    transcription: (await client.transcriber('whisper').transcribe(new Uint8Array())).costUsd,
+    transcription: (await client.transcriber('whisper').transcribe(transcription)).costUsd,
     cleanup: (await client.cleaner('cleanup').clean(cleanup)).costUsd,
   }
 }
@@ -114,7 +115,7 @@ test('the gateway reports the cost and the tokens of both operations, and the le
     const client = providerAt('gateway', server)
     const transcriber = client.transcriber('whisper')
 
-    expect(await transcriber.transcribe(new Uint8Array())).toMatchObject({
+    expect(await transcriber.transcribe(transcription)).toMatchObject({
       costUsd: 0.01,
       audioSeconds: 5,
       inputTokens: 12,
@@ -129,9 +130,9 @@ test('the gateway reports the cost and the tokens of both operations, and the le
     })
 
     options.audioSeconds = null
-    expect((await transcriber.transcribe(new Uint8Array())).audioSeconds).toBeNull()
+    expect((await transcriber.transcribe(transcription)).audioSeconds).toBeNull()
     options.audioSeconds = 0
-    expect((await transcriber.transcribe(new Uint8Array())).audioSeconds).toBeNull()
+    expect((await transcriber.transcribe(transcription)).audioSeconds).toBeNull()
   } finally {
     await server.close()
   }
@@ -143,7 +144,7 @@ test('a cost in the usage of an OpenAI-compatible transcription stays unknown', 
   try {
     const client = providers['openai-compatible']({ apiKey: 'fixture-1234', baseUrl: server.url })
 
-    expect((await client.transcriber('whisper-1').transcribe(new Uint8Array())).costUsd).toBeNull()
+    expect((await client.transcriber('whisper-1').transcribe(transcription)).costUsd).toBeNull()
   } finally {
     await server.close()
   }
@@ -155,9 +156,10 @@ test('OpenRouter reports the tokens of a transcription and of a cleanup', async 
   try {
     const client = providerAt('openrouter', server)
 
-    expect(await client.transcriber('openai/whisper-1').transcribe(new Uint8Array())).toMatchObject(
-      { inputTokens: 12, outputTokens: 3 },
-    )
+    expect(await client.transcriber('openai/whisper-1').transcribe(transcription)).toMatchObject({
+      inputTokens: 12,
+      outputTokens: 3,
+    })
 
     expect(await client.cleaner('openai/gpt-4o-mini').clean(cleanup)).toMatchObject({
       inputTokens: 10,

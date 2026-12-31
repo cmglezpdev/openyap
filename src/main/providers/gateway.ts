@@ -8,7 +8,7 @@ import { SdkCleaner } from './cleaner'
 import { providerLimits, providerTimeouts } from './constants'
 import { named } from './errors'
 import type { HostedOptions, Provider } from './provider'
-import { SdkTranscriber } from './transcriber'
+import { openAIVocabulary, SdkTranscriber } from './transcriber'
 import { reportedCost } from './usage'
 
 const catalogModel = z.object({
@@ -105,8 +105,13 @@ export class Gateway implements Provider {
     this.http = createHttp({ timeoutMs: providerTimeouts.requestMs, fetch })
   }
 
+  // The other labs name their vocabulary option differently, and some refuse a request with an unknown option.
   transcriber(model: string) {
-    return new SdkTranscriber(this.sdk.transcriptionModel(model), ({ metadata }) => cost(metadata))
+    return new SdkTranscriber(
+      this.sdk.transcriptionModel(model),
+      model.startsWith('openai/') ? openAIVocabulary(model.slice('openai/'.length)) : 'none',
+      ({ metadata }) => cost(metadata),
+    )
   }
 
   cleaner(model: string) {
