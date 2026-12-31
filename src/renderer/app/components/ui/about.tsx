@@ -153,7 +153,7 @@ export function AboutLinkRow({
 export function AboutFooter({ onLicense }: { onLicense(): void }) {
   return (
     <footer className="mt-6 text-center text-xs leading-4.5 text-muted-foreground">
-      <p>© 2026 Carlos Manuel Gonzalez Peña</p>
+      <p>© {new Date().getFullYear()} Carlos Manuel Gonzalez Peña</p>
       <button
         type="button"
         onClick={onLicense}
