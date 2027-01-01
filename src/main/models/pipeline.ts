@@ -10,6 +10,7 @@ import { connect } from '@main/providers/connect'
 import type { SecretStore } from '@main/secrets/store'
 import type { SettingsStore } from '@main/storage/settings'
 import { modelErrors } from './errors'
+import { toOgg } from './ogg'
 import { recordingSeconds } from './recording-seconds'
 import { log } from '@main/app/log'
 
@@ -95,7 +96,7 @@ export function createPipeline({
         recording.audioPath === null ? recording.audio : await readRecording(recording.audioPath)
 
       return run('transcription', sessionId, async (provider, model) => {
-        const result = await provider.transcriber(model).transcribe(audio)
+        const result = await provider.transcriber(model).transcribe(toOgg(audio))
 
         return { ...result, audioSeconds: result.audioSeconds ?? recordingSeconds(audio) }
       })
@@ -126,7 +127,7 @@ export function createPipeline({
     async transcribeSample(audio) {
       const { config, provider } = await saved('transcription')
 
-      return provider.transcriber(config.model).transcribe(audio)
+      return provider.transcriber(config.model).transcribe(toOgg(audio))
     },
   }
 }

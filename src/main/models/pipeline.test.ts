@@ -355,3 +355,44 @@ test('the length of the audio comes from the provider, and from the recording wh
     await rm(directory, { recursive: true, force: true })
   }
 })
+
+test('a saved recording and a test bench sample reach the provider as Ogg', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'openyap-pipeline-'))
+  const server = await providerServer('gateway')
+
+  try {
+    const settings = await createSettingsStore(directory)
+    const secrets = createSecretStore({ directory, cipher: testCipher() })
+    const keyRef = await secrets.add('gateway-secret-1234', { provider: 'gateway' })
+
+    await settings.update({
+      models: {
+        transcription: { provider: 'gateway', baseUrl: null, keyRef, model: 'openai/whisper-1' },
+        cleanup: null,
+      },
+    })
+
+    const pipeline = createPipeline({
+      settings,
+      secrets,
+      readFile: async () => webm(),
+      providers: providersAt(server),
+      recordUsage: () => {},
+    })
+
+    await pipeline.transcribe({
+      sessionId: sessionId.parse(crypto.randomUUID()),
+      audioPath: 'recording.webm',
+    })
+
+    await pipeline.transcribeSample(webm())
+
+    expect(server.requests.map(({ body }) => JSON.parse(body))).toEqual([
+      expect.objectContaining({ mediaType: 'audio/ogg', audio: expect.stringMatching(/^T2dnU/) }),
+      expect.objectContaining({ mediaType: 'audio/ogg', audio: expect.stringMatching(/^T2dnU/) }),
+    ])
+  } finally {
+    await server.close()
+    await rm(directory, { recursive: true, force: true })
+  }
+})
