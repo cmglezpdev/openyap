@@ -52,5 +52,5 @@ When the branch has an open pull request, publish the screenshots of each featur
 
    ```sh
    F=verify-artifacts/<run>/<feature>
-   gh pr-artifact publish <pr> "$F/report.md#Verify: <feature>" --attach "$F/<file>.png#<alt text>"
+   gh pr-artifact publish <pr> "$F/report.md#Verify <feature>" --attach "$F/<file>.png#<alt text>"
    ```
