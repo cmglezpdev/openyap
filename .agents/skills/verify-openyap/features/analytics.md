@@ -1,6 +1,6 @@
 # Analytics
 
-Usage comes only from dictations you record, two requests each (transcription and cleanup). Never seed a database: `pnpm perf:analytics` covers 10,000 rows. For rows that differ, change the text between dictations with `$C provider --raw-text "…" --final-text "…"`. Six dictations fill more than one page of the requests table.
+Usage comes only from dictations you record, two requests each (transcription and cleanup), and from `Retry`, `Clean again` and `Transcribe` in History, which add their own. Never seed a database: `pnpm perf:analytics` covers 10,000 rows. For rows that differ, change the text between dictations with `$C provider --raw-text "…" --final-text "…"`. Six dictations fill more than one page of the requests table.
 
 - The numbers have test ids: `total-words`, `total-requests`, `note-cost`, `table-range`, `request-text`. Rows are `[data-usage-id]`.
 - `Words` is both a calendar metric and a sort button. Scope the sort with `--section Requests`.
