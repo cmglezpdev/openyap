@@ -7,7 +7,7 @@ import { sessionId } from '@shared/session'
 import { createDictation } from '@main/dictation/dictation'
 import { createPipeline } from './pipeline'
 import { providers } from '@main/providers'
-import { providersAt } from '@main/providers/test-providers'
+import { providersAt, sourceAt } from '@main/providers/test-providers'
 import { providerServer } from '@main/providers/test-server'
 import { createSecretStore } from '@main/secrets/store'
 import { testCipher } from '@main/secrets/test-cipher'
@@ -400,3 +400,53 @@ test('the length of the audio comes from the provider, and from the recording wh
     await rm(directory, { recursive: true, force: true })
   }
 })
+
+test.each([
+  ['gateway', '"mediaType":"audio/ogg"'],
+  ['openrouter', 'filename="audio.ogg"'],
+  ['openai-compatible', 'filename="audio.webm"'],
+] as const)(
+  'a saved recording and a test bench sample reach %s in a format it reads',
+  async (kind, format) => {
+    const directory = await mkdtemp(join(tmpdir(), 'openyap-pipeline-'))
+    const server = await providerServer(kind)
+
+    try {
+      const settings = await createSettingsStore(directory)
+      const secrets = createSecretStore({ directory, cipher: testCipher() })
+      const source = sourceAt(kind, server)
+
+      const keyRef = await secrets.add('provider-secret-1234', {
+        provider: kind,
+        ...(source.baseUrl ? { origin: new URL(source.baseUrl).origin } : {}),
+      })
+
+      await settings.update({
+        models: { transcription: { ...source, keyRef, model: 'openai/whisper-1' }, cleanup: null },
+      })
+
+      const pipeline = createPipeline({
+        settings,
+        secrets,
+        readFile: async () => webm(),
+        providers: providersAt(server),
+        recordUsage: () => {},
+      })
+
+      await pipeline.transcribe({
+        sessionId: sessionId.parse(crypto.randomUUID()),
+        audioPath: 'recording.webm',
+      })
+
+      await pipeline.transcribeSample(webm())
+
+      expect(server.requests.map(({ body }) => body)).toEqual([
+        expect.stringContaining(format),
+        expect.stringContaining(format),
+      ])
+    } finally {
+      await server.close()
+      await rm(directory, { recursive: true, force: true })
+    }
+  },
+)

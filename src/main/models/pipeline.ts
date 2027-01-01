@@ -4,12 +4,14 @@ import type { NewUsageRecord } from '@shared/usage'
 import type { SessionId } from '@shared/session'
 import type { Cleanup, Provider, Transcription } from '@main/providers/provider'
 import type { ModelConfig, ModelRole } from '@shared/models'
+import { providerInfo } from '@shared/providers'
 import type { Cleaner, Transcriber } from '@main/dictation/dictation'
 import type { Providers } from '@main/providers'
 import { connect } from '@main/providers/connect'
 import type { SecretStore } from '@main/secrets/store'
 import type { SettingsStore } from '@main/storage/settings'
 import { modelErrors } from './errors'
+import { toOgg } from './ogg'
 import { recordingSeconds } from './recording-seconds'
 import { log } from '@main/app/log'
 
@@ -21,6 +23,10 @@ export type Pipeline = {
   /** The test bench transcribes audio from the app window. It records no usage. */
   transcribeSample(audio: Uint8Array): Promise<Transcription>
 }
+
+// Some hosted models refuse WebM. A server of the user's own may refuse Ogg, so it gets the recording as it is.
+const audioFor = ({ provider }: ModelConfig, audio: Uint8Array): Uint8Array =>
+  providerInfo[provider].url === 'custom' ? audio : toOgg(audio)
 
 export function createPipeline({
   settings,
@@ -46,12 +52,12 @@ export function createPipeline({
   async function run(
     role: ModelRole,
     sessionId: SessionId,
-    operation: (provider: Provider, model: string) => Promise<Transcription>,
+    operation: (provider: Provider, config: ModelConfig) => Promise<Transcription>,
   ): Promise<string> {
     const { config, provider } = await saved(role)
     const createdAt = new Date().toISOString()
     const started = performance.now()
-    const result = await operation(provider, config.model)
+    const result = await operation(provider, config)
     const elapsedMs = performance.now() - started
 
     try {
@@ -95,10 +101,11 @@ export function createPipeline({
       const audio =
         recording.audioPath === null ? recording.audio : await readRecording(recording.audioPath)
 
-      return run('transcription', sessionId, async (provider, model) => {
-        const result = await provider
-          .transcriber(model)
-          .transcribe({ audio, dictionary: Dictionary.of(dictionary).words })
+      return run('transcription', sessionId, async (provider, config) => {
+        const result = await provider.transcriber(config.model).transcribe({
+          audio: audioFor(config, audio),
+          dictionary: Dictionary.of(dictionary).words,
+        })
 
         return { ...result, audioSeconds: result.audioSeconds ?? recordingSeconds(audio) }
       })
@@ -108,7 +115,7 @@ export function createPipeline({
 
       if (!models.cleanup) return Promise.resolve(rawText)
 
-      return run('cleanup', sessionId, async (provider, model) => ({
+      return run('cleanup', sessionId, async (provider, { model }) => ({
         ...(await provider
           .cleaner(model)
           .clean({ rawText, prompt, dictionary: Dictionary.of(dictionary).words })),
@@ -132,7 +139,7 @@ export function createPipeline({
 
       return provider
         .transcriber(config.model)
-        .transcribe({ audio, dictionary: Dictionary.of(dictionary).words })
+        .transcribe({ audio: audioFor(config, audio), dictionary: Dictionary.of(dictionary).words })
     },
   }
 }
