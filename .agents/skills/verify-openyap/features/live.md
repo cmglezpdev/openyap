@@ -2,6 +2,8 @@
 
 These scripts run the built app against the real helper, a real TextEdit or Cursor window, and Music. Ask the user before every run: each one takes keyboard focus for up to a minute, and a key they press lands in the test document. The terminal needs Accessibility permission. Run `pnpm build` first. Each script prints what it saw and ends with `PASS`.
 
+`live-history.mjs`, `live-hotkey.mjs` and `live-media.mjs` are out of date and cannot reach `PASS`: the first sends an old `listHistory` query, and the others look for controls that Settings no longer has. Update a script before you ask to run it.
+
 | Script | Proves |
 | --- | --- |
 | `node scripts/live-paste.mjs textedit` | Two dictations paste in spoken order and the clipboard comes back. With `cursor`, also the app and project of each session. |
