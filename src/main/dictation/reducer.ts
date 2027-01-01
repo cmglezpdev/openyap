@@ -11,8 +11,8 @@ export const initialState: DictationState = { sessions: [], nextSeq: 1 }
 export type SessionEvent =
   | { type: 'started'; id: SessionId; startedAt: number }
   | { type: 'stopped'; audioPath: string | null; stoppedAt: number }
-  | { type: 'cancelled' }
-  | { type: 'audioKept'; id: SessionId; audioPath: string }
+  | { type: 'cancelled'; keep: boolean }
+  | { type: 'audioKept'; id: SessionId; audioPath: string | null }
   | { type: 'transcribed'; id: SessionId; rawText: string }
   | { type: 'cleaned'; id: SessionId; finalText: string; cleanupError: string | null }
   | { type: 'deliveryStarted'; id: SessionId }
@@ -26,6 +26,7 @@ export function nextDeliverable(state: DictationState): (Session & { state: 'rea
   for (const session of state.sessions) {
     switch (session.state) {
       case 'delivered':
+      case 'keeping':
       case 'cancelled':
       case 'failed':
         continue
@@ -64,7 +65,9 @@ function updateSession(session: Session, event: SessionEvent): Session | null {
         }
       }
       if (event.type === 'cancelled') {
-        return { id, seq, startedAt, state: 'cancelled', audioPath: null }
+        return event.keep
+          ? { id, seq, startedAt, state: 'keeping' }
+          : { id, seq, startedAt, state: 'cancelled', audioPath: null }
       }
 
       return null
@@ -99,11 +102,12 @@ function updateSession(session: Session, event: SessionEvent): Session | null {
       }
 
       return null
-    case 'cancelled':
-      return event.type === 'audioKept' && session.audioPath === null
-        ? { ...session, audioPath: event.audioPath }
+    case 'keeping':
+      return event.type === 'audioKept'
+        ? { ...session, state: 'cancelled', audioPath: event.audioPath }
         : null
     case 'delivered':
+    case 'cancelled':
     case 'failed':
       return null
 

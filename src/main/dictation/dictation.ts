@@ -1,5 +1,5 @@
 import type { DeliveryTarget } from '@shared/delivery'
-import type { SessionId } from '@shared/session'
+import type { Session, SessionId } from '@shared/session'
 import { errorMessage } from '@shared/lib/error-message'
 import { dictationErrors } from './errors'
 import { initialState, nextDeliverable, transition } from './reducer'
@@ -27,9 +27,10 @@ export type Dictation = {
   // Takes the saved file's path, or the audio itself when it could not be saved.
   // stoppedAt is when the user stopped, before the audio was saved.
   stop(audio: string | Uint8Array, stoppedAt?: number): CommandResult
-  cancel(): CommandResult
-  /** Attaches the saved audio of a cancelled recording. */
-  keepAudio(id: SessionId, audioPath: string): void
+  /** With keep, the session waits for keepAudio before it counts as cancelled. */
+  cancel(keep?: boolean): CommandResult
+  /** Takes the saved file's path, or null when there is no audio to keep. */
+  keepAudio(id: SessionId, audioPath: string | null): void
   close(): Promise<void>
   getState(): DictationState
   subscribe(listener: (state: DictationState) => void): () => void
@@ -55,6 +56,8 @@ export async function cleaned(clean: Cleaner, input: Parameters<Cleaner>[0]): Pr
 
   return finalText
 }
+
+const holdsQuit = ({ state }: Session): boolean => state === 'delivering' || state === 'keeping'
 
 export function createDictation(deps: {
   transcribe: Transcriber
@@ -158,12 +161,12 @@ export function createDictation(deps: {
 
       return { ok: true, id: recording.id }
     },
-    cancel() {
+    cancel(keep = false) {
       const recording = state.sessions.find((session) => session.state === 'recording')
 
       if (!recording) return { ok: false, reason: 'not-recording' }
 
-      dispatch({ type: 'cancelled' })
+      dispatch({ type: 'cancelled', keep })
 
       return { ok: true, id: recording.id }
     },
@@ -172,12 +175,11 @@ export function createDictation(deps: {
     },
     close() {
       closed = true
-      if (!state.sessions.some((session) => session.state === 'delivering'))
-        return Promise.resolve()
+      if (!state.sessions.some(holdsQuit)) return Promise.resolve()
 
       return new Promise((resolve) => {
         const listener = (snapshot: DictationState): void => {
-          if (snapshot.sessions.some((session) => session.state === 'delivering')) return
+          if (snapshot.sessions.some(holdsQuit)) return
 
           listeners.delete(listener)
           resolve()

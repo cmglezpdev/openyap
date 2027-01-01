@@ -17,6 +17,7 @@ type Recording = {
   context: AudioContext
   frame: number
   startedAt: number | null
+  cancelled: boolean
   peak: number | null
 }
 
@@ -27,7 +28,7 @@ type Phase =
   { type: 'idle' } | { type: 'acquiring'; id: SessionId; command: 'start' | 'stop' } | Recording
 
 export function createCapture(
-  api: Pick<OpenYap, 'captureFinished' | 'captureFailed'>,
+  api: Pick<OpenYap, 'captureFinished' | 'captureDiscarded' | 'captureFailed'>,
   onLevels: (levels: readonly number[]) => void,
   sounds: { selected(): RecordingSound; play(sound: RecordingSound, cue: SoundCue): Promise<void> },
   microphone: () => Microphone,
@@ -131,6 +132,7 @@ export function createCapture(
         context,
         frame: 0,
         startedAt: null,
+        cancelled: false,
         peak: null,
       }
 
@@ -163,7 +165,8 @@ export function createCapture(
         }
 
         if (recording.peak !== null && !hasAudibleSignal(recording.peak)) {
-          api.captureFailed({ id, error: 'No audio detected' })
+          if (recording.cancelled) api.captureDiscarded({ id })
+          else api.captureFailed({ id, error: 'No audio detected' })
 
           return
         }
@@ -264,17 +267,25 @@ export function createCapture(
         void start(id)
       } else if (phase.type !== 'idle' && phase.id === command.id) {
         clearTimeout(heldCue)
-        if (command.type === 'stop' && !(phase.type === 'acquiring' && phase.command === 'stop'))
-          play('stop')
 
-        const keep =
-          command.type === 'cancel' &&
+        if (command.type === 'stop') {
+          if (!(phase.type === 'acquiring' && phase.command === 'stop')) play('stop')
+
+          stop(false)
+
+          return
+        }
+
+        const kept =
           command.keep &&
           phase.type === 'recording' &&
           phase.startedAt !== null &&
           performance.now() - phase.startedAt >= minKeptMs
 
-        stop(command.type === 'cancel' && !keep)
+        if (phase.type === 'recording') phase.cancelled = true
+
+        stop(!kept)
+        if (command.keep && !kept) api.captureDiscarded({ id: command.id })
       }
     },
     dispose(): void {

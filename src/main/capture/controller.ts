@@ -276,6 +276,7 @@ export function createCaptureController(deps: {
     },
     cancel: recorder.cancel,
     captureFinished: recorder.captureFinished,
+    captureDiscarded: recorder.captureDiscarded,
     captureFailed: recorder.captureFailed,
     loaded(): void {
       recorder.captureLoaded()

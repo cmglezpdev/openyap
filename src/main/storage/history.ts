@@ -144,7 +144,7 @@ export function createHistory(db: DatabaseSync) {
 
   return {
     record(session: Session): void {
-      if (session.state === 'recording') return
+      if (session.state === 'recording' || session.state === 'keeping') return
       if (session.state === 'cancelled' && session.audioPath === null) return
 
       const target = session.state === 'delivered' ? session.target : null

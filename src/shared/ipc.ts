@@ -33,6 +33,8 @@ export const intents = {
       mimeType: z.literal('audio/webm;codecs=opus'),
     })
     .strict(),
+  /** Answers a cancel that keeps the audio when the recording held nothing worth keeping. */
+  captureDiscarded: z.object({ id: sessionId }).strict(),
   captureFailed: z
     .object({ id: sessionId, error: z.string().min(1).max(intentLimits.errorLength) })
     .strict(),
@@ -72,4 +74,5 @@ export type OpenYap = {
 
 export type CaptureFinished = Payload<'captureFinished'>
 export type CaptureFailed = Payload<'captureFailed'>
+export type CaptureDiscarded = Payload<'captureDiscarded'>
 export const channel = (name: Intent | keyof PillEvents): string => `openyap:${name}`

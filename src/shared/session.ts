@@ -13,7 +13,13 @@ type Base = { id: SessionId; seq: number; startedAt: number }
 type Stopped = Base & { stoppedAt: number }
 
 export type Session =
-  | (Base & ({ state: 'recording' } | { state: 'cancelled'; audioPath: string | null }))
+  | (Base &
+      (
+        | { state: 'recording' }
+        // Cancelled, and its audio is on its way to disk.
+        | { state: 'keeping' }
+        | { state: 'cancelled'; audioPath: string | null }
+      ))
   | (Stopped &
       (
         | { state: 'transcribing'; audioPath: string | null }

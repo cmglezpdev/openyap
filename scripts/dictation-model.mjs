@@ -109,7 +109,8 @@ function createWorld(modules) {
       const seq = seqOf(sessionId)
 
       const blocking = sessions().filter(
-        (session) => session.seq < seq && !terminal.has(session.state),
+        (session) =>
+          session.seq < seq && session.state !== 'keeping' && !terminal.has(session.state),
       )
 
       if (blocking.length)
@@ -178,6 +179,10 @@ function createWorld(modules) {
 
     return Boolean(now && lastCommand(now.seq) === 'stop' && !world.calls.save[now.seq])
   }
+
+  // So does a cancelled dictation whose audio is kept.
+  const awaitingKept = () =>
+    sessions().some((session) => session.state === 'keeping' && !world.calls.save[session.seq])
 
   world.enabled = (limit) => {
     const actions = []
@@ -290,13 +295,13 @@ function createWorld(modules) {
     if (
       world.closed &&
       !world.closeSettled &&
-      !sessions().some((session) => session.state === 'delivering')
+      !sessions().some((session) => ['delivering', 'keeping'].includes(session.state))
     )
       world.violate(
         'NothingStuck',
-        'the app began to quit, no paste is running, and quitting still waits',
+        'the app began to quit, no paste or cancelled recording is running, and quitting still waits',
       )
-    if (world.pending.length === 0 && !awaitingRenderer()) {
+    if (world.pending.length === 0 && !awaitingRenderer() && !awaitingKept()) {
       for (const session of sessions()) {
         if (
           terminal.has(session.state) ||
@@ -520,8 +525,8 @@ const mutants = [
     property: 'OwnAudio',
     file: 'recorder',
     what: 'the recording is emptied before it is saved',
-    from: 'deps.saveAudio(input), tooSlow',
-    to: 'deps.saveAudio({ ...input, audio: new Uint8Array(0) }), tooSlow',
+    from: 'deps.saveAudio(input)',
+    to: 'deps.saveAudio({ ...input, audio: new Uint8Array(0) })',
   },
   {
     property: 'OwnAudio',

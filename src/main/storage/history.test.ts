@@ -433,7 +433,8 @@ test('a cancelled dictation is listed once its audio is kept, and is never paste
 
   if (!ok || !('id' in started)) throw new Error('Recording not started')
 
-  dictation.cancel()
+  dictation.cancel(true)
+  expect(history.list(10).rows).toEqual([])
   dictation.keepAudio(started.id, 'kept.webm')
 
   expect(history.list(10).rows).toMatchObject([

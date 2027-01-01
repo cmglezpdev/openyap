@@ -305,19 +305,55 @@ test('a kept cancel whose save fails tells the user and leaves no audio', async 
 
 test.each([
   {
-    reason: 'the pill reports no audio',
-    lose: (h: ReturnType<typeof setup>) =>
-      h.recorder.captureFailed({ id: h.id, error: 'No audio detected' }),
+    reason: 'the pill has nothing worth keeping',
+    lose: (h: ReturnType<typeof setup>) => h.recorder.captureDiscarded({ id: h.id }),
+    told: false,
   },
-  { reason: 'the pill closes', lose: (h: ReturnType<typeof setup>) => h.recorder.captureClosed() },
-])('a kept cancel is forgotten without a notice when $reason', async ({ lose }) => {
+  {
+    reason: 'the capture fails',
+    lose: (h: ReturnType<typeof setup>) =>
+      h.recorder.captureFailed({ id: h.id, error: 'Recording too long' }),
+    told: true,
+  },
+  {
+    reason: 'the pill closes',
+    lose: (h: ReturnType<typeof setup>) => h.recorder.captureClosed(),
+    told: true,
+  },
+  {
+    reason: 'the pill never answers',
+    lose: () => vi.advanceTimersByTime(recorderTimeouts.stopMs),
+    told: true,
+  },
+])('a kept cancel ends without audio when $reason, and tells the user: $told', async (c) => {
+  vi.useFakeTimers()
+
   const h = setup(true)
 
   h.recorder.cancel()
-  lose(h)
+  expect(h.dictation.getState().sessions).toMatchObject([{ state: 'keeping' }])
+  c.lose(h)
   await h.recorder.captureFinished(h.audio)
-  expect(h.errors).toEqual([])
+  vi.useRealTimers()
+  expect(h.errors).toEqual(c.told ? ['The cancelled dictation could not be saved'] : [])
   expect(h.saveAudio).not.toHaveBeenCalled()
+  expect(h.dictation.getState().sessions).toMatchObject([{ state: 'cancelled', audioPath: null }])
+})
+
+test('a kept cancel whose save never settles ends without audio after the time limit', async () => {
+  vi.useFakeTimers()
+
+  const h = setup(true)
+
+  h.recorder.cancel()
+  h.saveAudio.mockReturnValueOnce(new Promise(() => {}))
+
+  const result = h.recorder.captureFinished(h.audio)
+
+  await vi.advanceTimersByTimeAsync(recorderTimeouts.saveMs)
+  await result
+  vi.useRealTimers()
+  expect(h.errors).toEqual(['The cancelled dictation could not be saved'])
   expect(h.dictation.getState().sessions).toMatchObject([{ state: 'cancelled', audioPath: null }])
 })
 

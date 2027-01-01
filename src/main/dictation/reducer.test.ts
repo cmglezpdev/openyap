@@ -68,6 +68,7 @@ const variants: Session[] = [
     finalText: 'final',
     cleanupError: null,
   },
+  { id: firstId, seq: 1, startedAt: 10, state: 'keeping' },
   { id: firstId, seq: 1, startedAt: 10, state: 'cancelled', audioPath: null },
   {
     id: firstId,
@@ -96,7 +97,7 @@ const variants: Session[] = [
 
 const events: SessionEvent[] = [
   { type: 'stopped', audioPath: 'one.wav', stoppedAt: 1010 },
-  { type: 'cancelled' },
+  { type: 'cancelled', keep: false },
   { type: 'audioKept', id: firstId, audioPath: 'one.wav' },
   { type: 'transcribed', id: firstId, rawText: 'raw' },
   { type: 'cleaned', id: firstId, finalText: 'final', cleanupError: null },
@@ -116,7 +117,8 @@ const accepted: Record<Session['state'], readonly SessionEvent['type'][]> = {
   ready: ['deliveryStarted'],
   delivering: ['delivered', 'failed'],
   delivered: [],
-  cancelled: ['audioKept'],
+  keeping: ['audioKept'],
+  cancelled: [],
   failed: [],
 }
 
@@ -160,7 +162,7 @@ test('recordings receive increasing sequence numbers and cannot overlap or reuse
     reason: 'already-recording',
   })
 
-  state = apply(state, { type: 'cancelled' })
+  state = apply(state, { type: 'cancelled', keep: false })
 
   expect(transition(state, { type: 'started', id: firstId, startedAt: 20 })).toEqual({
     ok: false,
@@ -178,22 +180,19 @@ test('recordings receive increasing sequence numbers and cannot overlap or reuse
   })
 })
 
-test('a cancelled session takes its audio once', () => {
-  const kept: SessionEvent = { type: 'audioKept', id: firstId, audioPath: 'one.wav' }
+test.each(['one.wav', null])('a kept cancel ends as cancelled with its audio: %s', (audioPath) => {
+  const recording: DictationState = {
+    sessions: [{ id: firstId, seq: 1, startedAt: 10, state: 'recording' }],
+    nextSeq: 2,
+  }
 
-  const state = apply(
-    {
-      sessions: [{ id: firstId, seq: 1, startedAt: 10, state: 'cancelled', audioPath: null }],
-      nextSeq: 2,
-    },
-    kept,
-  )
+  const keeping = apply(recording, { type: 'cancelled', keep: true })
 
-  expect(state.sessions).toEqual([
-    { id: firstId, seq: 1, startedAt: 10, state: 'cancelled', audioPath: 'one.wav' },
+  expect(keeping.sessions).toEqual([{ id: firstId, seq: 1, startedAt: 10, state: 'keeping' }])
+
+  expect(apply(keeping, { type: 'audioKept', id: firstId, audioPath }).sessions).toEqual([
+    { id: firstId, seq: 1, startedAt: 10, state: 'cancelled', audioPath },
   ])
-
-  for (const event of [...events, kept]) expect(transition(state, event).ok).toBe(false)
 })
 
 test('the full lifecycle preserves paid text until delivery and retains audio and both texts for history', () => {
@@ -260,16 +259,16 @@ test('only the earliest unfinished session can start delivery', () => {
 
   for (const earlier of variants) {
     const state = { sessions: [earlier, later], nextSeq: 3 }
-    const terminal = ['delivered', 'cancelled', 'failed'].includes(earlier.state)
+    const over = ['delivered', 'keeping', 'cancelled', 'failed'].includes(earlier.state)
 
     expect(nextDeliverable(state)).toEqual(
-      terminal ? later : earlier.state === 'ready' ? earlier : null,
+      over ? later : earlier.state === 'ready' ? earlier : null,
     )
 
     const delivery = transition(state, { type: 'deliveryStarted', id: secondId })
 
-    expect(delivery.ok).toBe(terminal)
-    if (!terminal) expect(delivery).toEqual({ ok: false, reason: 'invalid-transition' })
+    expect(delivery.ok).toBe(over)
+    if (!over) expect(delivery).toEqual({ ok: false, reason: 'invalid-transition' })
   }
 
   expect(nextDeliverable(initialState)).toBeNull()

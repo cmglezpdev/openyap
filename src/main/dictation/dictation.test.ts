@@ -195,13 +195,6 @@ test('a cancelled recording never reaches the transcriber', async () => {
     audioPath: null,
   })
 
-  h.dictation.keepAudio(cancelled, 'cancelled.wav')
-
-  expect(session(h.dictation, cancelled)).toMatchObject({
-    state: 'cancelled',
-    audioPath: 'cancelled.wav',
-  })
-
   const stopped = record(h.dictation, 'stopped.wav')
 
   expect(h.transcribe.mock.calls).toEqual([[{ sessionId: stopped, audioPath: 'stopped.wav' }]])
@@ -330,6 +323,28 @@ test('close resolves without waiting for transcription and still prevents its la
   expect(session(h.dictation, id).state).toBe('transcribing')
   await h.finish(id, 'One.')
   expect(session(h.dictation, id)).toMatchObject({ state: 'ready', audioPath: 'one.wav' })
+  expect(h.deliver).not.toHaveBeenCalled()
+})
+
+test('close waits for the audio of a cancelled recording', async () => {
+  const h = setup()
+  const id = started(h.dictation.start())
+  const closed = vi.fn()
+
+  h.dictation.cancel(true)
+
+  const closing = h.dictation.close().then(closed)
+
+  await Promise.resolve()
+  expect(closed).not.toHaveBeenCalled()
+  h.dictation.keepAudio(id, 'cancelled.wav')
+  await closing
+
+  expect(session(h.dictation, id)).toMatchObject({
+    state: 'cancelled',
+    audioPath: 'cancelled.wav',
+  })
+
   expect(h.deliver).not.toHaveBeenCalled()
 })
 

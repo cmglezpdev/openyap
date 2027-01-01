@@ -65,6 +65,7 @@ export function HistoryCard({
   const [clamped, setClamped] = useState(false)
   const busy = entry.busy || action.kind === 'running' || !settledStates.includes(entry.state)
   const raw = mode.kind === 'raw' && entry.rawText !== null
+  const untranscribed = entry.state === 'cancelled' && entry.text === null
 
   const diff = useMemo(
     () =>
@@ -293,7 +294,7 @@ export function HistoryCard({
             )}
           </div>
         )}
-        {entry.state === 'cancelled' && entry.text === null && !busy && (
+        {untranscribed && !busy && (
           <p className="text-[14.5px]/[1.55] text-pretty text-muted-foreground">
             {entry.hasAudio
               ? 'You cancelled this dictation. Transcribe it if that was a mistake.'
@@ -342,12 +343,8 @@ export function HistoryCard({
                       void run(value)
                     }}
                   >
-                    {entry.state === 'cancelled' ? <AudioLines /> : <RotateCcw />}
-                    {entry.state === 'cancelled'
-                      ? 'Transcribe'
-                      : value === 'retry'
-                        ? 'Retry'
-                        : 'Clean again'}
+                    {untranscribed ? <AudioLines /> : <RotateCcw />}
+                    {untranscribed ? 'Transcribe' : value === 'retry' ? 'Retry' : 'Clean again'}
                   </Button>
                 ))}
             </div>
