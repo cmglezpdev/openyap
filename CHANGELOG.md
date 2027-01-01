@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.10.0](https://github.com/cmglezpdev/openyap/compare/v0.9.2...v0.10.0) (2027-01-01)
+
+
+### Features
+
+* **dictation:** pass the dictionary to the transcription model ([#170](https://github.com/cmglezpdev/openyap/issues/170)) ([4702ce3](https://github.com/cmglezpdev/openyap/commit/4702ce30afc36d5feebd2f66550e38e970c13e02))
+* **history:** delete recordings after a retention period ([#165](https://github.com/cmglezpdev/openyap/issues/165)) ([fcb67f3](https://github.com/cmglezpdev/openyap/commit/fcb67f3b2e4cfd2e7517d771852dd757ffe71b26))
+* **history:** keep the audio of cancelled dictations ([#171](https://github.com/cmglezpdev/openyap/issues/171)) ([35b0e99](https://github.com/cmglezpdev/openyap/commit/35b0e9962dc8458ea6239caaf44491ae503fd18a))
+* **models:** send recordings to speech models as Ogg ([#172](https://github.com/cmglezpdev/openyap/issues/172)) ([7d7002a](https://github.com/cmglezpdev/openyap/commit/7d7002ad964c393b266b9edb50c6cd9abf31f925))
+* **settings:** choose the input microphone ([#166](https://github.com/cmglezpdev/openyap/issues/166)) ([5d0c44a](https://github.com/cmglezpdev/openyap/commit/5d0c44a5c69b4b5248bfa3f36ae92c25c0b7cdf2))
+
+
+### Bug Fixes
+
+* **about:** show the current year in the copyright line ([#168](https://github.com/cmglezpdev/openyap/issues/168)) ([cc72e2d](https://github.com/cmglezpdev/openyap/commit/cc72e2d609572a559bbbe5c0106613208ea20d16))
+* **models:** let people choose real-time models that also take recordings ([#173](https://github.com/cmglezpdev/openyap/issues/173)) ([de48f0b](https://github.com/cmglezpdev/openyap/commit/de48f0bdff9e11727bf988709b48d308fb78b280))
+
 ## [0.9.2](https://github.com/cmglezpdev/openyap/compare/v0.9.1...v0.9.2) (2026-12-28)
 
 
