@@ -45,7 +45,6 @@ const revealLabel = () =>
       ? 'Show in Explorer'
       : 'Show in file manager'
 
-// Shown while the pointer, the focus or an open menu is on the card.
 const revealed =
   'opacity-0 group-focus-within/card-item:opacity-100 group-hover/card-item:opacity-100 group-has-data-popup-open/card-item:opacity-100'
 

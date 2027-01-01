@@ -24,19 +24,14 @@ export type CommandResult =
 
 export type Dictation = {
   start(): CommandResult
-  // Takes the saved file's path, or the audio itself when it could not be saved.
-  // stoppedAt is when the user stopped, before the audio was saved.
   stop(audio: string | Uint8Array, stoppedAt?: number): CommandResult
-  /** With keep, the session waits for keepAudio before it counts as cancelled. */
   cancel(keep?: boolean): CommandResult
-  /** Takes the saved file's path, or null when there is no audio to keep. */
   keepAudio(id: SessionId, audioPath: string | null): void
   close(): Promise<void>
   getState(): DictationState
   subscribe(listener: (state: DictationState) => void): () => void
 }
 
-/** The transcript of a recording. One with no words means nobody spoke. */
 export async function transcript(
   transcribe: Transcriber,
   input: Parameters<Transcriber>[0],
@@ -48,7 +43,6 @@ export async function transcript(
   return rawText
 }
 
-/** The cleaned text. A cleanup that returns no words counts as a failed cleanup. */
 export async function cleaned(clean: Cleaner, input: Parameters<Cleaner>[0]): Promise<string> {
   const finalText = await clean(input)
 

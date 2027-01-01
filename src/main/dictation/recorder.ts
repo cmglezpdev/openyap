@@ -14,9 +14,7 @@ type Phase =
   | { type: 'stopping'; id: SessionId; stoppedAt: number; result: 'pending' | 'saving' }
 
 export const recorderTimeouts = {
-  /** How long a stop, or a cancel that keeps the audio, waits for the pill to hand it over. */
   stopMs: 10_000,
-  /** How long the recorder waits for the audio file before it goes on without it. */
   saveMs: 10_000,
 } as const
 
@@ -31,7 +29,6 @@ export function createRecorder(deps: {
   let phase: Phase = { type: 'idle' }
   // The pill drops a command that arrives before its page has loaded.
   let loaded = false
-  // Cancelled recordings whose audio the pill has yet to hand over.
   const awaitingAudio = new Set<SessionId>()
 
   function captureFailed({ id, error }: CaptureFailed): void {
@@ -95,11 +92,9 @@ export function createRecorder(deps: {
     }, recorderTimeouts.stopMs)
   }
 
-  /** The saved file's path, or null when it could not be saved in time. */
   async function save(input: CaptureFinished): Promise<string | null> {
     let timer: ReturnType<typeof setTimeout> | undefined
 
-    // A capture failure cannot end the save, so a save that never settles must not hold the recorder.
     const tooSlow = new Promise<null>((resolve) => {
       timer = setTimeout(resolve, recorderTimeouts.saveMs, null)
     })

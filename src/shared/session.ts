@@ -9,7 +9,6 @@ export const sessionId = z.custom<SessionId>(
 
 type Base = { id: SessionId; seq: number; startedAt: number }
 
-// Every state after recording knows when the recording stopped.
 type Stopped = Base & { stoppedAt: number }
 
 export type Session =

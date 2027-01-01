@@ -21,7 +21,7 @@ type Recording = {
   peak: number | null
 }
 
-/** A cancelled recording shorter than this was started by accident, so it is not kept. */
+/** A shorter cancelled recording was an accidental tap. */
 const minKeptMs = 1000
 
 type Phase =

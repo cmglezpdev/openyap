@@ -255,7 +255,7 @@ test.each([
     const now = vi.spyOn(performance, 'now').mockReturnValue(0)
 
     h.capture.command({ type: 'start', id, cue: 'now' })
-    // The microphone took 10 s to open, which is not part of the recording.
+    // The time the microphone takes to open does not count.
     now.mockReturnValue(10_000)
     opens.resolve()
     await vi.waitFor(() => expect(h.recorders).toHaveLength(1))

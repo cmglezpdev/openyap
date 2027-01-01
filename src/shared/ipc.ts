@@ -33,7 +33,6 @@ export const intents = {
       mimeType: z.literal('audio/webm;codecs=opus'),
     })
     .strict(),
-  /** Answers a cancel that keeps the audio when the recording held nothing worth keeping. */
   captureDiscarded: z.object({ id: sessionId }).strict(),
   captureFailed: z
     .object({ id: sessionId, error: z.string().min(1).max(intentLimits.errorLength) })

@@ -7,7 +7,6 @@ export type HistoryAction = z.infer<typeof historyAction>
 export const dictatedApp = z.object({ bundleId: z.string(), appName: z.string() })
 export type DictatedApp = z.infer<typeof dictatedApp>
 
-/** A dictation in one of these states is over: it can be deleted, and its audio can expire. */
 export const settledStates: readonly (Session['state'] | 'recovered')[] = [
   'delivered',
   'recovered',

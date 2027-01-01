@@ -37,7 +37,6 @@ const historyRow = z.discriminatedUnion('state', [
   }),
   // Text made from History. It was never pasted, so it has no target.
   base.extend({ state: z.literal('recovered'), rawText: z.string(), finalText: z.string() }),
-  // A cancelled dictation whose audio was kept. It has no text until the user transcribes it.
   base.extend({ state: z.literal('cancelled') }),
   z.discriminatedUnion('step', [
     base.extend({
@@ -118,7 +117,6 @@ export function createHistory(db: DatabaseSync) {
   let batching = false
   let batchChanged = false
 
-  /** Names the session whose row changed, or nothing when many rows did. */
   function changed(sessionId?: SessionId): void {
     if (batching) {
       batchChanged = true

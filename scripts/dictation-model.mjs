@@ -180,7 +180,6 @@ function createWorld(modules) {
     return Boolean(now && lastCommand(now.seq) === 'stop' && !world.calls.save[now.seq])
   }
 
-  // So does a cancelled dictation whose audio is kept.
   const awaitingKept = () =>
     sessions().some((session) => session.state === 'keeping' && !world.calls.save[session.seq])
 
