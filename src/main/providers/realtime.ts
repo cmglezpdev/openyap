@@ -1,9 +1,6 @@
 import type { ModelInfo } from '@shared/providers'
 
-/**
- * Speech models that refuse a finished recording. No catalog tells them apart, so add a new one here.
- * The names have no lab, because each provider writes the lab differently.
- */
+// No catalog says which models refuse a finished recording, so add new ones here.
 const realtimeOnly = new Set([
   'flux-general-en',
   'flux-general-multi',
@@ -20,7 +17,6 @@ const realtimeOnly = new Set([
   'voxtral-mini-transcribe-realtime-3.1',
 ])
 
-/** `tagged` is true when the catalog says that the model takes real-time audio. */
 export function realtimeOf(id: string, tagged = false): ModelInfo['realtime'] {
   if (realtimeOnly.has(id.slice(id.lastIndexOf('/') + 1))) return 'only'
 
