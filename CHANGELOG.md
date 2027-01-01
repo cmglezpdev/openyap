@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.10.1](https://github.com/cmglezpdev/openyap/compare/v0.10.0...v0.10.1) (2027-01-01)
+
+
+### Bug Fixes
+
+* **dictation:** deliver the text when the clipboard is empty ([#176](https://github.com/cmglezpdev/openyap/issues/176)) ([02a3912](https://github.com/cmglezpdev/openyap/commit/02a3912e0e03aac1ba2d4d86ba5a2315ad5f4ccd))
+
 ## [0.10.0](https://github.com/cmglezpdev/openyap/compare/v0.9.2...v0.10.0) (2027-01-01)
 
 
