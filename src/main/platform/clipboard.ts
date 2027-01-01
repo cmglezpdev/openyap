@@ -4,8 +4,11 @@ import { clipboard, ClipboardItem } from 'electron'
 export const systemClipboard = () => ({
   ...clipboard,
   async read() {
+    // An empty clipboard reads as one item with no types, which ClipboardItem rejects.
+    const items = (await clipboard.read()).filter((item) => item.types.length)
+
     return Promise.all(
-      (await clipboard.read()).map(
+      items.map(
         async (item) =>
           new ClipboardItem(
             Object.fromEntries(
