@@ -79,7 +79,6 @@ test.each(['gateway', 'openai-compatible'] as const)(
   },
 )
 
-/** The dictionary words in a transcription request, by the field that holds them. */
 async function vocabularyOf(kind: ProviderKind, { body, headers }: ProviderRequest) {
   if (kind === 'gateway')
     return Object.assign({}, ...Object.values(JSON.parse(body).providerOptions ?? {}))
@@ -108,9 +107,8 @@ test.each([
   'the dictionary words reach a transcription model in the field it takes: $kind $model',
   async ({ kind, model, field }) => {
     const server = await providerServer(kind)
-    // 100 words of 10 characters: 74 of them and their separators fill 886 characters.
     const long = Array.from({ length: 100 }, (_, index) => `word-${10_000 + index}`)
-    const fits = long.slice(0, 74)
+    const fits = long.slice(0, Math.floor(896 / 'word-10000, '.length))
     const words = ['OpenYap', 'súper base', '<b>']
 
     try {
@@ -123,7 +121,6 @@ test.each([
         await Promise.all(server.requests.map((request) => vocabularyOf(kind, request))),
       ).toEqual(
         {
-          // The first words go last, because Whisper drops the start of a long prompt.
           prompt: [
             { prompt: '<b>, súper base, OpenYap' },
             { prompt: fits.toReversed().join(', ') },

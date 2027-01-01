@@ -12,7 +12,6 @@ const separator = ', '
 // Whisper drops the start of a prompt that is too long, so the first words go last.
 const promptOf = (words: readonly string[]) => words.toReversed().join(separator)
 
-/** The request option that carries the dictionary words. Each lab has its own, and ignores or refuses the others. */
 const vocabularies = {
   prompt: (words: string[]) => ({ openai: { prompt: promptOf(words) } }),
   // OpenAI refuses the whole request when a keyword holds one of these characters.
@@ -26,14 +25,13 @@ const vocabularies = {
 
 type Vocabulary = keyof typeof vocabularies
 
-/** gpt-4o-transcribe refuses `keywords`, and gpt-transcribe misses most words of a `prompt`. */
+// gpt-4o-transcribe refuses `keywords`, and gpt-transcribe misses most words of a `prompt`.
 export function openAIVocabulary(model: string): Vocabulary {
   if (model.includes('-diarize')) return 'none'
 
   return model.startsWith('gpt-transcribe') ? 'keywords' : 'prompt'
 }
 
-/** The first words of the dictionary that fit. The ones past the limit reach only the cleanup model. */
 function fitting(words: readonly string[]): string[] {
   const fits: string[] = []
   let length = 0
@@ -81,7 +79,7 @@ export class SdkTranscriber implements Transcriber {
 
     const seconds = result.durationInSeconds
 
-    // gpt-4o-transcribe answers a recording without speech with its prompt. One word may be a real dictation.
+    // gpt-4o-transcribe answers silence with its prompt. One word may be a real dictation.
     const echoed =
       this.vocabulary === 'prompt' && words.length > 1 && result.text.trim() === promptOf(words)
 

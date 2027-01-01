@@ -91,7 +91,7 @@ function cost(metadata: unknown): number | null {
   return reported.success ? reported.data : null
 }
 
-/** The labs whose option gave the right words in a real transcription. The ADR lists the others. */
+// The other labs refuse or ignore the words: docs/adr/0001-dictionary-words-in-transcription.md
 function vocabulary(model: string) {
   if (model.startsWith('openai/')) return openAIVocabulary(model.slice('openai/'.length))
   if (model.startsWith('google/')) return 'customVocabulary'
