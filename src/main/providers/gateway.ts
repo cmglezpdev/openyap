@@ -8,6 +8,7 @@ import { SdkCleaner } from './cleaner'
 import { providerLimits, providerTimeouts } from './constants'
 import { named } from './errors'
 import type { HostedOptions, Provider } from './provider'
+import { realtimeOf } from './realtime'
 import { openAIVocabulary, SdkTranscriber } from './transcriber'
 import { reportedCost } from './usage'
 
@@ -39,7 +40,7 @@ function parseModels(value: unknown): ModelInfo[] {
       lab: model.owned_by ?? null,
       contextTokens: model.context_window ?? null,
       releasedAt: isoDate(model.released),
-      realtime: model.type === 'transcription' && model.tags.includes('websocket-transcription'),
+      realtime: realtimeOf(model.id, model.tags.includes('websocket-transcription')),
       price: {
         inputPerMillion:
           model.type === 'transcription' && perMinute !== null && input === 0 ? null : input,

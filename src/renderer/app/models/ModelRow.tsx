@@ -156,10 +156,10 @@ export const ModelRow = memo(function ModelRow({
   moves: boolean
   onChoose: (model: CatalogModel) => void
 }) {
-  const { realtime } = model
+  const unusable = model.realtime === 'only'
   const onlyId = model.label === model.id
 
-  const copy = !realtime && (
+  const copy = !unusable && (
     <span className="relative -my-0.5 opacity-0 transition-opacity duration-140 group-hover/choice:opacity-100 focus-within:opacity-100">
       <CopyText text={model.id} label={`Copy ${model.id}`} tabIndex={-1} />
     </span>
@@ -172,7 +172,7 @@ export const ModelRow = memo(function ModelRow({
       size={plain ? 'default' : 'lg'}
       className={columns[plain ? 'plain' : role]}
       checked={checked}
-      disabled={realtime}
+      disabled={unusable}
       tabStop={tabStop}
       label={`${model.label}, ${model.by.name}, ${priceLine(role, model.price)}`}
       onChoose={() => onChoose(model)}
@@ -185,7 +185,14 @@ export const ModelRow = memo(function ModelRow({
           <span className={cn('truncate font-medium', onlyId && 'font-mono text-xs')}>
             <SearchMatch text={model.label} search={search} />
           </span>
-          {realtime && <Badge variant="outline">Live only</Badge>}
+          {unusable && <Badge variant="outline">Real-time only</Badge>}
+          {model.realtime === 'also' && (
+            <Hint text="Also takes live audio. OpenYap sends it a finished recording">
+              <Badge variant="outline" className="relative">
+                Real-time
+              </Badge>
+            </Hint>
+          )}
           {tags?.map((tag) => {
             const Icon = tagIcons[tag.kind]
 
@@ -198,7 +205,7 @@ export const ModelRow = memo(function ModelRow({
               </Hint>
             )
           })}
-          {speed && !realtime && !tags?.some((tag) => tag.kind === 'fastest') && (
+          {speed && !unusable && !tags?.some((tag) => tag.kind === 'fastest') && (
             <Hint text={`Your median over ${speed.count} requests`}>
               <span className="relative inline-flex items-center gap-1 text-[11px] whitespace-nowrap text-muted-foreground tabular-nums">
                 <History className="size-2.75" aria-hidden="true" />

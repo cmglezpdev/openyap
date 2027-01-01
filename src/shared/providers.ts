@@ -97,8 +97,7 @@ export const modelInfo = z
     lab: z.string().nullable(),
     contextTokens: z.number().positive().nullable(),
     releasedAt: z.iso.datetime().nullable(),
-    /** Only a websocket can run it, so OpenYap cannot use it. */
-    realtime: z.boolean(),
+    realtime: z.enum(['none', 'also', 'only']),
     /** USD. Null when the provider lists no price. */
     price: z
       .object({

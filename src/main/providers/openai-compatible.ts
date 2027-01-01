@@ -8,6 +8,7 @@ import { SdkCleaner } from './cleaner'
 import { providerTimeouts } from './constants'
 import { KeyRefused, named } from './errors'
 import type { Provider } from './provider'
+import { realtimeOf } from './realtime'
 import { openAIVocabulary, SdkTranscriber } from './transcriber'
 
 const catalogModel = z.object({ id: z.string().trim().min(1), name: optionalString })
@@ -22,7 +23,7 @@ function parseModels(value: unknown): ModelInfo[] {
         lab: null,
         contextTokens: null,
         releasedAt: null,
-        realtime: false,
+        realtime: realtimeOf(model.id),
         price: { inputPerMillion: null, outputPerMillion: null, perMinute: null },
         role: 'unknown',
       }) satisfies ModelInfo,

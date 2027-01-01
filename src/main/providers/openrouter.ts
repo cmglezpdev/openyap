@@ -9,6 +9,7 @@ import { SdkCleaner } from './cleaner'
 import { providerLimits, providerTimeouts } from './constants'
 import { named } from './errors'
 import type { HostedOptions, Provider } from './provider'
+import { realtimeOf } from './realtime'
 import { SdkTranscriber } from './transcriber'
 import { reportedCost } from './usage'
 
@@ -44,7 +45,7 @@ function parseModels(value: unknown, role: 'transcription' | 'cleanup'): ModelIn
       lab: model.id.includes('/') ? model.id.slice(0, model.id.indexOf('/')) : null,
       contextTokens: model.context_length ?? null,
       releasedAt: isoDate(model.created),
-      realtime: false,
+      realtime: realtimeOf(model.id),
       price: {
         inputPerMillion: perSecond ? null : price(model.pricing.prompt, 1e6),
         outputPerMillion: perSecond ? null : price(model.pricing.completion, 1e6),
