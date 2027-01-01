@@ -2,7 +2,7 @@
 
 Launch with `$C configure-models --roles Transcription` to keep the "no cleanup model" notice, and with both roles otherwise.
 
-- An empty dictionary has no add input. Click `Add Claude Code` first.
+- An empty dictionary with one section has no add input. Click `Add Claude Code` first. With more sections, each one has its input and that button is gone.
 - `Add word to <section>` takes one word or a list, split on commas, semicolons, tabs and new lines. `Find a word` never adds on Enter.
 - Read the result from `$C settings`: every edit saves the whole dictionary array, and section order comes from that array. The sort toggle only changes how chips show inside a section.
 - Move a word with `$C drag-to --role option --name Katana --to-role group --to-name Work --over-path dictionary/drag.png`. Reorder a section with `$C drag-to --group Work --css '[data-section-header]' --to-group Notes --to-css '[data-section-header]'`. It reports `over: null` even when the section moved. While a search is active, `[data-section-header]` has `data-drag-disabled=true`.
