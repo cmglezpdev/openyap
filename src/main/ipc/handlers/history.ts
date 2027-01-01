@@ -49,6 +49,7 @@ export function createHistoryHandlers({
         warning: historyWarning,
         entries: rows.map((row) => {
           const hasAudio = historyManagement.hasAudio(row)
+          const untranscribed = row.state === 'cancelled' && row.rawText === null
 
           return {
             id: row.id,
@@ -66,7 +67,9 @@ export function createHistoryHandlers({
             error: row.error,
             cleanupError: row.cleanupError,
             target: row.target,
-            actions: availableActions(row).filter((action) => hasAudio || action !== 'transcribe'),
+            actions: availableActions(row).filter(
+              (action) => hasAudio || (action !== 'transcribe' && !untranscribed),
+            ),
             busy: actions.isBusy(row.id),
           }
         }),

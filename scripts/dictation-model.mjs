@@ -109,7 +109,8 @@ function createWorld(modules) {
       const seq = seqOf(sessionId)
 
       const blocking = sessions().filter(
-        (session) => session.seq < seq && !terminal.has(session.state),
+        (session) =>
+          session.seq < seq && session.state !== 'keeping' && !terminal.has(session.state),
       )
 
       if (blocking.length)
@@ -151,6 +152,7 @@ function createWorld(modules) {
 
   const recorder = modules.recorder.createRecorder({
     dictation,
+    keepCancelled: () => true,
     logError() {},
     sendCommand(command) {
       ;(world.commands[seqOf(command.id)] ??= []).push(command.type)
@@ -177,6 +179,9 @@ function createWorld(modules) {
 
     return Boolean(now && lastCommand(now.seq) === 'stop' && !world.calls.save[now.seq])
   }
+
+  const awaitingKept = () =>
+    sessions().some((session) => session.state === 'keeping' && !world.calls.save[session.seq])
 
   world.enabled = (limit) => {
     const actions = []
@@ -205,7 +210,9 @@ function createWorld(modules) {
     current = world
 
     const before = recording()
-    const waiting = awaitingRenderer() || world.pending.some((op) => op.kind === 'save')
+
+    const waiting =
+      awaitingRenderer() || world.pending.some((op) => op.kind === 'save' && op.seq === before?.seq)
 
     const stopsBefore = before
       ? (world.commands[before.seq] ?? []).filter((type) => type === 'stop').length
@@ -287,13 +294,13 @@ function createWorld(modules) {
     if (
       world.closed &&
       !world.closeSettled &&
-      !sessions().some((session) => session.state === 'delivering')
+      !sessions().some((session) => ['delivering', 'keeping'].includes(session.state))
     )
       world.violate(
         'NothingStuck',
-        'the app began to quit, no paste is running, and quitting still waits',
+        'the app began to quit, no paste or cancelled recording is running, and quitting still waits',
       )
-    if (world.pending.length === 0 && !awaitingRenderer()) {
+    if (world.pending.length === 0 && !awaitingRenderer() && !awaitingKept()) {
       for (const session of sessions()) {
         if (
           terminal.has(session.state) ||

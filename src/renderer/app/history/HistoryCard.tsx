@@ -1,8 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { AlertCircle, EllipsisVertical, FolderOpen, RotateCcw, Trash2 } from 'lucide-react'
+import {
+  AlertCircle,
+  AudioLines,
+  EllipsisVertical,
+  FolderOpen,
+  RotateCcw,
+  Trash2,
+} from 'lucide-react'
 import { cn } from 'cn'
 import { toast } from 'sonner'
 import type { HistoryEntry } from '@shared/app-ipc'
+import { settledStates } from '@shared/history'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { CardItem } from '@/components/ui/card'
@@ -37,11 +45,8 @@ const revealLabel = () =>
       ? 'Show in Explorer'
       : 'Show in file manager'
 
-// Shown while the pointer, the focus or an open menu is on the card.
 const revealed =
   'opacity-0 group-focus-within/card-item:opacity-100 group-hover/card-item:opacity-100 group-has-data-popup-open/card-item:opacity-100'
-
-const settled = new Set<HistoryEntry['state']>(['delivered', 'recovered', 'failed'])
 
 export function HistoryCard({
   entry,
@@ -57,8 +62,9 @@ export function HistoryCard({
   const copied = useSaved(1500)
   const text = useRef<HTMLDivElement>(null)
   const [clamped, setClamped] = useState(false)
-  const busy = entry.busy || action.kind === 'running' || !settled.has(entry.state)
+  const busy = entry.busy || action.kind === 'running' || !settledStates.includes(entry.state)
   const raw = mode.kind === 'raw' && entry.rawText !== null
+  const untranscribed = entry.state === 'cancelled' && entry.text === null
 
   const diff = useMemo(
     () =>
@@ -84,7 +90,9 @@ export function HistoryCard({
       ? 'Failed'
       : entry.state === 'recovered'
         ? 'Ready to copy'
-        : ''
+        : entry.state === 'cancelled'
+          ? 'Cancelled'
+          : ''
 
   useEffect(() => {
     const element = text.current
@@ -285,6 +293,13 @@ export function HistoryCard({
             )}
           </div>
         )}
+        {untranscribed && !busy && (
+          <p className="text-[14.5px]/[1.55] text-pretty text-muted-foreground">
+            {entry.hasAudio
+              ? 'You cancelled this dictation. Transcribe it if that was a mistake.'
+              : 'You cancelled this dictation. Its audio is no longer saved.'}
+          </p>
+        )}
         {(clamped || mode.expanded) && (
           <Button
             variant="ghost"
@@ -327,8 +342,8 @@ export function HistoryCard({
                       void run(value)
                     }}
                   >
-                    <RotateCcw />
-                    {value === 'retry' ? 'Retry' : 'Clean again'}
+                    {untranscribed ? <AudioLines /> : <RotateCcw />}
+                    {untranscribed ? 'Transcribe' : value === 'retry' ? 'Retry' : 'Clean again'}
                   </Button>
                 ))}
             </div>

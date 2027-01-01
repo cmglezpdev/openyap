@@ -43,6 +43,7 @@ export const settingsView = z
     recordingSound,
     pauseMedia: z.boolean(),
     audioRetentionDays,
+    keepCancelled: z.boolean(),
     openAtLogin: z.boolean(),
     telemetry: z.boolean(),
     pillPosition: z.union([pillDock, z.literal('custom')]),
@@ -70,6 +71,7 @@ export const historyEntry = z
       'delivered',
       'recovered',
       'failed',
+      'cancelled',
     ]),
     text: z.string().nullable(),
     rawText: z.string().nullable(),
@@ -184,6 +186,10 @@ export const requests = {
   savePauseMedia: { input: z.object({ pauseMedia: z.boolean() }).strict(), output: settingsView },
   saveAudioRetention: {
     input: z.object({ audioRetentionDays }).strict(),
+    output: settingsView,
+  },
+  saveKeepCancelled: {
+    input: z.object({ keepCancelled: z.boolean() }).strict(),
     output: settingsView,
   },
   saveOpenAtLogin: { input: z.object({ openAtLogin: z.boolean() }).strict(), output: settingsView },

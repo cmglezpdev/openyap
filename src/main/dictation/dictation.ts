@@ -1,5 +1,5 @@
 import type { DeliveryTarget } from '@shared/delivery'
-import type { SessionId } from '@shared/session'
+import type { Session, SessionId } from '@shared/session'
 import { errorMessage } from '@shared/lib/error-message'
 import { dictationErrors } from './errors'
 import { initialState, nextDeliverable, transition } from './reducer'
@@ -24,16 +24,14 @@ export type CommandResult =
 
 export type Dictation = {
   start(): CommandResult
-  // Takes the saved file's path, or the audio itself when it could not be saved.
-  // stoppedAt is when the user stopped, before the audio was saved.
   stop(audio: string | Uint8Array, stoppedAt?: number): CommandResult
-  cancel(): CommandResult
+  cancel(keep?: boolean): CommandResult
+  keepAudio(id: SessionId, audioPath: string | null): void
   close(): Promise<void>
   getState(): DictationState
   subscribe(listener: (state: DictationState) => void): () => void
 }
 
-/** The transcript of a recording. One with no words means nobody spoke. */
 export async function transcript(
   transcribe: Transcriber,
   input: Parameters<Transcriber>[0],
@@ -45,7 +43,6 @@ export async function transcript(
   return rawText
 }
 
-/** The cleaned text. A cleanup that returns no words counts as a failed cleanup. */
 export async function cleaned(clean: Cleaner, input: Parameters<Cleaner>[0]): Promise<string> {
   const finalText = await clean(input)
 
@@ -53,6 +50,8 @@ export async function cleaned(clean: Cleaner, input: Parameters<Cleaner>[0]): Pr
 
   return finalText
 }
+
+const holdsQuit = ({ state }: Session): boolean => state === 'delivering' || state === 'keeping'
 
 export function createDictation(deps: {
   transcribe: Transcriber
@@ -156,23 +155,25 @@ export function createDictation(deps: {
 
       return { ok: true, id: recording.id }
     },
-    cancel() {
+    cancel(keep = false) {
       const recording = state.sessions.find((session) => session.state === 'recording')
 
       if (!recording) return { ok: false, reason: 'not-recording' }
 
-      dispatch({ type: 'cancelled' })
+      dispatch({ type: 'cancelled', keep })
 
       return { ok: true, id: recording.id }
     },
+    keepAudio(id, audioPath) {
+      dispatch({ type: 'audioKept', id, audioPath })
+    },
     close() {
       closed = true
-      if (!state.sessions.some((session) => session.state === 'delivering'))
-        return Promise.resolve()
+      if (!state.sessions.some(holdsQuit)) return Promise.resolve()
 
       return new Promise((resolve) => {
         const listener = (snapshot: DictationState): void => {
-          if (snapshot.sessions.some((session) => session.state === 'delivering')) return
+          if (snapshot.sessions.some(holdsQuit)) return
 
           listeners.delete(listener)
           resolve()

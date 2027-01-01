@@ -34,6 +34,7 @@ export const settingsSchema = z
     recordingSound: recordingSound.default(defaultRecordingSound),
     pauseMedia: z.boolean().default(true),
     audioRetentionDays: audioRetentionDays.default(null),
+    keepCancelled: z.boolean().default(false),
     telemetry: z
       .object({
         enabled: z.boolean(),
