@@ -80,8 +80,10 @@ export class SdkTranscriber implements Transcriber {
     })
 
     const seconds = result.durationInSeconds
+
     // gpt-4o-transcribe answers a recording without speech with its prompt. One word may be a real dictation.
-    const echoed = words.length > 1 && result.text.trim() === promptOf(words)
+    const echoed =
+      this.vocabulary === 'prompt' && words.length > 1 && result.text.trim() === promptOf(words)
 
     return {
       text: echoed ? '' : result.text,

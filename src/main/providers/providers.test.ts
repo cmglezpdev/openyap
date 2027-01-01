@@ -146,12 +146,12 @@ test('a recording without speech gives no text when the model answers with the d
   const server = await providerServer('gateway', options)
 
   try {
-    const transcriber = providerAt('gateway', server).transcriber('openai/gpt-4o-transcribe')
-
-    const text = async (dictionary: string[]) =>
-      (await transcriber.transcribe({ audio, dictionary })).text
+    const text = async (dictionary: string[], model = 'openai/gpt-4o-transcribe') =>
+      (await providerAt('gateway', server).transcriber(model).transcribe({ audio, dictionary }))
+        .text
 
     expect(await text(['OpenYap', 'Zyntryx'])).toBe('')
+    expect(await text(['OpenYap', 'Zyntryx'], 'elevenlabs/scribe-v3')).toBe('Zyntryx, OpenYap')
     options.rawText = 'OpenYap'
     expect(await text(['OpenYap', 'Zyntryx'])).toBe('OpenYap')
     expect(await text(['OpenYap'])).toBe('OpenYap')

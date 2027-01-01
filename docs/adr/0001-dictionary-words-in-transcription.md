@@ -43,5 +43,5 @@ One limit for every model is a choice. Only Whisper needs 896, but a longer list
 
 - About 75 words of 10 characters reach the transcription. The order of the dictionary decides which.
 - A model from another lab transcribes as before, and only cleanup corrects its words.
-- To support another lab, add its option to `vocabularies` in `src/main/providers/transcriber.ts` after a real transcription proves it.
+- To support another lab, prove its option with a real transcription. Then add it to `vocabularies` in `src/main/providers/transcriber.ts` and choose it in `vocabulary` in `src/main/providers/gateway.ts`.
 - OpenRouter, OpenAI's own address and other compatible servers were not tried against the real service.
