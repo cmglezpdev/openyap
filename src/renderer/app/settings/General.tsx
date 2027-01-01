@@ -6,14 +6,17 @@ import { Switch } from '@/components/ui/switch'
 import { Saved, SettingsRow, SettingsSection } from '@/components/ui/settings'
 import { useSettings } from '@/settings/settings-context'
 import { AudioRetention } from './AudioRetention'
+import { KeepCancelled } from './KeepCancelled'
 import { useSaved } from './use-saved'
 
 export function General({
   openAtLogin,
   audioRetentionDays,
+  keepCancelled,
 }: {
   openAtLogin: boolean
   audioRetentionDays: AudioRetentionDays
+  keepCancelled: boolean
 }) {
   const settings = useSettings()
   const [pending, setPending] = useState<boolean | null>(null)
@@ -51,6 +54,7 @@ export function General({
           }
         />
         <AudioRetention value={audioRetentionDays} />
+        <KeepCancelled value={keepCancelled} />
       </ItemGroup>
     </SettingsSection>
   )

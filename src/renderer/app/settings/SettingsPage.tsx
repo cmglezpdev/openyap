@@ -19,6 +19,7 @@ export function SettingsPage({ accessibility }: Pick<Permissions, 'accessibility
       <General
         openAtLogin={settings.openAtLogin}
         audioRetentionDays={settings.audioRetentionDays}
+        keepCancelled={settings.keepCancelled}
       />
       <Appearance value={settings.theme} />
       <Pill

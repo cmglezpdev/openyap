@@ -228,6 +228,7 @@ export function connectCapture({
     },
     cancel: controller.cancel,
     captureFinished: controller.captureFinished,
+    captureDiscarded: controller.captureDiscarded,
     captureFailed: controller.captureFailed,
     loaded: controller.loaded,
     dragStart() {

@@ -1,4 +1,5 @@
 import { rmSync, statSync } from 'node:fs'
+import { settledStates } from '@shared/history'
 import type { SessionId } from '@shared/session'
 import type { HistoryActions } from './actions'
 import { historyErrors } from './errors'
@@ -37,7 +38,7 @@ export function createHistoryManagement(deps: {
   const removeAudio = deps.removeAudio ?? ((path: string) => rmSync(path, { force: true }))
 
   function removable(row: HistoryRow): boolean {
-    return ['delivered', 'recovered', 'failed'].includes(row.state) && !deps.actions.isBusy(row.id)
+    return settledStates.includes(row.state) && !deps.actions.isBusy(row.id)
   }
 
   function commit(id: SessionId): void {

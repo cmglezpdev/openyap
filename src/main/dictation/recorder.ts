@@ -1,4 +1,10 @@
-import type { CaptureCommand, CaptureFailed, CaptureFinished, StartCue } from '@shared/ipc'
+import type {
+  CaptureCommand,
+  CaptureDiscarded,
+  CaptureFailed,
+  CaptureFinished,
+  StartCue,
+} from '@shared/ipc'
 import type { SessionId } from '@shared/session'
 import type { Dictation } from './dictation'
 
@@ -8,14 +14,13 @@ type Phase =
   | { type: 'stopping'; id: SessionId; stoppedAt: number; result: 'pending' | 'saving' }
 
 export const recorderTimeouts = {
-  /** How long a stop waits for the pill to hand over the audio. */
   stopMs: 10_000,
-  /** How long the recorder waits for the audio file before it transcribes the audio in memory. */
   saveMs: 10_000,
 } as const
 
 export function createRecorder(deps: {
   dictation: Dictation
+  keepCancelled: () => boolean
   sendCommand: (command: CaptureCommand) => void
   saveAudio: (input: CaptureFinished) => Promise<string>
   reportError: (error: string) => void
@@ -24,14 +29,21 @@ export function createRecorder(deps: {
   let phase: Phase = { type: 'idle' }
   // The pill drops a command that arrives before its page has loaded.
   let loaded = false
+  const awaitingAudio = new Set<SessionId>()
 
   function captureFailed({ id, error }: CaptureFailed): void {
+    if (awaitingAudio.delete(id)) {
+      deps.logError('The cancelled recording was not kept', error)
+      keepAudio(id, null)
+
+      return
+    }
     if (phase.type === 'idle' || phase.id !== id) return
     // The audio already reached main, so a late capture failure cannot lose it.
     if (phase.type === 'stopping' && phase.result === 'saving') return
 
     deps.reportError(error)
-    deps.sendCommand({ type: 'cancel', id })
+    deps.sendCommand({ type: 'cancel', id, keep: false })
     deps.dictation.cancel()
     phase = { type: 'idle' }
   }
@@ -64,9 +76,48 @@ export function createRecorder(deps: {
   function cancel(id?: SessionId): void {
     if (phase.type !== 'capturing' || (id && phase.id !== id)) return
 
-    deps.sendCommand({ type: 'cancel', id: phase.id })
-    deps.dictation.cancel()
+    const keep = deps.keepCancelled()
+    const cancelled = phase.id
+
+    deps.sendCommand({ type: 'cancel', id: cancelled, keep })
+    deps.dictation.cancel(keep)
     phase = { type: 'idle' }
+    if (!keep) return
+
+    awaitingAudio.add(cancelled)
+
+    setTimeout(() => {
+      if (awaitingAudio.has(cancelled))
+        captureFailed({ id: cancelled, error: 'Recording did not finish' })
+    }, recorderTimeouts.stopMs)
+  }
+
+  async function save(input: CaptureFinished): Promise<string | null> {
+    let timer: ReturnType<typeof setTimeout> | undefined
+
+    const tooSlow = new Promise<null>((resolve) => {
+      timer = setTimeout(resolve, recorderTimeouts.saveMs, null)
+    })
+
+    try {
+      const path = await Promise.race([deps.saveAudio(input), tooSlow])
+
+      if (path === null) deps.logError('Saving the recording took too long')
+
+      return path
+    } catch (error) {
+      deps.logError('Saving the recording failed', error)
+
+      return null
+    } finally {
+      clearTimeout(timer)
+    }
+  }
+
+  function keepAudio(id: SessionId, audioPath: string | null): void {
+    if (audioPath === null) deps.reportError('The cancelled dictation could not be saved')
+
+    deps.dictation.keepAudio(id, audioPath)
   }
 
   return {
@@ -78,33 +129,24 @@ export function createRecorder(deps: {
       else if (phase.type === 'capturing') stop(phase.id)
     },
     async captureFinished(input: CaptureFinished): Promise<void> {
+      if (awaitingAudio.delete(input.id)) {
+        keepAudio(input.id, await save(input))
+
+        return
+      }
       if (phase.type !== 'stopping' || phase.id !== input.id || phase.result !== 'pending') return
 
       const { stoppedAt } = phase
 
       phase = { type: 'stopping', id: input.id, stoppedAt, result: 'saving' }
 
-      let audio: string | Uint8Array = input.audio
-      let timer: ReturnType<typeof setTimeout> | undefined
+      const path = await save(input)
 
-      // A capture failure cannot end the save, so a save that never settles must not hold the recorder.
-      const tooSlow = new Promise<null>((resolve) => {
-        timer = setTimeout(resolve, recorderTimeouts.saveMs, null)
-      })
-
-      try {
-        const path = await Promise.race([deps.saveAudio(input), tooSlow])
-
-        if (path === null) deps.logError('Saving the recording took too long')
-        else audio = path
-      } catch (error) {
-        deps.logError('Saving the recording failed', error)
-      } finally {
-        clearTimeout(timer)
-      }
-
-      deps.dictation.stop(audio, stoppedAt)
+      deps.dictation.stop(path ?? input.audio, stoppedAt)
       phase = { type: 'idle' }
+    },
+    captureDiscarded({ id }: CaptureDiscarded): void {
+      if (awaitingAudio.delete(id)) deps.dictation.keepAudio(id, null)
     },
     captureFailed,
     captureLoaded(): void {
@@ -112,6 +154,7 @@ export function createRecorder(deps: {
     },
     captureClosed(): void {
       loaded = false
+      for (const id of [...awaitingAudio]) captureFailed({ id, error: 'Capture process closed' })
       if (phase.type !== 'idle') captureFailed({ id: phase.id, error: 'Capture process closed' })
     },
   }

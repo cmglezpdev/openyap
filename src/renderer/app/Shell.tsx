@@ -49,7 +49,7 @@ const pages = {
   },
   dictionary: {
     label: 'Dictionary',
-    description: 'Names and words that the cleanup model must spell correctly.',
+    description: 'Names and words that your dictations must spell correctly.',
     Icon: BookA,
   },
   speech: {

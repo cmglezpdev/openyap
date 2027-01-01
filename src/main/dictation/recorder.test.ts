@@ -5,7 +5,7 @@ import { createDictation } from './dictation'
 import type { Transcriber } from './dictation'
 import { createRecorder, recorderTimeouts } from './recorder'
 
-function setup() {
+function setup(keepCancelled = false) {
   const dictation = createDictation({
     transcribe: () => new Promise(() => {}),
     clean: async ({ rawText }) => rawText,
@@ -23,6 +23,7 @@ function setup() {
 
   const recorder = createRecorder({
     dictation,
+    keepCancelled: () => keepCancelled,
     sendCommand: (command) => {
       commands.push(command)
     },
@@ -109,7 +110,7 @@ test('capture failure cancels, releases capture, and allows another recording', 
   h.recorder.captureFailed({ id: h.id, error: 'microphone blocked' })
   expect(h.errors).toEqual(['microphone blocked'])
   expect(h.dictation.getState().sessions[0]?.state).toBe('cancelled')
-  expect(h.commands.at(-1)).toEqual({ type: 'cancel', id: h.id })
+  expect(h.commands.at(-1)).toEqual({ type: 'cancel', id: h.id, keep: false })
   h.recorder.toggle()
   h.recorder.captureFailed({ id: h.id, error: 'stale' })
 
@@ -135,6 +136,7 @@ test('a failed save transcribes the audio in memory and keeps no audio path', as
 
   const recorder = createRecorder({
     dictation,
+    keepCancelled: () => false,
     sendCommand: () => {},
     saveAudio: async () => {
       throw new Error('ENOSPC: no space left on device, write')
@@ -219,7 +221,7 @@ test('cancel discards capture without saving or transcribing and allows a new re
 
   expect(h.commands).toEqual([
     { type: 'start', id: h.id, cue: 'now' },
-    { type: 'cancel', id: h.id },
+    { type: 'cancel', id: h.id, keep: false },
   ])
 
   expect(h.dictation.getState().sessions[0]?.state).toBe('cancelled')
@@ -231,6 +233,137 @@ test('cancel discards capture without saving or transcribing and allows a new re
     'cancelled',
     'recording',
   ])
+})
+
+test.each(['idle', 'recording', 'stopping', 'saving'] as const)(
+  'the audio of a kept cancel is saved while the recorder is %s, and changes nothing else',
+  async (newer) => {
+    const h = setup(true)
+
+    h.recorder.cancel()
+    expect(h.commands.at(-1)).toEqual({ type: 'cancel', id: h.id, keep: true })
+    if (newer !== 'idle') h.recorder.toggle()
+    if (newer === 'stopping' || newer === 'saving') h.recorder.toggle()
+
+    const next = h.dictation.getState().sessions[1]
+    const saving = Promise.withResolvers<string>()
+    let finished: Promise<void> | undefined
+
+    if (next && newer === 'saving') {
+      h.saveAudio.mockReturnValueOnce(saving.promise)
+      finished = h.recorder.captureFinished({ ...h.audio, id: next.id })
+    }
+
+    const before = h.commands.length
+
+    await h.recorder.captureFinished(h.audio)
+    await h.recorder.captureFinished(h.audio)
+    expect(h.saveAudio).toHaveBeenCalledTimes(newer === 'saving' ? 2 : 1)
+    expect(h.saveAudio).toHaveBeenLastCalledWith(h.audio)
+    expect(h.commands).toHaveLength(before)
+
+    expect(h.dictation.getState().sessions).toEqual([
+      expect.objectContaining({
+        id: h.id,
+        state: 'cancelled',
+        audioPath: '/recordings/one.webm',
+      }),
+      ...(next ? [next] : []),
+    ])
+
+    if (!next) {
+      expect(h.recorder.start()).not.toBeNull()
+
+      return
+    }
+    if (newer === 'recording') h.recorder.toggle()
+
+    saving.resolve('/recordings/two.webm')
+    await (finished ?? h.recorder.captureFinished({ ...h.audio, id: next.id }))
+
+    expect(h.dictation.getState().sessions.map((session) => session.state)).toEqual([
+      'cancelled',
+      'transcribing',
+    ])
+  },
+)
+
+test('a kept cancel whose save fails tells the user and leaves no audio', async () => {
+  const h = setup(true)
+
+  h.recorder.cancel()
+  h.recorder.toggle()
+  h.saveAudio.mockRejectedValueOnce(new Error('ENOSPC: no space left on device, write'))
+  await h.recorder.captureFinished(h.audio)
+  expect(h.errors).toEqual(['The cancelled dictation could not be saved'])
+
+  expect(h.dictation.getState().sessions).toMatchObject([
+    { state: 'cancelled', audioPath: null },
+    { state: 'recording' },
+  ])
+})
+
+test.each([
+  {
+    reason: 'the pill has nothing worth keeping',
+    lose: (h: ReturnType<typeof setup>) => h.recorder.captureDiscarded({ id: h.id }),
+    told: false,
+  },
+  {
+    reason: 'the capture fails',
+    lose: (h: ReturnType<typeof setup>) =>
+      h.recorder.captureFailed({ id: h.id, error: 'Recording too long' }),
+    told: true,
+  },
+  {
+    reason: 'the pill closes',
+    lose: (h: ReturnType<typeof setup>) => h.recorder.captureClosed(),
+    told: true,
+  },
+  {
+    reason: 'the pill never answers',
+    lose: () => vi.advanceTimersByTime(recorderTimeouts.stopMs),
+    told: true,
+  },
+])('a kept cancel ends without audio when $reason, and tells the user: $told', async (c) => {
+  vi.useFakeTimers()
+
+  const h = setup(true)
+
+  h.recorder.cancel()
+  expect(h.dictation.getState().sessions).toMatchObject([{ state: 'keeping' }])
+  c.lose(h)
+  await h.recorder.captureFinished(h.audio)
+  vi.useRealTimers()
+  expect(h.errors).toEqual(c.told ? ['The cancelled dictation could not be saved'] : [])
+  expect(h.saveAudio).not.toHaveBeenCalled()
+  expect(h.dictation.getState().sessions).toMatchObject([{ state: 'cancelled', audioPath: null }])
+})
+
+test('a kept cancel whose save never settles ends without audio after the time limit', async () => {
+  vi.useFakeTimers()
+
+  const h = setup(true)
+
+  h.recorder.cancel()
+  h.saveAudio.mockReturnValueOnce(new Promise(() => {}))
+
+  const result = h.recorder.captureFinished(h.audio)
+
+  await vi.advanceTimersByTimeAsync(recorderTimeouts.saveMs)
+  await result
+  vi.useRealTimers()
+  expect(h.errors).toEqual(['The cancelled dictation could not be saved'])
+  expect(h.dictation.getState().sessions).toMatchObject([{ state: 'cancelled', audioPath: null }])
+})
+
+test('a capture failure never keeps the audio', async () => {
+  const h = setup(true)
+
+  h.recorder.captureFailed({ id: h.id, error: 'Audio capture failed' })
+  expect(h.commands.at(-1)).toEqual({ type: 'cancel', id: h.id, keep: false })
+  await h.recorder.captureFinished(h.audio)
+  expect(h.saveAudio).not.toHaveBeenCalled()
 })
 
 test('cancel while stop is pending preserves the confirmed audio', async () => {
@@ -283,7 +416,7 @@ test('a stop the pill never answers fails after the time limit and allows anothe
   vi.useRealTimers()
 
   expect(h.errors).toEqual(['Recording did not finish'])
-  expect(h.commands.at(-1)).toEqual({ type: 'cancel', id: h.id })
+  expect(h.commands.at(-1)).toEqual({ type: 'cancel', id: h.id, keep: false })
   h.recorder.toggle()
   expect(states()).toEqual(['cancelled', 'recording'])
 })

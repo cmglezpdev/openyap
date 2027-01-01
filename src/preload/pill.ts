@@ -27,6 +27,7 @@ contextBridge.exposeInMainWorld('openyap', {
   hover: send('hover'),
   cancel: send('cancel'),
   captureFinished: send('captureFinished'),
+  captureDiscarded: send('captureDiscarded'),
   captureFailed: send('captureFailed'),
   dragStart: send('dragStart'),
   dragMove: send('dragMove'),

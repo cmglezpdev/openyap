@@ -96,12 +96,16 @@ export function createPipeline({
   return {
     transcribe: async (recording) => {
       const { sessionId } = recording
+      const { dictionary } = settings.get()
 
       const audio =
         recording.audioPath === null ? recording.audio : await readRecording(recording.audioPath)
 
       return run('transcription', sessionId, async (provider, config) => {
-        const result = await provider.transcriber(config.model).transcribe(audioFor(config, audio))
+        const result = await provider.transcriber(config.model).transcribe({
+          audio: audioFor(config, audio),
+          dictionary: Dictionary.of(dictionary).words,
+        })
 
         return { ...result, audioSeconds: result.audioSeconds ?? recordingSeconds(audio) }
       })
@@ -130,9 +134,12 @@ export function createPipeline({
       return { ...result, elapsedMs: performance.now() - started }
     },
     async transcribeSample(audio) {
+      const { dictionary } = settings.get()
       const { config, provider } = await saved('transcription')
 
-      return provider.transcriber(config.model).transcribe(audioFor(config, audio))
+      return provider
+        .transcriber(config.model)
+        .transcribe({ audio: audioFor(config, audio), dictionary: Dictionary.of(dictionary).words })
     },
   }
 }

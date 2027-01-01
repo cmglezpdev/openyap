@@ -148,6 +148,7 @@ export function createCaptureController(deps: {
 
   const recorder = createRecorder({
     dictation: deps.dictation,
+    keepCancelled: () => deps.settings.get().keepCancelled,
     sendCommand: deps.sendCommand,
     saveAudio: deps.saveAudio,
     reportError: (message) => {
@@ -275,6 +276,7 @@ export function createCaptureController(deps: {
     },
     cancel: recorder.cancel,
     captureFinished: recorder.captureFinished,
+    captureDiscarded: recorder.captureDiscarded,
     captureFailed: recorder.captureFailed,
     loaded(): void {
       recorder.captureLoaded()

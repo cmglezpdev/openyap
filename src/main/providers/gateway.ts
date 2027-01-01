@@ -8,7 +8,7 @@ import { SdkCleaner } from './cleaner'
 import { providerLimits, providerTimeouts } from './constants'
 import { named } from './errors'
 import type { HostedOptions, Provider } from './provider'
-import { SdkTranscriber } from './transcriber'
+import { openAIVocabulary, SdkTranscriber } from './transcriber'
 import { reportedCost } from './usage'
 
 const catalogModel = z.object({
@@ -91,6 +91,15 @@ function cost(metadata: unknown): number | null {
   return reported.success ? reported.data : null
 }
 
+// The other labs refuse or ignore the words: docs/adr/0001-dictionary-words-in-transcription.md
+function vocabulary(model: string) {
+  if (model.startsWith('openai/')) return openAIVocabulary(model.slice('openai/'.length))
+  if (model.startsWith('google/')) return 'customVocabulary'
+  if (model.startsWith('mistral/')) return 'contextBias'
+
+  return 'none'
+}
+
 // The catalog and the credits live here. The SDK sends its requests to an address of its own.
 const api = providerInfo.gateway.baseUrl
 
@@ -106,7 +115,11 @@ export class Gateway implements Provider {
   }
 
   transcriber(model: string) {
-    return new SdkTranscriber(this.sdk.transcriptionModel(model), ({ metadata }) => cost(metadata))
+    return new SdkTranscriber(
+      this.sdk.transcriptionModel(model),
+      vocabulary(model),
+      ({ metadata }) => cost(metadata),
+    )
   }
 
   cleaner(model: string) {

@@ -33,7 +33,7 @@ export function withKey(
     listModels: () => redacted(() => client.listModels()),
     checkKey: () => redacted(() => client.checkKey()),
     transcriber: (model) => ({
-      transcribe: (audio) => redacted(() => client.transcriber(model).transcribe(audio)),
+      transcribe: (input) => redacted(() => client.transcriber(model).transcribe(input)),
     }),
     cleaner: (model) => ({
       clean: (input) => redacted(() => client.cleaner(model).clean(input)),

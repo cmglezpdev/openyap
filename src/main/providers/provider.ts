@@ -7,10 +7,11 @@ type Usage = Pick<UsageRecord, 'inputTokens' | 'outputTokens' | 'costUsd'>
 export type Transcription = Usage & { text: string; audioSeconds: number | null }
 export type Cleanup = Usage & { text: string }
 
+export type TranscriptionInput = { audio: Uint8Array; dictionary: readonly string[] }
 export type CleanupInput = { rawText: string; prompt: string; dictionary: readonly string[] }
 
 export interface Transcriber {
-  transcribe(audio: Uint8Array): Promise<Transcription>
+  transcribe(input: TranscriptionInput): Promise<Transcription>
 }
 
 export interface Cleaner {

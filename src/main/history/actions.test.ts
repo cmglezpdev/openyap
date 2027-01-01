@@ -209,34 +209,46 @@ function failedRow(
   )
 }
 
-test('retry makes the text of a failed row, pastes nothing, starts no session and keeps its audio', async () => {
-  const h = await harness()
+function cancelledRow(h: Awaited<ReturnType<typeof harness>>) {
+  h.history.record({ id: h.id, seq: 1, startedAt: 123, state: 'cancelled', audioPath: 'kept.wav' })
+}
 
-  failedRow(h)
-  expect(availableActions(row(h))).toEqual(['retry'])
-  await h.actions.run(h.id, 'retry')
+const retryable = [
+  { state: 'failed', record: failedRow },
+  { state: 'cancelled', record: cancelledRow },
+] as const
 
-  expect(row(h)).toMatchObject({
-    state: 'recovered',
-    startedAt: 123,
-    rawText: 'new raw',
-    finalText: 'New final.',
-    error: null,
-    cleanupError: null,
-    target: null,
-    audioPath: 'kept.wav',
-  })
+test.each(retryable)(
+  'retry makes the text of a $state row, pastes nothing, starts no session and keeps its audio',
+  async ({ record }) => {
+    const h = await harness()
 
-  expect(availableActions(row(h))).toEqual(['transcribe'])
+    record(h)
+    expect(availableActions(row(h))).toEqual(['retry'])
+    await h.actions.run(h.id, 'retry')
 
-  expect(h.pipeline.transcribe).toHaveBeenCalledExactlyOnceWith({
-    sessionId: h.id,
-    audioPath: 'kept.wav',
-  })
+    expect(row(h)).toMatchObject({
+      state: 'recovered',
+      startedAt: 123,
+      rawText: 'new raw',
+      finalText: 'New final.',
+      error: null,
+      cleanupError: null,
+      target: null,
+      audioPath: 'kept.wav',
+    })
 
-  expect(h.deliver).not.toHaveBeenCalled()
-  expect(h.dictation.getState().sessions).toEqual([])
-})
+    expect(availableActions(row(h))).toEqual(['transcribe'])
+
+    expect(h.pipeline.transcribe).toHaveBeenCalledExactlyOnceWith({
+      sessionId: h.id,
+      audioPath: 'kept.wav',
+    })
+
+    expect(h.deliver).not.toHaveBeenCalled()
+    expect(h.dictation.getState().sessions).toEqual([])
+  },
+)
 
 test('retry works without a cleanup model', async () => {
   const h = await harness({ configured: false })
@@ -246,7 +258,7 @@ test('retry works without a cleanup model', async () => {
   expect(row(h)).toMatchObject({ state: 'recovered', rawText: 'new raw' })
 })
 
-test.each([
+const retryFailures = [
   {
     transcribe: async () => {
       throw new Error('still offline')
@@ -254,17 +266,18 @@ test.each([
     error: 'still offline',
   },
   { transcribe: async () => ' ', error: 'No speech detected' },
-])(
-  'a retry that fails with "$error" stays retryable, shows that reason and keeps the audio',
-  async ({ transcribe, error }) => {
+]
+
+test.each(retryable.flatMap((row) => retryFailures.map((failure) => ({ ...row, ...failure }))))(
+  'a retry of a $state row that fails with "$error" stays retryable, shows that reason and keeps the audio',
+  async ({ state, record, transcribe, error }) => {
     const h = await harness({ transcribe })
 
-    failedRow(h)
+    record(h)
     await expect(h.actions.run(h.id, 'retry')).rejects.toThrow(error)
 
     expect(row(h)).toMatchObject({
-      state: 'failed',
-      step: 'transcribing',
+      state,
       error,
       rawText: null,
       audioPath: 'kept.wav',
@@ -275,58 +288,64 @@ test.each([
   },
 )
 
-test('a retry whose cleanup fails keeps the raw text and the audio, and can be cleaned again', async () => {
-  const h = await harness({
-    clean: async () => {
-      throw new Error('cleanup unavailable')
-    },
-  })
+test.each(retryable)(
+  'a retry of a $state row whose cleanup fails keeps the raw text and the audio, and can be cleaned again',
+  async ({ record }) => {
+    const h = await harness({
+      clean: async () => {
+        throw new Error('cleanup unavailable')
+      },
+    })
 
-  failedRow(h)
-  await h.actions.run(h.id, 'retry')
+    record(h)
+    await h.actions.run(h.id, 'retry')
 
-  expect(row(h)).toMatchObject({
-    state: 'recovered',
-    finalText: 'new raw',
-    cleanupError: 'cleanup unavailable',
-    audioPath: 'kept.wav',
-  })
+    expect(row(h)).toMatchObject({
+      state: 'recovered',
+      finalText: 'new raw',
+      cleanupError: 'cleanup unavailable',
+      audioPath: 'kept.wav',
+    })
 
-  expect(availableActions(row(h))).toEqual(['clean', 'transcribe'])
-  h.pipeline.clean.mockResolvedValue('Clean.')
-  await h.actions.run(h.id, 'clean')
+    expect(availableActions(row(h))).toEqual(['clean', 'transcribe'])
+    h.pipeline.clean.mockResolvedValue('Clean.')
+    await h.actions.run(h.id, 'clean')
 
-  expect(row(h)).toMatchObject({
-    state: 'recovered',
-    finalText: 'Clean.',
-    cleanupError: null,
-    audioPath: 'kept.wav',
-  })
+    expect(row(h)).toMatchObject({
+      state: 'recovered',
+      finalText: 'Clean.',
+      cleanupError: null,
+      audioPath: 'kept.wav',
+    })
 
-  expect(h.deliver).not.toHaveBeenCalled()
-})
+    expect(h.deliver).not.toHaveBeenCalled()
+  },
+)
 
-test('quitting during the cleanup of a retry keeps the transcript, and the next retry does not buy it again', async () => {
-  const pending = Promise.withResolvers<string>()
-  const h = await harness({ clean: () => pending.promise })
+test.each(retryable)(
+  'quitting during the cleanup of a retry of a $state row keeps the transcript, and the next retry does not buy it again',
+  async ({ state, record }) => {
+    const pending = Promise.withResolvers<string>()
+    const h = await harness({ clean: () => pending.promise })
 
-  failedRow(h)
+    record(h)
 
-  const run = h.actions.run(h.id, 'retry')
+    const run = h.actions.run(h.id, 'retry')
 
-  await vi.waitFor(() => expect(row(h)).toMatchObject({ state: 'failed', rawText: 'new raw' }))
+    await vi.waitFor(() => expect(row(h)).toMatchObject({ state, rawText: 'new raw' }))
 
-  const restarted = createHistoryActions({
-    ...h.deps,
-    pipeline: { ...h.pipeline, clean: async () => 'Final.' },
-  })
+    const restarted = createHistoryActions({
+      ...h.deps,
+      pipeline: { ...h.pipeline, clean: async () => 'Final.' },
+    })
 
-  await restarted.run(h.id, 'retry')
-  expect(h.pipeline.transcribe).toHaveBeenCalledOnce()
-  expect(row(h)).toMatchObject({ state: 'recovered', rawText: 'new raw', finalText: 'Final.' })
-  pending.resolve('Final.')
-  await run
-})
+    await restarted.run(h.id, 'retry')
+    expect(h.pipeline.transcribe).toHaveBeenCalledOnce()
+    expect(row(h)).toMatchObject({ state: 'recovered', rawText: 'new raw', finalText: 'Final.' })
+    pending.resolve('Final.')
+    await run
+  },
+)
 
 test('a row interrupted during cleanup is retried from the transcript it already paid for', async () => {
   const h = await harness()
