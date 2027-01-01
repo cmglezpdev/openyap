@@ -1,12 +1,14 @@
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import { afterEach, expect, test, vi } from 'vitest'
 import { keyRef } from '@shared/secrets/schema'
 import { proxyUsageRow } from '@shared/usage.fixture'
 import { createCaptureController, noticeLifetimeMs, summaryLifetimeMs } from './controller'
 import type { PillSnapshot } from './controller'
 import { createDictation } from '@main/dictation/dictation'
+import { openDatabase } from '@main/storage/database'
+import { createHistory, recordHistory } from '@main/storage/history'
 import { createSettingsStore } from '@main/storage/settings'
 
 const cleanups: (() => Promise<void>)[] = []
@@ -448,7 +450,7 @@ test('a hold shorter than 200 ms cancels the session', async () => {
   const id = h.dictation.getState().sessions[0]?.id
 
   h.controller.hotkey(key('hold', 'up', 1199))
-  expect(h.sendCommand).toHaveBeenLastCalledWith({ type: 'cancel', id })
+  expect(h.sendCommand).toHaveBeenLastCalledWith({ type: 'cancel', id, keep: false })
   expect(states(h)).toEqual(['cancelled'])
   expect(h.saveAudio).not.toHaveBeenCalled()
   h.controller.hotkey(key('hold', 'down', 3000))
@@ -554,7 +556,7 @@ test.each(['toggle', 'hold'] as const)(
     expect(states(h)).toEqual(['recording'])
     h.controller.hotkey(key('cancel', 'down', 500))
     expect(states(h)).toEqual(['cancelled'])
-    expect(h.sendCommand).toHaveBeenLastCalledWith({ type: 'cancel', id })
+    expect(h.sendCommand).toHaveBeenLastCalledWith({ type: 'cancel', id, keep: false })
     expect(h.saveAudio).not.toHaveBeenCalled()
     h.controller.toggle()
     h.controller.hotkey(key('hold', 'up', 1000))
@@ -566,6 +568,77 @@ test.each(['toggle', 'hold'] as const)(
       'cancel',
       'start',
     ])
+  },
+)
+
+test.each([
+  {
+    route: 'the cancel shortcut',
+    source: 'toggle',
+    cancel: (h: Awaited<ReturnType<typeof harness>>) =>
+      h.controller.hotkey(key('cancel', 'down', 2000)),
+  },
+  {
+    route: 'the pill',
+    source: 'toggle',
+    cancel: (h: Awaited<ReturnType<typeof harness>>) => h.controller.cancel(),
+  },
+  {
+    route: 'a hold cancel event',
+    source: 'hold',
+    cancel: (h: Awaited<ReturnType<typeof harness>>) =>
+      h.controller.hotkey(key('hold', 'cancel', 2000)),
+  },
+] as const)(
+  'a dictation cancelled by $route reaches History only with the setting on',
+  async ({ source, cancel }) => {
+    const h = await harness()
+    const { db } = openDatabase(dirname(h.path))
+    const history = createHistory(db)
+    const offHistory = recordHistory(h.dictation, history)
+
+    cleanups.unshift(async () => {
+      offHistory()
+      db.close()
+    })
+
+    for (const keep of [false, true]) {
+      h.controller.hotkey(key(source, 'down', 0))
+      // The setting counts when the user cancels, not when the recording starts.
+      await h.settings.update({ keepCancelled: keep })
+
+      const id = h.dictation.getState().sessions.at(-1)?.id
+
+      if (!id) throw new Error('Missing recording')
+
+      cancel(h)
+      expect(h.sendCommand).toHaveBeenLastCalledWith({ type: 'cancel', id, keep })
+
+      await h.controller.captureFinished({
+        id,
+        audio: new Uint8Array([1]),
+        mimeType: 'audio/webm;codecs=opus',
+      })
+
+      expect(h.saveAudio).toHaveBeenCalledTimes(keep ? 1 : 0)
+
+      expect(history.list(10).rows).toEqual(
+        keep
+          ? [
+              expect.objectContaining({
+                id,
+                state: 'cancelled',
+                audioPath: h.path,
+                rawText: null,
+                finalText: null,
+              }),
+            ]
+          : [],
+      )
+    }
+
+    expect(states(h)).toEqual(['cancelled', 'cancelled'])
+    expect(h.snapshots.at(-1)?.notice).toBeNull()
   },
 )
 

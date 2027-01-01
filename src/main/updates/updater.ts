@@ -72,6 +72,7 @@ export function createUpdater({
       .sessions.some(
         ({ state }) =>
           state === 'recording' ||
+          state === 'keeping' ||
           state === 'transcribing' ||
           state === 'cleaning' ||
           state === 'ready' ||

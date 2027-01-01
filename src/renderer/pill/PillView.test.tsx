@@ -36,6 +36,7 @@ const cases: Record<Session['state'], { session: Session; label: string | null }
     },
     label: null,
   },
+  keeping: { session: { ...base, state: 'keeping' }, label: null },
   cancelled: { session: { ...base, state: 'cancelled' }, label: null },
   failed: {
     session: { ...base, state: 'failed', error: 'offline', step: 'transcribing' },
@@ -70,7 +71,12 @@ test('presentation is idle for terminal sessions and gives recording priority ov
   expect(presentationOf([])).toEqual({ kind: 'idle' })
 
   expect(
-    presentationOf([cases.delivered.session, cases.cancelled.session, cases.failed.session]),
+    presentationOf([
+      cases.delivered.session,
+      cases.keeping.session,
+      cases.cancelled.session,
+      cases.failed.session,
+    ]),
   ).toEqual({ kind: 'idle' })
 
   expect(

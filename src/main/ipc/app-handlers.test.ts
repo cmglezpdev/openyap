@@ -730,37 +730,44 @@ test('open at login defaults off, reads the login item, and rejects invalid or u
   }
 })
 
-test('pause media defaults on and its IPC saves a boolean durably', async () => {
-  const directory = await mkdtemp(join(tmpdir(), 'openyap-media-'))
+test.each([
+  { key: 'pauseMedia', request: 'savePauseMedia', initial: true },
+  { key: 'keepCancelled', request: 'saveKeepCancelled', initial: false },
+] as const)(
+  '$key defaults to $initial and its IPC saves a boolean durably',
+  async ({ key, request, initial }) => {
+    const directory = await mkdtemp(join(tmpdir(), 'openyap-media-'))
 
-  try {
-    const settings = await createSettingsStore(directory)
+    try {
+      const settings = await createSettingsStore(directory)
 
-    const handlers = createAppHandlers({
-      platform: { accessibility: () => 'granted', requestAccessibility() {} },
-      hotkeys: { suspend() {} },
-      settings,
-      secrets: createSecretStore({ directory, cipher: testCipher() }),
-      providers,
-    })
+      const handlers = createAppHandlers({
+        platform: { accessibility: () => 'granted', requestAccessibility() {} },
+        hotkeys: { suspend() {} },
+        settings,
+        secrets: createSecretStore({ directory, cipher: testCipher() }),
+        providers,
+      })
 
-    expect((await handlers.getSettings(undefined)).pauseMedia).toBe(true)
+      expect((await handlers.getSettings(undefined))[key]).toBe(initial)
 
-    expect(await handleAppRequest(handlers, 'savePauseMedia', { pauseMedia: false })).toMatchObject(
-      { ok: true, value: { pauseMedia: false } },
-    )
+      expect(await handleAppRequest(handlers, request, { [key]: !initial })).toMatchObject({
+        ok: true,
+        value: { [key]: !initial },
+      })
 
-    expect((await createSettingsStore(directory)).get().pauseMedia).toBe(false)
+      expect((await createSettingsStore(directory)).get()[key]).toBe(!initial)
 
-    expect(
-      await handleAppRequest(handlers, 'savePauseMedia', { pauseMedia: 'false' }),
-    ).toMatchObject({ ok: false })
+      expect(await handleAppRequest(handlers, request, { [key]: 'false' })).toMatchObject({
+        ok: false,
+      })
 
-    expect(settings.get().pauseMedia).toBe(false)
-  } finally {
-    await rm(directory, { recursive: true, force: true })
-  }
-})
+      expect(settings.get()[key]).toBe(!initial)
+    } finally {
+      await rm(directory, { recursive: true, force: true })
+    }
+  },
+)
 
 test('appearance and sidebar requests persist independently and reject invalid choices', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'openyap-appearance-'))

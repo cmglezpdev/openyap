@@ -372,6 +372,26 @@ test('a recording started during download waits after validation and does not do
   expect(electron.updater.downloadUpdate).toHaveBeenCalledTimes(1)
 })
 
+test('an install waits until the audio of a cancelled recording is kept', async () => {
+  const { updater, dictation } = harness()
+
+  updater.checkForUpdate()
+  events.emit('update-available', { version: '0.0.2' })
+  updater.installUpdate()
+  await Promise.resolve()
+
+  const started = dictation.start()
+
+  if (!started.ok) throw new Error('Recording not started')
+
+  native.emit('update-downloaded')
+  dictation.cancel(true)
+  expect(updater.getState()).toMatchObject({ kind: 'waiting', stage: 'install' })
+  expect(electron.app.quit).not.toHaveBeenCalled()
+  dictation.keepAudio(started.id, 'cancelled.wav')
+  expect(electron.app.quit).toHaveBeenCalledTimes(1)
+})
+
 test('a Squirrel signature rejection keeps the app running and permits a download retry', async () => {
   const { updater } = harness()
 

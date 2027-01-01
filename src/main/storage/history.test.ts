@@ -391,7 +391,7 @@ test('recordings named only by a history file that was moved aside are never rem
   expect(await readdir(recordings)).toEqual([`${failed.id}.webm`])
 })
 
-test('history keeps delivered audio and ignores recording and cancelled sessions', async () => {
+test('history keeps delivered audio and ignores recording sessions and cancelled ones without audio', async () => {
   const { history } = await setup()
 
   const dictation = createDictation({
@@ -416,6 +416,34 @@ test('history keeps delivered audio and ignores recording and cancelled sessions
       audioPath: 'saved.webm',
     }),
   )
+})
+
+test('a cancelled dictation is listed once its audio is kept, and is never pasted again', async () => {
+  const { history } = await setup()
+
+  const dictation = createDictation({
+    transcribe: async () => 'raw',
+    clean: async () => 'Final.',
+    deliver: async () => target,
+  })
+
+  disposals.push(recordHistory(dictation, history))
+
+  const { ok, ...started } = dictation.start()
+
+  if (!ok || !('id' in started)) throw new Error('Recording not started')
+
+  dictation.cancel(true)
+  expect(history.list(10).rows).toEqual([])
+  dictation.keepAudio(started.id, 'kept.webm')
+
+  expect(history.list(10).rows).toMatchObject([
+    { id: started.id, state: 'cancelled', audioPath: 'kept.webm', rawText: null, error: null },
+  ])
+
+  history.saveTranscript(started.id, 'raw')
+  expect(history.get(started.id)).toMatchObject({ state: 'cancelled', rawText: 'raw' })
+  expect(history.latestText()).toBeNull()
 })
 
 test('a history write error is reported without interrupting dictation', async () => {

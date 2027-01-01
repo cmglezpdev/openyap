@@ -10,7 +10,7 @@ export type StartCue = 'now' | 'after-hold'
 export type CaptureCommand =
   | { type: 'start'; id: SessionId; cue: StartCue }
   | { type: 'stop'; id: SessionId }
-  | { type: 'cancel'; id: SessionId }
+  | { type: 'cancel'; id: SessionId; keep: boolean }
 
 export const maxAudioBytes = 100 * 1024 * 1024
 
@@ -33,6 +33,7 @@ export const intents = {
       mimeType: z.literal('audio/webm;codecs=opus'),
     })
     .strict(),
+  captureDiscarded: z.object({ id: sessionId }).strict(),
   captureFailed: z
     .object({ id: sessionId, error: z.string().min(1).max(intentLimits.errorLength) })
     .strict(),
@@ -72,4 +73,5 @@ export type OpenYap = {
 
 export type CaptureFinished = Payload<'captureFinished'>
 export type CaptureFailed = Payload<'captureFailed'>
+export type CaptureDiscarded = Payload<'captureDiscarded'>
 export const channel = (name: Intent | keyof PillEvents): string => `openyap:${name}`

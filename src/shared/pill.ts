@@ -151,6 +151,7 @@ export const indicators: Record<Session['state'], Indicator> = {
     kind: 'processing',
   },
   delivered: { label: 'Delivered', style: '', kind: 'idle' },
+  keeping: { label: 'Cancelled', style: '', kind: 'idle' },
   cancelled: { label: 'Cancelled', style: '', kind: 'idle' },
   failed: { label: 'Failed', style: '', kind: 'idle' },
 }
