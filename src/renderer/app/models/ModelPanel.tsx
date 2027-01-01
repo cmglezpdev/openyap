@@ -270,8 +270,8 @@ export function ModelPanel({
     const own = plain ? models : models.filter((model) => model.role === kind)
 
     return {
-      usable: own.filter((model) => !model.realtime),
-      live: own.filter((model) => model.realtime),
+      usable: own.filter((model) => model.realtime !== 'only'),
+      live: own.filter((model) => model.realtime === 'only'),
     }
   }, [models, kind, plain])
 
@@ -303,7 +303,7 @@ export function ModelPanel({
           ...groups,
           {
             id: 'live',
-            label: 'Live only. OpenYap sends a finished recording, so it cannot use them',
+            label: 'Real-time only. OpenYap sends a finished recording, so it cannot use them',
             models: liveModels,
           },
         ]
@@ -513,8 +513,8 @@ export function ModelPanel({
             <Button variant="ghost" size="xs" onClick={() => setLiveOpen(!liveOpen)}>
               {liveOpen ? <EyeOff /> : <Eye />}
               {liveOpen
-                ? 'Hide live-only models'
-                : `Show ${liveModels.length} live-only model${liveModels.length === 1 ? '' : 's'}`}
+                ? 'Hide real-time-only models'
+                : `Show ${liveModels.length} real-time-only model${liveModels.length === 1 ? '' : 's'}`}
             </Button>
           )}
         </div>

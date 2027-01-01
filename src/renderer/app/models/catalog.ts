@@ -22,7 +22,7 @@ export const unlisted = (id: string): CatalogModel =>
     lab: null,
     contextTokens: null,
     releasedAt: null,
-    realtime: false,
+    realtime: 'none',
     price: { inputPerMillion: null, outputPerMillion: null, perMinute: null },
     role: 'unknown',
   })

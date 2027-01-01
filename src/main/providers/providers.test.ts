@@ -207,7 +207,7 @@ test('Gateway catalog maps prices, metadata, and websocket-only models while tol
         context_window: 8192,
         pricing: { input: '0', transcription_duration_cost_per_second: '0.000028' },
       },
-      { id: 'lab/live', type: 'transcription', tags: ['websocket-transcription'], pricing: {} },
+      { id: 'lab/both', type: 'transcription', tags: ['websocket-transcription'], pricing: {} },
       { id: 'lab/text', type: 'language', pricing: { input: '0.0000003', output: '0.0000007' } },
       {
         id: 'other',
@@ -237,13 +237,13 @@ test('Gateway catalog maps prices, metadata, and websocket-only models while tol
       role: 'transcription',
       releasedAt: '2023-11-14T22:13:20.000Z',
       contextTokens: 8192,
-      realtime: false,
+      realtime: 'none',
       price: { inputPerMillion: null, outputPerMillion: null, perMinute: 0.00168 },
     })
 
     expect(models[1]).toMatchObject({
       role: 'transcription',
-      realtime: true,
+      realtime: 'also',
       price: { inputPerMillion: null, outputPerMillion: null, perMinute: null },
     })
 
@@ -267,6 +267,23 @@ test('Gateway catalog maps prices, metadata, and websocket-only models while tol
     await server.close()
   }
 })
+
+test.each(providerKinds)(
+  'a speech model that refuses recordings is real-time only: %s',
+  async (kind) => {
+    const server = await providerServer(kind, {
+      models: [{ id: 'openai/gpt-live-transcribe', tags: ['websocket-transcription'] }],
+    })
+
+    try {
+      const models = await providerAt(kind, server).listModels()
+
+      expect(models.map(({ realtime }) => realtime)).toContain('only')
+    } finally {
+      await server.close()
+    }
+  },
+)
 
 test('compatible catalogs never infer capability, lab, or prices from provider fields', async () => {
   const server = await providerServer('openai-compatible', {
@@ -300,7 +317,7 @@ test('compatible catalogs never infer capability, lab, or prices from provider f
         role: 'unknown',
         contextTokens: null,
         releasedAt: null,
-        realtime: false,
+        realtime: 'none',
         price: { inputPerMillion: null, outputPerMillion: null, perMinute: null },
       },
     ])
@@ -420,7 +437,7 @@ test('OpenRouter lists speech and chat models from its public catalog with their
         lab: 'openai',
         contextTokens: null,
         releasedAt: '2023-11-14T22:13:20.000Z',
-        realtime: false,
+        realtime: 'none',
         price: { inputPerMillion: null, outputPerMillion: null, perMinute: 0.006 },
         role: 'transcription',
       },
