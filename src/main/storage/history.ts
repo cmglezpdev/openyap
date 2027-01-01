@@ -1,7 +1,7 @@
 import type { DatabaseSync } from 'node:sqlite'
 import { z } from 'zod'
 import { deliveryTarget } from '@shared/delivery'
-import { historyFilters } from '@shared/history'
+import { historyFilters, settledStates } from '@shared/history'
 import type { HistoryQuery } from '@shared/history'
 import type { DictatedApp } from '@shared/history'
 import { sessionId } from '@shared/session'
@@ -37,6 +37,8 @@ const historyRow = z.discriminatedUnion('state', [
   }),
   // Text made from History. It was never pasted, so it has no target.
   base.extend({ state: z.literal('recovered'), rawText: z.string(), finalText: z.string() }),
+  // A cancelled dictation whose audio was kept. It has no text until the user transcribes it.
+  base.extend({ state: z.literal('cancelled') }),
   z.discriminatedUnion('step', [
     base.extend({
       state: z.literal('failed'),
@@ -111,7 +113,7 @@ export function createHistory(db: DatabaseSync) {
   db.exec('CREATE TEMP TABLE IF NOT EXISTS history_pending_delete (id TEXT PRIMARY KEY)')
 
   const visible = 'id NOT IN (SELECT id FROM history_pending_delete)'
-  const settled = "state IN ('delivered', 'recovered', 'failed')"
+  const settled = `state IN (${settledStates.map((state) => `'${state}'`).join(', ')})`
 
   let batching = false
   let batchChanged = false
@@ -142,7 +144,8 @@ export function createHistory(db: DatabaseSync) {
 
   return {
     record(session: Session): void {
-      if (session.state === 'recording' || session.state === 'cancelled') return
+      if (session.state === 'recording') return
+      if (session.state === 'cancelled' && session.audioPath === null) return
 
       const target = session.state === 'delivered' ? session.target : null
 
@@ -297,21 +300,23 @@ export function createHistory(db: DatabaseSync) {
       return row ? readRow(row) : null
     },
     saveTranscript(id: SessionId, rawText: string): void {
-      db.prepare("UPDATE history SET raw_text = ? WHERE id = ? AND state = 'failed'").run(
-        rawText,
-        id,
-      )
+      db.prepare(
+        "UPDATE history SET raw_text = ? WHERE id = ? AND state IN ('failed', 'cancelled')",
+      ).run(rawText, id)
 
       changed(id)
     },
     saveFailure(id: SessionId, error: string): void {
-      db.prepare("UPDATE history SET error = ? WHERE id = ? AND state = 'failed'").run(error, id)
+      db.prepare(
+        "UPDATE history SET error = ? WHERE id = ? AND state IN ('failed', 'cancelled')",
+      ).run(error, id)
+
       changed(id)
     },
     saveText(id: SessionId, result: GeneratedText): void {
       db.prepare(
-        `UPDATE history SET state = CASE state WHEN 'failed' THEN 'recovered' ELSE state END, failed_step = NULL, error = NULL,
-        raw_text = ?, final_text = ?, cleanup_error = ? WHERE id = ? AND state IN ('delivered', 'recovered', 'failed')`,
+        `UPDATE history SET state = CASE WHEN state IN ('failed', 'cancelled') THEN 'recovered' ELSE state END, failed_step = NULL, error = NULL,
+        raw_text = ?, final_text = ?, cleanup_error = ? WHERE id = ? AND ${settled}`,
       ).run(result.rawText, result.finalText, result.cleanupError, id)
 
       changed(id)

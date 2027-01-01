@@ -68,7 +68,7 @@ const variants: Session[] = [
     finalText: 'final',
     cleanupError: null,
   },
-  { id: firstId, seq: 1, startedAt: 10, state: 'cancelled' },
+  { id: firstId, seq: 1, startedAt: 10, state: 'cancelled', audioPath: null },
   {
     id: firstId,
     seq: 1,
@@ -97,6 +97,7 @@ const variants: Session[] = [
 const events: SessionEvent[] = [
   { type: 'stopped', audioPath: 'one.wav', stoppedAt: 1010 },
   { type: 'cancelled' },
+  { type: 'audioKept', id: firstId, audioPath: 'one.wav' },
   { type: 'transcribed', id: firstId, rawText: 'raw' },
   { type: 'cleaned', id: firstId, finalText: 'final', cleanupError: null },
   { type: 'deliveryStarted', id: firstId },
@@ -115,7 +116,7 @@ const accepted: Record<Session['state'], readonly SessionEvent['type'][]> = {
   ready: ['deliveryStarted'],
   delivering: ['delivered', 'failed'],
   delivered: [],
-  cancelled: [],
+  cancelled: ['audioKept'],
   failed: [],
 }
 
@@ -170,11 +171,29 @@ test('recordings receive increasing sequence numbers and cannot overlap or reuse
 
   expect(state).toEqual({
     sessions: [
-      { id: firstId, seq: 1, startedAt: 10, state: 'cancelled' },
+      { id: firstId, seq: 1, startedAt: 10, state: 'cancelled', audioPath: null },
       { id: secondId, seq: 2, state: 'recording', startedAt: 20 },
     ],
     nextSeq: 3,
   })
+})
+
+test('a cancelled session takes its audio once', () => {
+  const kept: SessionEvent = { type: 'audioKept', id: firstId, audioPath: 'one.wav' }
+
+  const state = apply(
+    {
+      sessions: [{ id: firstId, seq: 1, startedAt: 10, state: 'cancelled', audioPath: null }],
+      nextSeq: 2,
+    },
+    kept,
+  )
+
+  expect(state.sessions).toEqual([
+    { id: firstId, seq: 1, startedAt: 10, state: 'cancelled', audioPath: 'one.wav' },
+  ])
+
+  for (const event of [...events, kept]) expect(transition(state, event).ok).toBe(false)
 })
 
 test('the full lifecycle preserves paid text until delivery and retains audio and both texts for history', () => {

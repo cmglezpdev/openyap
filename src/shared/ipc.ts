@@ -10,7 +10,7 @@ export type StartCue = 'now' | 'after-hold'
 export type CaptureCommand =
   | { type: 'start'; id: SessionId; cue: StartCue }
   | { type: 'stop'; id: SessionId }
-  | { type: 'cancel'; id: SessionId }
+  | { type: 'cancel'; id: SessionId; keep: boolean }
 
 export const maxAudioBytes = 100 * 1024 * 1024
 

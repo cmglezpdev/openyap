@@ -16,8 +16,12 @@ type Recording = {
   stream: MediaStream
   context: AudioContext
   frame: number
+  startedAt: number | null
   peak: number | null
 }
+
+/** A cancelled recording shorter than this was started by accident, so it is not kept. */
+const minKeptMs = 1000
 
 type Phase =
   { type: 'idle' } | { type: 'acquiring'; id: SessionId; command: 'start' | 'stop' } | Recording
@@ -126,6 +130,7 @@ export function createCapture(
         stream,
         context,
         frame: 0,
+        startedAt: null,
         peak: null,
       }
 
@@ -144,6 +149,7 @@ export function createCapture(
       }
 
       recorder.onstart = () => {
+        recording.startedAt = performance.now()
         performance.mark(`openyap:media-start:${id}`)
       }
 
@@ -261,7 +267,14 @@ export function createCapture(
         if (command.type === 'stop' && !(phase.type === 'acquiring' && phase.command === 'stop'))
           play('stop')
 
-        stop(command.type === 'cancel')
+        const keep =
+          command.type === 'cancel' &&
+          command.keep &&
+          phase.type === 'recording' &&
+          phase.startedAt !== null &&
+          performance.now() - phase.startedAt >= minKeptMs
+
+        stop(command.type === 'cancel' && !keep)
       }
     },
     dispose(): void {

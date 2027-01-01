@@ -192,6 +192,14 @@ test('a cancelled recording never reaches the transcriber', async () => {
     seq: 1,
     startedAt: expect.any(Number),
     state: 'cancelled',
+    audioPath: null,
+  })
+
+  h.dictation.keepAudio(cancelled, 'cancelled.wav')
+
+  expect(session(h.dictation, cancelled)).toMatchObject({
+    state: 'cancelled',
+    audioPath: 'cancelled.wav',
   })
 
   const stopped = record(h.dictation, 'stopped.wav')

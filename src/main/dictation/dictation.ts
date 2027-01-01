@@ -28,6 +28,8 @@ export type Dictation = {
   // stoppedAt is when the user stopped, before the audio was saved.
   stop(audio: string | Uint8Array, stoppedAt?: number): CommandResult
   cancel(): CommandResult
+  /** Attaches the saved audio of a cancelled recording. */
+  keepAudio(id: SessionId, audioPath: string): void
   close(): Promise<void>
   getState(): DictationState
   subscribe(listener: (state: DictationState) => void): () => void
@@ -164,6 +166,9 @@ export function createDictation(deps: {
       dispatch({ type: 'cancelled' })
 
       return { ok: true, id: recording.id }
+    },
+    keepAudio(id, audioPath) {
+      dispatch({ type: 'audioKept', id, audioPath })
     },
     close() {
       closed = true

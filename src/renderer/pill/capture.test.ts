@@ -8,6 +8,7 @@ const otherId = intents.captureFailed.parse({ id: crypto.randomUUID(), error: 'f
 
 afterEach(() => {
   vi.unstubAllGlobals()
+  vi.restoreAllMocks()
   vi.useRealTimers()
 })
 
@@ -58,7 +59,7 @@ test('cancel plays no cue and later stop commands for that recording are ignored
 
   h.capture.command({ type: 'start', id, cue: 'now' })
   h.play.mockClear()
-  h.capture.command({ type: 'cancel', id })
+  h.capture.command({ type: 'cancel', id, keep: false })
   h.capture.command({ type: 'stop', id })
   expect(h.play).not.toHaveBeenCalled()
 })
@@ -68,7 +69,7 @@ test('Off plays nothing for start, stop, or cancel', () => {
 
   h.capture.command({ type: 'start', id, cue: 'now' })
   h.capture.command({ type: 'stop', id })
-  h.capture.command({ type: 'cancel', id })
+  h.capture.command({ type: 'cancel', id, keep: false })
   expect(h.play).not.toHaveBeenCalled()
   expect(h.getUserMedia).toHaveBeenCalledOnce()
 })
@@ -92,12 +93,13 @@ test('a hold cancelled inside the tap window never plays a cue', () => {
 
   h.capture.command({ type: 'start', id, cue: 'after-hold' })
   vi.advanceTimersByTime(150)
-  h.capture.command({ type: 'cancel', id })
+  h.capture.command({ type: 'cancel', id, keep: false })
   vi.advanceTimersByTime(1000)
   expect(h.play).not.toHaveBeenCalled()
 })
 
-function recordingHarness() {
+function recordingHarness(microphoneOpens = Promise.resolve()) {
+  const play = vi.fn(async () => {})
   const finished = vi.fn()
   const failed = vi.fn()
   const recorders: FakeRecorder[] = []
@@ -125,7 +127,13 @@ function recordingHarness() {
   vi.stubGlobal('MediaRecorder', FakeRecorder)
 
   vi.stubGlobal('navigator', {
-    mediaDevices: { getUserMedia: async () => ({ getTracks: () => [{ stop() {} }] }) },
+    mediaDevices: {
+      getUserMedia: async () => {
+        await microphoneOpens
+
+        return { getTracks: () => [{ stop() {} }] }
+      },
+    },
   })
 
   vi.stubGlobal(
@@ -167,12 +175,13 @@ function recordingHarness() {
   const capture = createCapture(
     { captureFinished: finished, captureFailed: failed },
     () => {},
-    { selected: () => 'off', play: async () => {} },
+    { selected: () => 'felt', play },
     () => null,
   )
 
   return {
     capture,
+    play,
     finished,
     failed,
     report: (peak: number) => message?.({ data: peak }),
@@ -230,4 +239,74 @@ test('a recorder stopping on its own reports a disconnected microphone and permi
   } finally {
     h.capture.dispose()
   }
+})
+
+test.each([
+  { keep: true, ms: 999, kept: false },
+  { keep: true, ms: 1000, kept: true },
+  { keep: false, ms: 5000, kept: false },
+])(
+  'a cancel with keep $keep after $ms ms of recording hands over the audio: $kept',
+  async ({ keep, ms, kept }) => {
+    const opens = Promise.withResolvers<void>()
+    const h = recordingHarness(opens.promise)
+    const now = vi.spyOn(performance, 'now').mockReturnValue(0)
+
+    h.capture.command({ type: 'start', id, cue: 'now' })
+    // The microphone took 10 s to open, which is not part of the recording.
+    now.mockReturnValue(10_000)
+    opens.resolve()
+    await vi.waitFor(() => expect(h.recorders).toHaveLength(1))
+    h.report(0.5)
+    h.play.mockClear()
+    now.mockReturnValue(10_000 + ms)
+    h.capture.command({ type: 'cancel', id, keep })
+    expect(h.recorders[0]?.state).toBe('inactive')
+    expect(h.play).not.toHaveBeenCalled()
+
+    h.capture.command({ type: 'start', id: otherId, cue: 'now' })
+    await vi.waitFor(() => expect(h.recorders).toHaveLength(2))
+    h.capture.command({ type: 'stop', id: otherId })
+
+    await vi.waitFor(() =>
+      expect(h.finished).toHaveBeenLastCalledWith(expect.objectContaining({ id: otherId })),
+    )
+
+    expect(h.finished.mock.calls.map(([input]) => input.id)).toEqual(
+      kept ? [id, otherId] : [otherId],
+    )
+
+    expect(h.failed).not.toHaveBeenCalled()
+  },
+)
+
+test('a kept cancel rejects a silent recording', async () => {
+  const h = recordingHarness()
+  const now = vi.spyOn(performance, 'now').mockReturnValue(0)
+
+  h.capture.command({ type: 'start', id, cue: 'now' })
+  await vi.waitFor(() => expect(h.recorders).toHaveLength(1))
+  h.report(0)
+  now.mockReturnValue(1000)
+  h.capture.command({ type: 'cancel', id, keep: true })
+  expect(h.failed).toHaveBeenCalledExactlyOnceWith({ id, error: 'No audio detected' })
+  expect(h.finished).not.toHaveBeenCalled()
+})
+
+test('a kept cancel while the microphone opens records nothing', async () => {
+  const opens = Promise.withResolvers<void>()
+  const h = recordingHarness(opens.promise)
+  const now = vi.spyOn(performance, 'now').mockReturnValue(0)
+
+  h.capture.command({ type: 'start', id, cue: 'now' })
+  now.mockReturnValue(5000)
+  h.capture.command({ type: 'cancel', id, keep: true })
+  h.capture.command({ type: 'start', id: otherId, cue: 'now' })
+  opens.resolve()
+  await vi.waitFor(() => expect(h.ready()).toBe(true))
+  h.capture.command({ type: 'stop', id: otherId })
+  await vi.waitFor(() => expect(h.finished).toHaveBeenCalledOnce())
+  expect(h.finished).toHaveBeenCalledWith(expect.objectContaining({ id: otherId }))
+  expect(h.recorders).toHaveLength(1)
+  expect(h.failed).not.toHaveBeenCalled()
 })

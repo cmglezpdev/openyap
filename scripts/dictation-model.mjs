@@ -151,6 +151,7 @@ function createWorld(modules) {
 
   const recorder = modules.recorder.createRecorder({
     dictation,
+    keepCancelled: () => true,
     logError() {},
     sendCommand(command) {
       ;(world.commands[seqOf(command.id)] ??= []).push(command.type)
@@ -205,7 +206,9 @@ function createWorld(modules) {
     current = world
 
     const before = recording()
-    const waiting = awaitingRenderer() || world.pending.some((op) => op.kind === 'save')
+
+    const waiting =
+      awaitingRenderer() || world.pending.some((op) => op.kind === 'save' && op.seq === before?.seq)
 
     const stopsBefore = before
       ? (world.commands[before.seq] ?? []).filter((type) => type === 'stop').length
@@ -517,8 +520,8 @@ const mutants = [
     property: 'OwnAudio',
     file: 'recorder',
     what: 'the recording is emptied before it is saved',
-    from: 'deps.saveAudio(input)',
-    to: 'deps.saveAudio({ ...input, audio: new Uint8Array(0) })',
+    from: 'deps.saveAudio(input), tooSlow',
+    to: 'deps.saveAudio({ ...input, audio: new Uint8Array(0) }), tooSlow',
   },
   {
     property: 'OwnAudio',

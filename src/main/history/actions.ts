@@ -11,7 +11,7 @@ import { errorMessage } from '@shared/lib/error-message'
 import { log } from '@main/app/log'
 
 export function availableActions(row: HistoryRow): HistoryAction[] {
-  if (row.state === 'failed' && row.step === 'transcribing')
+  if (row.state === 'cancelled' || (row.state === 'failed' && row.step === 'transcribing'))
     return row.audioPath || row.rawText !== null ? ['retry'] : []
 
   const settled =

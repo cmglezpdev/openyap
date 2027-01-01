@@ -12,6 +12,7 @@ export type SessionEvent =
   | { type: 'started'; id: SessionId; startedAt: number }
   | { type: 'stopped'; audioPath: string | null; stoppedAt: number }
   | { type: 'cancelled' }
+  | { type: 'audioKept'; id: SessionId; audioPath: string }
   | { type: 'transcribed'; id: SessionId; rawText: string }
   | { type: 'cleaned'; id: SessionId; finalText: string; cleanupError: string | null }
   | { type: 'deliveryStarted'; id: SessionId }
@@ -62,7 +63,9 @@ function updateSession(session: Session, event: SessionEvent): Session | null {
           audioPath: event.audioPath,
         }
       }
-      if (event.type === 'cancelled') return { id, seq, startedAt, state: 'cancelled' }
+      if (event.type === 'cancelled') {
+        return { id, seq, startedAt, state: 'cancelled', audioPath: null }
+      }
 
       return null
     case 'transcribing':
@@ -96,8 +99,11 @@ function updateSession(session: Session, event: SessionEvent): Session | null {
       }
 
       return null
-    case 'delivered':
     case 'cancelled':
+      return event.type === 'audioKept' && session.audioPath === null
+        ? { ...session, audioPath: event.audioPath }
+        : null
+    case 'delivered':
     case 'failed':
       return null
 
@@ -147,6 +153,7 @@ export function transition(state: DictationState, event: SessionEvent): Transiti
       if (target?.id !== event.id) return { ok: false, reason: 'invalid-transition' }
 
       break
+    case 'audioKept':
     case 'transcribed':
     case 'cleaned':
     case 'delivered':

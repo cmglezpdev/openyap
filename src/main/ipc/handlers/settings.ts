@@ -24,6 +24,7 @@ export function createSettingsHandlers({
   | 'saveRecordingSound'
   | 'savePauseMedia'
   | 'saveAudioRetention'
+  | 'saveKeepCancelled'
   | 'saveOpenAtLogin'
   | 'saveTelemetry'
   | 'savePillPosition'
@@ -63,6 +64,11 @@ export function createSettingsHandlers({
     },
     async saveAudioRetention({ audioRetentionDays }) {
       await settings.update({ audioRetentionDays })
+
+      return getSettings()
+    },
+    async saveKeepCancelled({ keepCancelled }) {
+      await settings.update({ keepCancelled })
 
       return getSettings()
     },

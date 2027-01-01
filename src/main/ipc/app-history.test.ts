@@ -327,6 +327,14 @@ function delivered(
   return row
 }
 
+function cancelled(h: Awaited<ReturnType<typeof harness>>, startedAt = 1) {
+  const id = sessionId.parse(crypto.randomUUID())
+
+  h.history.record({ id, seq: 1, startedAt, state: 'cancelled', audioPath: '/untrusted/path.webm' })
+
+  return id
+}
+
 function usageFor(h: Awaited<ReturnType<typeof harness>>, id: ReturnType<typeof delivered>['id']) {
   h.usage.record({
     sessionId: id,
@@ -540,6 +548,7 @@ test('flush commits injected timers in audio-first order and cancels them', asyn
 test('clear and delete audio skip in-progress and busy rows, and storage ignores orphans and in-progress files', async () => {
   const h = await harness()
   const settled = delivered(h)
+  const cancel = cancelled(h)
   const failed = sessionId.parse(crypto.randomUUID())
   const inProgress = sessionId.parse(crypto.randomUUID())
   const busy = delivered(h, { cleanupError: 'offline' })
@@ -567,7 +576,7 @@ test('clear and delete audio skip in-progress and busy rows, and storage ignores
     error: 'offline',
   })
 
-  for (const id of [settled.id, failed, inProgress, busy.id])
+  for (const id of [settled.id, cancel, failed, inProgress, busy.id])
     await writeFile(recordingPath(h.directory, id), 'audio')
   await writeFile(join(h.directory, 'orphan.webm'), 'orphan')
   usageFor(h, settled.id)
@@ -584,7 +593,7 @@ test('clear and delete audio skip in-progress and busy rows, and storage ignores
     await handleAppRequest(h.handlers, 'deleteHistoryEntry', { id: inProgress }),
   ).toMatchObject({ ok: false })
 
-  expect(h.historyManagement.storage()).toEqual({ bytes: 15, files: 3 })
+  expect(h.historyManagement.storage()).toEqual({ bytes: 20, files: 4 })
 
   expect(await handleAppRequest(h.handlers, 'deleteHistoryAudio', undefined)).toMatchObject({
     ok: true,
@@ -592,11 +601,13 @@ test('clear and delete audio skip in-progress and busy rows, and storage ignores
 
   expect(h.history.get(settled.id)).toMatchObject({ finalText: 'Café mañana', audioPath: null })
   expect(h.history.get(failed)).toMatchObject({ state: 'failed', audioPath: null })
+  expect(h.history.get(cancel)).toMatchObject({ state: 'cancelled', audioPath: null })
   expect(h.usage.list()[0]?.text).toBe('private raw')
   expect(h.historyManagement.storage()).toEqual({ bytes: 5, files: 1 })
   expect(await handleAppRequest(h.handlers, 'clearHistory', undefined)).toMatchObject({ ok: true })
   expect(h.history.get(settled.id)).toBeNull()
   expect(h.history.get(failed)).toBeNull()
+  expect(h.history.get(cancel)).toBeNull()
   expect(h.history.get(inProgress)).not.toBeNull()
   expect(h.history.get(busy.id)).not.toBeNull()
   expect(h.usage.list()[0]).toMatchObject({ text: '', costUsd: 0.01, words: 2, audioSeconds: 5 })
@@ -741,15 +752,42 @@ test('re-transcription errors reach IPC and preserve text, and hasAudio reflects
   })
 })
 
+test('a cancelled row can be transcribed while it has its audio or a paid transcript', async () => {
+  const h = await harness()
+  const id = cancelled(h)
+  const path = recordingPath(h.directory, id)
+
+  const entry = async () => {
+    const reply = await handleAppRequest(h.handlers, 'listHistory', query)
+
+    return reply.ok && reply.value
+  }
+
+  await writeFile(path, 'audio')
+
+  expect(await entry()).toMatchObject({
+    entries: [{ id, state: 'cancelled', text: null, hasAudio: true, actions: ['retry'] }],
+  })
+
+  await rm(path)
+  expect(await entry()).toMatchObject({ entries: [{ hasAudio: false, actions: [] }] })
+  h.history.saveTranscript(id, 'paid raw')
+
+  expect(await entry()).toMatchObject({
+    entries: [{ text: 'paid raw', hasAudio: false, actions: ['retry'] }],
+  })
+})
+
 const hour = 60 * 60 * 1000
 const day = 24 * hour
 
-test('audio retention deletes expired recordings, failed ones too, at once and as others expire', async () => {
+test('audio retention deletes expired recordings, failed and cancelled ones too, at once and as others expire', async () => {
   const h = await harness()
   const now = Date.now()
   const old = delivered(h, { startedAt: now - 8 * day })
   const expiring = delivered(h, { startedAt: now - 7 * day + hour / 2 })
   const recent = delivered(h, { startedAt: now - day })
+  const cancel = cancelled(h, now - 8 * day)
   const failed = sessionId.parse(crypto.randomUUID())
 
   h.history.record({
@@ -763,7 +801,7 @@ test('audio retention deletes expired recordings, failed ones too, at once and a
     error: 'offline',
   })
 
-  for (const id of [old.id, expiring.id, recent.id, failed])
+  for (const id of [old.id, expiring.id, recent.id, failed, cancel])
     await writeFile(recordingPath(h.directory, id), 'audio')
 
   const recordings = async () =>
@@ -775,7 +813,7 @@ test('audio retention deletes expired recordings, failed ones too, at once and a
   disposals.push(startAudioRetention(h.settings, h.historyManagement))
   vi.advanceTimersByTime(hour / 4)
   await handleAppRequest(h.handlers, 'saveAudioRetention', { audioRetentionDays: null })
-  expect(await recordings()).toEqual(files(old.id, expiring.id, recent.id, failed))
+  expect(await recordings()).toEqual(files(old.id, expiring.id, recent.id, failed, cancel))
 
   expect(
     await handleAppRequest(h.handlers, 'saveAudioRetention', { audioRetentionDays: 7 }),
@@ -784,6 +822,7 @@ test('audio retention deletes expired recordings, failed ones too, at once and a
   expect(await recordings()).toEqual(files(expiring.id, recent.id))
   expect(h.history.get(old.id)).toMatchObject({ finalText: 'Café mañana', audioPath: null })
   expect(h.history.get(failed)).toMatchObject({ state: 'failed', audioPath: null })
+  expect(h.history.get(cancel)).toMatchObject({ state: 'cancelled', audioPath: null })
 
   vi.advanceTimersByTime(hour)
   expect(await recordings()).toEqual(files(recent.id))
