@@ -10,4 +10,4 @@ Do not run `configure-models`. Take `providerUrl` from `$C launch` as the base U
 - The fake provider accepts every key, so it cannot show a refused key.
 - The fake models are never marked `Real-time` or `Real-time only`. See both in the public Vercel catalog, before you add a key.
 
-Not proven here: the Ogg upload. A server of your own gets the recording as WebM. `src/main/models/ogg.test.ts` covers the conversion.
+Not proven here: the Ogg upload. A server of your own gets the recording as WebM. `src/main/models/ogg.test.ts` covers the conversion, and `src/main/models/pipeline.test.ts` the format that each provider kind receives.
