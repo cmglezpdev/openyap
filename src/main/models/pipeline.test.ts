@@ -216,6 +216,51 @@ test('an unconfigured cleanup delivers raw text even when recording usage fails'
   }
 })
 
+test('the dictionary words reach the transcription model when no cleanup model is configured', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'openyap-pipeline-'))
+  const server = await providerServer('gateway')
+
+  try {
+    const settings = await createSettingsStore(directory)
+    const secrets = createSecretStore({ directory, cipher: testCipher() })
+    const keyRef = await secrets.add('gateway-secret-1234', { provider: 'gateway' })
+
+    await settings.update({
+      models: {
+        transcription: { provider: 'gateway', baseUrl: null, keyRef, model: 'openai/whisper-1' },
+        cleanup: null,
+      },
+      dictionary: savedDictionary.parse([
+        { id: 'general', name: 'General', words: ['OpenYap'] },
+        { id: 'work', name: 'Private section label', words: ['CMG'] },
+      ]),
+    })
+
+    const pipeline = createPipeline({
+      settings,
+      secrets,
+      readFile: async () => audio,
+      providers: providersAt(server),
+      recordUsage() {},
+    })
+
+    await pipeline.transcribe({
+      sessionId: sessionId.parse(crypto.randomUUID()),
+      audioPath: 'recording.webm',
+    })
+
+    await pipeline.transcribeSample(audio)
+
+    expect(server.requests.map(({ body }) => JSON.parse(body).providerOptions)).toEqual([
+      { openai: { prompt: 'CMG, OpenYap' } },
+      { openai: { prompt: 'CMG, OpenYap' } },
+    ])
+  } finally {
+    await server.close()
+    await rm(directory, { recursive: true, force: true })
+  }
+})
+
 test('a recording that is gone is reported without its path', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'openyap-pipeline-'))
 

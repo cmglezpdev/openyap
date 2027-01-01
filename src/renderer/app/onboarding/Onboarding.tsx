@@ -64,7 +64,7 @@ const intros = [
     id: 'dictionary',
     title: 'Dictionary',
     heading: 'Names spelled your way.',
-    text: 'Add names and terms to your Dictionary. Cleanup uses them in your dictations.',
+    text: 'Add names and terms to your Dictionary. OpenYap uses them in your dictations.',
     icon: BookOpen,
     example: {
       title: 'Your Dictionary',

@@ -29,7 +29,7 @@ function sectionNameProblem(name: string): string {
 }
 
 /**
- * The words the cleanup model must spell exactly, grouped in sections. General always exists and
+ * The words a dictation must spell exactly, grouped in sections. General always exists and
  * keeps its name. A word appears once in the whole dictionary, whatever its capitalization.
  *
  * Every edit returns a new dictionary. An edit that adds words keeps those rules by leaving out

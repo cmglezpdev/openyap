@@ -93,7 +93,7 @@ export class OpenRouter implements Provider {
 
   // A transcription reports its cost in its usage.
   transcriber(model: string) {
-    return new SdkTranscriber(this.audio.transcription(model), ({ usage }) => {
+    return new SdkTranscriber(this.audio.transcription(model), 'prompt', ({ usage }) => {
       const parsed = reportedCost.safeParse(usage)
 
       return parsed.success ? parsed.data : null

@@ -6,7 +6,7 @@ export const PAGES: Record<string, { label: string; desc: string }> = {
   analytics: { label: 'Analytics', desc: 'Words, time and cost of the requests from this Mac.' },
   dictionary: {
     label: 'Dictionary',
-    desc: 'Names and words that the cleanup model must spell correctly.',
+    desc: 'Names and words that your dictations must spell correctly.',
   },
   speech: { label: 'Speech to text', desc: 'The model that turns your voice into text.' },
   cleanup: { label: 'Cleanup', desc: 'The model and the prompt that edit your dictation.' },
