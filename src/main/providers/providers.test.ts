@@ -353,14 +353,21 @@ test('Gateway catalog maps prices, metadata, and websocket-only models while tol
 test.each(providerKinds)(
   'a speech model that refuses recordings is real-time only: %s',
   async (kind) => {
-    const server = await providerServer(kind, {
-      models: [{ id: 'openai/gpt-live-transcribe', tags: ['websocket-transcription'] }],
-    })
+    const id = 'openai/gpt-live-transcribe'
+    const speech = [{ id, type: 'transcription', tags: ['websocket-transcription'] }]
+
+    const server = await providerServer(
+      kind,
+      kind === 'openrouter' ? { transcriptionModels: speech } : { models: speech },
+    )
 
     try {
       const models = await providerAt(kind, server).listModels()
 
-      expect(models.map(({ realtime }) => realtime)).toContain('only')
+      expect(models.find((model) => model.id === id)).toMatchObject({
+        role: kind === 'openai-compatible' ? 'unknown' : 'transcription',
+        realtime: 'only',
+      })
     } finally {
       await server.close()
     }
