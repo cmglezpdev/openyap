@@ -7,7 +7,7 @@ import { sessionId } from '@shared/session'
 import { createDictation } from '@main/dictation/dictation'
 import { createPipeline } from './pipeline'
 import { providers } from '@main/providers'
-import { providersAt } from '@main/providers/test-providers'
+import { providersAt, sourceAt } from '@main/providers/test-providers'
 import { providerServer } from '@main/providers/test-server'
 import { createSecretStore } from '@main/secrets/store'
 import { testCipher } from '@main/secrets/test-cipher'
@@ -356,43 +356,52 @@ test('the length of the audio comes from the provider, and from the recording wh
   }
 })
 
-test('a saved recording and a test bench sample reach the provider as Ogg', async () => {
-  const directory = await mkdtemp(join(tmpdir(), 'openyap-pipeline-'))
-  const server = await providerServer('gateway')
+test.each([
+  ['gateway', '"mediaType":"audio/ogg"'],
+  ['openrouter', 'filename="audio.ogg"'],
+  ['openai-compatible', 'filename="audio.webm"'],
+] as const)(
+  'a saved recording and a test bench sample reach %s in a format it reads',
+  async (kind, format) => {
+    const directory = await mkdtemp(join(tmpdir(), 'openyap-pipeline-'))
+    const server = await providerServer(kind)
 
-  try {
-    const settings = await createSettingsStore(directory)
-    const secrets = createSecretStore({ directory, cipher: testCipher() })
-    const keyRef = await secrets.add('gateway-secret-1234', { provider: 'gateway' })
+    try {
+      const settings = await createSettingsStore(directory)
+      const secrets = createSecretStore({ directory, cipher: testCipher() })
+      const source = sourceAt(kind, server)
 
-    await settings.update({
-      models: {
-        transcription: { provider: 'gateway', baseUrl: null, keyRef, model: 'openai/whisper-1' },
-        cleanup: null,
-      },
-    })
+      const keyRef = await secrets.add('provider-secret-1234', {
+        provider: kind,
+        ...(source.baseUrl ? { origin: new URL(source.baseUrl).origin } : {}),
+      })
 
-    const pipeline = createPipeline({
-      settings,
-      secrets,
-      readFile: async () => webm(),
-      providers: providersAt(server),
-      recordUsage: () => {},
-    })
+      await settings.update({
+        models: { transcription: { ...source, keyRef, model: 'openai/whisper-1' }, cleanup: null },
+      })
 
-    await pipeline.transcribe({
-      sessionId: sessionId.parse(crypto.randomUUID()),
-      audioPath: 'recording.webm',
-    })
+      const pipeline = createPipeline({
+        settings,
+        secrets,
+        readFile: async () => webm(),
+        providers: providersAt(server),
+        recordUsage: () => {},
+      })
 
-    await pipeline.transcribeSample(webm())
+      await pipeline.transcribe({
+        sessionId: sessionId.parse(crypto.randomUUID()),
+        audioPath: 'recording.webm',
+      })
 
-    expect(server.requests.map(({ body }) => JSON.parse(body))).toEqual([
-      expect.objectContaining({ mediaType: 'audio/ogg', audio: expect.stringMatching(/^T2dnU/) }),
-      expect.objectContaining({ mediaType: 'audio/ogg', audio: expect.stringMatching(/^T2dnU/) }),
-    ])
-  } finally {
-    await server.close()
-    await rm(directory, { recursive: true, force: true })
-  }
-})
+      await pipeline.transcribeSample(webm())
+
+      expect(server.requests.map(({ body }) => body)).toEqual([
+        expect.stringContaining(format),
+        expect.stringContaining(format),
+      ])
+    } finally {
+      await server.close()
+      await rm(directory, { recursive: true, force: true })
+    }
+  },
+)

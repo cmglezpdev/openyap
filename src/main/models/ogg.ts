@@ -26,7 +26,7 @@ function checksum(page: Uint8Array): number {
 
 const segmentsOf = (packet: Uint8Array): number => Math.floor(packet.length / segmentBytes) + 1
 
-/** RFC 3533, section 6. `samples` counts the audio up to the end of this page. */
+// Page layout: RFC 3533, section 6.
 function page(
   packets: readonly Uint8Array[],
   { flags, samples, sequence }: { flags: number; samples: number; sequence: number },
@@ -63,10 +63,7 @@ function tags(): Buffer {
   return bytes
 }
 
-/**
- * Moves the Opus packets of a WebM recording into an Ogg file (RFC 7845), without encoding them again.
- * Chromium records no Ogg, and some speech models refuse WebM. Any other audio comes back as it is.
- */
+// Chromium cannot record Ogg, and some speech models refuse WebM.
 export function toOgg(audio: Uint8Array): Uint8Array {
   const recording = readWebm(audio)
 

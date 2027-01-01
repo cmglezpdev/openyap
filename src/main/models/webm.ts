@@ -14,10 +14,8 @@ const id = {
 
 const containers = [id.segment, id.info, id.tracks, id.trackEntry, id.cluster, id.blockGroup]
 
-/** `start` and `duration` are in seconds. */
 type OpusPacket = { data: Uint8Array; start: number; duration: number }
 
-/** `head` is the OpusHead that a decoder needs before the packets. */
 type OpusRecording = { head: Uint8Array | null; packets: OpusPacket[] }
 
 function vint(audio: DataView, offset: number, keepMarker = false) {
@@ -52,7 +50,6 @@ function vint(audio: DataView, offset: number, keepMarker = false) {
   return { value, length, unknown }
 }
 
-/** Reads the Opus packets of a recording. Null when it is not a complete WebM file. */
 export function readWebm(audio: Uint8Array): OpusRecording | null {
   if (audio[0] !== 0x1a || audio[1] !== 0x45 || audio[2] !== 0xdf || audio[3] !== 0xa3) return null
 
